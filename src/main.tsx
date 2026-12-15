@@ -1,0 +1,730 @@
+import { SaveState, Sheet } from "./Sheet";
+import { useSheets } from "./useSheets";
+import { InviteControls, type Member, Team } from "./Team";
+import { Roller } from "./Roller";
+import {
+  Component,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { lazy, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  type Access,
+  type Character,
+  command,
+  db,
+  identify,
+  invite,
+} from "./api";
+import { recovering, Recovery } from "./Recovery";
+import "./style.css";
+
+function Brand() {
+  return (
+    <div className="brand">
+      <svg viewBox="0 0 50 36" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M1 32 12 4h7l5 15L35 4h8l5 28h-8l-3-17-13 17h-3l-6-17-7 17Z"
+        />
+      </svg>
+      <b>MNEMOSYNE</b>
+      <span>OS</span>
+    </div>
+  );
+}
+function message(e: unknown) {
+  return e instanceof Error ? e.message : "A operação não foi concluída.";
+}
+function ButtonForm({
+  label,
+  initial = "",
+  onSubmit,
+  submit,
+  onEdit,
+  onDirty,
+}: {
+  label: string;
+  initial?: string;
+  onSubmit: (name: string) => Promise<void>;
+  submit: string;
+  onEdit?: () => void;
+  onDirty: (dirty: boolean) => void;
+}) {
+  const [value, setValue] = useState(initial),
+    [pending, setPending] = useState(false),
+    [error, setError] = useState("");
+  const dirty = useRef(false);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!dirty.current) return;
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      onDirty(false);
+    };
+  }, [onDirty]);
+  useEffect(() => {
+    if (!dirty.current) setValue(initial);
+  }, [initial]);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    if (!value.trim()) {
+      setError("Informe um nome para o personagem.");
+      return;
+    }
+    setPending(true);
+    setError("");
+    try {
+      await onSubmit(value.trim());
+      dirty.current = false;
+      onDirty(false);
+      setValue(value.trim());
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <form onSubmit={save}>
+      <label>
+        {label}
+        <input
+          required
+          maxLength={100}
+          readOnly={pending}
+          value={value}
+          onChange={(e) => {
+            if (!dirty.current) onEdit?.();
+            dirty.current = e.target.value !== initial;
+            onDirty(dirty.current);
+            setValue(e.target.value);
+          }}
+        />
+      </label>
+      <button className="accent" disabled={pending}>
+        {pending ? "Salvando…" : submit}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}
+function Login() {
+  const [forgot, setForgot] = useState(false);
+  const [email, setEmail] = useState(""),
+    [password, setPassword] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  if (forgot) return <Recovery initialEmail={email} />;
+  async function enter(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await db!.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (result.error) throw result.error;
+    } catch {
+      setError("Confira o e-mail, a senha e a conexão.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="gate">
+      <span className="rule" />
+      <h1>Acesso à mesa</h1>
+      <p className="muted">Jogadores entram pelo convite do personagem.</p>
+      <form onSubmit={enter}>
+        <label>
+          E-mail do Diretor
+          <input
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </label>
+        <label>
+          Senha
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        <button className="accent" disabled={busy}>
+          {busy ? "Entrando…" : "Entrar como Diretor"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setForgot(true)}>
+          Esqueci minha senha
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </form>
+    </section>
+  );
+}
+function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
+  const [attempt, retry] = useState(0);
+  const [name, setName] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setError("");
+    async function preview() {
+      if (!/^[0-9a-f]{64}$/.test(token)) {
+        throw new Error("Link de convite inválido.");
+      }
+      const { data, error } = await db!.auth.getSession();
+      if (error) throw error;
+      if (!data.session) {
+        const result = await db!.auth.signInAnonymously();
+        if (result.error) {
+          throw new Error(
+            "Entrada indisponível. Tente mais tarde ou fale com o Diretor.",
+          );
+        }
+      }
+      const info = await command("peek", { token });
+      if (live) setName(info.name);
+    }
+    preview().catch((e) => {
+      if (live) setError(message(e));
+    });
+    return () => {
+      live = false;
+    };
+  }, [token, attempt]);
+  async function enter() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await command("redeem", { token });
+      onDone();
+    } catch (e) {
+      if (await identify().catch(() => null)) onDone();
+      else setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="gate">
+      <span className="rule" />
+      <h1>{name || "Convite da mesa"}</h1>
+      {name && (
+        <button className="accent" onClick={enter} disabled={busy}>
+          {busy ? "Entrando…" : "Entrar"}
+        </button>
+      )}
+      {!error && !name && <p role="status">Conferindo convite…</p>}
+      {error && <p role="alert">{error}</p>}
+      {error && !name && /^[0-9a-f]{64}$/.test(token) &&
+        <button onClick={() => retry(attempt + 1)}>Conferir novamente</button>}
+      {error && <button onClick={onDone}>Voltar à mesa</button>}
+    </section>
+  );
+}
+function Editor({
+  person,
+  refresh,
+  onDirty,
+}: {
+  onDirty: (dirty: boolean) => void;
+  person: Character;
+  refresh: () => Promise<void>;
+}) {
+  const [baseline, setBaseline] = useState(person.version);
+  return (
+    <ButtonForm
+      label="Nome / Codinome"
+      initial={person.name}
+      submit="Salvar nome"
+      onDirty={onDirty}
+      onEdit={() => setBaseline(person.version)}
+      onSubmit={async (name) => {
+        const { error } = await db!.rpc("rename_character", {
+          p_id: person.id,
+          p_name: name,
+          p_version: baseline,
+        });
+        if (error) {
+          if (error.code === "40001") {
+            const { data } = await db!
+              .from("characters")
+              .select("name,version")
+              .eq("id", person.id)
+              .maybeSingle();
+            if (data) {
+              setBaseline(data.version);
+              throw new Error(
+                "O nome atual é " +
+                  data.name +
+                  ". Confira sua edição antes de salvar novamente.",
+              );
+            }
+          }
+          throw new Error("Não foi possível salvar o nome.");
+        }
+        setBaseline(baseline + 1);
+        await refresh();
+      }}
+    />
+  );
+}
+const Scenes = lazy(() => import("./Scenes"));
+class SceneBoundary
+  extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="gate">
+        <h2>Não foi possível abrir a cena</h2>
+        <p role="alert">
+          Confira a conexão e salve outras edições antes de recarregar a mesa.
+        </p>
+        <button onClick={() => location.reload()}>Recarregar mesa</button>
+      </section>
+    );
+  }
+}
+function Table({ access, onRevoke, pending }: {
+  access: Access;
+  onRevoke: () => void;
+  pending: RefObject<() => boolean>;
+}) {
+  const sheets = useSheets();
+  const sceneDirty = useRef(false);
+  const nameDirty = useRef(false);
+  const onNameDirty = useCallback((dirty: boolean) => {
+    nameDirty.current = dirty;
+  }, []);
+  const canCloseName = () =>
+    !nameDirty.current || confirm("Descartar o nome não salvo?");
+  const onDirty = useCallback((dirty: boolean) => {
+    sceneDirty.current = dirty;
+  }, []);
+  useEffect(() => {
+    pending.current = () =>
+      sceneDirty.current || nameDirty.current || sheets.edits.size > 0;
+    return () => {
+      pending.current = () => false;
+    };
+  }, [sheets, pending]);
+  const [area, setArea] = useState<"table" | "scene">("table");
+  const [visited, visit] = useState(false);
+  const [people, setPeople] = useState<Member[]>([]),
+    [selected, select] = useState<string | null>(access.character_id),
+    [adding, add] = useState(false),
+    [sync, setSync] = useState("Conectando…");
+  const director = access.role === "director",
+    seq = useRef(0),
+    subscribed = useRef(false);
+  const refresh = useCallback(async () => {
+    const n = ++seq.current;
+    try {
+      const rights = await identify();
+      if (n !== seq.current) return;
+      if (
+        !rights ||
+        rights.role !== access.role ||
+        rights.character_id !== access.character_id
+      ) {
+        onRevoke();
+        return;
+      }
+      const { data, error } = director ? await db!.rpc("team_admin") : await db!
+        .from("characters")
+        .select("id,name,version")
+        .order("name")
+        .order("id");
+      if (n !== seq.current) return;
+      if (error) throw error;
+      setPeople(data);
+      select((id) =>
+        id && data.some((c: Member) => c.id === id && c.status !== "archived")
+          ? id
+          : null
+      );
+      setSync(subscribed.current ? "" : "Reconectando…");
+    } catch {
+      if (n === seq.current) {
+        setSync(navigator.onLine ? "Falha na sincronização" : "Offline");
+      }
+    }
+  }, [access, onRevoke]);
+  useEffect(() => {
+    const channel = db!
+      .channel("mesa-fundacao")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "characters" },
+        () => void refresh(),
+      )
+      .subscribe((status) => {
+        subscribed.current = status === "SUBSCRIBED";
+        if (subscribed.current) void refresh();
+        else setSync(navigator.onLine ? "Reconectando…" : "Offline");
+      });
+    const offline = () => {
+      seq.current++;
+      setSync("Offline");
+    };
+    const resume = () => {
+      void refresh();
+    };
+    void refresh();
+    const timer = setInterval(resume, 15000);
+    window.addEventListener("online", resume);
+    window.addEventListener("offline", offline);
+    window.addEventListener("focus", resume);
+    return () => {
+      seq.current++;
+      clearInterval(timer);
+      window.removeEventListener("online", resume);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("focus", resume);
+      void db!.removeChannel(channel);
+    };
+  }, [refresh]);
+  const person = people.find((c) =>
+    c.id === selected && c.status !== "archived"
+  );
+  return (
+    <section className="workspace">
+      <div className={area === "scene" ? "scene-navrow" : undefined}>
+        <Roller
+          bullets={access.character_id
+            ? Number(sheets.rows(access.character_id).bullets ?? 1)
+            : undefined}
+        />
+        <nav aria-label="Navegação da mesa" className="mesa-nav">
+          {access.character_id && (
+            <button
+              aria-pressed={area === "table" &&
+                selected === access.character_id}
+              onClick={() => {
+                setArea("table");
+                select(access.character_id);
+              }}
+            >
+              Ficha
+            </button>
+          )}
+          <button
+            aria-pressed={area === "scene"}
+            onClick={() => {
+              visit(true);
+              setArea("scene");
+            }}
+          >
+            Cena
+          </button>
+          <button
+            aria-pressed={area === "table" && !person}
+            onClick={() => {
+              if (person && !canCloseName()) return;
+              setArea("table");
+              select(null);
+              void refresh();
+            }}
+          >
+            Equipe
+          </button>
+        </nav>
+      </div>
+      {visited && (
+        <div hidden={area !== "scene"}>
+          <SceneBoundary>
+            <Suspense fallback={<p>Abrindo cena…</p>}>
+              <Scenes
+                onDirty={onDirty}
+                active={area === "scene"}
+                director={director}
+                people={people}
+              />
+            </Suspense>
+          </SceneBoundary>
+        </div>
+      )}
+      <div hidden={area === "scene"}>
+        <div className={person ? "title on-sheet" : "title"}>
+          <div>
+            <span className="rule" />
+            <h1>{person ? "Ficha" : "Equipe"}</h1>
+          </div>
+          {person
+            ? (
+              <button
+                onClick={() => {
+                  if (!canCloseName()) return;
+                  select(null);
+                  void refresh();
+                }}
+              >
+                Ver equipe
+              </button>
+            )
+            : (
+              director && (
+                <button
+                  className="accent"
+                  onClick={() => {
+                    if (!adding || canCloseName()) add(!adding);
+                  }}
+                >
+                  {adding ? "Fechar" : "+ Personagem"}
+                </button>
+              )
+            )}
+        </div>
+        {sync && (
+          <p role="status" className="status">
+            {sync}
+          </p>
+        )}
+        <SaveState store={sheets} />
+        {adding && !person && director && (
+          <div className="panel">
+            <h2>Novo personagem</h2>
+            <ButtonForm
+              label="Nome / Codinome"
+              submit="Criar personagem"
+              onDirty={onNameDirty}
+              onSubmit={async (name) => {
+                const { data, error } = await db!.rpc("create_character", {
+                  p_name: name,
+                });
+                if (error) {
+                  throw new Error("Não foi possível criar o personagem.");
+                }
+                add(false);
+                await refresh();
+                select(data);
+              }}
+            />
+          </div>
+        )}
+        {person
+          ? (
+            <article key={person.id}>
+              <Sheet
+                person={person}
+                store={sheets}
+                editable={director || person.id === access.character_id}
+                editor={
+                  <Editor
+                    person={person}
+                    refresh={refresh}
+                    onDirty={onNameDirty}
+                  />
+                }
+              />
+              {director && <InviteControls person={person} refresh={refresh} />}
+            </article>
+          )
+          : (
+            <Team
+              people={people}
+              director={director}
+              own={access.character_id}
+              sheets={sheets}
+              open={(id) => {
+                if (canCloseName()) {
+                  add(false);
+                  select(id);
+                }
+              }}
+              refresh={refresh}
+              empty={!sync && !adding}
+            />
+          )}
+      </div>
+    </section>
+  );
+}
+function App() {
+  const [inviting, setInviting] = useState(invite !== undefined),
+    [access, setAccess] = useState<Access | null>(null),
+    [user, setUser] = useState<string | null>(null),
+    [loading, setLoading] = useState(!!db),
+    [error, setError] = useState("");
+  const pending = useRef(() => false);
+  const [leaving, setLeaving] = useState(false);
+  const [exitFailure, setExitFailure] = useState(false);
+  async function leave() {
+    if (
+      leaving ||
+      (pending.current() &&
+        !confirm("Há alterações pendentes. Sair sem salvar?"))
+    ) return;
+    setLeaving(true);
+    setExitFailure(false);
+    try {
+      const result = await db!.auth.signOut({ scope: "local" });
+      if (result.error) throw result.error;
+    } catch {
+      setExitFailure(true);
+    } finally {
+      setLeaving(false);
+    }
+  }
+  const revoke = useCallback(() => {
+    setError("");
+    setAccess(null);
+  }, []);
+  useEffect(() => {
+    if (!db || inviting || recovering) return;
+    let live = true,
+      revision = 0,
+      currentUser: string | null = null;
+    async function load(uid: string | null) {
+      const v = ++revision;
+      // An account change invalidates the previous table immediately. A token
+      // refresh for the same user must keep local edits while we revalidate.
+      if (uid !== currentUser) {
+        currentUser = uid;
+        setAccess(null);
+        setUser(uid);
+        setExitFailure(false);
+        setError("");
+        setLoading(!!uid);
+      }
+      try {
+        const rights = uid ? await identify() : null;
+        if (live && v === revision) {
+          setAccess((old) =>
+            old?.role === rights?.role &&
+              old?.character_id === rights?.character_id
+              ? old
+              : rights
+          );
+          setError("");
+        }
+      } catch (e) {
+        if (live && v === revision) {
+          setError(message(e));
+        }
+      } finally {
+        if (live && v === revision) setLoading(false);
+      }
+    }
+    const { data } = db.auth.onAuthStateChange((_event, s) => {
+      // Supabase releases its Auth lock after the callback returns.
+      setTimeout(() => {
+        if (live) void load(s?.user.id ?? null);
+      }, 0);
+    });
+    const retry = () => {
+      if (currentUser) void load(currentUser);
+    };
+    window.addEventListener("online", retry);
+    return () => {
+      live = false;
+      window.removeEventListener("online", retry);
+      data.subscription.unsubscribe();
+    };
+  }, [inviting]);
+  return (
+    <>
+      <header>
+        <Brand />
+        {access && (
+          <span className="role">
+            {access.role === "director" ? "Diretor" : "Jogador"}
+          </span>
+        )}
+        {user && !inviting && access?.role !== "player" && (
+          <button onClick={leave} disabled={leaving}>
+            Sair
+          </button>
+        )}
+      </header>
+      <main>
+        {exitFailure && (
+          <p role="alert">
+            Não foi possível sair. Confira a conexão e tente de novo.
+          </p>
+        )}
+        {!db
+          ? (
+            <section className="gate">
+              <span className="rule" />
+              <h1>Conectar a mesa</h1>
+              <p>
+                Preencha a URL e a chave publicável do Supabase em{" "}
+                <code>config.js</code> para abrir a mesa.
+              </p>
+            </section>
+          )
+          : recovering
+          ? <Recovery />
+          : inviting
+          ? (
+            <Invitation
+              token={invite!}
+              onDone={() => {
+                setLoading(true);
+                setInviting(false);
+              }}
+            />
+          )
+          : loading
+          ? <p role="status">Abrindo a mesa…</p>
+          : error && !access
+          ? (
+            <section className="gate">
+              <p role="alert">{error}</p>
+              <button onClick={() => location.reload()}>
+                Tentar novamente
+              </button>
+            </section>
+          )
+          : access
+          ? (
+            <Table
+              key={JSON.stringify([user, access.role, access.character_id])}
+              pending={pending}
+              access={access}
+              onRevoke={revoke}
+            />
+          )
+          : user
+          ? (
+            <section className="gate">
+              <h1>Sem vínculo ativo</h1>
+              <p>
+                Entre pelo convite do seu personagem. Se o vínculo expirou, peça
+                um novo link ao Diretor.
+              </p>
+            </section>
+          )
+          : <Login />}
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+release/
+supabase/.temp/
+.env*
+.dev.vars*
+.wrangler/
+*.log
+__pycache__/
+*.pyc
+*.pem
+*.key
+*.zip
+/backups/
+/restaurar.sql

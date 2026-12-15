@@ -1,1 +1,24 @@
-# mnemosyne-os
+# MNEMOSYNE OS
+
+Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
+
+## Desenvolvimento
+
+Use Node.js 24 e npm. Na raiz do repositório, execute `npm ci`, depois `npm run dev`. Antes de enviar mudanças, rode `npm run check` para executar os testes de unidade, conferir os tipos e gerar o site em `dist/`.
+
+O arquivo `public/config.js` contém somente a configuração pública que o navegador recebe. Por padrão ela aponta para a mesa publicada. Para trabalhar com dados de teste, use uma cópia local apontada para uma base descartável. Não envie credenciais administrativas, dados de jogadores, convites ou arquivos de backup para o GitHub.
+
+## Organização
+
+- `src/` contém as telas e os estilos.
+- `supabase/functions/mesa/` contém o código da função e o motor de rolagens.
+- `setup.sql` instala o banco do zero. As atualizações incrementais ficam em `migrations/`.
+- `tests/` contém testes de unidade, API e navegador. Os testes que gravam dados devem usar apenas a mesa local descartável.
+
+## Publicação
+
+O site da mesa é [mnemosyne-os.pages.dev](https://mnemosyne-os.pages.dev/). A branch de produção é `main`. O fluxo de publicação valida o código e envia somente `dist/` ao projeto existente. Pull requests executam as verificações sem publicar. O banco e a função do Supabase têm implantação separada. Aplique alterações compatíveis do servidor antes da interface que depende delas.
+
+O fluxo precisa do segredo de repositório `CLOUDFLARE_API_TOKEN`, com permissão de edição de Cloudflare Pages na conta da mesa. Mantenha o token exclusivamente nos segredos do GitHub Actions. Depois de configurar o segredo, o fluxo também pode ser executado em **Actions → Pages → Run workflow**.
+
+Se uma publicação precisar ser revertida, restaure a última versão funcional no painel do Cloudflare Pages e reverta a alteração correspondente na branch principal antes do próximo envio.

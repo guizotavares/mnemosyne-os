@@ -1,0 +1,1206 @@
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { db } from "./api";
+import type { Member } from "./Team";
+import { Meter } from "./Sheet";
+import "./scenes.css";
+
+import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
+const Network = lazy(() => import("./Network"));
+const titles = {
+  net: "Netrunning",
+  chase: "Perseguição",
+  hack: "Quickhacking",
+  enemy: "Inimigo",
+};
+const labels = {
+  trace: "Rastreio",
+  progress: "Progresso",
+  speed: "Velocidade",
+  breath: "Fôlego perdido",
+  status: "Estado",
+};
+const texts = {
+  objective: "Objetivo",
+  description: "Descrição",
+  subject: "Tipo / Sujeito",
+  defense: "Defesa",
+  attack: "Ataque",
+  cost: "Custo adicional",
+  ability: "Habilidade especial",
+};
+type Kind = keyof typeof titles;
+type Key = keyof typeof labels;
+type TextKey = keyof typeof texts;
+const fields: Record<Kind, Key[]> = {
+  net: ["trace"],
+  chase: ["progress", "speed"],
+  hack: ["status"],
+  enemy: ["breath", "status"],
+};
+const info: Record<Kind, TextKey[]> = {
+  net: ["description"],
+  chase: ["objective", "description", "ability"],
+  hack: ["subject", "defense", "cost", "description"],
+  enemy: ["defense", "attack", "description", "ability"],
+};
+type Base = Partial<Graph> & {
+  control?: boolean;
+  runners?: string[];
+  id: string;
+  name: string;
+  kind: Kind;
+  notes?: string;
+  hidden?: string[];
+  visible?: boolean;
+} & Partial<Record<TextKey, string>>;
+type Module = Base & {
+  visible: boolean;
+  hidden: string[];
+  goal?: number;
+  capacity?: number;
+  allow: Partial<Record<Key, string[]>>;
+  initial: Partial<Record<Key, number | string>>;
+};
+type Draft = {
+  id: string;
+  name: string;
+  notes: string;
+  version: number;
+  modules: Module[];
+};
+type State = {
+  version: number;
+  edit: boolean;
+  value: number | string;
+  max: number | null;
+};
+type Card = Base & { states: Partial<Record<Key, State>> };
+type Scene = {
+  name?: string;
+  revision: number;
+  seq: number;
+  source?: string;
+  draftVersion?: number;
+  unpublished?: boolean;
+  modules?: Card[];
+};
+type Send = (v: number | string, version: number) => Promise<void>;
+const uid = () => crypto.randomUUID();
+const fresh = (): Draft => ({
+  id: uid(),
+  name: "",
+  notes: "",
+  version: 0,
+  modules: [],
+});
+function create(kind: Kind): Module {
+  const m: Module = {
+    kind,
+    id: uid(),
+    name: "",
+    visible: true,
+    hidden: [],
+    allow: {},
+    initial: {},
+  };
+  if (kind === "chase") {
+    m.goal = 10;
+    m.initial = { progress: 0, speed: 0 };
+  }
+  if (kind === "enemy") m.initial = { breath: 0, status: "" };
+  if (kind === "hack") m.initial = { status: "" };
+  if (kind === "net") {
+    Object.assign(m, {
+      name: "Arquitetura NET",
+      nodes: [point("entry", 0, 0)],
+      edges: [],
+      runners: [],
+      initial: { trace: 0 },
+    });
+  }
+  return m;
+}
+const label = (kind: Kind, k: TextKey) =>
+  kind === "net" && k === "description"
+    ? "Descrição, regras e programas"
+    : k === "ability" && kind === "enemy"
+    ? "Capacidades e Vantagens"
+    : texts[k];
+const names = {
+  net: "Nome da rede",
+  chase: "Veículo",
+  hack: "Alvo",
+  enemy: "Nome do inimigo",
+};
+async function rpc<T>(fn: string, params: Record<string, unknown> = {}) {
+  const { data, error } = await db!.rpc(fn, params).abortSignal(
+    AbortSignal.timeout(20000),
+  );
+  if (error) {
+    throw Error(
+      error.code === "40001" ||
+        error.code === "22023" && error.message.startsWith("Valor")
+        ? error.message
+        : error.code === "21000"
+        ? "O servidor impediu a troca de cena. O rascunho continua salvo."
+        : error.code === "42501"
+        ? "Seu acesso mudou. Confira a mesa."
+        : error.code === "22023"
+        ? "Confira os nomes, valores e limites da cena."
+        : !error.code || error.message.includes("fetch")
+        ? "Sem resposta do servidor. Confira a conexão e tente novamente."
+        : "O servidor recusou a operação de cena (" + error.code + ").",
+    );
+  }
+  return data as T;
+}
+function message(e: unknown) {
+  return e instanceof Error ? e.message : "Falha na operação.";
+}
+function Emblem({ kind }: { kind: Kind }) {
+  return (
+    <svg
+      className="emblem"
+      viewBox="0 0 32 32"
+      width="30"
+      height="30"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {kind === "net"
+        ? <path d="M5 6h8v8H5zM19 18h8v8h-8zM13 10h10v8M9 14v8h10" />
+        : kind === "chase"
+        ? (
+          <path d="M4 25a13 13 0 1 1 24 0M4 18h4m16 0h4M16 6v4M8 10l3 3m5 7 7-9M6 25h20M14 20a2 2 0 1 1 4 0 2 2 0 1 1-4 0" />
+        )
+        : kind === "hack"
+        ? (
+          <path d="M7 7h18v18H7zM12 3v4m8-4v4m0 18v4m-8-4v4M3 12h4m-4 8h4m18 0h4m-4-8h4M18 10l-6 7h8l-5 6" />
+        )
+        : (
+          <path d="M4 12V5h7m10 0h7v7M4 20v7h7m10 0h7v-7M9 23c1-7 13-7 14 0m-3-11a4 4 0 1 1-8 0 4 4 0 1 1 8 0" />
+        )}
+    </svg>
+  );
+}
+function Text(
+  {
+    title,
+    value,
+    set,
+    long = false,
+    required = false,
+    limit = 20000,
+    readOnly,
+  }: {
+    readOnly?: boolean;
+    title: string;
+    value?: string;
+    set: (s: string) => void;
+    long?: boolean;
+    required?: boolean;
+    limit?: number;
+  },
+) {
+  const props = {
+    value: value ?? "",
+    required,
+    maxLength: limit,
+    readOnly,
+    "aria-label": title,
+  };
+  return (
+    <label>
+      {title}
+      {long
+        ? (
+          <textarea
+            {...props}
+            rows={3}
+            onChange={(e) => set(e.target.value)}
+          />
+        )
+        : <input {...props} onChange={(e) => set(e.target.value)} />}
+    </label>
+  );
+}
+function NumberBox(
+  { title, value, min = 0, max, set }: {
+    title: string;
+    value?: number;
+    min?: number;
+    max?: number;
+    set: (n: number) => void;
+  },
+) {
+  return (
+    <label>
+      {title}
+      <input
+        type="number"
+        min={min}
+        max={max}
+        required
+        inputMode="numeric"
+        value={Number.isFinite(value) ? value : ""}
+        onChange={(e) => set(e.target.valueAsNumber)}
+        onFocus={(e) => e.target.select()}
+      />
+    </label>
+  );
+}
+function Visibility(
+  { m, k, patch }: {
+    m: Module;
+    k: string;
+    patch: (p: Partial<Module>) => void;
+  },
+) {
+  return (
+    <label className="sc-check">
+      <input
+        type="checkbox"
+        checked={!m.hidden.includes(k)}
+        onChange={(e) =>
+          patch({
+            hidden: e.target.checked
+              ? m.hidden.filter((x) => x !== k)
+              : [...m.hidden, k],
+          })}
+      />Mostrar {k in labels ? labels[k as Key] : label(m.kind, k as TextKey)}
+    </label>
+  );
+}
+function Configure(
+  { m, people, patch, remove }: {
+    m: Module;
+    people: Member[];
+    patch: (p: Partial<Module>) => void;
+    remove: () => void;
+  },
+) {
+  const init = (k: Key, v: number | string) =>
+    patch({ initial: { ...m.initial, [k]: v } });
+  return (
+    <section className={"scene-card setup " + m.kind}>
+      <div className="sc-row">
+        <h3>
+          <Emblem kind={m.kind} />
+          {titles[m.kind]}
+        </h3>
+        <label className="sc-check">
+          <input
+            type="checkbox"
+            checked={m.visible}
+            onChange={(e) => patch({ visible: e.target.checked })}
+          />Revelar módulo
+        </label>
+      </div>
+      <Text
+        title={names[m.kind]}
+        value={m.name}
+        set={(name) => patch({ name })}
+        required
+        limit={160}
+      />
+      {m.kind === "net" && (
+        <>
+          <Suspense fallback={<p>Abrindo mapa…</p>}>
+            <Network graph={m as Graph} update={patch} />
+          </Suspense>
+          {m.visible && (
+            <details className="grant">
+              <summary>
+                Quem pode marcar nós? ·{" "}
+                {m.runners?.length
+                  ? "Diretor + " + m.runners.length
+                  : "Diretor"}
+              </summary>
+              {people.length
+                ? people.map((p) => (
+                  <label className="sc-check" key={p.id}>
+                    <input
+                      type="checkbox"
+                      checked={m.runners?.includes(p.id) ?? false}
+                      onChange={(e) =>
+                        patch({
+                          runners: e.target.checked
+                            ? [...m.runners ?? [], p.id]
+                            : m.runners?.filter((id) => id !== p.id),
+                        })}
+                    />
+                    {p.name}
+                  </label>
+                ))
+                : <p>Não há personagens ativos.</p>}
+            </details>
+          )}
+        </>
+      )}
+      <div className="config-grid">
+        {info[m.kind].map((k) => (
+          <div key={k}>
+            <Text
+              title={label(m.kind, k)}
+              long={["description", "ability", "objective"].includes(k)}
+              value={m[k]}
+              set={(v) => patch({ [k]: v })}
+            />
+            <Visibility m={m} k={k} patch={patch} />
+          </div>
+        ))}
+      </div>
+      <div className="sc-states">
+        {fields[m.kind].map((k) => {
+          const allowed = m.allow[k] ?? [];
+          const max = k === "progress"
+            ? m.goal
+            : k === "speed" || k === "trace"
+            ? 6
+            : m.capacity;
+          return (
+            <div key={k} className="config-state">
+              <Visibility m={m} k={k} patch={patch} />
+              <div className="sc-row">
+                {k === "progress" && (
+                  <NumberBox
+                    title="Meta · 6 a 18"
+                    min={6}
+                    max={18}
+                    value={m.goal}
+                    set={(goal) => patch({ goal })}
+                  />
+                )}
+                {k === "breath" && (
+                  <NumberBox
+                    title="Fôlego total"
+                    min={1}
+                    value={m.capacity}
+                    set={(capacity) => patch({ capacity })}
+                  />
+                )}
+                {k === "status"
+                  ? (
+                    <Text
+                      title="Estado inicial"
+                      limit={4000}
+                      value={String(m.initial[k] ?? "")}
+                      set={(v) => init(k, v)}
+                    />
+                  )
+                  : (
+                    <NumberBox
+                      title={labels[k] + " inicial"}
+                      max={max}
+                      value={Number(m.initial[k])}
+                      set={(v) => init(k, v)}
+                    />
+                  )}
+              </div>
+              {k === "speed" && (
+                <small>
+                  Veículo de partida · 0 a 3. Velocidade atual · 0 a 6.
+                </small>
+              )}
+              {m.visible && !m.hidden.includes(k) && (
+                <details className="grant">
+                  <summary>
+                    Quem pode alterar {labels[k].toLowerCase()}? ·{" "}
+                    {allowed.length ? "Diretor + " + allowed.length : "Diretor"}
+                  </summary>
+                  {people.length
+                    ? people.map((p) => (
+                      <label key={p.id} className="sc-check">
+                        <input
+                          type="checkbox"
+                          checked={allowed.includes(p.id)}
+                          onChange={(e) =>
+                            patch({
+                              allow: {
+                                ...m.allow,
+                                [k]: e.target.checked
+                                  ? [...allowed, p.id]
+                                  : allowed.filter((id) => id !== p.id),
+                              },
+                            })}
+                        />
+                        {p.name}
+                      </label>
+                    ))
+                    : <p>Não há personagens ativos.</p>}
+                </details>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <Text
+        title="Notas privadas do módulo"
+        value={m.notes}
+        set={(notes) => patch({ notes })}
+        long
+      />
+      <button type="button" className="sc-remove" onClick={remove}>
+        Remover módulo
+      </button>
+    </section>
+  );
+}
+function LiveState(
+  { field, state, send }: { field: Key; state: State; send?: Send },
+) {
+  const [edit, set] = useState<
+    { value: number | string; version: number } | null
+  >(null);
+  const [busy, lock] = useState(false), [error, fail] = useState("");
+  const write = !!send && state.edit;
+  async function save(v: number | string, version: number) {
+    if (!send || busy) return;
+    lock(true);
+    fail("");
+    set({ value: v, version });
+    try {
+      await send(v, version);
+      set(null);
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      lock(false);
+    }
+  }
+  const value = edit?.value ?? state.value;
+  const max = state.max ?? 0;
+  const changed = edit && edit.version !== state.version && !busy;
+  return (
+    <div className="live-control">
+      {field === "status"
+        ? write
+          ? (
+            <>
+              <Text
+                title="Estado"
+                readOnly={busy}
+                long
+                limit={4000}
+                value={String(value)}
+                set={(v) =>
+                  set({ value: v, version: edit?.version ?? state.version })}
+              />
+              {edit && !error && !changed && (
+                <button
+                  disabled={busy}
+                  onClick={() => save(value, edit.version)}
+                >
+                  Salvar estado
+                </button>
+              )}
+            </>
+          )
+          : (
+            <p>
+              <b>Estado</b> {value || "—"}
+            </p>
+          )
+        : max <= 36
+        ? (
+          <Meter
+            title={labels[field]}
+            value={Number(value)}
+            max={max}
+            note={field === "trace"
+              ? (Number(value) < 3
+                ? "Oculto"
+                : Number(value) < 6
+                ? "Detectado"
+                : "Comprometido")
+              : undefined}
+            tint={field === "breath" ? "red" : field === "speed" ? "mint" : ""}
+            change={write && !busy && !error
+              ? (v) => void save(v, state.version)
+              : undefined}
+          />
+        )
+        : (
+          <>
+            <b>{labels[field]} · {value} / {max}</b>
+            <progress value={Number(value)} max={max} />
+            {write && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void save(value, edit?.version ?? state.version);
+                }}
+              >
+                <fieldset disabled={busy}>
+                  <NumberBox
+                    title={labels[field]}
+                    value={Number(value)}
+                    max={max}
+                    set={(v) =>
+                      set({
+                        value: v,
+                        version: edit?.version ?? state.version,
+                      })}
+                  />
+                  <button disabled={busy || !!changed}>Salvar</button>
+                </fieldset>
+              </form>
+            )}
+          </>
+        )}
+      {(error || changed) && (
+        <div role="alert">
+          <p>
+            {error || "Estado alterado em outra janela."} Valor da mesa ·{" "}
+            {state.value || "0"}
+          </p>
+          <button
+            onClick={() => {
+              set(null);
+              fail("");
+            }}
+          >
+            Usar valor da mesa
+          </button>
+          <button disabled={busy} onClick={() => save(value, state.version)}>
+            Confirmar minha edição
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+function Projection(
+  { scene, change, write }: {
+    write?: (m: Card) => WriteNode;
+    scene: Scene;
+    change?: (m: Card, k: Key) => Send;
+  },
+) {
+  return (
+    <div className="projection">
+      <h2>{scene.name}</h2>
+      <div className="scene-grid">
+        {scene.modules?.map((m) => (
+          <section
+            className={"scene-card " + m.kind +
+              (m.visible === false ? " secret" : "")}
+            key={m.id}
+          >
+            <div className="module-name">
+              <Emblem kind={m.kind} />
+              <div>
+                <small>
+                  {titles[m.kind]}
+                  {m.visible === false ? " · Só Diretor" : ""}
+                </small>
+                <h3>{m.name}</h3>
+              </div>
+            </div>
+            {m.kind === "net" && (
+              <Suspense fallback={<p>Abrindo mapa…</p>}>
+                <Network
+                  graph={m as Graph}
+                  write={m.control ? write?.(m) : undefined}
+                />
+              </Suspense>
+            )}
+            {info[m.kind].map((k) =>
+              m[k] && (
+                <div key={k} className="sc-fact">
+                  <small>
+                    {label(m.kind, k)}
+                    {m.hidden?.includes(k) ? " · Privado" : ""}
+                  </small>
+                  <p>{m[k]}</p>
+                </div>
+              )
+            )}
+            {fields[m.kind].map((k) =>
+              m.states[k] && (
+                <div key={k}>
+                  {m.hidden?.includes(k) && <small>Privado</small>}
+                  <LiveState
+                    field={k}
+                    state={m.states[k]!}
+                    send={change?.(m, k)}
+                  />
+                </div>
+              )
+            )}
+            {m.notes && (
+              <div className="sc-note">
+                <small>Notas do Diretor</small>
+                <p>{m.notes}</p>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+export default function Scenes(
+  { director, people, active, onDirty }: {
+    onDirty?: (dirty: boolean) => void;
+    director: boolean;
+    people: Member[];
+    active: boolean;
+  },
+) {
+  const [scene, show] = useState<Scene>(),
+    [library, list] = useState<Draft[]>([]),
+    [draft, choose] = useState<Draft>(),
+    [preview, project] = useState<Scene>();
+  const [mode, tab] = useState<"live" | "library" | "edit" | "preview">("live"),
+    [busy, lock] = useState(false),
+    [dirty, mark] = useState(false);
+  const [issue, warn] = useState(""),
+    [notice, tell] = useState(""),
+    [error, fail] = useState("");
+  const [conflict, setConflict] = useState(false);
+  useEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty, onDirty]);
+  const seen = useRef(-1), sceneRef = useRef<number | undefined>(undefined);
+  const refresh = useCallback(async () => {
+    try {
+      const s = await rpc<Scene>("scene_snapshot");
+      if (s.seq >= seen.current) {
+        seen.current = s.seq;
+        show(s);
+        warn("");
+      }
+    } catch (e) {
+      warn(message(e));
+      throw e;
+    }
+  }, []);
+  const reload = useCallback(
+    async () => {
+      const remote = await rpc<Draft[]>("scene_library");
+      list((old) => {
+        const latest = new Map(remote.map((d) => [d.id, d]));
+        for (const d of old) {
+          if (d.version > (latest.get(d.id)?.version ?? 0)) {
+            latest.set(d.id, d);
+          }
+        }
+        return Array.from(latest.values());
+      });
+      return remote;
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    let mounted = true;
+    const update = () => {
+      if (mounted) void refresh().catch(() => {});
+    };
+    const channel = db!.channel("active-scene").on("postgres_changes", {
+      schema: "public",
+      table: "scene_signal",
+      event: "UPDATE",
+    }, ({ new: signal }) => {
+      if (signal.seq > seen.current) {
+        seen.current = signal.seq;
+        if (signal.revision !== sceneRef.current) show(undefined);
+        update();
+      }
+    }).subscribe((s) => {
+      if (s === "SUBSCRIBED") update();
+    });
+    update();
+    if (director) void reload().catch((e) => fail(message(e)));
+    const id = setInterval(() => {
+      if (!document.hidden) update();
+    }, 15000);
+    window.addEventListener("focus", update);
+    window.addEventListener("online", update);
+    return () => {
+      mounted = false;
+      clearInterval(id);
+      window.removeEventListener("focus", update);
+      window.removeEventListener("online", update);
+      void db!.removeChannel(channel);
+    };
+  }, [active, refresh, reload, director]);
+
+  sceneRef.current = scene?.revision;
+  useEffect(() => {
+    if (!dirty) return;
+    const before = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", before);
+    return () => window.removeEventListener("beforeunload", before);
+  }, [dirty]);
+  const change = (m: Card, k: Key): Send => async (value, version) => {
+    try {
+      await rpc("change_scene_state", {
+        p_revision: scene!.revision,
+        p_module: m.id,
+        p_field: k,
+        p_value: value,
+        p_version: version,
+      });
+    } catch (e) {
+      await refresh().catch(() => {});
+      throw e;
+    }
+    await refresh();
+  };
+  const write = (m: Card): WriteNode => async (n, update) => {
+    try {
+      await rpc("change_network_node", {
+        p_revision: scene!.revision,
+        p_module: m.id,
+        p_node: n.id,
+        p_version: n.version,
+        p_hacked: "hacked" in update ? update.hacked : null,
+        p_status: "status" in update ? update.status : null,
+      });
+    } catch (e) {
+      await refresh().catch(() => {});
+      throw e;
+    }
+    await refresh();
+  };
+  function navigate(where: typeof mode) {
+    tab(where);
+    tell("");
+    fail("");
+    window.scrollTo(0, 0);
+  }
+  async function openLatest(id: string, copy = false) {
+    if (busy) return;
+    lock(true);
+    try {
+      const latest = (await reload()).find((d) => d.id === id);
+      if (!latest) throw Error("Não encontrei esse rascunho na biblioteca.");
+      edit(latest, copy);
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      lock(false);
+    }
+  }
+  function edit(d: Draft, copy = false) {
+    if (dirty && !confirm("Descartar as alterações não salvas?")) return;
+    setConflict(false);
+    choose(
+      copy
+        ? {
+          ...d,
+          id: uid(),
+          name: (d.name + " · Cópia").slice(0, 160),
+          version: 0,
+          modules: d.modules.map((m) => ({
+            ...m,
+            id: uid(),
+            allow: {},
+            ...(m.kind === "net" ? cloneGraph(m as Graph) : {}),
+          })),
+        }
+        : d,
+    );
+    mark(copy || !d.version);
+    navigate("edit");
+  }
+  function patch(p: Partial<Draft>) {
+    choose((d) => ({ ...d!, ...p }));
+    mark(true);
+    tell("");
+    if (!conflict) fail("");
+  }
+  async function act(operation: "save" | "preview" | "publish" | "copy") {
+    if (!draft || busy) return;
+    if (operation !== "publish") {
+      if (!draft.name.trim()) return fail("Preencha o nome da cena.");
+      for (const [i, m] of draft.modules.entries()) {
+        if (!m.name.trim()) {
+          return fail(
+            "Módulo " + (i + 1) + " · Preencha " + names[m.kind] + ".",
+          );
+        }
+        if (m.kind === "net" && m.nodes?.some((n) => !n.name.trim())) {
+          return fail(
+            m.name + " · Há um nó sem nome. Use Corrigir título no mapa.",
+          );
+        }
+      }
+    }
+    lock(true);
+    fail("");
+    tell("");
+    try {
+      if (operation === "publish") {
+        if (!preview || preview.seq !== scene?.seq) {
+          throw Error("A mesa mudou. Atualize a prévia antes de publicar.");
+        }
+        await rpc("publish_scene", {
+          p_id: draft.id,
+          p_version: draft.version,
+          p_seq: preview.seq,
+        });
+        navigate("live");
+        show(undefined);
+        await refresh().catch(() => {});
+        tell("Cena publicada.");
+        return;
+      }
+      let d = draft;
+      if (operation === "copy") {
+        d = {
+          ...d,
+          id: uid(),
+          name: (d.name + " · Cópia").slice(0, 160),
+          version: 0,
+          modules: d.modules.map((m) => ({
+            ...m,
+            id: uid(),
+            allow: {},
+            ...(m.kind === "net" ? cloneGraph(m as Graph) : {}),
+          })),
+        };
+      }
+      if (dirty || !d.version || operation === "copy") {
+        d = await rpc<Draft>("save_scene", {
+          p_id: d.id,
+          p_version: d.version,
+          p_name: d.name,
+          p_modules: d.modules,
+          p_notes: d.notes,
+        });
+        setConflict(false);
+        choose(d);
+        mark(false);
+        list((items) => [d, ...items.filter((item) => item.id !== d.id)]);
+      }
+      if (operation === "preview") {
+        const snapshot = await rpc<Scene>("scene_snapshot", {
+          p_preview: d.id,
+        });
+        if (
+          snapshot.draftVersion !== undefined &&
+          snapshot.draftVersion !== d.version
+        ) {
+          throw Error(
+            "O rascunho mudou. Reabra a versão salva para conferir as alterações.",
+          );
+        }
+        project(snapshot);
+        navigate("preview");
+        await refresh();
+      } else {
+        tell("Rascunho salvo.");
+        void refresh().catch(() => {});
+      }
+    } catch (e) {
+      fail(message(e));
+      if (/rascunho (mudou|alterado)/i.test(message(e))) setConflict(true);
+      if (operation === "publish") void refresh().catch(() => {});
+    } finally {
+      lock(false);
+    }
+  }
+  const current = scene?.source;
+  const reopen = conflict && draft && (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => openLatest(draft.id)}
+    >
+      Reabrir versão salva
+    </button>
+  );
+  const privateMode = director && mode !== "live";
+  const changed = preview?.seq !== scene?.seq;
+  return (
+    <div className="scenes">
+      <div className="title">
+        {!privateMode && scene?.name
+          ? <span className="onair">Em jogo</span>
+          : (
+            <div>
+              <span className="rule" />
+              <h1>{privateMode ? "Preparar cena" : "Cena"}</h1>
+            </div>
+          )}
+        {director && (
+          <div className="sc-row">
+            {current && !privateMode && (
+              <button
+                disabled={busy}
+                onClick={() => openLatest(current)}
+              >
+                Editar rascunho
+              </button>
+            )}
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (privateMode) {
+                  navigate("live");
+                  return;
+                }
+                if (dirty) {
+                  navigate("edit");
+                  return;
+                }
+                navigate("library");
+                void reload().catch((e) => fail(message(e)));
+              }}
+            >
+              {privateMode
+                ? "Ao vivo"
+                : dirty
+                ? "Retomar edição"
+                : "Preparar cenas"}
+            </button>
+          </div>
+        )}
+      </div>
+      {issue && (
+        <p role="alert">
+          {issue}{" "}
+          <button onClick={() => void refresh().catch(() => {})}>
+            Reconectar
+          </button>
+        </p>
+      )}
+      {notice && mode !== "edit" && <p role="status">{notice}</p>}
+      {error && mode !== "edit" && (
+        <p role="alert">{error} {mode === "preview" && reopen}</p>
+      )}
+      {director && mode === "live" && scene?.unpublished && (
+        <p className="sc-pending">
+          Há alterações salvas que ainda não foram publicadas.
+        </p>
+      )}
+      {mode === "live" && (scene?.name
+        ? (
+          <>
+            <Projection
+              key={scene.revision}
+              scene={scene}
+              change={change}
+              write={write}
+            />
+          </>
+        )
+        : scene && (
+          <section className="sc-empty">
+            <h2>Nenhuma cena publicada</h2>
+            {director
+              ? (
+                <button className="accent" onClick={() => edit(fresh())}>
+                  Criar cena
+                </button>
+              )
+              : <p>A cena aparecerá aqui quando o Diretor publicar.</p>}
+          </section>
+        ))}
+      {privateMode && mode === "library" && (
+        <>
+          <div className="sc-row">
+            <p>Rascunhos do Diretor</p>
+            <button className="accent" onClick={() => edit(fresh())}>
+              Nova cena
+            </button>
+          </div>
+          {library.map((d) => (
+            <div className="library-item" key={d.id}>
+              <div>
+                <strong>{d.name}</strong>
+                <small>
+                  {d.modules.length}{" "}
+                  {d.modules.length === 1 ? "módulo" : "módulos"}
+                  {scene?.source === d.id
+                    ? scene.unpublished
+                      ? " · Publicação pendente"
+                      : " · Em jogo"
+                    : ""}
+                </small>
+              </div>
+              <div className="sc-row">
+                <button disabled={busy} onClick={() => openLatest(d.id, true)}>
+                  Duplicar
+                </button>
+                <button disabled={busy} onClick={() => openLatest(d.id)}>
+                  Editar
+                </button>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+      {privateMode && mode === "edit" && draft && (
+        <form
+          className="scene-form"
+          onInvalid={() =>
+            fail("Confira o campo indicado antes de salvar a cena.")}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void act(
+              (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                  "value",
+                ) === "preview"
+                ? "preview"
+                : (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                    "value",
+                  ) === "copy"
+                ? "copy"
+                : "save",
+            );
+          }}
+        >
+          <fieldset disabled={busy}>
+            <div className="sc-row">
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    !dirty || confirm("Descartar as alterações não salvas?")
+                  ) {
+                    mark(false);
+                    navigate("library");
+                    void reload().catch((e) => fail(message(e)));
+                  }
+                }}
+              >
+                Rascunhos
+              </button>
+              <small>
+                {dirty ? "Alterações não salvas" : "Salvo"} · Só Diretor
+              </small>
+            </div>
+            <Text
+              title="Nome da cena"
+              value={draft.name}
+              set={(name) => patch({ name })}
+              required
+              limit={160}
+            />
+            <Text
+              title="Notas privadas da cena"
+              long
+              value={draft.notes}
+              set={(notes) => patch({ notes })}
+            />
+            {draft.modules.map((m) => (
+              <Configure
+                key={m.id}
+                m={m}
+                people={people.filter((p) => p.status !== "archived")}
+                patch={(v) =>
+                  patch({
+                    modules: draft.modules.map((x) =>
+                      x.id === m.id ? { ...x, ...v } : x
+                    ),
+                  })}
+                remove={() => {
+                  if (confirm("Remover este módulo do rascunho?")) {
+                    patch({
+                      modules: draft.modules.filter((x) => x.id !== m.id),
+                    });
+                  }
+                }}
+              />
+            ))}
+            <div className="sc-tools">
+              {(Object.keys(titles) as Kind[]).map((kind) => (
+                <button
+                  type="button"
+                  className={kind}
+                  key={kind}
+                  onClick={() =>
+                    patch({ modules: [...draft.modules, create(kind)] })}
+                >
+                  <Emblem kind={kind} />+ {titles[kind]}
+                </button>
+              ))}
+            </div>
+            <div className="sc-save">
+              {error && <p role="alert">{error}</p>}
+              {notice && (
+                <>
+                  <p role="status">{notice}</p>
+                  <small>
+                    Para mostrar as mudanças à mesa, abra a prévia e escolha
+                    Publicar cena.
+                  </small>
+                </>
+              )}
+              <div className="sc-row">
+                <button value="save">Salvar rascunho</button>
+                {reopen}
+                {conflict && (
+                  <button value="copy">
+                    Salvar cópia
+                  </button>
+                )}
+                <button className="accent" value="preview">
+                  Prévia dos jogadores
+                </button>
+              </div>
+            </div>
+          </fieldset>
+        </form>
+      )}
+      {privateMode && mode === "preview" && preview && (
+        <>
+          <div className="preview-panel">
+            <b>Prévia dos jogadores</b>
+            <p>
+              {changed
+                ? "A mesa mudou. Atualize a prévia."
+                : scene?.source === draft?.id
+                ? "Os valores em jogo serão preservados nos módulos mantidos."
+                : "Publicar substitui a cena ativa e usa os valores iniciais deste rascunho."}
+            </p>
+            <div className="sc-row">
+              <button disabled={busy} onClick={() => navigate("edit")}>
+                Voltar à edição
+              </button>
+              {conflict
+                ? null
+                : changed
+                ? (
+                  <button disabled={busy} onClick={() => act("preview")}>
+                    Atualizar prévia
+                  </button>
+                )
+                : (
+                  <button
+                    className="accent"
+                    disabled={busy}
+                    onClick={() => act("publish")}
+                  >
+                    Publicar cena
+                  </button>
+                )}
+            </div>
+          </div>
+          <Projection scene={preview} />
+        </>
+      )}
+    </div>
+  );
+}

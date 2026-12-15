@@ -1,0 +1,115 @@
+"""Smoke test against an installed, disposable local table. See INSTALL.md."""
+import os
+import uuid
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+base = os.environ["MN_TEST_URL"].rstrip("/")
+if urlparse(base).hostname not in {"localhost", "127.0.0.1"}:
+    raise SystemExit("Use uma mesa descartável em localhost.")
+name = "Lince " + uuid.uuid4().hex[:6]
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+    desktop = browser.new_context(viewport={"width": 1280, "height": 820})
+    mobile = browser.new_context(viewport={"width": 360, "height": 800}, is_mobile=True)
+    director = desktop.new_page()
+    director.goto(base)
+    director.get_by_label("E-mail do Diretor").fill(os.environ["MN_TEST_EMAIL"])
+    director.get_by_label("Senha", exact=True).fill(os.environ["MN_TEST_PASSWORD"])
+    director.get_by_role("button", name="Entrar como Diretor").click()
+    director.get_by_role("button", name="+ Personagem").click()
+    director.get_by_label("Nome / Codinome").fill(name)
+    director.get_by_role("button", name="Criar personagem").click()
+    director.get_by_role("button", name="Gerar convite").click()
+    link = director.get_by_label("Convite individual").input_value()
+    player = mobile.new_page()
+    player.goto(link)
+    expect(player.get_by_role("heading", name=name, exact=True)).to_be_visible()
+    assert "#" not in player.url
+    player.get_by_role("button", name="Entrar", exact=True).click()
+    expect(player.get_by_label("Nome / Codinome")).to_have_value(name)
+    def button(p,s):return p.get_by_role("button",name=s,exact=True)
+    def field(p,s):return p.get_by_label(s,exact=True)
+    def saved(p):
+        expect(p.locator('.sheetstate')).to_be_empty(timeout=6000)
+    for p in [director,player]:
+        p.set_default_timeout(6500)
+        p.on("pageerror",lambda ex: print("ERROR",ex))
+    button(player,"Fôlego perdido 8").click()
+    expect(button(director,"Fôlego perdido 8")).to_have_attribute("aria-pressed","true")
+    button(player,"Fôlego perdido 0").click()
+    button(player,"Instabilidade 11").click()
+    button(player,"Limite de Instabilidade 7").click()
+    expect(player.get_by_text("Excedente +4")).to_be_visible()
+    field(player,"Lema").fill("Uma memória. "*200)
+    field(player,"Idade").select_option("Jovem")
+    field(player,"Ferido").check()
+    button(player,"Físico 3").click()
+    saved(player)
+    # Test a still-mounted sheet by hiding the player's view and editing from the Director's.
+    expect(field(director, "Lema")).to_be_visible()
+    button(player,"Cena").click()
+    field(director,"Missão").fill("Atravessar o distrito. "*80)
+    field(director,"Missão").blur()
+    saved(director)
+    expect(player.locator('textarea[aria-label="Missão"]')).to_have_value("Atravessar o distrito. "*80)
+    button(player,"Ficha").click()
+    player.wait_for_function("""() => {
+        const field=document.querySelector('textarea[aria-label="Missão"]');
+        return field.clientHeight > 100 && field.clientHeight >= field.scrollHeight;
+    }""")
+    # Conflict followed by a failed reread must preserve the local edit for retry.
+    player.route('**/rpc/save_sheet', lambda r: r.fulfill(status=409,json={"code":"40001","message":"Ficha alterada"}), times=1)
+    player.route('**/sheet_fields?*field=eq.archetype*',lambda r:r.fulfill(status=500,json={"message":"offline"}),times=1)
+    field(player,"Arquétipo").fill("Mercenário")
+    field(player,"Arquétipo").blur()
+    expect(player.get_by_text("Falha ao consultar o valor da mesa")).to_be_visible()
+    button(player,"Tentar de novo").click()
+    saved(player)
+    expect(field(director,"Arquétipo")).to_have_value("Mercenário")
+    player.evaluate("window.scrollTo(0,0)")
+    player.screenshot(path="/tmp/sheet-mobile.png")
+    director.evaluate("window.scrollTo(0,0)")
+    director.screenshot(path="/tmp/sheet-desktop.png")
+    button(player,"Arsenal").click()
+    button(player,"+ Arma").click()
+    field(player,"Arma").fill("Neblina")
+    field(player,"Reserva").fill("12")
+    field(player,"Unidade").select_option("Unidades")
+    field(player,"Pente carregado").check()
+    button(player,"+ Vantagem").click()
+    field(player,"Vantagem").fill("Teste")
+    saved(player)
+    button(player,"Mapa Corporal").click()
+    button(player,"+ Implante").click()
+    field(player,"Categoria").select_option("Pele")
+    field(player,"Implante").fill("Neon")
+    saved(player)
+    assert player.evaluate('document.body.scrollWidth<=innerWidth')
+    player.reload()
+    expect(field(player,'Lema')).to_have_value("Uma memória. "*200)
+    expect(button(player,"Fôlego perdido 0")).to_have_attribute("aria-pressed","true")
+    expect(button(player,"Físico 3")).to_have_attribute("aria-pressed","true")
+    button(player,"Arsenal").click()
+    expect(field(player,"Reserva")).to_have_value("12")
+    expect(field(player,"Pente carregado")).to_be_checked()
+    button(player,"Mapa Corporal").click()
+    expect(field(player,"Categoria")).to_have_value("Pele")
+    button(director,'Ver equipe').click()
+    expect(director.locator('.teammate').filter(has_text=name).get_by_text('Neblina',exact=False)).to_be_visible()
+    with player.expect_download() as result:
+        button(player,'Exportar ficha').click()
+    import json
+    assert json.load(open(result.value.path()))["fields"]["instability"]==11
+    player.get_by_label("Abrir rolador").click()
+    import time
+    player.route('**/functions/v1/mesa',lambda route:(time.sleep(.7),route.continue_()))
+    player.locator('.throw').click()
+    expect(player.locator('.casting .spinning').first).to_be_visible(timeout=450)
+    expect(player.locator('.outcome')).to_be_visible()
+    button(player,"Moeda").click()
+    player.locator('.throw').click()
+    expect(player.locator('.casting .flipping')).to_be_visible(timeout=450)
+    expect(player.locator('.outcome')).to_be_visible()
+    print('PASS mobile, realtime, reload, long text, inventory, export, immediate dice and coin motion')
