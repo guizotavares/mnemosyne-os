@@ -28,10 +28,29 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run check
+      - name: Validar credencial do Pages
+        id: pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'guizotavares/mnemosyne-os'
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: python
+        run: |
+          import os, re, sys
+          raw = os.environ.get("RAW_TOKEN", "").strip()
+          if not raw:
+              sys.exit("Configure CLOUDFLARE_API_TOKEN nos segredos do repositório.")
+          # Aceita o valor puro ou o cabeçalho de autorização copiado do painel.
+          value = raw.strip("\"'").strip()
+          value = re.sub(r"^(?:(?:Authorization:\s*)?Bearer\s+|CLOUDFLARE_API_TOKEN\s*=\s*)", "", value, flags=re.I).strip("\"'").strip()
+          if not re.fullmatch(r"[A-Za-z0-9._~-]+={0,2}", value):
+              sys.exit("Formato inválido. Salve somente o valor do token do Cloudflare.")
+          print(f"::add-mask::{value}", flush=True)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"token={value}", file=output)
       - name: Publicar no Cloudflare Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'guizotavares/mnemosyne-os'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
         with:
           accountId: e81a06dd6670f1899ccc303e94adb4e4
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ steps.pages.outputs.token }}
           command: pages deploy dist --project-name=mnemosyne-os --branch=main --commit-hash=${{ github.sha }}
