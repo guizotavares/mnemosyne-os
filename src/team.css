@@ -10,7 +10,7 @@
   min-width: 0;
   background: #16151e;
   border: 1px solid #393442;
-  border-radius: 16px;
+  border-radius: 2px;
   overflow: hidden;
   box-shadow: 0 8px 22px #07060a33;
 }
@@ -68,19 +68,19 @@
   gap: 10px;
 }
 .reading {
-  --fill: #af93fa;
+  --fill: var(--violet);
   display: grid;
-  grid-template-columns: 106px 1fr 51px;
+  grid-template-columns: 1fr auto;
   gap: 10px;
   align-items: center;
   font-size: 14px;
   color: #dfdbe9;
 }
 .reading.red {
-  --fill: #ff5d72;
+  --fill: var(--red);
 }
 .reading.mint {
-  --fill: #64dcc2;
+  --fill: var(--cyan);
 }
 .reading b {
   text-align: right;
@@ -91,24 +91,11 @@
   font: 400 13px monospace;
   color: #b5acbf;
 }
-.mini-track {
-  display: flex;
-  gap: 3px;
+.reading.yellow {
+  --fill: var(--yellow);
 }
-.mini-track i {
-  flex: 1;
-  background: #383342;
-  height: 12px;
-  border-radius: 2px;
-}
-.mini-track i.on {
-  background: var(--fill);
-}
-.mini-track i.cut {
-  background: repeating-linear-gradient(135deg,#593942 0 2px,#281f29 2px 5px);
-}
-.mini-track i.cut.on {
-  background: #ff8191;
+.team-condition b {
+  color: var(--red);
 }
 .ego-count,
 .ammo,
@@ -194,10 +181,7 @@
   .reading {
     gap: 6px;
     font-size: 13px;
-    grid-template-columns: 95px 1fr 46px;
-  }
-  .mini-track {
-    gap: 2px;
+    grid-template-columns: 1fr auto;
   }
   .teamhead strong {
     font-size: 1.1rem;

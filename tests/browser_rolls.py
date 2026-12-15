@@ -28,9 +28,9 @@ with sync_playwright() as pw:
     expect(player.get_by_role("heading", name=name, exact=True)).to_be_visible()
     assert "#" not in player.url
     player.get_by_role("button", name="Entrar neste aparelho", exact=True).click()
-    expect(player.get_by_label("Nome / Codinome")).to_have_value(name)
+    expect(player.get_by_role("heading", name=name,exact=True)).to_be_visible()
     third=browser.new_page(viewport={"width":390,"height":800})
-    director.get_by_role("button",name="Ver equipe").click()
+    director.get_by_role("button",name="Equipe").click()
     director.get_by_role("button",name="+ Personagem").click()
     director.get_by_label("Nome / Codinome").fill("Eco "+name)
     director.get_by_role("button",name="Criar personagem").click()
@@ -88,7 +88,7 @@ with sync_playwright() as pw:
     third.get_by_label('Abrir rolador').click()
     compare()
     button(director,"Roleta").click()
-    for _ in range(5): director.get_by_label("Aumentar").click()
+    for _ in range(5): director.get_by_label("Aumentar",exact=True).click()
     button(director,"Chamar roleta").click()
     button(director,"Girar").click()
     for p in clients:

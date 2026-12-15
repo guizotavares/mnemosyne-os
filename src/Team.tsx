@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Character, command, db } from "./api";
-import { Field, Meter } from "./Sheet";
+import { activeConditions, Meter } from "./Resources";
+import { Field } from "./Sheet";
 import type { Card, Store } from "./useSheets";
 import "./team.css";
 export type Member = Character & {
@@ -154,9 +155,10 @@ export function InviteControls(
 }
 const tracks = [
   ["breath", "Fôlego perdido", 12, 0, "red"],
-  ["instability", "Instabilidade", 12, 0, "mint"],
-  ["adrenaline", "Adrenalina", 6, 1, ""],
+  ["instability", "Instabilidade", 12, 0, ""],
+  ["adrenaline", "Adrenalina", 6, 1, "yellow"],
   ["hero", "Protagonismo", 3, 1, ""],
+  ["evolution", "Evoluções", 3, 0, "mint"],
   ["bullets", "Balas Letais", 6, 1, "red"],
 ] as const;
 const accessNames = {
@@ -299,14 +301,18 @@ export function Team(
                 <div className="readings">
                   {tracks.map(([field, name, max, base, tint]) => {
                     const v = Number(f[field] ?? base);
-                    const cap = field === "instability" ? limit : max;
+                    const cap = field === "instability"
+                      ? limit
+                      : Number(f[field + "Max"] ?? max);
                     return edit && director
                       ? (
                         <Meter
                           key={field}
                           title={name}
                           value={v}
-                          max={max}
+                          max={field === "instability" ? max : cap}
+                          unbounded={field === "instability" ||
+                            field === "hero"}
                           limit={cap}
                           tint={tint}
                           change={(v) => sheets.edit(c.id, field, v)}
@@ -315,18 +321,6 @@ export function Team(
                       : (
                         <div className={"reading " + tint} key={field}>
                           <span>{name}</span>
-                          <span className="mini-track" aria-hidden="true">
-                            {Array.from(
-                              { length: max },
-                              (_, i) => (
-                                <i
-                                  key={i}
-                                  className={(i < v ? "on " : "") +
-                                    (i >= cap ? "cut" : "")}
-                                />
-                              ),
-                            )}
-                          </span>
                           <b>
                             {v}
                             <span>/{cap}</span>
@@ -354,6 +348,11 @@ export function Team(
                         </b>
                       </div>
                     )}
+                  {activeConditions(f).map(([k, t, e]) => (
+                    <div className="team-condition" key={k}>
+                      <b>{t}</b> {e}
+                    </div>
+                  ))}
                   {weapons.map(([key, w]) => {
                     const set = (
                       field: string,

@@ -7,6 +7,15 @@ import {
 } from "react";
 import type { Character } from "./api";
 import type { Card, Scalar, Store, Value } from "./useSheets";
+import {
+  activeConditions,
+  capacities,
+  Chambers,
+  conditions,
+  Counter,
+  Meter,
+} from "./Resources";
+import { Panel, Pencil } from "./Panel";
 import "./sheet.css";
 const attributes = [
   ["Físico", "Resistência", "Luta", "Força", "Acrobacia"],
@@ -16,6 +25,7 @@ const attributes = [
   ["Instinto", "Percepção", "Destreza", "Furtividade", "Manha de Rua"],
 ];
 const defaults: Record<string, number> = {
+  ...capacities,
   hero: 1,
   adrenaline: 1,
   bullets: 1,
@@ -47,61 +57,16 @@ const initial: Record<string, Card> = {
   weapon: { reserve: 0, unit: "Pentes" },
   item: { quantity: 1 },
 };
-export function Meter({
-  title,
-  value,
-  max,
-  change,
-  tint = "",
-  note,
-  limit = max,
-  compact = false,
-}: {
-  title: string;
-  value: number;
-  max: number;
-  change?: (v: number) => void;
-  tint?: string;
-  note?: string;
-  limit?: number;
-  compact?: boolean;
-}) {
-  return (
-    <div className={"meter " + tint + (compact ? " compact" : "")}>
-      <div>
-        <b>{title}</b>
-        <output>
-          {value} <span>/ {limit}</span>
-        </output>
-      </div>
-      <div role="group" aria-label={title} className="track">
-        {Array.from(
-          { length: max + 1 },
-          (_, n) => (
-            <button
-              type="button"
-              disabled={!change}
-              className={(n && n <= value ? "lit " : "") +
-                (n > limit ? "cut " : "") +
-                (title === "Fôlego perdido" && n === 8 ? "boundary" : "")}
-              key={n}
-              aria-pressed={n === value}
-              aria-label={title + " " + n}
-              onClick={() => change?.(n)}
-            >
-              {n === 0 ? "0" : n > limit ? "×" : n === value ? "✓" : ""}
-            </button>
-          ),
-        )}
-      </div>
-      {note && <small>{note}</small>}
-    </div>
-  );
-}
 export function SaveState({ store }: { store: Store }) {
   return (
     <div className="sheetstate" role="status">
-      {store.cacheFailed&&<p role="alert">O navegador não pôde guardar a fila local. Aguarde a confirmação antes de sair.</p>}{store.failed
+      {store.cacheFailed && (
+        <p role="alert">
+          O navegador não pôde guardar a fila local. Aguarde a confirmação antes
+          de sair.
+        </p>
+      )}
+      {store.failed
         ? (
           <button onClick={store.refresh}>
             Falha ao sincronizar fichas · Tentar de novo
@@ -116,8 +81,12 @@ export function SaveState({ store }: { store: Store }) {
       {[...store.edits].map(([k, d]) =>
         d.error && (
           <div key={k} role="alert">
-            <b>{d.error==="Pendente"?"Pendente · reenvio ao reconectar":d.error}</b> · Sua edição{" "}
-            <pre>{JSON.stringify(d.row.value)}</pre>
+            <b>
+              {d.error === "Pendente"
+                ? "Pendente · reenvio ao reconectar"
+                : d.error}
+            </b>{" "}
+            · Sua edição <pre>{JSON.stringify(d.row.value)}</pre>
             {d.error === "Conflito" && (
               <>
                 Na mesa <pre>{JSON.stringify(store.saved.get(k)?.value)}</pre>
@@ -244,11 +213,12 @@ export function Field(
   );
 }
 export function Sheet(
-  { person, editable, store, editor }: {
+  { person, editable, store, editor, canClose }: {
     person: Character;
     editable: boolean;
     store: Store;
     editor: ReactNode;
+    canClose: () => boolean;
   },
 ) {
   const [page, tab] = useState(0);
@@ -257,27 +227,14 @@ export function Sheet(
   const put = (k: string, v: Value, delay = 0) => {
     if (editable) store.edit(id, k, v, delay);
   };
-  const meter = (
-    k: string,
-    t: string,
-    max: number,
-    tint = "",
-    note?: string,
-    limit = max,
-    compact = false,
-    base = 0,
-  ) => (
-    <Meter
-      title={t}
-      value={num(k, base)}
-      max={max}
-      tint={tint}
-      note={note}
-      limit={limit}
-      compact={compact}
-      change={editable ? (v) => put(k, v) : undefined}
-    />
-  );
+  const [panel, show] = useState("");
+  const [category, filter] = useState("");
+  const str = (key: string) => String(f[key] ?? "");
+  const change = (key: string) =>
+    editable ? (v: number) => put(key, v) : undefined;
+  const close = () => {
+    if (panel !== "identity" || canClose()) show("");
+  };
   function field(
     k: string,
     label: string,
@@ -305,23 +262,38 @@ export function Sheet(
       />
     );
   }
-  const block = (title: string, children: ReactNode) => (
-    <section className="sheetbox">
-      <h3>{title}</h3>
-      <div className="formgrid">{children}</div>
-    </section>
-  );
   function card(k: string) {
     const type = k.split(":")[0],
       c = (a: string, b: string, t: Kind = "text") => field(a, b, t, k);
+    const record = f[k] as Card;
+    const icon = c("icon", "Ícone", [
+      "◈",
+      "✦",
+      "⬡",
+      "☠",
+      "⚡",
+      "◎",
+      "✚",
+      "▣",
+      "△",
+      "◆",
+      "◇",
+    ]);
     switch (type) {
       case "weapon":
         return (
           <>
             {c("name", "Arma")}
+            {icon}
             {c("capacity", "Melhorias · ocupadas / limite")}
             <div className="ranges wide">
-              {["CC", "C", "M", "L"].map((x) => c(x.toLowerCase(), x))}
+              {["CC", "C", "M", "L"].map((x) => {
+                const key = x.toLowerCase(),
+                  options = ["-3", "-2", "-1", "0", "+1", "+2", "+3", "A", "X"],
+                  legacy = String(record?.[key] ?? "");
+                if (legacy && !options.includes(legacy)) options.push(legacy);
+                return c(key, x, options);
+              })}
             </div>
             {c("factory", "Fábrica", "long")}
             {c("mods", "Modificações / Gambiarra", "long")}
@@ -334,16 +306,24 @@ export function Sheet(
         return (
           <>
             {c("name", "Item")}
+            {icon}
             {c("quantity", "Quantidade", "num")}
             {c("effect", "Efeito / Melhorias / Capacidade", "long")}
           </>
         );
       case "condition":
-        return <>{c("name", "Condição")}{c("active", "Ativa", "check")}</>;
+        return (
+          <>
+            {c("name", "Condição")}
+            {c("effect", "Penalidade / Efeito")}
+            {c("active", "Ativa", "check")}
+          </>
+        );
       case "advantage":
         return (
           <>
             {c("name", "Vantagem")}
+            {icon}
             {c("used", "Usada", "check")}
             {c("effect", "Efeito / Custo / Momento / Frequência", "long")}
           </>
@@ -367,8 +347,30 @@ export function Sheet(
           <>
             {c("category", "Categoria", categories)}
             {c("name", "Implante")}
+            {icon}
             {c("charge", "Carga resultante", "num")}
-            {c("variant", "Versão", ["Fábrica", "Update", "Jailbreak"])}
+            <label className="check">
+              <input
+                type="checkbox"
+                disabled={!editable}
+                checked={record?.variant === "Jailbreak"}
+                onChange={(e) =>
+                  put(k, {
+                    ...record,
+                    ...(record.variant === "Update"
+                      ? {
+                        mods: ["Update", record.mods].filter(Boolean).join(
+                          "\n",
+                        ),
+                      }
+                      : {}),
+                    variant: e.target.checked ? "Jailbreak" : "Fábrica",
+                  })}
+              />Jailbreak
+            </label>
+            {record?.variant === "Update" && (
+              <small>Versão anterior · Update</small>
+            )}
             {c("damaged", "Avaria", "check")}
             {c("used", "Usado", "check")}
             {c("effect", "Efeito original / Frequência", "long")}
@@ -390,39 +392,6 @@ export function Sheet(
           </>
         );
     }
-  }
-  function list(type: string, label: string) {
-    const keys = Object.keys(f).filter((k) => k.startsWith(type + ":"));
-    if (!editable && !keys.length) return null;
-    return (
-      <section className="sheetbox">
-        <h3>{titles[type]}</h3>
-        {keys.map((k) => (
-          <div key={k} className="formgrid itemcard">
-            {card(k)}
-            {editable && (
-              <button
-                className="remove"
-                onClick={() => {
-                  if (confirm("Remover esta entrada da ficha?")) put(k, null);
-                }}
-              >
-                Remover
-              </button>
-            )}
-          </div>
-        ))}
-        {editable && (
-          <button
-            className="additem"
-            onClick={() =>
-              put(type + ":" + crypto.randomUUID(), initial[type] ?? {})}
-          >
-            + {label}
-          </button>
-        )}
-      </section>
-    );
   }
   function backup() {
     const values: Record<string, Value> = {
@@ -453,194 +422,527 @@ export function Sheet(
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
-  const limit = num("limit"), shield = (f.shield ?? {}) as Card;
   if (!store.online) return null;
+  const limit = num("limit"),
+    shield = (f.shield ?? {}) as Card,
+    loss = Number(shield.loss ?? 0);
+  const keys = (type: string) =>
+    Object.keys(f).filter((k) => k.startsWith(type + ":"));
+  const labels: Record<string, string> = {
+    weapon: "Arma",
+    advantage: "Vantagem",
+    item: "Item",
+    implant: "Implante",
+    experience: "Experiência",
+    condition: "Condição",
+    armor: "Armadura",
+    deck: "Cyberdeck",
+  };
+  function add(type: string) {
+    const k = type + ":" + crypto.randomUUID();
+    put(k, type === "condition" ? { active: true } : initial[type] ?? {});
+    show(k);
+  }
+  function line(k: string) {
+    const type = k.split(":")[0], data = f[k] as Card || {};
+    const name = String(data.name || labels[type]);
+    function counter(field: string, label: string, base = 0) {
+      return (
+        <Counter
+          title={label}
+          value={Number(data[field] ?? base)}
+          change={editable ? (v) => put(k, { ...data, [field]: v }) : undefined}
+        />
+      );
+    }
+    return (
+      <div className="record" key={k}>
+        <div className="recordhead">
+          <span aria-hidden="true">
+            {data.icon ||
+              ({
+                implant: "⬡",
+                experience: "✦",
+                weapon: "◎",
+                advantage: "◈",
+              } as Record<string, string>)[type] || "◇"}
+          </span>
+          <strong>{name}</strong>
+          {data.type && <small>{data.type}</small>}
+          {type === "item" && counter("quantity", "Quantidade", 1)}
+          {type === "implant" && (
+            <small>{data.category} · Carga {data.charge || 0}</small>
+          )}
+          <Pencil
+            label={(editable ? "Editar " : "Consultar ") + name}
+            edit={() => show(k)}
+          />
+        </div>
+        {type === "weapon" && (
+          <div className="ranges">
+            {["CC", "C", "M", "L"].map((range) => (
+              <div key={range}>
+                {range} <b>{data[range.toLowerCase()] || "—"}</b>
+              </div>
+            ))}
+          </div>
+        )}
+        {[
+          data.factory,
+          data.effect,
+          data.variant === "Update" ? "Update" : "",
+          data.mods,
+          data.frequency,
+        ].map((t, i) => !!t && <p key={i}>{t}</p>)}
+        {data.capacity && <small>Capacidade · {data.capacity}</small>}
+        {type === "weapon" && (
+          <div className="flex">
+            {field("loaded", "Carregada", "check", k)}
+            <span className="clips" aria-hidden="true">
+              {"▮".repeat(Math.min(8, Number(data.reserve ?? 0)))}
+            </span>
+            {data.unit || "Pentes"} {counter("reserve", "Reserva")}
+          </div>
+        )}
+        {type === "implant" && (
+          <div className="flex">
+            {data.variant === "Jailbreak" && <b>Jailbreak</b>}
+            {field("damaged", "Avaria", "check", k)}
+          </div>
+        )}
+        {(type === "experience" || data.used !== undefined) &&
+          field(
+            "used",
+            type === "experience" ? "Usada neste episódio" : "Uso marcado",
+            "check",
+            k,
+          )}
+        {data.upgradeUsed && <small>Melhorias usadas</small>}
+      </div>
+    );
+  }
+  function list(type: string) {
+    const entries = keys(type);
+    if (!editable && !entries.length) return null;
+    return (
+      <section className="sheetbox">
+        <h3>
+          {titles[type]}
+          {editable && (
+            <button
+              aria-label={"+ " + labels[type]}
+              onClick={() => add(type)}
+            >
+              +
+            </button>
+          )}
+        </h3>
+        {type === "implant" && !!entries.length && (
+          <select
+            aria-label="Filtrar implantes"
+            value={category}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">Todas as categorias</option>
+            {categories.map((v) => <option key={v}>{v}</option>)}
+          </select>
+        )}
+        {entries.filter((k) =>
+          type !== "implant" || !category ||
+          (f[k] as Card).category === category
+        ).map(line)}
+      </section>
+    );
+  }
+  function cap(
+    k: string,
+    label: string,
+    value: number,
+    save: (v: number) => void,
+    max = 99,
+    min = 1,
+  ) {
+    return (
+      <label key={k}>
+        {label}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          required
+          defaultValue={value}
+          onFocus={(e) => e.target.select()}
+          onBlur={(e) => {
+            const v = e.target.valueAsNumber;
+            if (e.target.validity.valid && Number.isInteger(v)) {
+              if (
+                v !== value
+              ) save(v);
+            } else e.target.value = String(value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+        />
+      </label>
+    );
+  }
+  const panels: Record<string, [string, ReactNode]> = {
+    identity: [
+      "Identidade",
+      <>
+        {editable && <div className="wide">{editor}</div>}
+        {field("age", "Idade", ["Jovem", "Adulto", "Idoso"])}
+        {field("archetype", "Arquétipo")}
+        {field("profile", "Perfil")}
+        {field("job", "Profissão")}
+        {field("motto", "Lema", "long")}
+        {field("flaw", "Defeito", "long")}
+        {field("mission", "Missão", "long")}
+        {field("motivation", "Motivação pessoal", "long")}
+      </>,
+    ],
+    limits: [
+      "Limites dos recursos",
+      <>
+        <p className="wide">
+          Reduzir o máximo de Fôlego, Adrenalina ou Evoluções reduz também os
+          valores acima dele. Instabilidade e Protagonismo podem exceder o
+          limite.
+        </p>
+        {[
+          ["breathMax", "Máximo de Fôlego"],
+          ["adrenalineMax", "Máximo de Adrenalina"],
+          ["heroMax", "Máximo de Protagonismo"],
+          ["evolutionMax", "Máximo de Evoluções"],
+        ].map(([key, name]) => cap(key, name, num(key), (v) => put(key, v)))}
+        {cap(
+          "limit",
+          "Limite de Instabilidade",
+          limit,
+          (v) => put("limit", v),
+          12,
+          0,
+        )}
+        {field("instability", "Instabilidade atual", "num")}
+        {field("hero", "Protagonismo atual", "num")}
+      </>,
+    ],
+    conditions: [
+      "Condições",
+      <>
+        {conditions.map(([k, t, e]) => (
+          <div key={k}>
+            {field(k, t, "check")}
+            <small>{e}</small>
+          </div>
+        ))}
+        {keys("condition").map((k) => (
+          <div className="flex" key={k}>
+            {field(
+              "active",
+              String((f[k] as Card).name || "Condição"),
+              "check",
+              k,
+            )}
+            <Pencil label="Editar condição" edit={() => show(k)} />
+          </div>
+        ))}
+        <button onClick={() => add("condition")}>+ Personalizada</button>
+      </>,
+    ],
+    vehicle: [
+      "Veículo",
+      <>
+        {field("vehicle", "Nome do veículo")}
+        {field("vehicleType", "Tipo(s)")}
+        {field("vehicleMods", "Modificações", "long")}
+        {field("vehicleCapacity", "Capacidade")}
+        {cap(
+          "speed",
+          "Velocidade inicial",
+          num("speed") || 1,
+          (v) => put("speed", v),
+          3,
+        )}
+        {cap(
+          "shield",
+          "Blindagem máxima",
+          Number(shield.maximum ?? (shield.armored ? 6 : 3)),
+          (v) => put("shield", { ...shield, maximum: v }),
+          99,
+          Math.max(1, loss),
+        )}
+        {num("speed") > 3 && (
+          <p>
+            Velocidade anterior preservada até você escolher um valor de 1 a 3.
+          </p>
+        )}
+      </>,
+    ],
+  };
+  const type = panel.split(":")[0], active = activeConditions(f);
+  const vehicle = [
+    "vehicle",
+    "vehicleType",
+    "vehicleCapacity",
+    "vehicleMods",
+    "speed",
+    "shield",
+  ].some((k) => !!f[k]);
+  const res = (k: string, t: string, tint = "", note?: string) => (
+    <Meter
+      title={t}
+      value={num(k)}
+      max={k === "instability" ? 12 : num(k + "Max")}
+      limit={k === "instability" ? limit : undefined}
+      setLimit={k === "instability" ? change("limit") : undefined}
+      change={change(k)}
+      note={note}
+      tint={tint + " " + k}
+      unbounded={k === "hero" || k === "instability"}
+    />
+  );
   return (
     <div className="sheet">
-      <div className="sheetname">
-        <h2>{person.name}</h2>
-        {!editable && <small>Somente leitura</small>}
-        <button onClick={backup}>Exportar ficha</button>
-      </div>
-      <nav aria-label="Seções da ficha">
-        {["Operativo", "Arsenal", "Mapa Corporal"].map((s, i) => (
+      <section className="dashboard">
+        <div className="identity">
+          <div className="biotop">
+            <span className="seal">{Array.from(person.name)[0]}</span>
+            <div>
+              <small>{str("archetype") || "Mercenário"}</small>
+              <h2>{person.name}</h2>
+              {str("profile")}
+            </div>
+          </div>
+          {[["job", "Profissão"], ["motto", "Lema"], ["flaw", "Defeito"]].map((
+            [k, t],
+          ) =>
+            str(k) && (
+              <div key={k} className={k}>
+                <small>{t}</small>
+                <p>{str(k)}</p>
+              </div>
+            )
+          )}
+          <div className="flex">
+            {str("age") && <span className="age">{str("age")}</span>}
+            <Pencil
+              label={editable ? "Editar identidade" : "Consultar identidade"}
+              edit={() => show("identity")}
+            />
+            {!editable && <small>Somente leitura</small>}
+          </div>
+        </div>
+        <div className="resources">
+          {editable && (
+            <button
+              aria-label="Limites dos recursos"
+              className="limits"
+              onClick={() => show("limits")}
+            >
+              ☷　Limites dos recursos
+            </button>
+          )}
+          {res("breath", "Fôlego perdido", "red")}
+          {res("adrenaline", "Adrenalina", "yellow")}
+          {res(
+            "instability",
+            "Instabilidade",
+            "",
+            num("instability") > limit
+              ? "Excedente +" + (num("instability") - limit)
+              : (12 - limit) + " riscados · Limite neural",
+          )}
+          {res("hero", "Protagonismo")}
+          {res("evolution", "Evoluções", "mint")}
+          <Chambers value={num("bullets")} change={change("bullets")} />
+          <div className="ego flex">
+            EGO{" "}
+            <Counter title="EGO" value={num("ego")} change={change("ego")} />
+            {field("egoUsed", "EGO neste episódio", "check")}
+            {field("rupture", "Ruptura", "check")}
+          </div>
+        </div>
+      </section>
+      <section className="ailments flex">
+        <h3>Condições</h3>
+        {active.map(([k, t, e]) => (
           <button
-            key={s}
+            key={k}
+            disabled={!editable}
+            title={"Remover " + t}
+            className={k === "collapse" ? "collapse" : ""}
+            onClick={() =>
+              put(
+                k,
+                k.includes(":") ? { ...f[k] as Card, active: false } : false,
+              )}
+          >
+            <b>{t}</b> {e} {editable && " ×"}
+          </button>
+        ))}
+        {!active.length && <small>Nenhuma ativa</small>}
+        {editable && (
+          <button onClick={() => show("conditions")}>+ Condição</button>
+        )}
+      </section>
+      <nav aria-label="Seções da ficha">
+        {["Operativo", "Equipamentos", "Cyberware"].map((t, i) => (
+          <button
+            key={i}
             aria-pressed={page === i}
             onClick={() => tab(i)}
           >
-            {s}
+            {t}
           </button>
         ))}
       </nav>
       {page === 0 && (
-        <>
-          <div className="dashboard">
-            {meter(
-              "breath",
-              "Fôlego perdido",
-              12,
-              "red",
-              "8 · Limite     /     12 · Último Gás",
-            )}
-            {meter(
-              "instability",
-              "Instabilidade",
-              12,
-              "mint",
-              num("instability") > limit
-                ? "Excedente +" + (num("instability") - limit)
-                : "× Segmentos perdidos",
-              limit,
-            )}
-            {meter("adrenaline", "Adrenalina", 6)}
-            {meter("hero", "Protagonismo", 3)}
-            {meter("bullets", "Balas Letais", 6, "red")}
-            {meter("evolution", "Evoluções", 3)}
-          </div>
-          {block(
-            "Instabilidade e EGO",
-            <>
-              <div className="wide">
-                {meter(
-                  "limit",
-                  "Limite de Instabilidade",
-                  12,
-                  "mint",
-                  "Reduzir o limite preserva o valor atual.",
-                )}
-              </div>
-              {field("instability", "Instabilidade atual", "num")}
-              {field("ego", "EGO · doses", "num")}
-              {field("egoUsed", "EGO neste episódio", "check")}
-              {field("rupture", "Ruptura", "check")}
-            </>,
-          )}
-          {block(
-            "Condições",
-            <div className="wide checks">
-              {[
-                ["wounded", "Ferido"],
-                ["nervous", "Nervoso"],
-                ["demoralized", "Desmoralizado"],
-                ["distracted", "Distraído"],
-                ["afraid", "Amedrontado"],
-                ["exhausted", "Exausto"],
-                ["collapse", "Colapso"],
-              ].map(([k, t]) => field(k, t, "check"))}
-            </div>,
-          )}
-          {list("condition", "Condição")}
-          {block(
-            "Identidade",
-            <>
-              {editable && <div className="wide">{editor}</div>}
-              {field("age", "Idade", ["Jovem", "Adulto", "Idoso"])}
-              {field("archetype", "Arquétipo")}
-              {field("profile", "Perfil")}
-              {field("job", "Profissão")}
-              {field("mission", "Missão", "long")}
-              {field("motto", "Lema", "long")}
-              {field("flaw", "Defeito", "long")}
-              {field("motivation", "Motivação pessoal", "long")}
-            </>,
-          )}
-          <div className="stats">
-            {attributes.map((group, i) => (
-              <section key={group[0]} className="sheetbox">
-                {group.map((name, j) => (
-                  <div key={name}>
-                    {meter(
-                      "stat" + i + j,
-                      name,
-                      3,
-                      "",
-                      undefined,
-                      3,
-                      true,
-                      j === 0 ? 2 : 1,
-                    )}
-                  </div>
-                ))}
-              </section>
-            ))}
-          </div>
-        </>
+        <div className="columns">
+          <section className="sheetbox">
+            <h3>Atributos e perícias</h3>
+            <div className="stats">
+              {attributes.map((group, i) => (
+                <section key={i}>
+                  {group.map((name, j) => {
+                    const k = "stat" + i + j;
+                    return (
+                      <Meter
+                        key={k}
+                        title={name}
+                        value={num(k, j === 0 ? 2 : 1)}
+                        max={3}
+                        compact
+                        change={change(k)}
+                      />
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
+          </section>
+          <div>{list("advantage")}{list("experience")}</div>
+        </div>
       )}
       {page === 1 && (
-        <>
-          {list("advantage", "Vantagem")}
-          {list("weapon", "Arma")}
-          {block(
-            "Equipamentos e Eurodólares",
-            <>
+        <div className="columns">
+          <div>
+            {list("weapon")}
+            <section className="sheetbox">
+              <h3>Proteção e interface</h3>
+              {line("armor")}
+              {line("deck")}
+            </section>
+          </div>
+          <div>
+            <section className="sheetbox">
+              <h3>Eurodólares</h3>
+              {field("cash", "Saldo · eb", "num")}
+            </section>
+            {list("item")}
+            <details className="sheetbox">
+              <summary>Reserva e notas</summary>
               {field("equipment", "Equipamentos / Ferramentas", "long")}
               {field("storage", "Reserva / Local e itens", "long")}
               {field("extraAmmo", "Munição extra", "long")}
-              {field("cash", "Saldo · eb", "num")}
-            </>,
-          )}
-          {block("Armadura", card("armor"))}
-          {block("Cyberdeck", card("deck"))}
-          {list("item", "Item")}
-          {list("experience", "Experiência")}
-          {block(
-            "Veículo",
-            <>
-              {field("vehicle", "Nome do veículo")}
-              {field("vehicleType", "Tipo(s)")}
-              {field("vehicleMods", "Modificações", "long")}
-              {field("vehicleCapacity", "Capacidade")}
-              <label className="check">
-                <input
-                  type="checkbox"
-                  disabled={!editable || Number(shield.loss) > 3}
-                  checked={!!shield.armored}
-                  onChange={(e) =>
-                    put("shield", { ...shield, armored: e.target.checked })}
-                />Blindado +3
-              </label>
-              <div className="wide">
-                {meter("speed", "Velocidade", 6)}
-                <Meter
-                  title="Blindagem perdida"
-                  value={Number(shield.loss ?? 0)}
-                  max={shield.armored ? 6 : 3}
-                  tint="red"
-                  change={editable
-                    ? (v) => put("shield", { ...shield, loss: v })
-                    : undefined}
-                />
-              </div>
-            </>,
-          )}
-        </>
+            </details>
+            {vehicle
+              ? (
+                <section className="sheetbox">
+                  <h3>
+                    {str("vehicle") || "Veículo"}
+                    {editable && (
+                      <Pencil
+                        label="Editar veículo"
+                        edit={() => show("vehicle")}
+                      />
+                    )}
+                  </h3>
+                  <p>
+                    {[
+                      str("vehicleType"),
+                      str("vehicleCapacity"),
+                      str("vehicleMods"),
+                    ].filter(Boolean).join(" · ")}
+                  </p>
+                  <Meter
+                    title="Velocidade inicial"
+                    value={num("speed")}
+                    max={3}
+                    min={1}
+                    change={change("speed")}
+                  />
+                  <Meter
+                    title="Blindagem perdida"
+                    value={loss}
+                    max={Number(shield.maximum ?? (shield.armored ? 6 : 3))}
+                    tint="red"
+                    change={editable
+                      ? (v) => put("shield", { ...shield, loss: v })
+                      : undefined}
+                  />
+                </section>
+              )
+              : editable && (
+                <button
+                  onClick={() => {
+                    put("speed", 1);
+                    show("vehicle");
+                  }}
+                >
+                  + Veículo
+                </button>
+              )}
+          </div>
+        </div>
       )}
       {page === 2 && (
-        <>
-          {block(
-            "Interface somática",
-            <>
-              <p className="wide">
-                Neural Link Mnemosyne · obrigatório · Carga 0
-              </p>
-              {field("charge", "Carga instalada · 4 segura", "num")}
-              {field("excess", "Excesso de carga", "num")}
-            </>,
-          )}
-          {list("implant", "Implante")}
-          {block(
-            "Observações",
-            <>
+        <div className="columns">
+          {list("implant")}
+          <div>
+            <section className="sheetbox">
+              <h3>Interface somática</h3>
+              <p>Neural Link Mnemosyne · Carga 0</p>
+              <div className="formgrid">
+                {field("charge", "Carga instalada · 4 segura", "num")}
+                {field("excess", "Excesso de carga", "num")}
+              </div>
+            </section>
+            <details className="sheetbox">
+              <summary>Observações</summary>
               {field("cyberNotes", "Observações de cyberware", "long")}
               {field(
                 "fashion",
                 "Fashionware / Observações · Próteses restaurativas de Carga 0",
                 "long",
               )}
-            </>,
-          )}
-        </>
+            </details>
+          </div>
+        </div>
+      )}
+      <button className="backup" onClick={backup}>Exportar ficha</button>
+      {panel && (
+        <Panel title={panels[panel]?.[0] ?? labels[type]} close={close}>
+          <div className="formgrid">
+            {panels[panel]?.[1] ?? card(panel)}
+            {editable && panel.includes(":") && (
+              <button
+                className="remove"
+                onClick={() => {
+                  if (confirm("Remover esta entrada da ficha?")) {
+                    put(panel, null);
+                    show("");
+                  }
+                }}
+              >
+                Remover
+              </button>
+            )}
+          </div>
+          <button className="accent done" onClick={close}>Concluir</button>
+        </Panel>
       )}
     </div>
   );

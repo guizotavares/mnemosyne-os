@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     expect(player.get_by_role("heading", name=name, exact=True)).to_be_visible()
     assert "#" not in player.url
     player.get_by_role("button", name="Entrar neste aparelho", exact=True).click()
-    expect(player.get_by_label("Nome / Codinome")).to_have_value(name)
+    expect(player.get_by_role("heading", name=name,exact=True)).to_be_visible()
     d,p=director,player
     def btn(root,t):return root.get_by_role('button',name=t,exact=True)
     def edit(root,t,value):root.get_by_label(t,exact=True).fill(value)

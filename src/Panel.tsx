@@ -1,0 +1,55 @@
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+export function Panel(
+  { title, children, close }: {
+    title: string;
+    children: ReactNode;
+    close: () => void;
+  },
+) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="drawer"
+      aria-label={"Painel de " + title}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <div className="panelhead">
+        <h2>{title}</h2>
+        <button aria-label="Fechar painel" onClick={close}>×</button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+export function Pencil({ label, edit }: { label: string; edit: () => void }) {
+  return (
+    <button
+      type="button"
+      className="pencil"
+      onClick={edit}
+      aria-label={label}
+      title={label}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="17"
+        height="17"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      >
+        <path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M4 16l4 4" />
+      </svg>
+    </button>
+  );
+}

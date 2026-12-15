@@ -398,6 +398,35 @@ class SceneBoundary
     );
   }
 }
+const paths = {
+  Ficha: "M5 3h14v18H5z M9 8h6M9 12h6M9 16h3",
+  Equipe:
+    "M2 21a7 7 0 0 1 14 0M9 4a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 4a4 4 0 0 1 0 8M17 14a6 6 0 0 1 5 6",
+  Cena: "M3 10h18v11H3z M3 10 2 6l18-4 1 4z M7 5l3 3M13 4l3 3",
+  Netrunning: "M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12l8-7M8 12l8 7",
+  Dados: "M3 3h18v18H3z M7 7h1M16 7h1M11 12h2M7 17h1M16 17h1",
+  "Preparar cena": "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
+};
+function NavIcon({ name }: { name: keyof typeof paths }) {
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={paths[name]} />
+      </svg>
+      {name}
+    </>
+  );
+}
 function Table({ access, onRevoke, pending, uid }: {
   uid: string;
   access: Access;
@@ -423,6 +452,10 @@ function Table({ access, onRevoke, pending, uid }: {
     };
   }, [sheets, pending]);
   const [area, setArea] = useState<"table" | "scene">("table");
+  const [destination, go] = useState<{ page: "net" | "live" | "prepare" }>({
+    page: "live",
+  });
+  const [last, remember] = useState<string | null>(null);
   const [visited, visit] = useState(false);
   const [people, setPeople] = useState<Member[]>([]),
     [selected, select] = useState<string | null>(access.character_id),
@@ -501,54 +534,108 @@ function Table({ access, onRevoke, pending, uid }: {
   const person = people.find((c) =>
     c.id === selected && c.status !== "archived"
   );
+  const mine = access.character_id ??
+    people.find((c) => c.id === last && c.status !== "archived")?.id ??
+    people.find((c) => c.status !== "archived")?.id;
+  const scene = area === "scene";
+  const where = scene
+    ? (destination.page === "net"
+      ? "Netrunning"
+      : destination.page === "prepare"
+      ? "Preparar cena"
+      : "Cena")
+    : person
+    ? "Ficha"
+    : "Equipe";
+  function navigate(page: typeof destination.page) {
+    visit(true);
+    setArea("scene");
+    go({ page });
+  }
+  useEffect(() => {
+    if (person) remember(person.id);
+    window.scrollTo(0, 0);
+  }, [person?.id, area, destination]);
   return (
     <section className="workspace">
-      <div className={area === "scene" ? "scene-navrow" : undefined}>
-        <Roller uid={uid} director={director}
+      <div className="topline">
+        <span>
+          Mnemosyne / <b>{where}</b>
+        </span>
+        {sheets.confirmed && !sheets.edits.size && !sheets.failed && !sync && (
+          <small>✓ Salvo</small>
+        )}
+      </div>
+      <div>
+        <Roller
+          uid={uid}
+          director={director}
           bullets={access.character_id
             ? Number(sheets.rows(access.character_id).bullets ?? 1)
             : undefined}
         />
         <nav aria-label="Navegação da mesa" className="mesa-nav">
-          {access.character_id && (
-            <button
-              aria-pressed={area === "table" &&
-                selected === access.character_id}
-              onClick={() => {
-                setArea("table");
-                select(access.character_id);
-              }}
-            >
-              Ficha
-            </button>
-          )}
+          <small>Mesa</small>
           <button
-            aria-pressed={area === "scene"}
+            aria-pressed={where === "Ficha"}
+            disabled={!mine}
             onClick={() => {
-              visit(true);
-              setArea("scene");
+              if (mine && canCloseName()) {
+                setArea("table");
+                add(false);
+                select(mine);
+              }
             }}
           >
-            Cena
+            <NavIcon name="Ficha" />
           </button>
           <button
-            aria-pressed={area === "table" && !person}
+            aria-pressed={where === "Equipe"}
             onClick={() => {
-              if (person && !canCloseName()) return;
+              if (!canCloseName()) return;
               setArea("table");
               select(null);
               void refresh();
             }}
           >
-            Equipe
+            <NavIcon name="Equipe" />
           </button>
+          <button
+            aria-pressed={where === "Cena"}
+            onClick={() => navigate("live")}
+          >
+            <NavIcon name="Cena" />
+          </button>
+          <button
+            aria-pressed={where === "Netrunning"}
+            onClick={() => navigate("net")}
+          >
+            <NavIcon name="Netrunning" />
+          </button>
+          <button onClick={() => window.dispatchEvent(new Event("mn-dice"))}>
+            <NavIcon name="Dados" />
+          </button>
+          {director && (
+            <>
+              <small>Diretor</small>
+              <button
+                className="prepare-link"
+                aria-pressed={where === "Preparar cena"}
+                onClick={() => navigate("prepare")}
+              >
+                <NavIcon name="Preparar cena" />
+              </button>
+            </>
+          )}
         </nav>
       </div>
+      <SaveState store={sheets} />
       {visited && (
         <div hidden={area !== "scene"}>
           <SceneBoundary>
             <Suspense fallback={<p>Abrindo cena…</p>}>
               <Scenes
+                destination={destination}
                 onDirty={onDirty}
                 active={area === "scene"}
                 director={director}
@@ -559,42 +646,30 @@ function Table({ access, onRevoke, pending, uid }: {
         </div>
       )}
       <div hidden={area === "scene"}>
-        <div className={person ? "title on-sheet" : "title"}>
-          <div>
-            <span className="rule" />
-            <h1>{person ? "Ficha" : "Equipe"}</h1>
-          </div>
-          {person
-            ? (
+        {!person && (
+          <div className="title">
+            <div>
+              <span className="rule" />
+              <h1>Equipe</h1>
+            </div>
+            {director && (
               <button
+                className="accent"
                 onClick={() => {
-                  if (!canCloseName()) return;
-                  select(null);
-                  void refresh();
+                  if (!adding || canCloseName()) add(!adding);
                 }}
               >
-                Ver equipe
+                {adding ? "Fechar" : "+ Personagem"}
               </button>
-            )
-            : (
-              director && (
-                <button
-                  className="accent"
-                  onClick={() => {
-                    if (!adding || canCloseName()) add(!adding);
-                  }}
-                >
-                  {adding ? "Fechar" : "+ Personagem"}
-                </button>
-              )
             )}
-        </div>
+          </div>
+        )}
         {sync && (
           <p role="status" className="status">
             {sync}
           </p>
         )}
-        <SaveState store={sheets} />
+
         {director && !person && !adding && (
           <Restore
             open={async (id) => {
@@ -628,6 +703,7 @@ function Table({ access, onRevoke, pending, uid }: {
           ? (
             <article key={person.id}>
               <Sheet
+                canClose={canCloseName}
                 person={person}
                 store={sheets}
                 editable={director || person.id === access.character_id}
@@ -770,7 +846,6 @@ function App() {
         )}
       </header>
       <main>
-        {anonymous && access && <LinkEmail />}
         {exitFailure && (
           <p role="alert">
             Não foi possível sair. Confira a conexão e tente de novo.
@@ -831,6 +906,7 @@ function App() {
             </section>
           )
           : <Login />}
+        {anonymous && access && <LinkEmail />}
       </main>
     </>
   );

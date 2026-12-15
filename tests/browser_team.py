@@ -28,14 +28,14 @@ with sync_playwright() as pw:
     expect(player.get_by_role("heading", name=name, exact=True)).to_be_visible()
     assert "#" not in player.url
     player.get_by_role("button", name="Entrar neste aparelho", exact=True).click()
-    expect(player.get_by_label("Nome / Codinome")).to_have_value(name)
+    expect(player.get_by_role("heading", name=name,exact=True)).to_be_visible()
     def button(p,n):return p.get_by_role('button',name=n,exact=True)
     for p in [player,director]:
         p.set_default_timeout(6500)
     button(player,"Físico 3").click()
-    expect(player.locator('.compact').first.locator("output")).to_have_text("3 / 3")
-    expect(director.locator('.compact').first.locator("output")).to_have_text("3 / 3")
-    button(director,'Ver equipe').click()
+    expect(player.locator('.compact').first.locator("output")).to_have_text("3")
+    expect(director.locator('.compact').first.locator("output")).to_have_text("3")
+    button(director,'Equipe').click()
     card=director.locator('.teammate').filter(has_text=name)
     expect(card.get_by_text("Vinculado",exact=True)).to_be_visible()
     director.evaluate("window.scrollTo(0,0)")
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     button(card,'Recursos').click()
     button(card,'Adrenalina 5').click()
     expect(button(player,"Adrenalina 5")).to_have_attribute("aria-pressed","true")
-    button(player,"Ver equipe").click()
+    button(player,"Equipe").click()
     assert player.locator('.teamtools').count()==0
     player.set_viewport_size({'width':320,'height':760})
     player.evaluate("window.scrollTo(0,0)")

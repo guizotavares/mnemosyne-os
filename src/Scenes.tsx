@@ -8,7 +8,7 @@ import {
 } from "react";
 import { db } from "./api";
 import type { Member } from "./Team";
-import { Meter } from "./Sheet";
+import { Meter } from "./Resources";
 import "./scenes.css";
 
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
@@ -523,9 +523,9 @@ function LiveState(
                 ? "Oculto"
                 : Number(value) < 6
                 ? "Detectado"
-                : "Comprometido")
+                : "Rastreado")
               : undefined}
-            tint={field === "breath" ? "red" : field === "speed" ? "mint" : ""}
+            tint={field==="trace"?"trace":field === "breath" ? "red" : field === "speed" ? "mint" : ""}
             change={write && !busy && !error
               ? (v) => void save(v, state.version)
               : undefined}
@@ -652,7 +652,8 @@ function Projection(
   );
 }
 export default function Scenes(
-  { director, people, active, onDirty }: {
+  { director, people, active, onDirty,destination }: {
+ destination:{page:"net"|"live"|"prepare"};
     onDirty?: (dirty: boolean) => void;
     director: boolean;
     people: Member[];
@@ -930,6 +931,13 @@ export default function Scenes(
       Reabrir versão salva
     </button>
   );
+  useEffect(()=>{
+    if(destination.page==="prepare"&&director){
+     if(dirty) navigate("edit")
+     else {navigate("library");void reload().catch(e=>fail(message(e)))}
+    } else navigate("live")
+  },[destination])
+  const onlyNet=destination.page==="net"
   const privateMode = director && mode !== "live";
   const changed = preview?.seq !== scene?.seq;
   return (
@@ -997,9 +1005,10 @@ export default function Scenes(
       {mode === "live" && (scene?.name
         ? (
           <>
+            {onlyNet&&!scene.modules?.some(m=>m.kind==="net")&&<p>Nenhuma rede disponível nesta cena.</p>}
             <Projection
               key={scene.revision}
-              scene={scene}
+              scene={onlyNet?{...scene,modules:scene.modules?.filter(m=>m.kind==="net")}:scene}
               change={change}
               write={write}
             />
