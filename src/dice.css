@@ -541,3 +541,18 @@ dialog.roller:not(.expanded) {
     padding: 8px 10px;
   }
 }
+.rollnotices{position:fixed;z-index:15;bottom:84px;right:14px;width:min(375px,calc(100vw - 28px));display:grid;gap:6px;pointer-events:none}
+.rollnotices>*{pointer-events:auto}
+body:has(.roller[open]) .rollnotices{display:none}
+.callbox,.rollalert,.offline-result{padding:14px;background:#242031;color:#f1edf7;border:1px solid var(--violet);box-shadow:0 8px 28px #0009}
+.callbox{display:flex;flex-wrap:wrap;align-items:center;gap:9px;border-color:var(--red)}
+.callbox b{flex-basis:100%;overflow-wrap:anywhere}
+.callbox button{padding:7px}
+.offline-result{border-color:#fbd044}
+.feed .entry{flex-wrap:wrap;animation:none}
+.record-steps{width:100%;font-size:13px;padding:0 4px 10px;overflow-wrap:anywhere}
+.record-steps summary{cursor:pointer;color:var(--violet);padding:7px 0}
+.record-steps p{white-space:pre-line}
+.record-faces{display:flex;gap:4px;flex-wrap:wrap}
+.record-faces span{display:grid;place-items:center;border:1px solid #786399;min-width:24px;min-height:24px}
+.record-faces .lost{color:#ff798a;text-decoration:line-through}

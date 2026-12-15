@@ -92,7 +92,7 @@ with sync_playwright() as pw:
             page_calls.append(before)
             if len(page_calls)==1:
                 return r.fulfill(status=400,json={'message':'unavailable'})
-        rows=[dict(event,id='event-'+str(i),seq=i,author='Equipe') for i in range((before or 66)-1,max(0,(before or 66)-31),-1)]
+        rows=[dict(event,id='event-'+str(i),roll_id=event['roll_id'] if i==5 else 'roll-'+str(i),seq=i,author='Equipe') for i in range((before or 66)-1,max(0,(before or 66)-31),-1)]
         r.fulfill(json={'events':rows,'mine':event,'now':stamp()})
     p.route('**/rpc/roll_feed',history)
     p.evaluate("window.dispatchEvent(new Event('online'))")

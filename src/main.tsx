@@ -504,7 +504,7 @@ function Table({ access, onRevoke, pending, uid }: {
   return (
     <section className="workspace">
       <div className={area === "scene" ? "scene-navrow" : undefined}>
-        <Roller
+        <Roller uid={uid} director={director}
           bullets={access.character_id
             ? Number(sheets.rows(access.character_id).bullets ?? 1)
             : undefined}

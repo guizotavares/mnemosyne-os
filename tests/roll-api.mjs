@@ -109,3 +109,27 @@ assert.ok(
 );
 assert.equal((await ok(roll(packet))).event.id, a.event.id);
 console.log("PASS replay, competing commands, authorship, permissions");
+const spinId = randomUUID();
+const ready = (client, p_cancel = false, p_id = spinId) =>
+  client.rpc("roulette_ready", { p_id, p_cancel, p_amount: 6 });
+const spinPacket = {
+  request: spinId,
+  params: { step: "roulette", count: 6, expected: feed.mine.seq },
+};
+assert.ok((await roll(spinPacket)).error);
+await ok(ready(member));
+assert.ok((await ready(director, false, randomUUID())).error);
+assert.equal((await ok(director.rpc("roll_feed"))).call.id, spinId);
+await ok(ready(director, true));
+assert.ok((await roll(spinPacket)).error);
+spinPacket.request = randomUUID();
+await ok(ready(member, false, spinPacket.request));
+const [s1, s2] = await Promise.all([
+  ok(roll(spinPacket)),
+  ok(roll(spinPacket)),
+]);
+assert.equal(s1.event.id, s2.event.id);
+assert.equal(s1.event.duration, 5000);
+assert.equal(s1.event.result.failed, true);
+assert.equal((await ok(director.rpc("roll_feed"))).call, null);
+console.log("PASS chamada, concorrência, cancelamento e recibo único");
