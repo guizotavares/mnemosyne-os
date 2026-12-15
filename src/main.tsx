@@ -1,3 +1,4 @@
+import { LinkEmail, Restore } from "./Continuity";
 import { SaveState, Sheet } from "./Sheet";
 import { useSheets } from "./useSheets";
 import { InviteControls, type Member, Team } from "./Team";
@@ -148,10 +149,12 @@ function Login() {
     <section className="gate">
       <span className="rule" />
       <h1>Acesso à mesa</h1>
-      <p className="muted">Jogadores entram pelo convite do personagem.</p>
+      <p className="muted">
+        No primeiro acesso, use o convite do seu personagem.
+      </p>
       <form onSubmit={enter}>
         <label>
-          E-mail do Diretor
+          E-mail
           <input
             type="email"
             autoComplete="username"
@@ -171,7 +174,7 @@ function Login() {
           />
         </label>
         <button className="accent" disabled={busy}>
-          {busy ? "Entrando…" : "Entrar como Diretor"}
+          {busy ? "Entrando…" : "Entrar"}
         </button>
         <button type="button" disabled={busy} onClick={() => setForgot(true)}>
           Esqueci minha senha
@@ -182,6 +185,9 @@ function Login() {
   );
 }
 function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
+  const [account, setAccount] = useState<"new" | "return" | null>(null);
+  const [guest, setGuest] = useState(false);
+  const [notice, notify] = useState("");
   const [attempt, retry] = useState(0);
   const [name, setName] = useState(""),
     [error, setError] = useState(""),
@@ -203,6 +209,7 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
           );
         }
       }
+      setGuest(!!(await db!.auth.getSession()).data.session?.user.is_anonymous);
       const info = await command("peek", { token });
       if (live) setName(info.name);
     }
@@ -213,6 +220,37 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
       live = false;
     };
   }, [token, attempt]);
+  async function register(form: HTMLFormElement) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    notify("");
+    const fields = new FormData(form);
+    const params = {
+      email: String(fields.get("email")).trim(),
+      password: String(fields.get("password")),
+    };
+    try {
+      const res = account === "new"
+        ? await db!.auth.signUp({
+          ...params,
+          options: { emailRedirectTo: location.origin + "/" },
+        })
+        : await db!.auth.signInWithPassword(params);
+      if (res.error) throw res.error;
+      if (!res.data.session) {
+        setAccount("return");
+        notify("Confirme o e-mail e entre aqui para concluir o vínculo.");
+        return;
+      }
+      setGuest(false);
+      setAccount(null);
+    } catch {
+      setError("Confira seu e-mail e senha ou use a recuperação de acesso.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function enter() {
     if (busy) return;
     setBusy(true);
@@ -231,9 +269,58 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
     <section className="gate">
       <span className="rule" />
       <h1>{name || "Convite da mesa"}</h1>
-      {name && (
+      {name && guest && (
+        <>
+          <p>Vincule uma conta para voltar em outro dispositivo.</p>
+          <div className="sc-row">
+            <button disabled={busy} onClick={() => setAccount("new")}>
+              Criar conta
+            </button>
+            <button disabled={busy} onClick={() => setAccount("return")}>
+              Já tenho conta
+            </button>
+          </div>
+          {account && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void register(e.currentTarget);
+              }}
+            >
+              <label>
+                E-mail<input
+                  required
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                />
+              </label>
+              <label>
+                Senha<input
+                  required
+                  type="password"
+                  name="password"
+                  minLength={8}
+                  autoComplete={account === "new"
+                    ? "new-password"
+                    : "current-password"}
+                />
+              </label>
+              <button disabled={busy} className="accent">
+                {account === "new" ? "Cadastrar e-mail" : "Confirmar conta"}
+              </button>
+            </form>
+          )}
+          {notice && <p role="status">{notice}</p>}
+        </>
+      )}
+      {name && !account && (
         <button className="accent" onClick={enter} disabled={busy}>
-          {busy ? "Entrando…" : "Entrar"}
+          {busy
+            ? "Entrando…"
+            : guest
+            ? "Entrar neste aparelho"
+            : "Vincular personagem"}
         </button>
       )}
       {!error && !name && <p role="status">Conferindo convite…</p>}
@@ -311,12 +398,13 @@ class SceneBoundary
     );
   }
 }
-function Table({ access, onRevoke, pending }: {
+function Table({ access, onRevoke, pending, uid }: {
+  uid: string;
   access: Access;
   onRevoke: () => void;
   pending: RefObject<() => boolean>;
 }) {
-  const sheets = useSheets();
+  const sheets = useSheets(uid, access.character_id);
   const sceneDirty = useRef(false);
   const nameDirty = useRef(false);
   const onNameDirty = useCallback((dirty: boolean) => {
@@ -507,6 +595,14 @@ function Table({ access, onRevoke, pending }: {
           </p>
         )}
         <SaveState store={sheets} />
+        {director && !person && !adding && (
+          <Restore
+            open={async (id) => {
+              await refresh();
+              select(id);
+            }}
+          />
+        )}
         {adding && !person && director && (
           <div className="panel">
             <h2>Novo personagem</h2>
@@ -573,9 +669,16 @@ function App() {
     [loading, setLoading] = useState(!!db),
     [error, setError] = useState("");
   const pending = useRef(() => false);
+  const [anonymous, anonymousNow] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [exitFailure, setExitFailure] = useState(false);
   async function leave() {
+    if (
+      anonymous && access &&
+      !confirm(
+        "Acesso sem e-mail. Ao sair, será necessário outro convite do Diretor. Sair mesmo assim?",
+      )
+    ) return;
     if (
       leaving ||
       (pending.current() &&
@@ -635,7 +738,10 @@ function App() {
     const { data } = db.auth.onAuthStateChange((_event, s) => {
       // Supabase releases its Auth lock after the callback returns.
       setTimeout(() => {
-        if (live) void load(s?.user.id ?? null);
+        if (live) {
+          anonymousNow(!!s?.user.is_anonymous);
+          void load(s?.user.id ?? null);
+        }
       }, 0);
     });
     const retry = () => {
@@ -657,13 +763,14 @@ function App() {
             {access.role === "director" ? "Diretor" : "Jogador"}
           </span>
         )}
-        {user && !inviting && access?.role !== "player" && (
+        {user && !inviting && (
           <button onClick={leave} disabled={leaving}>
             Sair
           </button>
         )}
       </header>
       <main>
+        {anonymous && access && <LinkEmail />}
         {exitFailure && (
           <p role="alert">
             Não foi possível sair. Confira a conexão e tente de novo.
@@ -706,6 +813,7 @@ function App() {
           : access
           ? (
             <Table
+              uid={user!}
               key={JSON.stringify([user, access.role, access.character_id])}
               pending={pending}
               access={access}

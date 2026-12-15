@@ -10,7 +10,13 @@ type Row = {
   version: number;
   created_at: string;
 };
-type Draft = { row: Row; running?: boolean; timer?: number; error?: string };
+type Draft = {
+  storage?: string;
+  row: Row;
+  running?: boolean;
+  timer?: number;
+  error?: string;
+};
 const key = (id: string, field: string) => id + "/" + field;
 function timeoutSignal(ms: number) {
   if (typeof AbortSignal.timeout === "function") return AbortSignal.timeout(ms);
@@ -32,6 +38,52 @@ class Sheets {
   online = false;
   failed = false;
   private refreshId = 0;
+  private prefix: string;
+  disposed = false;
+  cacheFailed = false;
+  confirmed = false;
+  constructor(uid: string, own: string | null) {
+    this.prefix = "mn.sheet." + uid + "." + (own ?? "director") + ".";
+    try {
+      for (
+        const storage of Object.keys(localStorage).filter((k) =>
+          k.startsWith(this.prefix)
+        )
+      ) {
+        const row = JSON.parse(localStorage.getItem(storage)!) as Row;
+        if (
+          !row?.character_id || !row?.field || own && row.character_id !== own
+        ) continue;
+        const k = key(row.character_id, row.field);
+        if (!this.edits.has(k)) {
+          this.edits.set(k, { storage, row, error: "Pendente" });
+        }
+      }
+    } catch {
+      this.cacheFailed = true;
+    }
+  }
+  cache(d: Draft) {
+    try {
+      d.storage ??= this.prefix + crypto.randomUUID();
+      localStorage.setItem(d.storage, JSON.stringify(d.row));
+    } catch {
+      this.cacheFailed = true;
+    }
+  }
+  clear(k: string) {
+    const d = this.edits.get(k);
+    if (d?.storage) {
+      try {
+        if (localStorage.getItem(d.storage) === JSON.stringify(d.row)) {
+          localStorage.removeItem(d.storage);
+        }
+      } catch {
+        this.cacheFailed = true;
+      }
+    }
+    this.edits.delete(k);
+  }
   render = () => {};
   merge = (r: Row) => {
     const k = key(r.character_id, r.field);
@@ -56,6 +108,17 @@ class Sheets {
     }
     rows.forEach(this.merge);
     this.failed = false;
+    for (const [k, d] of this.edits) {
+      if (
+        !d.running &&
+        (!d.error ||
+          ["Pendente", "Falha ao salvar", "Falha ao consultar o valor da mesa"]
+            .includes(d.error))
+      ) {
+        d.error = undefined;
+        void this.flush(k);
+      }
+    }
     this.online = true;
     this.render();
   };
@@ -85,6 +148,8 @@ class Sheets {
       };
     draft.row = { ...draft.row, value };
     this.edits.set(k, draft);
+    this.confirmed = false;
+    this.cache(draft);
     clearTimeout(draft.timer);
     if (!delay) void this.flush(k);
     else draft.timer = window.setTimeout(() => void this.flush(k), delay);
@@ -92,11 +157,16 @@ class Sheets {
   }
   async flush(k: string) {
     const d = this.edits.get(k);
-    if (!d || d.running || d.error) return;
+    if (this.disposed || !d || d.running || d.error) return;
+    if (!navigator.onLine) {
+      d.error = "Pendente";
+      this.render();
+      return;
+    }
     clearTimeout(d.timer);
     const r = d.row;
     if (r.value === null && !r.version) {
-      this.edits.delete(k);
+      this.clear(k);
       this.render();
       return;
     }
@@ -133,9 +203,11 @@ class Sheets {
   }
   finish(k: string, d: Draft, r: Row, receipt: Row) {
     this.merge(receipt);
-    if (r === d.row) this.edits.delete(k);
+    this.confirmed = true;
+    if (r === d.row) this.clear(k);
     else {
       d.row = { ...d.row, version: receipt.version };
+      this.cache(d);
       void this.flush(k);
     }
   }
@@ -147,7 +219,7 @@ class Sheets {
         const saved = this.saved.get(k);
         if (!saved) return;
         if (saved.value === null) {
-          this.edits.delete(k);
+          this.clear(k);
           if (d.row.value !== null) {
             this.edit(
               d.row.character_id,
@@ -159,17 +231,19 @@ class Sheets {
           return;
         }
         d.row = { ...d.row, version: saved.version };
+        this.cache(d);
       }
       d.error = undefined;
       void this.flush(k);
-    } else this.edits.delete(k);
+    } else this.clear(k);
     this.render();
   }
 }
-export function useSheets() {
-  const [store] = useState(() => new Sheets());
+export function useSheets(uid: string, own: string | null) {
+  const [store] = useState(() => new Sheets(uid, own));
   const [, draw] = useReducer((x) => x + 1, 0);
   useEffect(() => {
+    store.disposed = false;
     store.render = draw;
     const refresh = () => void store.refresh();
     const channel = db!.channel("fichas").on("postgres_changes", {
@@ -197,6 +271,7 @@ export function useSheets() {
     window.addEventListener("online", refresh);
     return () => {
       clearInterval(tick);
+      store.disposed = true;
       store.render = () => {};
       window.removeEventListener("beforeunload", warn);
       window.removeEventListener("focus", refresh);

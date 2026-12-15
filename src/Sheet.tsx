@@ -101,7 +101,7 @@ export function Meter({
 export function SaveState({ store }: { store: Store }) {
   return (
     <div className="sheetstate" role="status">
-      {store.failed
+      {store.cacheFailed&&<p role="alert">O navegador não pôde guardar a fila local. Aguarde a confirmação antes de sair.</p>}{store.failed
         ? (
           <button onClick={store.refresh}>
             Falha ao sincronizar fichas · Tentar de novo
@@ -116,7 +116,7 @@ export function SaveState({ store }: { store: Store }) {
       {[...store.edits].map(([k, d]) =>
         d.error && (
           <div key={k} role="alert">
-            <b>{d.error}</b> · Sua edição{" "}
+            <b>{d.error==="Pendente"?"Pendente · reenvio ao reconectar":d.error}</b> · Sua edição{" "}
             <pre>{JSON.stringify(d.row.value)}</pre>
             {d.error === "Conflito" && (
               <>

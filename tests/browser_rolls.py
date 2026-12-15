@@ -15,9 +15,9 @@ with sync_playwright() as pw:
     mobile = browser.new_context(viewport={"width": 360, "height": 800}, is_mobile=True)
     director = desktop.new_page()
     director.goto(base)
-    director.get_by_label("E-mail do Diretor").fill(os.environ["MN_TEST_EMAIL"])
+    director.get_by_label("E-mail").fill(os.environ["MN_TEST_EMAIL"])
     director.get_by_label("Senha", exact=True).fill(os.environ["MN_TEST_PASSWORD"])
-    director.get_by_role("button", name="Entrar como Diretor").click()
+    director.get_by_role("button", name="Entrar").click()
     director.get_by_role("button", name="+ Personagem").click()
     director.get_by_label("Nome / Codinome").fill(name)
     director.get_by_role("button", name="Criar personagem").click()
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     player.goto(link)
     expect(player.get_by_role("heading", name=name, exact=True)).to_be_visible()
     assert "#" not in player.url
-    player.get_by_role("button", name="Entrar", exact=True).click()
+    player.get_by_role("button", name="Entrar neste aparelho", exact=True).click()
     expect(player.get_by_label("Nome / Codinome")).to_have_value(name)
     third=browser.new_page(viewport={"width":390,"height":800})
     director.get_by_role("button",name="Ver equipe").click()
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     director.get_by_role("button",name="Criar personagem").click()
     director.get_by_role("button",name="Gerar convite").click()
     third.goto(director.get_by_label("Convite individual").input_value())
-    third.get_by_role("button",name="Entrar",exact=True).click()
+    third.get_by_role("button",name="Entrar neste aparelho",exact=True).click()
     clients=[director,player,third]
     for p in clients:
         p.get_by_label('Abrir rolador').click()

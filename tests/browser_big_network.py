@@ -15,9 +15,9 @@ with sync_playwright() as pw:
     mobile = browser.new_context(viewport={"width": 360, "height": 800}, is_mobile=True)
     director = desktop.new_page()
     director.goto(base)
-    director.get_by_label("E-mail do Diretor").fill(os.environ["MN_TEST_EMAIL"])
+    director.get_by_label("E-mail").fill(os.environ["MN_TEST_EMAIL"])
     director.get_by_label("Senha", exact=True).fill(os.environ["MN_TEST_PASSWORD"])
-    director.get_by_role("button", name="Entrar como Diretor").click()
+    director.get_by_role("button", name="Entrar").click()
     d=director
     errors=[]
     d.on('pageerror',lambda e:errors.append(str(e)))

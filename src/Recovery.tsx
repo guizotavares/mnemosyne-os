@@ -103,7 +103,7 @@ export function Recovery({ initialEmail = "" }: { initialEmail?: string }) {
     <h1>{step === "done" ? "Senha alterada" : step === "password" ? "Nova senha" : "Recuperar senha"}</h1>
     {step === "done" ? <p>Entre com sua nova senha para acessar a mesa.</p> :
       <form key={step} onSubmit={submit}>
-        {step === "email" && <label>E-mail do Diretor
+        {step === "email" && <label>E-mail
           <input readOnly={busy} type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} />
         </label>}
         {step === "link" && <>

@@ -74,7 +74,7 @@ const read = (client, id = character) =>
 for (
   const [k, v] of [
     ["breath", 13],
-    ["hero", 4],
+    ["hero", -1],
     ["stat04", -1],
     ["limit", 13],
     ["age", "teste"],
@@ -120,6 +120,31 @@ assert.ok((await write(member, keyId, {}, 2)).error);
 const fields = await read(director);
 assert.equal(fields.find((r) => r.field === "instability").value, 14);
 assert.equal(fields.find((r) => r.field === "hero").value, 0);
+await ok(write(member, "hero", 5, 2));
+await ok(write(member, "breathMax", 14));
+await ok(write(member, "breath", 14, 1));
+await ok(write(member, "breathMax", 10, 1));
+assert.equal((await read(member)).find((r) => r.field === "breath").value, 10);
+const request = randomUUID(),
+  backup = {
+    format: "mnemosyne-ficha-v1",
+    name: "Cópia",
+    fields: { hero: 5, breathMax: 14, breath: 14, limit: 10, instability: 11 },
+  };
+const restore = (who, p_backup = backup) =>
+  who.rpc("restore_sheet", { p_request: request, p_backup });
+assert.ok((await restore(member)).error);
+assert.ok(
+  (await restore(director, { ...backup, fields: { role: "director" } })).error,
+);
+const restored = await ok(restore(director));
+assert.equal(await ok(restore(director)), restored);
+assert.deepEqual(
+  Object.fromEntries(
+    (await read(director, restored)).map((r) => [r.field, r.value]),
+  ),
+  backup.fields,
+);
 assert.deepEqual(await read(member === first ? second : first), []);
 await ok(call(director, "disconnect", { character }));
 assert.deepEqual(await read(member), []);
