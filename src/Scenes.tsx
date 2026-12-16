@@ -1,3 +1,5 @@
+import { instance, Models } from "./Models";
+import { Upload } from "./Icons";
 import { download, persist, read, tabId } from "./local";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
 import { Panel } from "./Panel";
@@ -19,6 +21,10 @@ import "./scenes.css";
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
 const titles = {
+  counter: "Contador",
+  objective: "Objetivo",
+  text: "Texto público",
+  image: "Imagem",
   npc: "NPC aliado",
   companion: "Companheiro",
   net: "Netrunning",
@@ -27,6 +33,7 @@ const titles = {
   enemy: "Inimigo",
 };
 const labels = {
+  count: "Valor",
   trace: "Rastreio",
   progress: "Progresso",
   speed: "Velocidade",
@@ -46,6 +53,10 @@ type Kind = keyof typeof titles;
 type Key = keyof typeof labels;
 type TextKey = keyof typeof texts;
 const fields: Record<Kind, Key[]> = {
+  counter: ["count"],
+  text: [],
+  objective: [],
+  image: [],
   npc: ["breath"],
   companion: [],
   net: ["trace"],
@@ -54,6 +65,10 @@ const fields: Record<Kind, Key[]> = {
   enemy: ["breath"],
 };
 const info: Record<Kind, TextKey[]> = {
+  counter: ["description"],
+  objective: ["description"],
+  text: ["description"],
+  image: ["description"],
   npc: ["ability", "description"],
   companion: [],
   net: ["description"],
@@ -62,6 +77,9 @@ const info: Record<Kind, TextKey[]> = {
   enemy: ["defense", "attack", "description", "ability"],
 };
 type Base = Partial<Graph> & {
+  color?: string;
+  down?: boolean;
+  image?: string;
   owner?: string;
   ref?: string;
   traits?: RecordData;
@@ -76,7 +94,7 @@ type Base = Partial<Graph> & {
   hidden?: string[];
   visible?: boolean;
 } & Partial<Record<TextKey, string>>;
-type Module = Base & {
+export type Module = Base & {
   visible: boolean;
   hidden: string[];
   goal?: number;
@@ -126,6 +144,14 @@ function create(kind: Kind): Module {
     allow: {},
     initial: {},
   };
+  if (kind === "counter") {
+    Object.assign(m, {
+      color: "#55dbc9",
+      down: false,
+      capacity: 6,
+      initial: { count: 0 },
+    });
+  }
   if (kind === "chase") {
     m.goal = 10;
     m.initial = { progress: 0, speed: 0 };
@@ -159,6 +185,10 @@ const label = (kind: Kind, k: TextKey) =>
     ? "Capacidades e Vantagens"
     : texts[k];
 const names = {
+  counter: "Nome do contador",
+  text: "Título",
+  objective: "Objetivo",
+  image: "Legenda",
   npc: "Nome do NPC",
   companion: "Companheiro",
   net: "Nome da rede",
@@ -205,7 +235,11 @@ function Emblem({ kind }: { kind: Kind }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {kind === "net"
+      {kind === "counter"
+        ? <circle cx="16" cy="16" r="11" />
+        : ["objective", "image", "text"].includes(kind)
+        ? <path d="M6 5H26V27H6ZM11 12H21M11 18H19" />
+        : kind === "net"
         ? <path d="M5 6h8v8H5zM19 18h8v8h-8zM13 10h10v8M9 14v8h10" />
         : kind === "chase"
         ? (
@@ -554,6 +588,38 @@ function Configure(
           )}
           <Picker value={m.icon} set={(icon) => patch({ icon })} />
         </div>
+        {m.kind === "image" && (
+          <Upload
+            caption="Imagem de referência"
+            value={m.image ?? ""}
+            set={(image) => patch({ image })}
+          />
+        )}
+        {m.kind === "counter" && (
+          <div className="sc-row">
+            <NumberBox
+              title="Segmentos"
+              min={1}
+              max={99}
+              value={m.capacity}
+              set={(capacity) => patch({ capacity })}
+            />
+            <label>
+              Cor<input
+                type="color"
+                value={m.color}
+                onChange={(e) => patch({ color: e.target.value })}
+              />
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={m.down}
+                onChange={(e) => patch({ down: e.target.checked })}
+              />Decrescente
+            </label>
+          </div>
+        )}
         {m.kind === "npc" && (
           <Traits
             data={m.traits ?? baseTraits}
@@ -627,6 +693,13 @@ function Configure(
                                 ),
                               )}
                           />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateAbilities([...abilities, { ...a }])}
+                          >
+                            Duplicar capacidade
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -837,6 +910,21 @@ function LiveState(
   const changed = edit && edit.version !== state.version && !busy;
   return (
     <div className="live-control">
+      {field === "count" && write && (
+        <span className="stepper">
+          {[-1, 1].map((step) => (
+            <button
+              key={step}
+              disabled={busy || !!error || +value + step < 0 ||
+                +value + step > max}
+              type="button"
+              onClick={() => save(+value + step, state.version)}
+            >
+              {step === 1 ? "+" : "−"}
+            </button>
+          ))}
+        </span>
+      )}
       {field === "status"
         ? write
           ? (
@@ -980,8 +1068,23 @@ function LiveState(
     </div>
   );
 }
-const sections: Kind[] = ["hack", "enemy", "npc", "companion", "chase", "net"];
+const sections: Kind[] = [
+  "hack",
+  "enemy",
+  "npc",
+  "companion",
+  "chase",
+  "net",
+  "counter",
+  "objective",
+  "text",
+  "image",
+];
 const headings = {
+  counter: "Contadores",
+  text: "Informações",
+  objective: "Objetivos",
+  image: "Referências",
   npc: "NPCs aliados",
   companion: "Companheiros",
   hack: "Quickhacking",
@@ -990,7 +1093,8 @@ const headings = {
   net: "Netrunning",
 };
 function Projection(
-  { scene, change, write, openNet, director, roster, link }: {
+  { scene, change, write, openNet, director, roster, link, reveal }: {
+    reveal?: (m: Card) => void;
     link?: (id: string, owner?: string) => void;
     roster: Roster;
     openNet?: () => void;
@@ -1015,6 +1119,7 @@ function Projection(
               <h3>{headings[kind]}</h3>
               {items.map((m) => (
                 <section
+                  style={{ "--counter": m.color } as React.CSSProperties}
                   className={"scene-card " + m.kind +
                     (m.visible === false ? " secret" : "")}
                   key={m.id}
@@ -1043,6 +1148,24 @@ function Projection(
                       </h3>
                     </div>
                   </div>
+                  {reveal && (
+                    <button
+                      type="button"
+                      className="visibility-action"
+                      onClick={() => reveal(m)}
+                    >
+                      {m.visible ? "Visível · Ocultar" : "Privado · Revelar"}
+                    </button>
+                  )}
+                  {m.kind === "counter" && (
+                    <strong>
+                      {m.down ? "↓ Contagem regressiva" : "↑ Progresso"}
+                    </strong>
+                  )}
+                  {m.kind === "image" &&
+                    m.image?.startsWith("data:image/jpeg;base64,") && (
+                    <img className="scene-image" alt={m.name} src={m.image} />
+                  )}
                   {link && m.kind === "chase" && (
                     <details className="grant">
                       <summary>
@@ -1178,6 +1301,7 @@ export default function Scenes(
       )?.focus({ preventScroll: true });
     });
   }
+  const [models, browse] = useState<Module | true>();
   const [addition, add] = useState<Module>();
   const additionSource = useRef<string | undefined>(undefined);
   const [scene, show] = useState<Scene>(),
@@ -1268,7 +1392,7 @@ export default function Scenes(
         writing.current = false;
       }
     }
-    let timer = setTimeout(() => save(draft), 2200);
+    let timer = setTimeout(() => save(draft), 5000);
     return () => {
       stopped = true;
       clearTimeout(timer);
@@ -1666,11 +1790,32 @@ export default function Scenes(
         p_module: addition,
       });
       add(undefined);
-      tell("Aliado adicionado à cena.");
+      tell(
+        ["npc", "companion"].includes(addition.kind)
+          ? "Aliado adicionado à cena."
+          : "Módulo adicionado à cena.",
+      );
       await Promise.all([refresh(), reload()]);
     } catch (e) {
       fail(message(e));
     } finally {
+      lock(false);
+    }
+  }
+  async function reveal(m: Card) {
+    if (!scene || busy) return;
+    lock(true);
+    fail("");
+    try {
+      await rpc("reveal_module", {
+        p_revision: scene.revision,
+        p_module: m.id,
+        p_visible: !m.visible,
+      });
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      await refresh().catch(() => {});
       lock(false);
     }
   }
@@ -1711,12 +1856,45 @@ export default function Scenes(
           <div className="sc-row">
             {current && !privateMode && (
               <>
+                <select
+                  aria-label="Improvisar na cena"
+                  value=""
+                  disabled={busy}
+                  onChange={(e) => {
+                    const choice = e.target.value;
+                    additionSource.current = current;
+                    fail("");
+                    if (choice === "model") {
+                      browse(true);
+                      return;
+                    }
+                    const next = create(
+                      choice === "group"
+                        ? "enemy"
+                        : choice === "countdown"
+                        ? "counter"
+                        : choice as Kind,
+                    );
+                    if (choice === "group") next.name = "Grupo de inimigos";
+                    if (choice === "countdown") {
+                      next.down = true;
+                      next.initial.count = next.capacity;
+                    }
+                    add(next);
+                  }}
+                >
+                  <option value="" disabled>+ Improvisar</option>
+                  {sections.filter((k) => !["npc", "companion"].includes(k))
+                    .map((k) => <option key={k} value={k}>{titles[k]}</option>)}
+                  <option value="group">Grupo de inimigos</option>
+                  <option value="countdown">Contagem regressiva</option>
+                  <option value="model">Biblioteca de modelos</option>
+                </select>
                 {(["npc", "companion"] as const).map((kind) => (
                   <button
                     type="button"
                     key={kind}
-                    disabled={busy || dirty}
-                    title={dirty ? "Salve o rascunho primeiro" : undefined}
+                    disabled={busy}
                     onClick={() => {
                       fail("");
                       additionSource.current = current;
@@ -1818,6 +1996,7 @@ export default function Scenes(
             )}
             <Projection
               roster={roster}
+              reveal={director ? reveal : undefined}
               link={director && !dirty ? linkVehicle : undefined}
               key={scene.revision}
               scene={onlyNet
@@ -1851,6 +2030,20 @@ export default function Scenes(
               : <p>A cena aparecerá aqui quando o Diretor publicar.</p>}
           </section>
         ))}
+      {director && models && active && (
+        <Models
+          source={models === true ? undefined : models}
+          titles={titles}
+          close={() => browse(undefined)}
+          insert={(m) => {
+            if (privateMode && draft && mode === "edit") {
+              patch({ modules: [...draft.modules, m] });
+              focusModule(m.id);
+            } else if (!privateMode) add(m);
+            else edit({ ...fresh(), modules: [m] });
+          }}
+        />
+      )}
       {privateMode && mode === "library" && (
         <>
           {recovery.map((key) => {
@@ -1892,6 +2085,9 @@ export default function Scenes(
             );
           })}
           <div className="sc-row library-bar">
+            <button type="button" onClick={() => browse(true)}>
+              Biblioteca de modelos
+            </button>
             <h2>
               Rascunhos do Diretor <span>{library.length}</span>
             </h2>
@@ -2039,6 +2235,9 @@ export default function Scenes(
             <div className="composer-body">
               <aside className="module-palette" id="module-menu">
                 <h3>Adicionar módulo</h3>
+                <button type="button" onClick={() => browse(true)}>
+                  Usar modelo
+                </button>
                 <div className="sc-tools">
                   {sections.map((kind) => (
                     <button
@@ -2114,32 +2313,92 @@ export default function Scenes(
                         {headings[kind]} <span>{items.length}</span>
                       </h3>
                       {items.map((m) => (
-                        <Configure
-                          expanded={selectedModule === m.id}
-                          toggle={() =>
-                            selectedModule === m.id
-                              ? selectModule(undefined)
-                              : focusModule(m.id)}
-                          roster={roster}
-                          key={m.id}
-                          m={m}
-                          people={people.filter((p) => p.status !== "archived")}
-                          patch={(v) =>
-                            patch({
-                              modules: draft.modules.map((x) =>
-                                x.id === m.id ? { ...x, ...v } : x
-                              ),
-                            })}
-                          remove={() => {
-                            if (confirm("Remover este módulo do rascunho?")) {
-                              patch({
-                                modules: draft.modules.filter((x) =>
-                                  x.id !== m.id
+                        <div key={m.id}>
+                          {m.kind !== "companion" && (
+                            <details className="model-menu">
+                              <summary>
+                                Opções de {m.name || titles[m.kind]}
+                              </summary>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = instance(m);
+                                  next.name = (m.name + " · Cópia").slice(
+                                    0,
+                                    160,
+                                  );
+                                  patch({ modules: [...draft.modules, next] });
+                                  focusModule(next.id);
+                                }}
+                              >
+                                Duplicar módulo
+                              </button>
+                              <button type="button" onClick={() => browse(m)}>
+                                Salvar modelo
+                              </button>
+                              {m.abilities?.map((a, i) => (
+                                <button
+                                  key={i}
+                                  type="button"
+                                  onClick={() =>
+                                    browse({
+                                      ...m,
+                                      name: a.name || m.name,
+                                      abilities: [a],
+                                      ability: "",
+                                    })}
+                                >
+                                  Salvar capacidade · {a.name || i + 1}
+                                </button>
+                              ))}
+                              {m.nodes?.filter((n) => n.type === "ice").map(
+                                (n) => (
+                                  <button
+                                    key={n.id}
+                                    type="button"
+                                    onClick={() =>
+                                      browse({
+                                        ...m,
+                                        name: n.name,
+                                        nodes: [n],
+                                        edges: [],
+                                      })}
+                                  >
+                                    Salvar Black ICE · {n.name}
+                                  </button>
                                 ),
-                              });
-                            }
-                          }}
-                        />
+                              )}
+                            </details>
+                          )}
+                          <Configure
+                            expanded={selectedModule === m.id}
+                            toggle={() =>
+                              selectedModule === m.id
+                                ? selectModule(undefined)
+                                : focusModule(m.id)}
+                            roster={roster}
+                            key={m.id}
+                            m={m}
+                            people={people.filter((p) =>
+                              p.status !== "archived"
+                            )}
+                            patch={(v) =>
+                              patch({
+                                modules: draft.modules.map((x) =>
+                                  x.id === m.id ? { ...x, ...v } : x
+                                ),
+                              })}
+                            remove={() => {
+                              if (confirm("Remover este módulo do rascunho?")) {
+                                patch({
+                                  modules: draft.modules.filter((x) =>
+                                    x.id !== m.id
+                                  ),
+                                });
+                              }
+                            }}
+                          />
+                        </div>
                       ))}
                     </section>
                   );

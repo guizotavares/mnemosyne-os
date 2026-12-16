@@ -155,13 +155,18 @@ export function Portrait(
   );
 }
 export function Upload(
-  { value, set }: { value: string; set: (v: string) => void },
+  { value, set, caption = "Imagem do personagem" }: {
+    value: string;
+    set: (v: string) => void;
+    caption?: string;
+  },
 ) {
   const [error, fail] = useState("");
   return (
     <div className="wide">
       <label>
-        Imagem do personagem<input
+        {caption}
+        <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
           onChange={async (e) => {

@@ -28,7 +28,7 @@ export function InviteControls(
     if (!visible) setConfirm("");
   }, [visible]);
   useEffect(() => {
-    setConfirm("");
+    if (!(person.status === "invited" && link)) setConfirm("");
     setCleared(false);
     if (person.status !== "invited") {
       setLink("");
