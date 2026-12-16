@@ -211,3 +211,16 @@ await ok(control(director, 1, 5, "auto"));
 await denied(control(director, 1, 6, "health", 5));
 await ok(control(director, 1, 6, "health", 3));
 assert.equal((await ok(snap(member))).modules[0].nodes[1].marks.health, 3);
+
+const feed = (who) => who.rpc("invasion_feed", { p_module: mod });
+await ok(control(director, 1, 7, "alert", 1));
+await ok(control(director, 1, 8, "alert", 0));
+await ok(act(500, director, 1, null, "Reservado", after.revision));
+const visible = await ok(feed(member));
+assert.ok(visible.some((row) => row.change === "Alerta do Black ICE ativado"));
+assert.ok(visible.some((row) => row.change === "Alerta do Black ICE desativado"));
+assert.ok(visible.some((row) => row.change === "Rastreio 0 → 5"));
+assert.ok((await ok(feed(director))).some((row) => row.name === "Secreto"));
+assert.ok(!visible.some((row) => row.name === "Secreto"));
+assert.ok((await feed(visitor)).error);
+console.log("PASS invasion log, ICE transitions and hidden node isolation");

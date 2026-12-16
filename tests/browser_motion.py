@@ -33,6 +33,9 @@ with sync_playwright() as pw:
     expect(btn("Fechar")).to_be_visible()
     expect(page.locator(".theater")).not_to_contain_text("Girando")
     assert page.locator(".theater").evaluate("d => d.scrollWidth <= d.clientWidth")
+    desktop.set_offline(True)
+    page.wait_for_timeout(350)
+    desktop.set_offline(False)
     page.reload()
     expect(btn("Fechar")).to_be_visible()
     page.keyboard.press("Escape")
@@ -43,4 +46,4 @@ with sync_playwright() as pw:
     seq = page.locator(".entry").first.get_attribute("data-seq")
     assert page.locator('.entry[data-seq="'+seq+'"]').count()==1
     browser.close()
-    print("PASS keyboard, reduced motion, reload during spin, single history entry")
+    print("PASS keyboard, reduced motion, offline, reconnect and reload during spin, single history entry")

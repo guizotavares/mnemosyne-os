@@ -15,7 +15,8 @@ with sync_playwright() as pw:
     a.get_by_label('Senha',exact=True).fill(os.environ['MN_TEST_PASSWORD'])
     button(a,'Entrar').click()
     button(a,'+ Personagem').click()
-    a.get_by_label("Nome / Codinome").fill("Teste local "+uuid.uuid4().hex[:5])
+    name = "Teste local "+uuid.uuid4().hex[:5]
+    a.get_by_label("Nome / Codinome").fill(name)
     button(a,"Criar personagem").click()
     expect(button(a,"Físico 3")).to_be_visible()
     # Advertise a newer frontend while the current tab has an unsaved edit.
@@ -54,6 +55,22 @@ with sync_playwright() as pw:
     a.reload()
     expect(button(a,"+ Personagem")).to_be_visible()
     assert not a.evaluate("Object.keys(localStorage).some(k=>k.startsWith('mn.sheet.'))")
+    # Pause a tab while a different session view saves a newer value.
+    for tab in [a,b]:
+        if not button(tab,"Adrenalina 4").is_visible():
+            button(tab,"Abrir ficha de "+name).click()
+    expect(button(a,"Adrenalina 4")).to_be_visible()
+    expect(button(b,"Adrenalina 4")).to_be_visible()
+    a.bring_to_front()
+    cdp = c.new_cdp_session(b)
+    cdp.send("Page.setWebLifecycleState", {"state":"frozen"})
+    with a.expect_response("**/rpc/save_sheet") as resp:
+        button(a,"Adrenalina 4").click()
+    assert resp.value.ok
+    cdp.send("Page.setWebLifecycleState", {"state":"active"})
+    b.bring_to_front()
+    expect(button(b,"Adrenalina 4")).to_have_attribute("aria-pressed","true",timeout=10000)
+    cdp.detach()
     attempts=[]
     def lost(r):
         attempts.append(r.request.post_data_json["request"])
