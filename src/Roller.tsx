@@ -1188,6 +1188,11 @@ export function Roller(
                 Verificar jogada
               </button>
             )}
+            {loss && (
+              <small role="status">
+                Prévia · aguardando confirmação da perda
+              </small>
+            )}
             {casting && casting.params.step !== "lose" &&
                 casting.params.step !== "roulette"
               ? <ThrowMotion {...casting} />

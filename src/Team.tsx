@@ -323,7 +323,7 @@ export function Team(
                           unbounded={field === "instability" ||
                             field === "hero"}
                           limit={cap}
-                          tint={tint}
+                          tint={tint + " " + field}
                           change={(v) => sheets.edit(c.id, field, v)}
                         />
                       )

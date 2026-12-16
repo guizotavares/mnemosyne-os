@@ -88,7 +88,7 @@ export function Meter(
     unbounded?: boolean;
   },
 ) {
-  const breath = title === "Fôlego perdido";
+  const breath = title === "Fôlego perdido" && tint.includes("breath");
   return (
     <div className={"meter " + tint + (compact ? " compact" : "")}>
       <div>

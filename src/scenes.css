@@ -128,7 +128,7 @@
 }
 .scene-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,365px),1fr));
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,max(365px,40%)),1fr));
   align-items: start;
   gap: 18px;
 }

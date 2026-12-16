@@ -565,6 +565,7 @@ function LiveState(
     { value: number | string; version: number } | null
   >(null);
   const [busy, lock] = useState(false), [error, fail] = useState("");
+  const [custom, customize] = useState(false);
   const write = !!send && state.edit;
   async function save(v: number | string, version: number) {
     if (!send || busy) return;
@@ -574,6 +575,7 @@ function LiveState(
     try {
       await send(v, version);
       set(null);
+      customize(false);
     } catch (e) {
       fail(message(e));
     } finally {
@@ -594,6 +596,10 @@ function LiveState(
                   disabled={busy || !!error || !!changed}
                   value=""
                   onChange={(e) => {
+                    if (e.target.value === "custom") {
+                      customize(true);
+                      return;
+                    }
                     if (e.target.value) {
                       void save(
                         e.target.value,
@@ -609,17 +615,22 @@ function LiveState(
                     "Em alerta",
                     "Desativado",
                     "Comprometido",
-                  ].map((t) => <option key={t}>{t}</option>)}
+                  ].filter((t) => t !== value).map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                  <option value="custom">Personalizar…</option>
                 </select>
               </label>
-              <Text
-                title="Estado"
-                readOnly={busy}
-                limit={4000}
-                value={String(value)}
-                set={(v) =>
-                  set({ value: v, version: edit?.version ?? state.version })}
-              />
+              {custom && (
+                <Text
+                  title="Estado"
+                  readOnly={busy}
+                  limit={4000}
+                  value={String(value)}
+                  set={(v) =>
+                    set({ value: v, version: edit?.version ?? state.version })}
+                />
+              )}
               {edit && !error && !changed && (
                 <button
                   type="button"

@@ -92,6 +92,7 @@ with sync_playwright() as pw:
     expect(btn(d,'Velocidade 5')).to_have_attribute('aria-pressed','true')
     btn(d,'Fôlego perdido 4').first.click()
     expect(btn(p,'Fôlego perdido 4')).to_have_attribute('aria-pressed','true')
+    d.locator('.scene-card.hack select').select_option('custom')
     edit(d.locator('.scene-card.hack'),'Estado','Desativada')
     btn(d,'Salvar estado').click()
     expect(p.locator('.scene-card.hack')).to_contain_text('Desativada')
