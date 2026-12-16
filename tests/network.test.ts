@@ -44,6 +44,8 @@ test("Duplicar rede preserva topologia e estilo sem reutilizar IDs ou permissõe
     label: "Leste",
     color: "#efcc31",
   };
+  nodes[1].controls = [{ id: crypto.randomUUID(), label: "Trava", max: 1 }];
+  nodes[1].marks = { health: 1 };
   const copy = cloneGraph({ nodes, edges: [edge] });
   assert.notEqual(copy.edges[0].id, edge.id);
   assert.notEqual(copy.nodes[0].id, nodes[0].id);
@@ -55,4 +57,8 @@ test("Duplicar rede preserva topologia e estilo sem reutilizar IDs ou permissõe
     target: copy.nodes[1].id,
   });
   assert.deepEqual(copy.runners, []);
+  assert.notEqual(copy.nodes[1].controls![0].id, nodes[1].controls[0].id);
+  assert.equal(copy.nodes[1].marks, undefined);
+  copy.nodes[1].controls![0].label = "Outra trava";
+  assert.equal(nodes[1].controls[0].label, "Trava");
 });

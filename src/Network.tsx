@@ -33,6 +33,7 @@ import "@xyflow/react/dist/style.css";
 import "./network.css";
 import {
   captions,
+  clonePoint,
   type Category,
   type Graph,
   type Link,
@@ -538,10 +539,9 @@ function Board(
     while (column.some((n) => Math.abs(n.y - y) < H + 20)) y += H + 24;
     const n = from
       ? {
-        ...from,
+        ...clonePoint(from),
         x,
         y,
-        id: crypto.randomUUID(),
         name: (from.name + " · Cópia").slice(0, 160),
       }
       : point(category, x, y);

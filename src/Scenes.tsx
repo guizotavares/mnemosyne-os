@@ -1099,16 +1099,18 @@ const headings = {
   net: "Netrunning",
 };
 function Projection(
-  { scene, change, write, openNet, director, roster, link, reveal }: {
-    reveal?: (m: Card) => void;
-    link?: (id: string, owner?: string) => void;
-    roster: Roster;
-    openNet?: () => void;
-    director?: boolean;
-    write?: (m: Card) => WriteNode;
-    scene: Scene;
-    change?: (m: Card, k: Key) => Send;
-  },
+  { scene, change, write, openNet, director, roster, link, reveal, duplicate }:
+    {
+      duplicate?: (m: Card, mode: "initial" | "current" | "model") => void;
+      reveal?: (m: Card) => void;
+      link?: (id: string, owner?: string) => void;
+      roster: Roster;
+      openNet?: () => void;
+      director?: boolean;
+      write?: (m: Card) => WriteNode;
+      scene: Scene;
+      change?: (m: Card, k: Key) => Send;
+    },
 ) {
   return (
     <div className="projection">
@@ -1162,6 +1164,34 @@ function Projection(
                     >
                       {m.visible ? "Visível · Ocultar" : "Privado · Revelar"}
                     </button>
+                  )}
+                  {duplicate && m.kind !== "companion" && (
+                    <details className="model-menu">
+                      <summary>Opções de {m.name}</summary>
+                      <button
+                        type="button"
+                        onClick={() => duplicate(m, "initial")}
+                      >
+                        Duplicar configuração
+                      </button>
+                      {Object.keys(m.states).length > 0 &&
+                        (
+                          <button
+                            type="button"
+                            onClick={() => duplicate(m, "current")}
+                          >
+                            {m.kind === "net"
+                              ? "Duplicar com Rastreio atual"
+                              : "Duplicar com valores atuais"}
+                          </button>
+                        )}
+                      <button
+                        type="button"
+                        onClick={() => duplicate(m, "model")}
+                      >
+                        Salvar modelo
+                      </button>
+                    </details>
                   )}
                   {m.kind === "counter" && (
                     <strong>
@@ -1813,6 +1843,28 @@ export default function Scenes(
       lock(false);
     }
   }
+  async function duplicateLive(m: Card, mode: "initial" | "current" | "model") {
+    if (!scene?.source || busy) return;
+    lock(true);
+    fail("");
+    additionSource.current = scene.source;
+    try {
+      const original = await rpc<Module>("module_source", {
+        p_revision: scene.revision,
+        p_module: m.id,
+        p_current: mode === "current",
+      });
+      if (mode === "model") browse(original);
+      else {add({
+          ...instance(original),
+          name: (original.name + " · Cópia").slice(0, 160),
+        });}
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      lock(false);
+    }
+  }
   async function reveal(m: Card) {
     if (!scene || busy) return;
     lock(true);
@@ -2008,6 +2060,7 @@ export default function Scenes(
             <Projection
               roster={roster}
               reveal={director ? reveal : undefined}
+              duplicate={director && !onlyNet ? duplicateLive : undefined}
               link={director && !dirty ? linkVehicle : undefined}
               key={scene.revision}
               scene={onlyNet

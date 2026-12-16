@@ -70,10 +70,24 @@ export function point(type: Category, x: number, y: number): Point {
     visible: true,
   };
 }
+export function clonePoint(
+  n: Point,
+  id = crypto.randomUUID() as string,
+): Point {
+  const copy = { ...n, id };
+  if (n.controls) {
+    copy.controls = n.controls.map((c) => ({ ...c, id: crypto.randomUUID() }));
+  }
+  delete copy.marks;
+  delete copy.access;
+  delete copy.override;
+  delete copy.version;
+  return copy;
+}
 export function cloneGraph(g: Graph) {
   const ids = new Map(g.nodes.map((n) => [n.id, crypto.randomUUID()]));
   return {
-    nodes: g.nodes.map((n) => ({ ...n, id: ids.get(n.id)! })),
+    nodes: g.nodes.map((n) => clonePoint(n, ids.get(n.id)!)),
     edges: g.edges.map((e) => ({
       ...e,
       id: crypto.randomUUID(),

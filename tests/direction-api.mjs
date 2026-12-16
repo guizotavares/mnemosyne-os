@@ -142,3 +142,36 @@ assert.equal((await snapshot(player)).modules[0].states.count.value, 3);
 console.log(
   "PASS visibilidade no servidor, recusa de edição oculta, estado preservado, improvisação, rascunho privado, modelos e versões",
 );
+
+const source = (who, p_current, p_revision = published.revision) =>
+  who.rpc("module_source", { p_revision, p_current, p_module: meter.id });
+assert.equal((await source(player, true)).error.code, "42501");
+assert.equal((await source(director, true, 0)).error.code, "40001");
+const initial = await ok(source(director, false));
+const current = await ok(source(director, true));
+assert.equal(initial.initial.count, 1);
+assert.equal(current.initial.count, 3);
+assert.deepEqual(current.allow, {});
+const copy = { ...current, id: randomUUID(), name: "Alarme duplicado" };
+await ok(
+  director.rpc("add_scene_ally", {
+    p_revision: published.revision,
+    p_module: copy,
+  }),
+);
+const copied = await snapshot(player);
+assert.equal(
+  copied.modules.find((m) => m.id === copy.id).states.count.value,
+  3,
+);
+assert.equal(
+  copied.modules.find((m) => m.id === copy.id).states.count.edit,
+  false,
+);
+assert.equal(
+  copied.modules.find((m) => m.id === meter.id).states.count.edit,
+  true,
+);
+console.log(
+  "PASS independent live and initial module copies without access grants",
+);
