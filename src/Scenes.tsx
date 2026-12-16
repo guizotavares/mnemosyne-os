@@ -1446,8 +1446,37 @@ export default function Scenes(
       lock(false);
     }
   }
+  const past = useRef<Draft[]>([]),
+    future = useRef<Draft[]>([]),
+    stamp = useRef(0);
+  useEffect(() => {
+    if (!active || mode !== "edit" || !draft || busy) return;
+    const shortcut = (e: KeyboardEvent) => {
+      if (
+        e.isComposing || !(e.metaKey || e.ctrlKey) ||
+        e.key.toLowerCase() !== "z" || document.querySelector("dialog[open]") ||
+        (e.target instanceof Element &&
+          e.target.closest("input,textarea,select,[contenteditable=true]")) ||
+        window.getSelection()?.toString()
+      ) return;
+      e.preventDefault();
+      const from = e.shiftKey ? future : past, to = e.shiftKey ? past : future;
+      const d = from.current.pop();
+      if (d && d.id === draft.id) {
+        to.current.push(draft);
+        choose({ ...d, version: draft.version });
+        mark(true);
+        stamp.current = 0;
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [active, mode, draft, busy]);
   function edit(d: Draft, copy = false) {
     if (dirty && !confirm("Descartar as alterações não salvas?")) return;
+    past.current = [];
+    future.current = [];
+    stamp.current = 0;
     setConflict(false);
     choose(
       copy
@@ -1474,6 +1503,16 @@ export default function Scenes(
     navigate("edit");
   }
   function patch(p: Partial<Draft>) {
+    if (
+      draft &&
+      (Date.now() - stamp.current > 550 ||
+        p.modules?.length !== draft.modules.length)
+    ) {
+      past.current.push(draft);
+      if (past.current.length > 30) past.current.shift();
+    }
+    stamp.current = Date.now();
+    future.current = [];
     choose((d) => ({ ...d!, ...p }));
     mark(true);
     tell("");

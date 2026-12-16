@@ -13,3 +13,4 @@ Base 14ea2fe (1.3.0). Branch feat/mnemosyne-2.0. Sem merge nem operação na mes
 Os itens em aberto incluem as respectivas verificações do escopo. Não inferir aprovação pelo build. Homologação usa exclusivamente dados fictícios em localhost.
 
 A · Fila por origem, comparação por campo, quarentena e exportações da ficha, RPCs de cópia e recuperação, salvamento local e remoto de cenas, recibos, avisos e manutenção integrados. Migração 018 aplicada duas vezes em base descartável. 37 testes unitários passaram. Pendente ensaio de recuperação e cobertura de navegador. A cópia requer a mesa de origem e seu registro de assinaturas.
+B · Pilhas limitadas por sessão e rascunho. O desfazer de ficha verifica a versão e o valor e utiliza save_sheet. Atalhos não capturam edição de texto.

@@ -1,3 +1,12 @@
+import { initialValue } from "./stats";
+type Op = {
+  id: string;
+  field: string;
+  before: Value;
+  after: Value;
+  time: number;
+  version: number;
+};
 import { useEffect, useReducer, useState } from "react";
 import { db } from "./api";
 export type Scalar = number | string | boolean;
@@ -225,9 +234,67 @@ class Sheets {
     ) result[r.field] = r.value;
     return result;
   }
-  edit(id: string, field: string, value: Value, delay = 0) {
-    const k = key(id, field);
-    const old = this.edits.get(k);
+  history: Op[] = [];
+  future: Op[] = [];
+  move(redo = false) {
+    const from = redo ? this.future : this.history,
+      to = redo ? this.history : this.future;
+    const op = from.at(-1);
+    if (!op) return "Sem alterações disponíveis.";
+    const k = key(op.id, op.field),
+      waiting = this.edits.get(k),
+      saved = this.saved.get(k);
+    const expected = redo ? op.before : op.after,
+      target = redo ? op.after : op.before;
+    if (waiting?.running) return "Aguarde a confirmação da mesa.";
+    if (
+      this.alternatives.has(k) ||
+      waiting?.error && waiting.error !== "Pendente" ||
+      (saved?.version ?? 0) !== op.version ||
+      !sameValue((waiting?.row ?? saved)?.value ?? null, expected)
+    ) {
+      from.pop();
+      return "O valor mudou em outra edição. Mantive a versão atual.";
+    }
+    if (saved?.value === null && target !== null && op.field.includes(":")) {
+      op.field = op.field.split(":")[0] + ":" + crypto.randomUUID();
+    }
+    from.pop();
+    to.push(op);
+    this.edit(op.id, op.field, target, 0, false);
+    return redo ? "Alteração refeita." : "Alteração desfeita.";
+  }
+  edit(id: string, field: string, value: Value, delay = 0, remember = true) {
+    const k = key(id, field), old = this.edits.get(k);
+    if (remember && field !== "portrait") {
+      const saved = this.saved.get(k);
+      const before = (old?.row ?? saved)?.value ?? initialValue(field, value);
+      if (!sameValue(before, value)) {
+        const last = this.history.at(-1),
+          time = Date.now(),
+          version = saved?.version ?? 0;
+        if (
+          last && last.id === id && last.field === field &&
+          time - last.time < 750 && last.version === version &&
+          sameValue(last.after, before) && value !== null && before !== null
+        ) {
+          last.after = value;
+          last.time = time;
+        } else {this.history.push({
+            id,
+            field,
+            before,
+            after: value,
+            time,
+            version,
+          });}
+        if (this.history.length > 48) this.history.shift();
+        this.future = [];
+        if (value === null || before === null || field.startsWith("order")) {
+          window.dispatchEvent(new Event("mn-structural"));
+        }
+      }
+    }
     if (old && old.row.tab !== tabId && !old.running) {
       this.alternatives.set(k, [old, ...this.alternatives.get(k) ?? []]);
       this.edits.delete(k);
@@ -312,6 +379,12 @@ class Sheets {
   }
   finish(k: string, d: Draft, r: Row, receipt: Row) {
     this.merge(receipt);
+    for (const op of [...this.history, ...this.future]) {
+      if (
+        op.id === r.character_id && op.field === r.field &&
+        op.version === r.version
+      ) op.version = receipt.version;
+    }
     this.lastSync = Date.now();
     if (this.alternatives.get(k)?.length && r !== d.row) {
       d.error = "Várias edições";

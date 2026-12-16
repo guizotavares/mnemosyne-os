@@ -21,6 +21,35 @@ export function Workbench(
     blocked: () => boolean;
   },
 ) {
+  const [message, say] = useState("");
+  useEffect(() => {
+    const announce = () => say("Registro alterado");
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented || e.isComposing || !(e.ctrlKey || e.metaKey) ||
+        e.altKey || e.key.toLowerCase() !== "z" ||
+        document.querySelector("dialog[open]") ||
+        window.getSelection()?.toString() ||
+        (e.target instanceof Element &&
+          e.target.closest("input,textarea,select,[contenteditable=true]"))
+      ) return;
+      if (document.querySelector(".composer")?.getClientRects().length) return;
+      e.preventDefault();
+      say(store.move(e.shiftKey));
+    }
+    window.addEventListener("mn-structural", announce);
+    window.addEventListener("keydown", shortcut);
+    return () => {
+      window.removeEventListener("mn-structural", announce);
+      window.removeEventListener("keydown", shortcut);
+    };
+  }, [store]);
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(() => say(""), 4800);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
   const [open, toggle] = useState(false),
     [query, search] = useState(""),
     [update, offer] = useState(false);
@@ -95,6 +124,8 @@ export function Workbench(
     };
   }, []);
   const actions: Record<string, () => void> = {
+    "Desfazer": () => say(store.move()),
+    "Refazer": () => say(store.move(true)),
     "Rolador · D": () => window.dispatchEvent(new Event("mn-dice")),
     "Histórico · H": () => window.dispatchEvent(new Event("mn-history")),
     "Configuração anterior · R": () =>
@@ -126,6 +157,14 @@ export function Workbench(
       >
         {sync || store.failed ? "!" : "●"} {update ? "Atualizar" : "☰"}
       </button>
+      {message && (
+        <div className="undo-toast" role="status">
+          {message}{" "}
+          {message === "Registro alterado" && (
+            <button onClick={() => say(store.move())}>Desfazer</button>
+          )}
+        </div>
+      )}
       {open && (
         <Panel
           title="Comandos e preferências"

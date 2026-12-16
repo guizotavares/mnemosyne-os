@@ -1,3 +1,4 @@
+import { attributes, defaults } from "./stats";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
 import { Icon, Picker, Portrait, Upload } from "./Icons";
 import { Ammo, colors, experience, Mods, Neural, Ranges } from "./Inventory";
@@ -13,7 +14,6 @@ import type { Character } from "./api";
 import type { Card, Scalar, Store, Value } from "./useSheets";
 import {
   activeConditions,
-  capacities,
   Chambers,
   conditions,
   Counter,
@@ -21,22 +21,6 @@ import {
 } from "./Resources";
 import { Panel, Pencil } from "./Panel";
 import "./sheet.css";
-const attributes = [
-  ["Físico", "Resistência", "Luta", "Força", "Acrobacia"],
-  ["Reflexos", "Sangue-frio", "Pilotagem", "Pontaria", "Sobrevivência"],
-  ["Presença", "Sedução", "Liderança", "Lábia", "Estilo"],
-  ["Foco", "Investigação", "Tecnologia", "Cuidados", "Conhecimento"],
-  ["Instinto", "Percepção", "Destreza", "Furtividade", "Manha de Rua"],
-];
-const defaults: Record<string, number> = {
-  ...capacities,
-  hero: 1,
-  adrenaline: 1,
-  bullets: 1,
-  ego: 1,
-  limit: 12,
-  cash: 200,
-};
 const categories = [
   "Cérebro",
   "Sistema Nervoso",

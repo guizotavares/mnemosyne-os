@@ -7,3 +7,4 @@
 .notice-row .rollalert{flex:1;min-width:0}
 @media(max-width:640px){.notice-row:has(~.notice-row){display:none}.topline small{display:none}.topline{gap:4px}}
 .drawer{max-height:92dvh;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.undo-toast {pointer-events:auto;position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#231e31;border:1px solid var(--violet);padding:9px;min-width:min(270px,90vw);font-size:13px}
