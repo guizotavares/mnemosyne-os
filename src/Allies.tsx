@@ -30,15 +30,39 @@ export function Traits(
     <div className="ally-traits">
       {traits.map((title, i) => {
         const k = "stat" + i;
+        const value = Math.max(2, Math.min(9, Number(data[k] ?? 3)));
         return (
-          <Meter
-            key={k}
-            title={title}
-            value={Number(data[k] ?? 3)}
-            max={3}
-            compact
-            change={set ? (v) => set({ [k]: v }) : undefined}
-          />
+          <div key={k} className="ally-score">
+            <div>
+              <strong>{title}</strong>
+              <output aria-label={title}>{value}</output>
+            </div>
+            <div>
+              {set && (
+                <button
+                  type="button"
+                  aria-label={"Diminuir " + title}
+                  disabled={value <= 2}
+                  onClick={() => set({ [k]: value - 1 })}
+                >
+                  −
+                </button>
+              )}
+              <span aria-hidden="true">
+                {Array.from({ length: value }, (_, n) => <i key={n} />)}
+              </span>
+              {set && (
+                <button
+                  type="button"
+                  aria-label={"Aumentar " + title}
+                  disabled={value >= 9}
+                  onClick={() => set({ [k]: value + 1 })}
+                >
+                  +
+                </button>
+              )}
+            </div>
+          </div>
         );
       })}
     </div>

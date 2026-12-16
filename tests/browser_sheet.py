@@ -180,13 +180,19 @@ with sync_playwright() as pw:
     import json
     assert json.load(open(result.value.path()))["fields"]["instability"]==11
     player.get_by_label("Abrir rolador").click()
-    import time
-    player.route('**/functions/v1/mesa',lambda route:(time.sleep(.7),route.continue_()))
+    # Hold the request without blocking Playwright while the browser animates.
+    held=[]
+    player.route('**/functions/v1/mesa',lambda route:held.append(route))
     player.locator('.throw').click()
     expect(player.locator('.casting .spinning').first).to_be_visible(timeout=450)
+    expect(player.locator('.casting .spinning')).to_have_count(0,timeout=1000)
+    expect(player.get_by_text('Confirmando jogada…')).to_be_visible()
+    held.pop().continue_()
     expect(player.locator('.outcome')).to_be_visible()
     button(player,"Moeda").click()
     player.locator('.throw').click()
     expect(player.locator('.casting .flipping')).to_be_visible(timeout=450)
+    player.wait_for_timeout(100)
+    held.pop().continue_()
     expect(player.locator('.outcome')).to_be_visible()
     print('PASS mobile, realtime, reload, long text, inventory, export, immediate dice and coin motion')

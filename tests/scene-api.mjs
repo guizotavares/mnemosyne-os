@@ -228,9 +228,19 @@ await ok(
   }),
 );
 await denied(field(car, contact, { name: "Contato", loss: 1 }, 1));
-await denied(field(car, ref, { ...stats, stat0: 4 }));
+await denied(field(car, ref, { ...stats, stat0: 1 }));
+await denied(field(car, ref, { ...stats, stat4: 10 }));
 await denied(field(car, ref, { maximum: 3, loss: 4 }));
-await ok(field(car, ref, { ...stats, name: "Rex", maximum: 5, loss: 1 }));
+await ok(
+  field(car, ref, {
+    ...stats,
+    stat0: 9,
+    stat4: 2,
+    name: "Rex",
+    maximum: 5,
+    loss: 1,
+  }),
+);
 await denied(field(car, "melee:" + randomUUID(), { reserve: 2 }));
 const trial = randomUUID();
 await ok(save(director, trial, 0, [chase]));
@@ -261,7 +271,7 @@ const add = (who, mod, revision) =>
   who.rpc("add_scene_ally", { p_revision: revision, p_module: mod });
 const npc = {
   ...make("npc", "Nina", { breath: 0 }),
-  traits: stats,
+  traits: { ...stats, stat0: 9, stat4: 2 },
   capacity: 3,
   ability: "Abrigo",
 };
@@ -269,6 +279,11 @@ const dog = { ...make("companion", "Rex", {}), ref, owner: car };
 await denied(add(member, npc, manual.revision));
 await denied(add(director, { ...dog, ref: contact }, manual.revision));
 await denied(add(director, { ...npc, capacity: 6 }, manual.revision));
+for (const stat1 of [1, 10]) {
+  await denied(
+    add(director, { ...npc, traits: { ...stats, stat1 } }, manual.revision),
+  );
+}
 await ok(add(director, dog, manual.revision));
 await denied(add(director, npc, manual.revision));
 await ok(add(director, npc, (await ok(snap(director))).revision));

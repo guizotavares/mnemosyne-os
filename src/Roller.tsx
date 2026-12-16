@@ -1,3 +1,4 @@
+import { FunctionRegion } from "@supabase/supabase-js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "./api";
 import {
@@ -32,77 +33,21 @@ type ReadyCall = {
 const faces = [
   "",
   "Caveira",
-  "Alvo",
-  "Triângulo",
-  "Diamante",
-  "Raio",
+  "Duas setas",
+  "Três balas",
+  "Mira",
   "Estrela",
+  "Cérebro chip",
 ];
+const art = ["", "44", "2", "48", "39", "25", "21"];
 type RollerKind = "mnemosyne" | "d6" | "coin" | "roulette";
 type CoinSide = "cara" | "coroa";
-function SymbolFace({ face }: { face: Face }) {
-  const shapes: Record<Face, React.ReactNode> = {
-    1: (
-      <>
-        <path
-          d="M8 15c0-7 5-12 12-12s12 5 12 12c0 4-2 7-5 10v5H13v-5c-3-3-5-6-5-10Z"
-          fill="currentColor"
-        />
-        <path
-          d="m13 15 5 2-2 5-4-2Zm14 0-5 2 2 5 4-2ZM17 24l3-4 3 4Z"
-          fill="var(--face-bg,#0b0b12)"
-        />
-        <path
-          d="M17 28v4m6-4v4"
-          stroke="var(--face-bg,#0b0b12)"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      </>
-    ),
-    2: (
-      <>
-        <circle
-          cx="20"
-          cy="20"
-          r="13"
-          stroke="currentColor"
-          strokeWidth="4"
-          fill="none"
-        />
-        <circle cx="20" cy="20" r="4.5" fill="currentColor" />
-        <path
-          d="M20 3v6m0 28v-6M3 20h6m28 0h-6"
-          stroke="currentColor"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-        />
-      </>
-    ),
-    3: (
-      <path
-        d="M20 5 35 32H5Z"
-        stroke="currentColor"
-        strokeWidth="3.3"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    ),
-    4: (
-      <>
-        <path d="M20 3 36 20 20 37 4 20Z" fill="currentColor" />
-        <path d="m20 12 8 8-8 8-8-8Z" fill="var(--face-bg,#0b0b12)" />
-      </>
-    ),
-    5: <path d="M23 4 8 22h10l-1.5 13L32 18H22Z" fill="currentColor" />,
-    6: (
-      <path
-        d="m20 3.5 4.6 9.5 10.4 1.5-7.5 7.3 1.8 10.4L20 27.6l-9.3 4.6 1.8-10.4L5 14.5l10.4-1.5Z"
-        fill="currentColor"
-      />
-    ),
-  };
-  return <svg viewBox="0 0 40 40" aria-hidden="true">{shapes[face]}</svg>;
+export function SymbolFace({ face }: { face: Face }) {
+  return (
+    <svg className="face-art" viewBox="0 0 482 482" aria-hidden="true">
+      <image href={"/dice/" + art[face] + ".png"} width="482" height="482" />
+    </svg>
+  );
 }
 
 function Icon(
@@ -114,9 +59,7 @@ function Icon(
       | "arrow"
       | "bolt"
       | "chevron"
-      | "spark"
       | "die6"
-      | "coin"
       | "roulette";
   },
 ) {
@@ -138,9 +81,6 @@ function Icon(
     arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
     bolt: <path d="m13 2-8 11h6l-1 9 9-12h-6z" />,
     chevron: <path d="m7 10 5 5 5-5" />,
-    spark: (
-      <path d="M12 2v4m0 12v4M2 12h4m12 0h4m-3.5-6.5-2.8 2.8m-8.4 8.4-2.8 2.8m0-14 2.8 2.8m8.4 8.4 2.8 2.8" />
-    ),
     die6: (
       <>
         <rect x="4" y="4" width="16" height="16" rx="4" />
@@ -150,13 +90,6 @@ function Icon(
         <circle cx="16" cy="12" r="1.2" fill="currentColor" stroke="none" />
         <circle cx="8" cy="16" r="1.2" fill="currentColor" stroke="none" />
         <circle cx="16" cy="16" r="1.2" fill="currentColor" stroke="none" />
-      </>
-    ),
-    coin: (
-      <>
-        <circle cx="12" cy="12" r="8.5" />
-        <circle cx="12" cy="12" r="5.2" />
-        <path d="M12 6.8v10.4" />
       </>
     ),
     roulette: (
@@ -237,7 +170,7 @@ function CoinWidget(
           ? <span>…</span>
           : side === "coroa"
           ? <SymbolFace face={6} />
-          : <Icon name="coin" />}
+          : <SymbolFace face={1} />}
       </div>
     </div>
   );
@@ -250,9 +183,7 @@ const modes = {
   roulette: "Roleta",
 };
 const icons = {
-  mnemosyne: "spark",
   d6: "die6",
-  coin: "coin",
   roulette: "roulette",
 } as const;
 const stages: Record<string, string> = {
@@ -276,26 +207,30 @@ function label(r: Result) {
   }
 }
 function DiceLine(
-  { title, values, tone = "" }: {
+  { title, values, tone = "", symbols = true }: {
+    symbols?: boolean;
     title: string;
     values: number[];
     tone?: string;
   },
 ) {
   return (
-    <div className={"dice-line " + tone}>
+    <span className={"dice-line " + tone}>
       <span>{title}</span>
       {values.map((v, i) => (
-        <i key={i} aria-label={String(v)} title={String(v)}>{v}</i>
+        <i key={i} title={symbols ? v + " · " + faces[v] : String(v)}>
+          {symbols && <SymbolFace face={v as Face} />}
+          {v}
+        </i>
       ))}
-    </div>
+    </span>
   );
 }
 function Timeline({ steps }: { steps: Row[] }) {
   const result = steps.at(-1)!.result;
   if (result.kind !== "mnemosyne") return null;
   const roll = result.roll;
-  const singles = available(roll.dice);
+
   return (
     <>
       {steps.map((x) =>
@@ -307,28 +242,45 @@ function Timeline({ steps }: { steps: Row[] }) {
           />
         )
       )}
-      <div className="breakdown">
-        {[...successes(roll.dice), ...groups(roll.dice, true)].map((g) => {
-          const lost = g.dice[0].lost;
-          return (
-            <DiceLine
-              key={g.face}
-              tone={lost ? "forfeit" : "win"}
-              title={(lost ? "Perdeu · " : "") + NAMES[g.level]?.[0]}
-              values={g.dice.map((d) => d.face)}
-            />
-          );
-        })}
-        {!!singles.length && (
-          <DiceLine
-            title="Sem sucesso"
-            tone="miss"
-            values={singles.map((d) => d.face)}
-          />
-        )}
-      </div>
+      <Breakdown result={result} />
       {roll.message && <small>{roll.message}</small>}
     </>
+  );
+}
+function Breakdown({ result }: { result: Result }) {
+  if (result.kind === "coin") {
+    return (
+      <span className="coin-mini">
+        <SymbolFace face={result.side === "cara" ? 1 : 6} />
+      </span>
+    );
+  }
+  if (result.kind === "d6") {
+    return <DiceLine title="Rolagem" values={result.dice} symbols={false} />;
+  }
+  if (result.kind !== "mnemosyne") return null;
+  const roll = result.roll, singles = available(roll.dice);
+  return (
+    <span className="breakdown">
+      {[...successes(roll.dice), ...groups(roll.dice, true)].map((g) => {
+        const lost = g.dice[0].lost;
+        return (
+          <DiceLine
+            key={g.face}
+            tone={lost ? "forfeit" : "win"}
+            title={(lost ? "Perdeu · " : "") + NAMES[g.level]?.[0]}
+            values={g.dice.map((d) => d.face)}
+          />
+        );
+      })}
+      {!!singles.length && (
+        <DiceLine
+          title="Sem sucesso"
+          tone="miss"
+          values={singles.map((d) => d.face)}
+        />
+      )}
+    </span>
   );
 }
 function detail(r: Result) {
@@ -503,7 +455,7 @@ function Outcome(
   useEffect(() => {
     const t = setTimeout(
       () => animate(false),
-      Math.min(row.duration - offset, r.kind === "coin" ? 1200 : 180),
+      Math.min(row.duration - offset, r.kind === "coin" ? 220 : 140),
     );
     return () => clearTimeout(t);
   }, []);
@@ -583,7 +535,11 @@ function ThrowMotion(
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
     if (reduce || params.step === "coin") return;
-    const id = setInterval(() => tick((i) => i + 1), 88);
+    let count = 0;
+    const id = setInterval(() => {
+      tick(++count);
+      if (count >= 5) clearInterval(id);
+    }, 80);
     return () => clearInterval(id);
   }, [reduce]);
   const keep = params.roll && previous?.result.kind === "mnemosyne"
@@ -596,13 +552,14 @@ function ThrowMotion(
     );
   const moving = new Set((keep ? available(dice) : dice).map((d) => d.id));
   return (
-    <div className={"idle casting " + params.step} aria-hidden="true">
+    <div className={"idle casting " + params.step}>
+      {frame >= 5 && <small role="status">Confirmando jogada…</small>}
       {params.step === "coin"
         ? <CoinWidget waiting busy={!reduce} side={null} />
         : (
-          <div className="tiles">
+          <div className="tiles" aria-hidden="true">
             {dice.map((d) =>
-              moving.has(d.id) && reduce
+              moving.has(d.id) && (reduce || frame >= 5)
                 ? <div className="die" key={d.id}>·</div>
                 : (
                   <Tile
@@ -787,11 +744,9 @@ export function Roller(
         e.result.kind === "mnemosyne" && e.result.roll.phase === "choose-loss"
       ) refresh();
       top.current = Math.max(e.seq, top.current);
-      void db!.auth.getSession().then(({ data }) => {
-        if (data.session?.user.id === e.actor) {
-          setMine((old) => old && old.seq >= e.seq ? old : e);
-        }
-      });
+      if (uid === e.actor) {
+        setMine((old) => old && old.seq >= e.seq ? old : e);
+      }
     }).on("postgres_changes", {
       schema: "public",
       table: "roulette_call",
@@ -818,7 +773,7 @@ export function Roller(
       window.removeEventListener("online", connected);
       window.removeEventListener("focus", refresh);
     };
-  }, [load]);
+  }, [load, uid]);
   const roll = mine?.result.kind === "mnemosyne" ? mine.result.roll : null;
   const pending = roll?.phase === "choose-loss",
     blocked = busy || !!retry || !ready || offline;
@@ -843,6 +798,11 @@ export function Roller(
     inspect(null);
     try {
       const { error, data } = await db!.functions.invoke("mesa", {
+        // Keep the Auth and database round trips local to this installation.
+        region: window.MNEMOSYNE_CONFIG?.url ===
+            "https://runrlqtrnaamjaxkcjap.supabase.co"
+          ? FunctionRegion.UsWest2
+          : FunctionRegion.Any,
         body: packet,
         timeout: 12000,
       });
@@ -1054,6 +1014,7 @@ export function Roller(
           >
             {alertRow.author} · {stages[alertRow.step]} ·{" "}
             {label(alertRow.result)}
+            <Breakdown result={alertRow.result} />
           </button>
         )}
       </div>
@@ -1063,7 +1024,7 @@ export function Roller(
         aria-label="Abrir rolador"
         onClick={() => dialog.current!.showModal()}
       >
-        <Icon name="die6" />Dados
+        <SymbolFace face={6} />Dados
       </button>
       <dialog
         className={history ? "roller expanded" : "roller"}
@@ -1119,7 +1080,11 @@ export function Roller(
                     if (k === "mnemosyne") setCount((c) => Math.max(2, c));
                   }}
                 >
-                  <Icon name={icons[k]} />
+                  {k === "mnemosyne"
+                    ? <SymbolFace face={6} />
+                    : k === "coin"
+                    ? <SymbolFace face={1} />
+                    : <Icon name={icons[k]} />}
                   {modes[k]}
                 </button>
               ))}
@@ -1224,6 +1189,7 @@ export function Roller(
               <div className="offline-result">
                 <strong>LOCAL · fora do histórico</strong>
                 <p>{label(contingency)} {detail(contingency)}</p>
+                <Breakdown result={contingency} />
                 {contingency.kind === "mnemosyne" && (
                   <p>{share(contingency.roll)}</p>
                 )}
@@ -1258,7 +1224,8 @@ export function Roller(
                 Prévia · aguardando confirmação da perda
               </small>
             )}
-            {casting && casting.params.step !== "lose" &&
+            {casting && (mine?.seq ?? 0) <= casting.params.expected &&
+                casting.params.step !== "lose" &&
                 casting.params.step !== "roulette"
               ? <ThrowMotion {...casting} />
               : shown
@@ -1293,7 +1260,9 @@ export function Roller(
                     )
                     : mode === "coin"
                     ? <CoinWidget busy={false} side={null} />
-                    : ([2, 3, 4, 5, 6] as Face[]).map((f) => (
+                    : mode === "d6"
+                    ? <Icon name="die6" />
+                    : ([1, 2, 3, 4, 5, 6] as Face[]).map((f) => (
                       <SymbolFace key={f} face={f} />
                     ))}
                 </div>
@@ -1382,8 +1351,8 @@ export function Roller(
                       {new Date(steps[0].at).toLocaleTimeString("pt-BR")}
                     </small>
                     <b>{label(e.result)}</b>
-                    {e.result.kind === "d6"
-                      ? <DiceLine title="Rolagem" values={e.result.dice} />
+                    {e.result.kind === "d6" || e.result.kind === "coin"
+                      ? <Breakdown result={e.result} />
                       : e.result.kind !== "mnemosyne" && (
                         <small>{detail(e.result)}</small>
                       )}

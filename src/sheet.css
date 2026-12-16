@@ -1102,14 +1102,14 @@ body:has(.drawer[open]) {
   gap: 8px;
   margin: 10px 0;
 }
-.ally-traits .meter {
+.ally-score {
   margin: 0;
   padding: 8px;
   background: #201c2c;
   border: 1px solid #423653;
   min-width: 0;
 }
-.ally-traits .meter b {
+.ally-score strong {
   font-size: 13px;
 }
 .scene-link label {
@@ -1147,4 +1147,40 @@ body:has(.drawer[open]) {
   .weapon-group h3 button {
     flex: 1 0 auto;
   }
+}
+
+.ally-traits:has(button) {
+  grid-template-columns: repeat(auto-fit,minmax(min(174px,100%),1fr));
+}
+.ally-score > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.ally-score output {
+  font: bold 18px monospace;
+  color: var(--violet);
+}
+.ally-score span {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  margin: 7px 0;
+}
+.ally-score i {
+  height: 9px;
+  background: #a985ec;
+  max-width: 12px;
+  flex: 1;
+  border-radius: 1px;
+}
+.ally-score button {
+  min-width: 28px;
+  min-height: 30px;
+  padding: 0;
+  font-size: 17px;
+}
+.ally-score button:disabled {
+  opacity: .35;
 }

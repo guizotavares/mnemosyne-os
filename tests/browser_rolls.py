@@ -38,6 +38,9 @@ with sync_playwright() as pw:
     third.goto(director.get_by_label("Convite individual").input_value())
     third.get_by_role("button",name="Entrar neste aparelho",exact=True).click()
     clients=[director,player,third]
+    spectator=mobile.new_page()
+    spectator.goto(base)
+    expect(spectator.get_by_role("button",name="Aliados",exact=True)).to_be_visible()
     for p in clients:
         p.get_by_label('Abrir rolador').click()
         expect(p.locator('.feed')).to_be_hidden()
@@ -57,6 +60,18 @@ with sync_playwright() as pw:
     director.locator('.throw').evaluate('b=>{b.click();b.click()}')
     expect(director.locator(".entry").first).not_to_have_attribute("data-seq", previous)
     expect(director.locator('.outcome')).to_be_visible()
+    notice=spectator.locator(".rollalert")
+    expect(notice).to_be_visible()
+    expect(notice.locator(".dice-line i")).to_have_count(5)
+    assert notice.locator(".dice-line i").evaluate_all("""items=>items.every(el=>el.querySelector('image').getAttribute('href')==='/dice/'+['','44','2','48','39','25','21'][el.textContent]+'.png')""")
+    values=notice.locator(".dice-line i").all_text_contents()
+    assert sorted(values)==sorted(director.locator(".outcome .die-number").all_text_contents())
+    for group in ["win","miss"]:
+        expected=sorted(v for v in values if (values.count(v)>1)==(group=="win"))
+        assert sorted(notice.locator("."+group+" i").all_text_contents())==expected
+    expect(spectator.locator(".feed")).to_be_hidden()
+    notice.screenshot(path="/tmp/notice17.png")
+    spectator.close()
     compare()
     director.screenshot(path='/tmp/table-dice.png')
     player.screenshot(path='/tmp/phone-dice.png')

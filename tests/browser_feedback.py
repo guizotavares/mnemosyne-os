@@ -65,6 +65,7 @@ with sync_playwright() as pw:
         assert p.evaluate("window.coinStopped")
         p.wait_for_timeout(380)
         coin=p.locator('.outcome .coin-widget')
+        expect(coin.locator("image")).to_have_attribute("href","/dice/"+("21" if side=="Coroa" else "44")+".png")
         assert coin.evaluate("""el=>{const a=el.getBoundingClientRect(),b=el.querySelector('svg').getBoundingClientRect();return Math.abs(a.left+a.width/2-b.left-b.width/2)<1 && Math.abs(a.top+a.height/2-b.top-b.height/2)<1}""")
         p.locator('.outcome').screenshot(path='/tmp/'+side+'4.png')
     button(p,'Abrir histórico').click()

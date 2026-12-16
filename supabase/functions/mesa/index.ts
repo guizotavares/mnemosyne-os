@@ -6,7 +6,8 @@ const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, apikey, content-type, x-client-info",
+    "authorization, apikey, content-type, x-client-info, x-region",
+  "Access-Control-Max-Age": "600",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
 };
@@ -48,7 +49,7 @@ Deno.serve(async (request) => {
       ) {
         return reply({ error: "Parâmetros inválidos." }, 400);
       }
-      async function gate(p_result: Result | null) {
+      const gate = async (p_result: Result | null) => {
         const res = await fetch(base + "/rest/v1/rpc/roll_command", {
           method: "POST",
           headers: {
@@ -65,7 +66,7 @@ Deno.serve(async (request) => {
         });
         if (!res.ok) throw Error("RPC");
         return res.json();
-      }
+      };
       // Fresh rolls need no previous dice. The same atomic RPC still checks
       // membership, version, outstanding losses and idempotent receipts.
       const fresh = ["mnemosyne", "d6", "coin", "roulette"].includes(

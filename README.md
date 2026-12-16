@@ -2,11 +2,17 @@
 
 Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
 
-## Versão 1.2.0
+## Versão 1.2.1
 
 [Abrir a mesa](https://mnemosyne-os.pages.dev) · [Roteiro de revisão, testes e recuperação](HOMOLOGACAO-V4.md)
 
-Esta versão usa as migrações até 016 e a função `mesa`. Após atualizar, recarregue as abas antigas antes de iniciar uma roleta.
+Esta versão usa as migrações até 017 e a função `mesa`. Após atualizar, recarregue as abas antigas antes de iniciar uma roleta.
+
+## Atualização 1.2.1
+
+Em uma mesa com a versão 1.2.0, confira os atributos dos companheiros e NPCs existentes antes de aplicar [017_ally_traits.sql](migrations/017_ally_traits.sql). A migração valida os valores de 2 a 9 nas novas gravações e preserva os registros existentes. Atualize a função `mesa` antes de publicar a interface para liberar o cabeçalho `x-region` nas rolagens. A mesa principal usa a região do banco. Outras instalações continuam com a seleção automática.
+
+Os PNGs em `public/dice` são compartilhados entre rolador, moeda, avisos e histórico. A animação dos dados dura até 400 ms enquanto aguarda a confirmação. O resultado vem do servidor.
 
 ## Atualização 1.2.0
 

@@ -271,9 +271,14 @@ body:has(dialog[open]) {
 }
 .die-number {
   position: absolute;
-  right: 4px;
-  bottom: 0;
-  font-size: 10px;
+  right: -3px;
+  bottom: -3px;
+  min-width: 16px;
+  background: #17151f;
+  border: 1px solid #786399;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 16px;
 }
 .die.spinning {
   animation: land .55s var(--offset) both;
@@ -745,5 +750,77 @@ dialog.roller.expanded {
   }
   .dice-line i {
     width: 18px;
+  }
+}
+.face-art {
+  display: inline-block;
+  vertical-align: middle;
+  aspect-ratio: 1;
+}
+.launch .face-art,
+nav .face-art,
+.modes .face-art {
+  width: 18px;
+  height: 18px;
+}
+.idle > svg.face-art {
+  max-width: 12%;
+  opacity: .6;
+}
+.die .face-art {
+  width: 72%;
+}
+.roller .coin-widget .face-art {
+  width: 86px;
+  height: 86px;
+}
+.coin-mini .face-art {
+  width: 26px;
+  margin-left: 8px;
+}
+.rollalert {
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+.rollalert .dice-line {
+  font-size: 12px;
+}
+.breakdown {
+  display: block;
+}
+.dice-line i:has(.face-art) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 26px;
+}
+.dice-line .face-art {
+  width: 17px;
+  height: 17px;
+}
+.casting {
+  flex-direction: column;
+}
+.casting small {
+  color: var(--muted);
+}
+@media (max-width:420px) {
+  .dice-line i:has(.face-art) {
+    width: 34px;
+    gap: 3px;
+  }
+  .dice-line .face-art {
+    width: 15px;
+    height: 15px;
+  }
+  .dice-line span {
+    min-width: 76px;
+  }
+  .modes .face-art {
+    width: 15px;
   }
 }
