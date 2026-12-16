@@ -2,7 +2,19 @@
 
 Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
 
-## Versão 1.3.0
+## 2.0.0-beta.1 em homologação
+
+[Andamento](UPDATE-2.md) · [Resultados e limites dos testes](HOMOLOGACAO-2.md) · [Instalação e reversão](INSTALL-2.md) · [PR em rascunho](https://github.com/guizotavares/mnemosyne-os/pull/1)
+
+A branch `feat/mnemosyne-2.0` usa as migrações 018 a 027. O endereço público abaixo continua na versão anterior. Para testar, use uma base isolada com configuração local e identidades fictícias. O arquivo `public/config.js` do repositório aponta para a mesa publicada.
+
+- A ficha preserva a seção e a ordem dos registros. Selecione uma perícia para preparar uma jogada e ajuste a combinação antes de confirmar.
+- Abra **Sessão** para solicitar um teste coletivo ou administrar um episódio. Os resultados usam o motor oficial, os recibos e as versões de cada jogada.
+- A preparação de cena salva rascunhos privados. O Diretor pode revelar módulos, adicionar elementos ao vivo e reutilizar modelos. O Netrunning tem modo de leitura e histórico de invasão.
+- **Ctrl ou ⌘ + K** abre comandos, preferências e manutenção. **D**, **H** e **R** abrem o rolador, o histórico e a última configuração elegível. **Ctrl ou ⌘ + Z** desfaz e **Shift** refaz com o mesmo atalho. Use **Ctrl ou ⌘ + S** no editor de cenas. A edição de texto mantém o desfazer do navegador.
+- O aplicativo instalado evita guardar respostas de conta no cache do serviço. A rolagem de emergência permanece local.
+
+## Versão publicada 1.3.0
 
 [Abrir a mesa](https://mnemosyne-os.pages.dev) · [Roteiro de revisão, testes e recuperação](HOMOLOGACAO-V4.md)
 
