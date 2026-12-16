@@ -1,3 +1,6 @@
+import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
+import { Panel } from "./Panel";
+import type { Card as RecordData, Store } from "./useSheets";
 import { Icon, Picker } from "./Icons";
 import {
   lazy,
@@ -15,6 +18,8 @@ import "./scenes.css";
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
 const titles = {
+  npc: "NPC aliado",
+  companion: "Companheiro",
   net: "Netrunning",
   chase: "Perseguição",
   hack: "Quickhacking",
@@ -40,18 +45,25 @@ type Kind = keyof typeof titles;
 type Key = keyof typeof labels;
 type TextKey = keyof typeof texts;
 const fields: Record<Kind, Key[]> = {
+  npc: ["breath"],
+  companion: [],
   net: ["trace"],
   chase: ["progress", "speed"],
   hack: ["status"],
   enemy: ["breath"],
 };
 const info: Record<Kind, TextKey[]> = {
+  npc: ["ability", "description"],
+  companion: [],
   net: ["description"],
   chase: ["objective", "description", "ability"],
   hack: ["defense", "description"],
   enemy: ["defense", "attack", "description", "ability"],
 };
 type Base = Partial<Graph> & {
+  owner?: string;
+  ref?: string;
+  traits?: RecordData;
   icon?: string;
   abilities?: { name: string; effect: string }[];
   control?: boolean;
@@ -117,6 +129,11 @@ function create(kind: Kind): Module {
     m.goal = 10;
     m.initial = { progress: 0, speed: 0 };
   }
+  if (kind === "npc") {
+    m.capacity = 3;
+    m.initial = { breath: 0 };
+    m.traits = { ...baseTraits };
+  }
   if (kind === "enemy") m.initial = { breath: 0, status: "" };
   if (kind === "hack") m.initial = { status: "Ativo" };
   if (kind === "net") {
@@ -131,12 +148,18 @@ function create(kind: Kind): Module {
   return m;
 }
 const label = (kind: Kind, k: TextKey) =>
-  kind === "net" && k === "description"
+  kind === "npc" && k === "ability"
+    ? "Auxílio"
+    : kind === "npc" && k === "description"
+    ? "Defeito"
+    : kind === "net" && k === "description"
     ? "Descrição, regras e programas"
     : k === "ability" && kind === "enemy"
     ? "Capacidades e Vantagens"
     : texts[k];
 const names = {
+  npc: "Nome do NPC",
+  companion: "Companheiro",
   net: "Nome da rede",
   chase: "Veículo",
   hack: "Alvo",
@@ -285,8 +308,155 @@ function Visibility(
     </label>
   );
 }
+type Roster = {
+  sheets: Store;
+  people: Member[];
+  own: string | null;
+  director: boolean;
+};
+function Links(
+  { m, roster, patch, live = false }: {
+    live?: boolean;
+    m: Base;
+    roster: Roster;
+    patch: (p: Partial<Module>) => void;
+  },
+) {
+  const { people, sheets } = roster;
+  const car = m.kind === "chase";
+  const choices = people.flatMap((person) => {
+    const f = sheets.rows(person.id);
+    const keys = car
+      ? (hasVehicle(f) ? ["vehicle"] : [])
+      : Object.keys(f).filter((k) => k.startsWith("companion:"));
+    return keys.map((ref) => {
+      const name = String(
+        car
+          ? f.vehicle || "Veículo"
+          : (f[ref] as RecordData).name || "Companheiro",
+      );
+      return {
+        key: person.id + "/" + ref,
+        owner: person.id,
+        ref,
+        name,
+        person: person.name,
+      };
+    });
+  });
+  const key = m.owner ? m.owner + "/" + (car ? "vehicle" : m.ref) : "";
+  const selected = choices.find((x) => x.key === key);
+  return (
+    <div className="scene-link">
+      <label>
+        {car ? "Veículo da equipe" : "Companheiro da equipe"}
+        <select
+          required={!car}
+          value={key}
+          onChange={(e) => {
+            const x = choices.find((v) => v.key === e.target.value);
+            if (!x) {
+              patch({ owner: undefined });
+              return;
+            }
+            patch({
+              owner: x.owner,
+              ref: car ? undefined : x.ref,
+              name:
+                (car && m.name && m.name !== selected?.name ? m.name : x.name)
+                  .slice(0, 160),
+            });
+          }}
+        >
+          <option value="">
+            {car
+              ? "Sem vínculo · velocidade manual"
+              : "Selecione um companheiro"}
+          </option>
+          {key && !selected && (
+            <option value={key} disabled>Indisponível</option>
+          )}
+          {choices.map((x) => (
+            <option key={x.key} value={x.key}>{x.person} · {x.name}</option>
+          ))}
+        </select>
+      </label>
+      {key && !selected && (
+        <small role="alert">Vínculo indisponível. Selecione novamente.</small>
+      )}
+      {!live && selected && <Linked m={m} roster={roster} />}
+      {!car && !choices.length && (
+        <small>Adicione um companheiro na aba Aliados da ficha.</small>
+      )}
+    </div>
+  );
+}
+function Linked(
+  { m, roster, live = false, send }: {
+    m: Base;
+    roster: Roster;
+    live?: boolean;
+    send?: Send;
+  },
+) {
+  const { sheets, people, own, director } = roster;
+  const person = people.find((p) => p.id === m.owner);
+  const f = person && sheets.rows(person.id);
+  const editable = live && (director || own === m.owner);
+  if (!person || !f) return <small>Ficha indisponível</small>;
+  if (m.kind === "companion") {
+    const ref = m.ref ?? "";
+    const card = f[ref] as RecordData;
+    if (!card || !ref.startsWith("companion:")) {
+      return <small>Companheiro indisponível</small>;
+    }
+    return (
+      <>
+        <small>Companheiro de {person.name}</small>
+        <Ally
+          data={card}
+          companion
+          change={editable
+            ? (v) => sheets.edit(person.id, ref, { ...card, loss: v })
+            : undefined}
+        />
+      </>
+    );
+  }
+  if (!hasVehicle(f)) return <small>Veículo indisponível</small>;
+  return (
+    <div className="linked-car">
+      <strong>
+        <Icon value={f.vehicleIcon} /> {String(f.vehicle || "Veículo")} ·{" "}
+        {person.name}
+      </strong>
+      <VehicleStatus
+        data={f}
+        change={editable ? (k, v) => sheets.edit(person.id, k, v) : undefined}
+        hideSpeed={!editable && !!send}
+      />
+      {!editable && send && (
+        <LiveState
+          field="speed"
+          state={{
+            version: sheets.saved.get(person.id + "/vehicleSpeed")?.version ??
+              0,
+            edit: true,
+            value: typeof f.vehicleSpeed === "number"
+              ? f.vehicleSpeed
+              : Number(f.speed ?? 0),
+            max: 6,
+          }}
+          send={send}
+        />
+      )}
+    </div>
+  );
+}
 function Configure(
-  { m, people, patch, remove }: {
+  { m, people, patch, remove, roster, liveAdd = false }: {
+    roster: Roster;
+    liveAdd?: boolean;
     m: Module;
     people: Member[];
     patch: (p: Partial<Module>) => void;
@@ -327,13 +497,24 @@ function Configure(
         hidden={!expanded}
         onInvalidCapture={() => toggle(true)}
       >
-        <Text
-          title={names[m.kind]}
-          value={m.name}
-          set={(name) => patch({ name })}
-          required
-          limit={160}
-        />
+        {(m.kind === "companion" || m.kind === "chase") && (
+          <Links m={m} roster={roster} patch={patch} />
+        )}
+        {m.kind === "npc" && (
+          <Traits
+            data={m.traits ?? baseTraits}
+            set={(v) => patch({ traits: { ...m.traits, ...v } })}
+          />
+        )}
+        {m.kind !== "companion" && (
+          <Text
+            title={names[m.kind]}
+            value={m.name}
+            set={(name) => patch({ name })}
+            required
+            limit={160}
+          />
+        )}
         {m.kind === "net" && (
           <>
             <Suspense fallback={<p>Abrindo mapa…</p>}>
@@ -437,6 +618,7 @@ function Configure(
         </div>
         <div className="sc-states">
           {fields[m.kind].map((k) => {
+            if (k === "speed" && m.owner) return null;
             const max = k === "progress"
               ? m.goal
               : k === "speed" || k === "trace"
@@ -454,7 +636,7 @@ function Configure(
                       set={(goal) => patch({ goal })}
                     />
                   )}
-                  {k === "breath" && (
+                  {k === "breath" && m.kind !== "npc" && (
                     <NumberBox
                       title="Fôlego total"
                       min={1}
@@ -556,7 +738,7 @@ function Configure(
           long
         />
         <button type="button" className="sc-remove" onClick={remove}>
-          Remover módulo
+          {liveAdd ? "Cancelar" : "Remover módulo"}
         </button>
       </div>
     </section>
@@ -734,15 +916,19 @@ function LiveState(
     </div>
   );
 }
-const sections: Kind[] = ["hack", "enemy", "chase", "net"];
+const sections: Kind[] = ["hack", "enemy", "npc", "companion", "chase", "net"];
 const headings = {
+  npc: "NPCs aliados",
+  companion: "Companheiros",
   hack: "Quickhacking",
   enemy: "Inimigos",
   chase: "Perseguições",
   net: "Netrunning",
 };
 function Projection(
-  { scene, change, write, openNet, director }: {
+  { scene, change, write, openNet, director, roster, link }: {
+    link?: (id: string, owner?: string) => void;
+    roster: Roster;
     openNet?: () => void;
     director?: boolean;
     write?: (m: Card) => WriteNode;
@@ -782,9 +968,36 @@ function Projection(
                         {titles[m.kind]}
                         {m.visible === false ? " · Só Diretor" : ""}
                       </small>
-                      <h3>{m.name}</h3>
+                      <h3>
+                        {m.kind === "companion" && m.owner &&
+                            m.ref?.startsWith("companion:")
+                          ? String(
+                            (roster.sheets.rows(m.owner)[m.ref] as RecordData)
+                              ?.name || m.name,
+                          )
+                          : m.name}
+                      </h3>
                     </div>
                   </div>
+                  {link && m.kind === "chase" && (
+                    <details className="grant">
+                      <summary>
+                        {m.owner
+                          ? "Trocar ou desvincular veículo"
+                          : "Vincular veículo"}
+                      </summary>
+                      <Links
+                        m={m}
+                        roster={roster}
+                        live
+                        patch={(v) => link(m.id, v.owner)}
+                      />
+                    </details>
+                  )}
+                  {m.kind === "npc" && <Traits data={m.traits ?? baseTraits} />}
+                  {m.kind === "companion" && (
+                    <Linked roster={roster} m={m} live={!!change} />
+                  )}
                   {m.kind === "net" && openNet
                     ? (
                       <div className="net-launch">
@@ -836,11 +1049,24 @@ function Projection(
                     m.states[k] && (
                       <div key={k}>
                         {m.hidden?.includes(k) && <small>Privado</small>}
-                        <LiveState
-                          field={k}
-                          state={m.states[k]!}
-                          send={change?.(m, k)}
-                        />
+                        {k === "speed" && m.owner
+                          ? (
+                            <Linked
+                              m={m}
+                              roster={roster}
+                              live={!!change}
+                              send={m.states.speed?.edit
+                                ? change?.(m, k)
+                                : undefined}
+                            />
+                          )
+                          : (
+                            <LiveState
+                              field={k}
+                              state={m.states[k]!}
+                              send={change?.(m, k)}
+                            />
+                          )}
                       </div>
                     )
                   )}
@@ -860,7 +1086,9 @@ function Projection(
   );
 }
 export default function Scenes(
-  { director, people, active, onDirty, destination, openNet }: {
+  { director, people, active, onDirty, destination, openNet, sheets, own }: {
+    sheets: Store;
+    own: string | null;
     openNet: () => void;
     destination: { page: "net" | "live" | "prepare" };
     onDirty?: (dirty: boolean) => void;
@@ -869,6 +1097,14 @@ export default function Scenes(
     active: boolean;
   },
 ) {
+  const roster: Roster = {
+    sheets,
+    own,
+    director,
+    people: people.filter((p) => p.status !== "archived"),
+  };
+  const [addition, add] = useState<Module>();
+  const additionSource = useRef<string | undefined>(undefined);
   const [scene, show] = useState<Scene>(),
     [library, list] = useState<Draft[]>([]),
     [draft, choose] = useState<Draft>(),
@@ -968,6 +1204,7 @@ export default function Scenes(
       await refresh().catch(() => {});
       throw e;
     }
+    if (m.owner && k === "speed") await sheets.refresh();
     await refresh();
   };
   const write = (m: Card): WriteNode => async (n, update) => {
@@ -1068,6 +1305,15 @@ export default function Scenes(
   async function act(operation: "save" | "preview" | "publish" | "copy") {
     if (!draft || busy) return;
     if (operation !== "publish") {
+      const companions = new Set<string>();
+      for (const m of draft.modules) {
+        if (m.kind !== "companion") continue;
+        const key = m.owner + "/" + m.ref;
+        if (companions.has(key)) {
+          return fail("Esse companheiro já está na cena.");
+        }
+        companions.add(key);
+      }
       if (!draft.name.trim()) return fail("Preencha o nome da cena.");
       for (const [i, m] of draft.modules.entries()) {
         if (!m.name.trim()) {
@@ -1157,6 +1403,49 @@ export default function Scenes(
       lock(false);
     }
   }
+  async function linkVehicle(id: string, owner?: string) {
+    if (!scene || busy || dirty) return;
+    lock(true);
+    fail("");
+    tell("");
+    try {
+      await rpc("link_chase_vehicle", {
+        p_revision: scene.revision,
+        p_module: id,
+        p_owner: owner ?? null,
+      });
+      tell(owner ? "Veículo vinculado." : "Velocidade manual restaurada.");
+      await Promise.all([refresh(), reload()]);
+    } catch (e) {
+      fail(message(e));
+      void refresh().catch(() => {});
+    } finally {
+      lock(false);
+    }
+  }
+  async function addLive() {
+    if (!scene || busy || !addition) return;
+    if (!scene.source || scene.source !== additionSource.current) {
+      fail("A cena mudou em outra janela. Cancele e confira a cena ativa.");
+      return;
+    }
+    lock(true);
+    fail("");
+    tell("");
+    try {
+      await rpc("add_scene_ally", {
+        p_revision: scene.revision,
+        p_module: addition,
+      });
+      add(undefined);
+      tell("Aliado adicionado à cena.");
+      await Promise.all([refresh(), reload()]);
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      lock(false);
+    }
+  }
   const current = scene?.source;
   const reopen = conflict && draft && (
     <button
@@ -1192,6 +1481,56 @@ export default function Scenes(
           )}
         {director && !onlyNet && (
           <div className="sc-row">
+            {current && !privateMode && (
+              <>
+                {(["npc", "companion"] as const).map((kind) => (
+                  <button
+                    type="button"
+                    key={kind}
+                    disabled={busy || dirty}
+                    title={dirty ? "Salve o rascunho primeiro" : undefined}
+                    onClick={() => {
+                      fail("");
+                      additionSource.current = current;
+                      add(create(kind));
+                    }}
+                  >
+                    + {titles[kind]}
+                  </button>
+                ))}
+                {addition && active && (
+                  <Panel
+                    title={"Adicionar " + titles[addition.kind]}
+                    close={() => {
+                      if (!busy) add(undefined);
+                    }}
+                  >
+                    <form
+                      className="scene-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void addLive();
+                      }}
+                    >
+                      <fieldset disabled={busy}>
+                        <Configure
+                          liveAdd
+                          m={addition}
+                          roster={roster}
+                          people={roster.people}
+                          remove={() => add(undefined)}
+                          patch={(p) => add({ ...addition, ...p })}
+                        />
+                        {error && <p role="alert">{error}</p>}
+                        <button type="submit" className="accent">
+                          Adicionar à cena
+                        </button>
+                      </fieldset>
+                    </form>
+                  </Panel>
+                )}
+              </>
+            )}
             {current && !privateMode && (
               <button
                 type="button"
@@ -1250,6 +1589,8 @@ export default function Scenes(
               <p>Nenhuma rede disponível nesta cena.</p>
             )}
             <Projection
+              roster={roster}
+              link={director && !dirty ? linkVehicle : undefined}
               key={scene.revision}
               scene={onlyNet
                 ? {
@@ -1400,6 +1741,7 @@ export default function Scenes(
                   <h3>{headings[kind]}</h3>
                   {items.map((m) => (
                     <Configure
+                      roster={roster}
                       key={m.id}
                       m={m}
                       people={people.filter((p) => p.status !== "archived")}
@@ -1502,7 +1844,7 @@ export default function Scenes(
                 )}
             </div>
           </div>
-          <Projection scene={preview} />
+          <Projection roster={roster} scene={preview} />
         </>
       )}
     </div>

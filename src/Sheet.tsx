@@ -1,3 +1,4 @@
+import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
 import { Icon, Picker, Portrait, Upload } from "./Icons";
 import { Ammo, colors, experience, Mods, Neural, Ranges } from "./Inventory";
 import {
@@ -50,6 +51,8 @@ const categories = [
 ];
 const titles: Record<string, string> = {
   weapon: "Armas",
+  contact: "Contatos",
+  companion: "Companheiros",
   advantage: "Vantagens",
   experience: "Experiências",
   item: "Itens",
@@ -57,6 +60,7 @@ const titles: Record<string, string> = {
   condition: "Outras condições",
 };
 const initial: Record<string, Card> = {
+  companion: { ...baseTraits, maximum: 3, loss: 0 },
   weapon: { reserve: 0, unit: "Pentes" },
   item: { quantity: 1 },
 };
@@ -296,6 +300,51 @@ export function Sheet(
       />
     );
     switch (type) {
+      case "contact":
+      case "companion":
+        return (
+          <>
+            {c("name", "Nome")}
+            {icon}
+            {c("bond", "Vínculo", "longWide")}
+            {c("aid", "Auxílio", "longWide")}
+            {c("flaw", "Defeito", "longWide")}
+            {type === "companion" && (
+              <>
+                {c("specialty", "Especialização", "longWide")}
+                <Traits
+                  data={record ?? baseTraits}
+                  set={editable
+                    ? (patch) =>
+                      put(k, { ...store.rows(id)[k] as Card, ...patch })
+                    : undefined}
+                />
+                {cap(
+                  "maximum",
+                  "Fôlego total",
+                  Number(record?.maximum ?? 3),
+                  (v) => put(k, { ...store.rows(id)[k] as Card, maximum: v }),
+                  99,
+                  Math.max(1, Number(record?.loss ?? 0)),
+                )}
+              </>
+            )}
+          </>
+        );
+      case "melee":
+        return (
+          <>
+            {c("name", "Arma branca")}
+            {icon}
+            {c("effect", "Descrição", "longWide")}
+            <Mods
+              value={String(record?.mods ?? "")}
+              change={editable
+                ? (v) => put(k, { ...store.rows(id)[k] as Card, mods: v }, 300)
+                : undefined}
+            />
+          </>
+        );
       case "weapon":
         return (
           <>
@@ -467,6 +516,9 @@ export function Sheet(
     Object.keys(f).filter((k) => k.startsWith(type + ":"));
   const labels: Record<string, string> = {
     weapon: "Arma",
+    melee: "Arma branca",
+    contact: "Contato",
+    companion: "Companheiro",
     advantage: "Vantagem",
     item: "Item",
     implant: "Implante",
@@ -515,6 +567,7 @@ export function Sheet(
           </span>
           <strong>{name}</strong>
           {data.type && <small>{data.type}</small>}
+          {type === "melee" && <small>Arma branca</small>}
           {type === "item" && counter("quantity", "Quantidade", 1)}
           {type === "implant" && (
             <small>{data.category} · Carga {data.charge || 0}</small>
@@ -528,9 +581,19 @@ export function Sheet(
           data.factory,
           data.effect,
           data.variant === "Update" ? "Update" : "",
-          type === "weapon" ? "" : data.mods,
+          type === "weapon" || type === "melee" ? "" : data.mods,
         ].map((t, i) => !!t && <p key={i}>{t}</p>)}
 
+        {type === "melee" && <Mods value={String(data.mods ?? "")} />}
+        {(type === "contact" || type === "companion") && (
+          <Ally
+            data={data}
+            companion={type === "companion"}
+            change={editable
+              ? (v) => put(k, { ...store.rows(id)[k] as Card, loss: v })
+              : undefined}
+          />
+        )}
         {type === "weapon" && (
           <>
             {ranges(k)}
@@ -561,22 +624,45 @@ export function Sheet(
     );
   }
   function list(type: string) {
-    const entries = keys(type);
+    const entries = type === "weapon"
+      ? [...keys(type), ...keys("melee")]
+      : keys(type);
     if (!editable && !entries.length) return null;
     return (
       <section className={"sheetbox " + type + "-group"}>
         <h3>
           {titles[type]}
+          {editable && type === "weapon" && (
+            <button
+              type="button"
+              onClick={() => add("melee")}
+            >
+              + Arma branca
+            </button>
+          )}
           {editable && (
             <button
               type="button"
               aria-label={"+ " + labels[type]}
               onClick={() => add(type)}
             >
-              +
+              {type === "weapon"
+                ? "+ Arma de fogo"
+                : type === "contact"
+                ? "+ Contato"
+                : type === "companion"
+                ? "+ Companheiro"
+                : "+"}
             </button>
           )}
         </h3>
+        {!entries.length && (type === "contact" || type === "companion") && (
+          <p className="ally-empty">
+            {type === "contact"
+              ? "Pessoas de Night City que podem oferecer ajuda."
+              : "Quem acompanha o mercenário de perto."}
+          </p>
+        )}
         {type === "implant" && !!entries.length && (
           <select
             aria-label="Filtrar implantes"
@@ -747,15 +833,7 @@ export function Sheet(
     ],
   };
   const type = panel.split(":")[0], active = activeConditions(f);
-  const vehicle = !f.vehicleHidden && [
-    "vehicle",
-    "vehicleIcon",
-    "vehicleType",
-    "vehicleCapacity",
-    "vehicleMods",
-    "speed",
-    "shield",
-  ].some((k) => k === "shield" ? Object.keys(shield).length > 0 : !!f[k]);
+  const vehicle = hasVehicle(f);
   const res = (k: string, t: string, tint = "", note?: string) => (
     <Meter
       title={t}
@@ -878,7 +956,7 @@ export function Sheet(
         )}
       </section>
       <nav aria-label="Seções da ficha">
-        {["Operativo", "Equipamentos", "Cyberware"].map((t, i) => (
+        {["Operativo", "Equipamentos", "Cyberware", "Aliados"].map((t, i) => (
           <button
             type="button"
             key={i}
@@ -928,7 +1006,17 @@ export function Sheet(
             {list("weapon")}
             <section className="sheetbox">
               <h3>Proteção</h3>
-              {line("armor")}
+              {Object.keys(f.armor ?? {}).length
+                ? line("armor")
+                : editable && (
+                  <button
+                    type="button"
+                    className="optional"
+                    onClick={() => show("armor")}
+                  >
+                    + Adicionar proteção
+                  </button>
+                )}
             </section>
           </div>
           <div>
@@ -992,15 +1080,7 @@ export function Sheet(
                     min={1}
                     change={change("speed")}
                   />
-                  <Meter
-                    title="Blindagem perdida"
-                    value={loss}
-                    max={Number(shield.maximum ?? (shield.armored ? 6 : 3))}
-                    tint="red"
-                    change={editable
-                      ? (v) => put("shield", { ...shield, loss: v })
-                      : undefined}
-                  />
+                  <VehicleStatus data={f} change={editable ? put : undefined} />
                 </section>
               )
               : editable && (
@@ -1036,6 +1116,12 @@ export function Sheet(
           </div>
         </div>
       )}
+      {page === 3 && (
+        <div className="columns allies">
+          {list("contact")}
+          {list("companion")}
+        </div>
+      )}
       <button type="button" className="backup" onClick={backup}>
         Exportar ficha
       </button>
@@ -1053,38 +1139,46 @@ export function Sheet(
           )}
           <div className="panelactions">
             {editable &&
-              ((panel === "deck" && !!f.deck) || panel === "vehicle") && (
-              <button
-                type="button"
-                className="remove"
-                onClick={() => {
-                  if (
-                    !confirm(
-                      "Remover " +
-                        (panel === "deck" ? "o cyberdeck" : "o veículo") +
-                        " e seus dados?",
-                    )
-                  ) return;
-                  if (panel === "deck") put("deck", {});
-                  else {
-                    for (
-                      const k of [
-                        "vehicle",
-                        "vehicleIcon",
-                        "vehicleType",
-                        "vehicleMods",
-                        "vehicleCapacity",
-                      ]
-                    ) if (f[k]) put(k, "");
-                    put("speed", 0);
-                    if (f.shield) put("shield", {});
-                  }
-                  show("");
-                }}
-              >
-                Remover
-              </button>
-            )} {editable && panel.includes(":") && (
+              ((panel === "deck" && !!f.deck) ||
+                (panel === "armor" && !!Object.keys(f.armor ?? {}).length) ||
+                panel === "vehicle") &&
+              (
+                <button
+                  type="button"
+                  className="remove"
+                  onClick={() => {
+                    if (
+                      !confirm(
+                        "Remover " +
+                          (panel === "deck"
+                            ? "o cyberdeck"
+                            : panel === "armor"
+                            ? "a proteção"
+                            : "o veículo") +
+                          " e seus dados?",
+                      )
+                    ) return;
+                    if (panel === "deck" || panel === "armor") put(panel, {});
+                    else {
+                      for (
+                        const k of [
+                          "vehicle",
+                          "vehicleIcon",
+                          "vehicleType",
+                          "vehicleMods",
+                          "vehicleCapacity",
+                        ]
+                      ) if (f[k]) put(k, "");
+                      put("speed", 0);
+                      if (f.vehicleSpeed != null) put("vehicleSpeed", "");
+                      if (f.shield) put("shield", {});
+                    }
+                    show("");
+                  }}
+                >
+                  Remover
+                </button>
+              )} {editable && panel.includes(":") && (
               <button
                 type="button"
                 className="remove"

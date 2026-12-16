@@ -2,11 +2,20 @@
 
 Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
 
-## Versão 1.1.1
+## Versão 1.2.0
 
 [Abrir a mesa](https://mnemosyne-os.pages.dev) · [Roteiro de revisão, testes e recuperação](HOMOLOGACAO-V4.md)
 
-Esta versão usa as migrações até 015 e a função `mesa`. Após atualizar, recarregue as abas antigas antes de iniciar uma roleta.
+Esta versão usa as migrações até 016 e a função `mesa`. Após atualizar, recarregue as abas antigas antes de iniciar uma roleta.
+
+## Atualização 1.2.0
+
+Em uma mesa com as migrações até 015, aplique [016_allies.sql](migrations/016_allies.sql) antes do build da interface. Instalações novas usam `setup.sql`. O motor de dados não mudou desde a 1.1.1.
+
+- A ficha guarda contatos, companheiros e armas brancas em registros individuais. A remoção de proteção esvazia o registro de armadura.
+- Uma perseguição pode usar velocidade manual ou o veículo da ficha selecionada. O vínculo acompanha o veículo dessa ficha. A velocidade atual começa com a inicial até a primeira alteração. Desvincular restaura a velocidade manual da perseguição.
+- O Diretor pode adicionar um NPC ou um companheiro na cena ao vivo. A mudança também entra no rascunho sem publicar o restante. O Fôlego do NPC pertence à cena e o do companheiro pertence à ficha.
+- Em uma base descartável, execute `tests/scene-api.mjs`, `tests/browser_allies.py` e `tests/browser_scenes.py` em sequência. Eles criam personagens e publicam cenas de teste.
 
 ## Desenvolvimento
 

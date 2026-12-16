@@ -202,7 +202,87 @@ assert.deepEqual(await ok(snap(director)), active);
 await ok(remove(director, next, 1, active.seq));
 assert.equal((await ok(snap(member))).revision, active.revision + 1);
 assert.equal((await ok(snap(director))).source, undefined);
-assert.ok(!(await ok(director.rpc("scene_library"))).some(d => [scene,next].includes(d.id)));
+assert.ok(
+  !(await ok(director.rpc("scene_library"))).some((d) =>
+    [scene, next].includes(d.id)
+  ),
+);
+const field = (id, key, value, version = 0) =>
+  director.rpc("save_sheet", {
+    p_id: id,
+    p_field: key,
+    p_value: value,
+    p_version: version,
+  });
+const car = other;
+await ok(field(car, "vehicle", "Vento"));
+await ok(field(car, "speed", 3));
+const contact = "contact:" + randomUUID(), ref = "companion:" + randomUUID();
+const stats = { stat0: 3, stat1: 3, stat2: 3, stat3: 3, stat4: 3 };
+await ok(
+  field(car, contact, {
+    name: "Rubi",
+    bond: "Amiga",
+    aid: "Abrigo",
+    flaw: "Medo",
+  }),
+);
+await denied(field(car, contact, { name: "Contato", loss: 1 }, 1));
+await denied(field(car, ref, { ...stats, stat0: 4 }));
+await denied(field(car, ref, { maximum: 3, loss: 4 }));
+await ok(field(car, ref, { ...stats, name: "Rex", maximum: 5, loss: 1 }));
+await denied(field(car, "melee:" + randomUUID(), { reserve: 2 }));
+const trial = randomUUID();
+await ok(save(director, trial, 0, [chase]));
+await ok(publish(director, trial, 1, (await ok(snap(director))).seq));
+await ok(
+  save(director, trial, 1, [{ ...chase, description: "Ainda privado" }]),
+);
+const link = (who, owner, revision) =>
+  who.rpc("link_chase_vehicle", {
+    p_owner: owner,
+    p_module: chase.id,
+    p_revision: revision,
+  });
+const beforeLink = await ok(snap(director));
+await denied(link(member, car, beforeLink.revision));
+await ok(link(director, car, beforeLink.revision));
+await denied(link(director, null, beforeLink.revision));
+const linked = await ok(snap(member));
+assert.equal(linked.modules[0].states.speed.value, 3);
+assert.equal(linked.modules[0].owner, car);
+await ok(change(member, chase, "speed", 6, 0, linked.revision));
+await denied(change(member, chase, "speed", 4, 0, linked.revision));
+assert.equal((await ok(snap(member))).modules[0].states.speed.value, 6);
+await ok(link(director, null, linked.revision));
+const manual = await ok(snap(member));
+assert.equal(manual.modules[0].states.speed.value, 2);
+const add = (who, mod, revision) =>
+  who.rpc("add_scene_ally", { p_revision: revision, p_module: mod });
+const npc = {
+  ...make("npc", "Nina", { breath: 0 }),
+  traits: stats,
+  capacity: 3,
+  ability: "Abrigo",
+};
+const dog = { ...make("companion", "Rex", {}), ref, owner: car };
+await denied(add(member, npc, manual.revision));
+await denied(add(director, { ...dog, ref: contact }, manual.revision));
+await denied(add(director, { ...npc, capacity: 6 }, manual.revision));
+await ok(add(director, dog, manual.revision));
+await denied(add(director, npc, manual.revision));
+await ok(add(director, npc, (await ok(snap(director))).revision));
+const withAllies = await ok(snap(member));
+assert.equal(withAllies.modules[1].ref, ref);
+assert.equal(withAllies.modules[2].states.breath.max, 3);
+assert.ok(!JSON.stringify(withAllies).includes("Ainda privado"));
+assert.equal((await ok(snap(director))).unpublished, true);
+await denied(change(member, npc, "breath", 1, 1, withAllies.revision));
+await ok(change(director, npc, "breath", 2, 1, withAllies.revision));
+await denied(change(director, npc, "breath", 4, 2, withAllies.revision));
+console.log(
+  "PASS linked speed, manual fallback, stale edits, NPCs, companion references and private draft isolation",
+);
 await ok(call(director, "disconnect", { character }));
 await denied(snap(member));
 console.log(
