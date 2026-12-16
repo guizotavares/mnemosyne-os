@@ -364,3 +364,50 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     flex-wrap: wrap;
   }
 }
+.workspace .session-panel details summary:has(.seal) {
+  grid-template-columns: 32px minmax(0,1fr) minmax(0,42%);
+  padding: 8px 6px;
+}
+.workspace .session-panel summary .seal {
+  display: grid;
+  place-items: center;
+  background: #352a48;
+  color: #ceacff;
+  border: 1px solid #695581;
+  overflow: hidden;
+}
+.session-panel .seal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.session-panel summary > span:last-of-type {
+  text-align: right;
+}
+.session-panel details[open] .breakdown {
+  display: block;
+  padding: 7px;
+}
+.workspace :is(.recordhead,.recordhead strong) {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.workspace .recordhead {
+  flex-wrap: wrap;
+}
+.workspace .sheetbox h3 .fold-section {
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  margin-right: auto;
+  min-height: 32px;
+}
+.fold-section span {
+  font: 13px system-ui;
+  color: var(--muted);
+}

@@ -27,7 +27,8 @@ export function instance(m: Module) {
   return copy;
 }
 export function Models(
-  { insert, close, titles, source }: {
+  { insert, close, titles, source, target }: {
+    target?: "enemy" | "net";
     insert: (m: Module) => void;
     close: () => void;
     titles: Record<string, string>;
@@ -100,7 +101,13 @@ export function Models(
     );
   }
   const selected = items.filter((m) =>
-    archive === m.archived && (!filter || filter === m.item.kind) &&
+    archive === m.archived &&
+    (!target || m.item.kind === target && (target === "enemy"
+          ? m.item.abilities?.length
+          : m.item.nodes?.some((n) =>
+            n.type === "ice"
+          ))) &&
+    (!filter || filter === (m.item.fragment ?? m.item.kind)) &&
     [m.name, m.folder, m.tags].join(" ").toLowerCase().includes(
       search.toLowerCase(),
     )
@@ -132,6 +139,8 @@ export function Models(
                 onChange={(e) => type(e.target.value)}
               >
                 <option value="">Todos os tipos</option>
+                <option value="ability">Capacidades e vantagens</option>
+                <option value="ice">Black ICE</option>
                 {Object.entries(titles).map(([k, n]) => (
                   <option key={k} value={k}>{n}</option>
                 ))}
@@ -158,7 +167,15 @@ export function Models(
               <section className="record" key={m.id}>
                 <strong>{m.name}</strong>
                 <small>
-                  {[titles[m.item.kind], m.folder, m.tags].filter(Boolean).join(
+                  {[
+                    m.item.fragment === "ice"
+                      ? "Black ICE"
+                      : m.item.fragment === "ability"
+                      ? "Capacidade"
+                      : titles[m.item.kind],
+                    m.folder,
+                    m.tags,
+                  ].filter(Boolean).join(
                     " · ",
                   )}
                 </small>

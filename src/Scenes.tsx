@@ -95,6 +95,7 @@ type Base = Partial<Graph> & {
   visible?: boolean;
 } & Partial<Record<TextKey, string>>;
 export type Module = Base & {
+  fragment?: "ability" | "ice";
   visible: boolean;
   hidden: string[];
   goal?: number;
@@ -1309,6 +1310,7 @@ export default function Scenes(
       )?.focus({ preventScroll: true });
     });
   }
+  const [target, attach] = useState<Module>();
   const [models, browse] = useState<Module | true>();
   const [addition, add] = useState<Module>();
   const additionSource = useRef<string | undefined>(undefined);
@@ -1606,6 +1608,7 @@ export default function Scenes(
   }, [active, mode, draft, busy]);
   function edit(d: Draft, copy = false) {
     if (dirty && !confirm("Descartar as alterações não salvas?")) return;
+    if (dirty && draft) persist(localKey(draft), undefined);
     past.current = [];
     future.current = [];
     stamp.current = 0;
@@ -2042,9 +2045,50 @@ export default function Scenes(
         <Models
           source={models === true ? undefined : models}
           titles={titles}
-          close={() => browse(undefined)}
+          target={target?.kind === "enemy" || target?.kind === "net"
+            ? target.kind
+            : undefined}
+          close={() => {
+            attach(undefined);
+            browse(undefined);
+          }}
           insert={(m) => {
             if (privateMode && draft && mode === "edit") {
+              if (target) {
+                patch({
+                  modules: draft.modules.map((v) =>
+                    v.id !== target.id ? v : v.kind === "enemy"
+                      ? {
+                        ...v,
+                        abilities: [
+                          ...v.abilities ??
+                            (v.ability
+                              ? [{ name: "", effect: v.ability }]
+                              : []),
+                          ...m.abilities ?? [],
+                        ],
+                        ability: "",
+                      }
+                      : {
+                        ...v,
+                        nodes: [
+                          ...v.nodes ?? [],
+                          ...m.nodes?.filter((n) => n.type === "ice").map((
+                            n,
+                            j,
+                          ) => ({
+                            ...n,
+                            x: Math.max(0, ...(v.nodes ?? []).map((p) => p.x)) +
+                              350,
+                            y: j * 280,
+                          })) ?? [],
+                        ],
+                      }
+                  ),
+                });
+                focusModule(target.id);
+                return;
+              }
               patch({ modules: [...draft.modules, m] });
               focusModule(m.id);
             } else if (!privateMode) add(m);
@@ -2069,17 +2113,22 @@ export default function Scenes(
                   · local
                 </strong>
                 {valid && (
-                  <button type="button" onClick={() => edit(d, true)}>
+                  <button
+                    type="button"
+                    onClick={() => edit(d, true)}
+                  >
                     Recuperar como cópia
                   </button>
                 )}
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() =>
                     download("rascunho.json", localStorage.getItem(key))}
                 >
                   Baixar
                 </button>
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() => {
                     if (
                       confirm("Descartar esta cópia local?") &&
@@ -2345,13 +2394,28 @@ export default function Scenes(
                               <button type="button" onClick={() => browse(m)}>
                                 Salvar modelo
                               </button>
+                              {["enemy", "net"].includes(m.kind) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    attach(m);
+                                    browse(true);
+                                  }}
+                                >
+                                  {m.kind === "enemy"
+                                    ? "Inserir capacidades do modelo"
+                                    : "Inserir Black ICE do modelo"}
+                                </button>
+                              )}
                               {m.abilities?.map((a, i) => (
                                 <button
                                   key={i}
                                   type="button"
                                   onClick={() =>
                                     browse({
-                                      ...m,
+                                      ...create("enemy"),
+                                      fragment: "ability",
+                                      capacity: 1,
                                       name: a.name || m.name,
                                       abilities: [a],
                                       ability: "",
@@ -2367,7 +2431,8 @@ export default function Scenes(
                                     type="button"
                                     onClick={() =>
                                       browse({
-                                        ...m,
+                                        ...create("net"),
+                                        fragment: "ice",
                                         name: n.name,
                                         nodes: [n],
                                         edges: [],

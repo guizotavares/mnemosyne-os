@@ -1,4 +1,4 @@
-import {useLayerBack} from "./useLayerBack"
+import { useLayerBack } from "./useLayerBack";
 import { persist, read } from "./local";
 import { db } from "./api";
 import { Icon, Picker } from "./Icons";
@@ -434,7 +434,7 @@ function Board(
     [search, filter] = useState("");
   const [mode, display] = useState<"map" | "list">("map"),
     [expanded, expand] = useState(false);
-  useLayerBack(expanded,()=>expand(false))
+  useLayerBack(expanded, () => expand(false));
   const [category, template] = useState<Category>("node");
   const [moving, move] = useState<{ id: string; x: number; y: number } | null>(
     null,
@@ -477,7 +477,9 @@ function Board(
   useEffect(() => {
     if (!expanded) return;
     const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape"&&!document.querySelector("dialog[open]")) expand(false);
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        expand(false);
+      }
     };
     window.addEventListener("keydown", close);
     return () => {
