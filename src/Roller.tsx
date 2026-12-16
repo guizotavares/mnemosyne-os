@@ -362,7 +362,14 @@ function Drum(
     </svg>
   );
 }
-function Spin({ row, now, end }: { row: Row; now: number; end: () => void }) {
+function Spin(
+  { row, now, end, spectator }: {
+    spectator: boolean;
+    row: Row;
+    now: number;
+    end: () => void;
+  },
+) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [delay] = useState(() => Math.max(0, now - Date.parse(row.at)));
   const [skip, setSkip] = useState(() =>
@@ -371,10 +378,18 @@ function Spin({ row, now, end }: { row: Row; now: number; end: () => void }) {
   );
   useEffect(() => {
     const d = dialog.current!;
-    d.showModal();
+    // A spectator outside the terminal can keep editing during a spin.
+    if (spectator && !document.querySelector(".roller[open]")) {
+      d.classList.add("floating");
+      d.show();
+    } else d.showModal();
+    const dismiss = spectator
+      ? window.setTimeout(end, Math.max(0, row.duration - delay) + 8000)
+      : undefined;
     const timer = setTimeout(() => setSkip(true), row.duration - delay);
     return () => {
       clearTimeout(timer);
+      clearTimeout(dismiss);
       d.close();
     };
   }, []);
@@ -388,6 +403,7 @@ function Spin({ row, now, end }: { row: Row; now: number; end: () => void }) {
         skip ? end() : setSkip(true);
       }}
     >
+      {spectator && !skip && <button onClick={end}>Dispensar</button>}
       <small>ROLETA DA MORTE</small>
       <h2>{row.author}</h2>
       <Drum r={row.result} delay={delay} spin={!skip} />
@@ -1308,6 +1324,7 @@ export function Roller(
         <Spin
           key={spin.id}
           row={spin}
+          spectator={spin.actor !== uid}
           now={now()}
           end={() => setSpin(null)}
         />

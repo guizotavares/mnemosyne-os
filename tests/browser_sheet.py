@@ -115,7 +115,7 @@ with sync_playwright() as pw:
     button(player,"Editar identidade").click()
     expect(field(player,'Lema')).to_have_value("Uma memória. "*200)
     player.keyboard.press("Escape")
-    expect(player.locator(".breath output")).to_have_text("0 / 14")
+    expect(player.locator(".breath output")).to_have_text("0/ 14")
     expect(button(player,"Físico 3")).to_have_attribute("aria-pressed","true")
     button(player,"Equipamentos").click()
     button(player,"Editar Neblina").click()
