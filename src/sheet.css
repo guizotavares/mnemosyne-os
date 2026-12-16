@@ -846,3 +846,176 @@ body:has(.drawer[open]) {
     animation: none;
   }
 }
+.inventory {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.weapon-group {
+  --edge: #ae3856;
+  --section: #ff5574;
+}
+.teal {
+  --edge: #36978f;
+  --section: var(--cyan);
+}
+.sheetbox h3 {
+  color: var(--section,var(--violet));
+}
+.sheetbox h3:before {
+  border-color: currentColor;
+}
+.sheet .optional {
+  width: 100%;
+  text-align: left;
+  border-style: dashed;
+  background: transparent;
+  margin-top: 14px;
+  color: var(--muted);
+}
+.cash {
+  display: block;
+  color: var(--cyan);
+  font: 700 28px monospace;
+  margin-top: 15px;
+}
+.palette,
+.rounds,
+.panelactions,
+.modlines > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.palette {
+  flex-wrap: wrap;
+}
+.palette button {
+  color: #191725;
+  width: 34px;
+  padding: 0;
+}
+.recordhead > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  background: color-mix(in srgb,var(--accent) 10%,transparent);
+}
+.record:is(.advantage,.experience) {
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb,var(--accent) 7%,var(--surface));
+}
+.record:is(.advantage,.experience) .recordhead small {
+  color: var(--accent);
+}
+.sheet .ranges label {
+  text-align: center;
+  font: 12px monospace;
+  color: var(--muted);
+}
+.sheet .ranges select {
+  padding: 4px 0;
+  font: bold 14px monospace;
+  text-align: center;
+  min-height: 36px;
+  color: #eee;
+}
+.sheet .ranges .positive {
+  color: #72d6a3;
+  background: #203632;
+}
+.sheet .ranges .negative {
+  color: #ff6580;
+  background: #431f30;
+}
+.sheet .ranges .bet {
+  color: #fbd044;
+  background: #403420;
+}
+.sheet .ranges .blocked {
+  background: repeating-linear-gradient(135deg,#3d364b 0 6px,#262032 6px 12px);
+  color: #d3ccde;
+}
+.modlines {
+  background: #15131f;
+  padding: 10px;
+  margin: 10px 0;
+  display: grid;
+  gap: 6px;
+}
+.modlines strong,
+.itemset > strong {
+  color: var(--muted);
+  font: 600 12px monospace;
+  text-transform: uppercase;
+}
+.modlines p {
+  margin: 0;
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.modlines input {
+  min-height: 34px;
+  padding: 5px;
+}
+.itemset {
+  margin-top: 14px;
+}
+.rounds {
+  color: var(--cyan);
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.panelactions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.sheet .panelactions button {
+  margin: 0;
+  min-height: 42px;
+  width: auto;
+  padding-inline: 20px;
+}
+.sheet .panelactions .remove {
+  background: transparent;
+  border-color: #7a3952;
+  color: #ff7890;
+}
+.loadbar {
+  display: flex;
+  gap: 5px;
+  margin: 14px 0 8px;
+}
+.loadbar i {
+  width: 36px;
+  height: 14px;
+  background: #2a2338;
+  border: 1px solid #76648b;
+}
+.loadbar .safe {
+  background: #70578e;
+  border-color: var(--violet);
+}
+.loadbar .excess {
+  background: #852543;
+  border-color: var(--red);
+}
+.anatomy {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  margin: 16px auto;
+  background: radial-gradient(ellipse,#38274f66,transparent 72%);
+}
+.anatomy [role=button] {
+  cursor: pointer;
+}
+.anatomy [role=button]:hover rect {
+  stroke: var(--cyan);
+}
+@media (max-width:760px) {
+  .inventory {
+    grid-template-columns: minmax(0,1fr);
+  }
+}

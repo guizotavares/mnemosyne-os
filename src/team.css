@@ -190,3 +190,47 @@
     padding: 8px 5px;
   }
 }
+.teamgrid {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,max(420px,40%)),1fr));
+}
+.teammate {
+  container-type: inline-size;
+  border-radius: 0;
+  --identity: var(--violet);
+  background: var(--surface);
+}
+.summary-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 0 14px;
+}
+.summary-grid .reading,
+.summary-grid .ego-count {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+  font-size: 13px;
+}
+.condition-row,
+.summary-grid .ammo {
+  grid-column: 1/-1;
+}
+.condition-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 12px;
+}
+.condition-row .team-condition {
+  color: #e8decb;
+  background: #302524;
+  border: 1px solid #815b2a;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.condition-row .team-condition b {
+  color: var(--yellow);
+}
+@container (max-width:370px) {
+  .summary-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}

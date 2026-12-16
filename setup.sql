@@ -1306,4 +1306,63 @@ begin
 end $$;
 revoke all on function mesa_private.check_sheet(text,jsonb) from public,anon,authenticated;
 
+create or replace function mesa_private.check_sheet(k text,v jsonb)
+returns boolean language plpgsql immutable set search_path='' as $$
+declare
+ kind text:=split_part(k,':',1); item record; allowed text; upper_bound int;
+begin
+ if k is null or length(k)>80 then return false; end if;
+ if k ~ '^(weapon|advantage|item|experience|implant|condition):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or k in ('armor','deck','shield') then
+   if v is null then return k like '%:%';end if;
+   if jsonb_typeof(v)<>'object' then return false;end if;
+   allowed:=case kind
+    when 'weapon' then 'name cc c m l factory mods capacity loaded reserve unit icon'
+    when 'advantage' then 'name effect used icon color'
+    when 'item' then 'name quantity effect icon stored'
+    when 'experience' then 'name effect used type'
+    when 'implant' then 'name category charge damaged used effect variant capacity upgradeUsed mods icon'
+    when 'condition' then 'name active effect'
+    when 'shield' then 'armored loss maximum'
+    else 'name capacity effect mods frequency used upgradeUsed' end;
+   for item in select * from jsonb_each(v) loop
+     if not item.key=any(string_to_array(allowed,' ')) or not coalesce(mesa_private.check_sheet('_'||item.key,item.value),false)
+       then return false; end if;
+   end loop;
+   if kind='shield' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,case when v->>'armored'='true' then 6 else 3 end);end if;
+   return true;
+ end if;
+ if v is null then return false; end if;
+ if k in ('breathMax','adrenalineMax','heroMax','evolutionMax','_maximum') then
+   return jsonb_typeof(v)='number' and v::text ~ '^[1-9][0-9]?$';
+ end if;
+ -- Both legacy texts may contain 20,000 characters each.
+ if k in ('_stored','vehicleHidden','deckHidden') then return jsonb_typeof(v)='boolean'; end if;
+ if k='_color' then return jsonb_typeof(v)='string' and v#>>'{}' in ('Violeta','Turquesa','Ouro','Rosa','Verde','Azul');end if;
+ if k in ('annotations','cyberAnnotations') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=42000; end if;
+ if k='_icon' then return jsonb_typeof(v)='string' and length(v#>>'{}')<=24; end if;
+ if k in ('egoUsed','rupture','wounded','nervous','demoralized','distracted','afraid','exhausted','collapse',
+ '_loaded','_active','_used','_damaged','_upgradeUsed','_armored') then return jsonb_typeof(v)='boolean';end if;
+ if k in ('archetype','profile','job','mission','motto','flaw','motivation','equipment','storage','extraAmmo',
+ 'vehicle','vehicleType','vehicleMods','vehicleCapacity','cyberNotes','fashion','_name','_cc','_c','_m','_l','_factory','_mods','_capacity','_effect','_frequency') then
+   return jsonb_typeof(v)='string' and length(v#>>'{}')<=20000;
+ end if;
+ if jsonb_typeof(v)='string' then
+  return case k
+   when 'age' then v#>>'{}' in ('','Jovem','Adulto','Idoso')
+   when '_type' then v#>>'{}' in ('','Conquista','Cicatriz','Vínculo','Reputação')
+   when '_unit' then v#>>'{}' in ('Pentes','Unidades')
+   when '_variant' then v#>>'{}' in ('','Fábrica','Update','Jailbreak')
+   when '_category' then v#>>'{}' in ('','Cérebro','Sistema Nervoso','Olhos','Coração','Braços','Mãos','Pernas','Corpo','Esqueleto','Pele')
+   else false end;
+ end if;
+ upper_bound:=case
+  when k='limit' then 12 when k in ('breath','adrenaline','evolution','_loss') then 99 when k='hero' then 2147483647
+  when k in ('bullets','speed') then 6
+  when k~'^stat[0-4][0-4]$' then 3
+  when k in ('instability','ego','cash','charge','excess','_reserve','_quantity','_charge') then 2147483647
+  else -1 end;
+ return jsonb_typeof(v)='number' and v::text ~ '^[0-9]+$' and v::text::numeric<=upper_bound;
+end $$;
+revoke all on function mesa_private.check_sheet(text,jsonb) from public,anon,authenticated;
+
 commit;

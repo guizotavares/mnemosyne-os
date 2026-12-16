@@ -307,7 +307,7 @@ export function Team(
                 </svg>
               </button>
               {sheets.online && (
-                <div className="readings">
+                <div className={edit ? "readings" : "readings summary-grid"}>
                   {tracks.map(([field, name, max, base, tint]) => {
                     const v = Number(f[field] ?? base);
                     const cap = field === "instability"
@@ -345,7 +345,8 @@ export function Team(
                         value={Number(f.ego ?? 1)}
                         disabled={false}
                         set={(v, d) => sheets.edit(c.id, "ego", v, d)}
-                        flush={() => void sheets.flush(c.id + "/ego")}
+                        flush={() =>
+                          void sheets.flush(c.id + "/ego")}
                       />
                     )
                     : (
@@ -357,11 +358,16 @@ export function Team(
                         </b>
                       </div>
                     )}
-                  {activeConditions(f).map(([k, t, e]) => (
-                    <div className="team-condition" key={k}>
-                      <b>{t}</b> {e}
-                    </div>
-                  ))}
+                  <div className="condition-row">
+                    {activeConditions(f).map(([k, t, e]) => (
+                      <div className="team-condition" key={k}>
+                        <b>{t}</b> {e}
+                      </div>
+                    ))}
+                    {!activeConditions(f).length && (
+                      <small>Sem condições</small>
+                    )}
+                  </div>
                   {weapons.map(([key, w]) => {
                     const set = (
                       field: string,

@@ -1,3 +1,4 @@
+import { Ammo, colors, experience, Mods, Neural, Ranges } from "./Inventory";
 import {
   type ComponentPropsWithoutRef,
   Fragment,
@@ -47,10 +48,10 @@ const categories = [
   "Pele",
 ];
 const titles: Record<string, string> = {
-  weapon: "Armas e munição",
+  weapon: "Armas",
   advantage: "Vantagens",
   experience: "Experiências",
-  item: "Itens carregados",
+  item: "Itens",
   implant: "Implantes",
   condition: "Outras condições",
 };
@@ -127,7 +128,7 @@ function LongText(props: ComponentPropsWithoutRef<"textarea">) {
   }, [props.value]);
   return <textarea {...props} ref={ref} />;
 }
-type Kind = "text" | "long" | "num" | "check" | string[];
+type Kind = "longWide" | "text" | "long" | "num" | "check" | string[];
 export function Field(
   { label, kind, value, disabled, set, flush }: {
     label: string;
@@ -153,7 +154,7 @@ export function Field(
   }
   const text = String(value ?? "");
   return (
-    <label className={kind === "long" ? "wide" : ""}>
+    <label className={(kind === "long" || kind === "longWide") ? "wide" : ""}>
       {label}
       {Array.isArray(kind)
         ? (
@@ -167,12 +168,12 @@ export function Field(
             {kind.map((s) => <option key={s}>{s}</option>)}
           </select>
         )
-        : kind === "long"
+        : (kind === "long" || kind === "longWide")
         ? (
           <LongText
             aria-label={label}
             rows={3}
-            maxLength={label === "Anotações" ? 42000 : 20000}
+            maxLength={kind === "longWide" ? 42000 : 20000}
             readOnly={disabled}
             value={text}
             onChange={(e) => set(e.target.value, 450)}
@@ -231,6 +232,9 @@ export function Sheet(
   const [panel, show] = useState("");
   const [category, filter] = useState("");
   const str = (key: string) => String(f[key] ?? "");
+  const cyber = f.cyberAnnotations == null
+    ? [str("cyberNotes"), str("fashion")].filter(Boolean).join("\n\n")
+    : str("cyberAnnotations");
   const notes = f.annotations == null
     ? [str("mission"), str("motivation")].filter(Boolean).join("\n\n")
     : str("annotations");
@@ -248,6 +252,8 @@ export function Sheet(
     const card = parent ? f[parent] as Card : undefined;
     const value = parent
       ? card?.[k] ?? initial[parent.split(":")[0]]?.[k]
+      : k === "cyberAnnotations"
+      ? cyber
       : k === "annotations"
       ? notes
       : f[k] as Scalar ?? defaults[k];
@@ -265,6 +271,16 @@ export function Sheet(
             put(parent, { ...current, [k]: v }, d);
           } else put(k, v, d);
         }}
+      />
+    );
+  }
+  function ranges(k: string) {
+    return (
+      <Ranges
+        card={f[k] as Card}
+        change={editable
+          ? (key, v) => put(k, { ...store.rows(id)[k] as Card, [key]: v })
+          : undefined}
       />
     );
   }
@@ -291,18 +307,14 @@ export function Sheet(
           <>
             {c("name", "Arma")}
             {icon}
-            {c("capacity", "Melhorias · ocupadas / limite")}
-            <div className="ranges wide">
-              {["CC", "C", "M", "L"].map((x) => {
-                const key = x.toLowerCase(),
-                  options = ["-3", "-2", "-1", "0", "+1", "+2", "+3", "A", "X"],
-                  legacy = String(record?.[key] ?? "");
-                if (legacy && !options.includes(legacy)) options.push(legacy);
-                return c(key, x, options);
-              })}
-            </div>
-            {c("factory", "Fábrica", "long")}
-            {c("mods", "Modificações / Gambiarra", "long")}
+            {ranges(k)}
+            {c("factory", "Anotações", "long")}
+            <Mods
+              value={String(record?.mods ?? "")}
+              change={editable
+                ? (v) => put(k, { ...store.rows(id)[k] as Card, mods: v }, 300)
+                : undefined}
+            />
             {c("reserve", "Reserva", "num")}
             {c("unit", "Unidade", ["Pentes", "Unidades"])}
             {c("loaded", "Pente carregado", "check")}
@@ -313,6 +325,7 @@ export function Sheet(
           <>
             {c("name", "Item")}
             {icon}
+            {c("stored", "Guardado", "check")}
             {c("quantity", "Quantidade", "num")}
             {c("effect", "Efeito / Melhorias / Capacidade", "long")}
           </>
@@ -330,7 +343,23 @@ export function Sheet(
           <>
             {c("name", "Vantagem")}
             {icon}
-            {c("used", "Usada", "check")}
+            <div className="wide palette">
+              Cor da vantagem{" "}
+              {Object.entries(colors).map(([name, color]) => (
+                <button
+                  type="button"
+                  disabled={!editable}
+                  key={name}
+                  title={name}
+                  aria-label={name}
+                  aria-pressed={(record?.color ?? "Violeta") === name}
+                  style={{ background: color }}
+                  onClick={() => put(k, { ...record, color: name })}
+                >
+                  {(record?.color ?? "Violeta") === name ? "✓" : ""}
+                </button>
+              ))}
+            </div>
             {c("effect", "Efeito / Custo / Momento / Frequência", "long")}
           </>
         );
@@ -378,11 +407,18 @@ export function Sheet(
               <small>Versão anterior · Update</small>
             )}
             {c("damaged", "Avaria", "check")}
-            {c("used", "Usado", "check")}
+
             {c("effect", "Efeito original / Frequência", "long")}
-            {c("capacity", "Capacidade")}
-            {c("upgradeUsed", "Melhorias usadas", "check")}
+
             {c("mods", "Melhorias instaladas", "long")}
+          </>
+        );
+      case "armor":
+        return (
+          <>
+            {c("name", "Nome")}
+            {c("effect", "Observações", "long")}
+            {c("mods", "Modificações", "long")}
           </>
         );
       default:
@@ -445,12 +481,18 @@ export function Sheet(
     deck: "Cyberdeck",
   };
   function add(type: string) {
+    if (type === "implant") filter("");
     const k = type + ":" + crypto.randomUUID();
     put(k, type === "condition" ? { active: true } : initial[type] ?? {});
     show(k);
   }
   function line(k: string) {
     const type = k.split(":")[0], data = f[k] as Card || {};
+    const accent = type === "experience"
+      ? experience[String(data.type)]
+      : type === "advantage"
+      ? colors[String(data.color)]
+      : undefined;
     const name = String(data.name || labels[type]);
     function counter(field: string, label: string, base = 0) {
       return (
@@ -462,7 +504,11 @@ export function Sheet(
       );
     }
     return (
-      <div className="record" key={k}>
+      <div
+        className={"record " + type}
+        key={k}
+        style={{ "--accent": accent || "var(--violet)" } as React.CSSProperties}
+      >
         <div className="recordhead">
           <span aria-hidden="true">
             {data.icon ||
@@ -484,46 +530,44 @@ export function Sheet(
             edit={() => show(k)}
           />
         </div>
-        {type === "weapon" && (
-          <div className="ranges">
-            {["CC", "C", "M", "L"].map((range) => (
-              <div key={range}>
-                {range} <b>{data[range.toLowerCase()] || "—"}</b>
-              </div>
-            ))}
-          </div>
-        )}
         {[
           data.factory,
           data.effect,
           data.variant === "Update" ? "Update" : "",
-          data.mods,
+          type === "weapon" ? "" : data.mods,
           data.frequency,
         ].map((t, i) => !!t && <p key={i}>{t}</p>)}
-        {data.capacity && <small>Capacidade · {data.capacity}</small>}
-        {type === "weapon" && (
-          <div className="flex">
-            {field("loaded", "Carregada", "check", k)}
-            <span className="clips" aria-hidden="true">
-              {"▮".repeat(Math.min(8, Number(data.reserve ?? 0)))}
-            </span>
-            {data.unit || "Pentes"} {counter("reserve", "Reserva")}
-          </div>
+        {type === "deck" && data.capacity && (
+          <small>Capacidade · {data.capacity}</small>
         )}
+        {type === "weapon" && (
+          <>
+            {ranges(k)}
+            <Mods value={String(data.mods ?? "")} />
+            <div className="flex">
+              <Ammo card={data} />
+              {counter("reserve", "Reserva")} {data.unit || "Pentes"} em reserva
+              {" "}
+              {field("loaded", "Carregada", "check", k)}
+            </div>
+          </>
+        )}
+        {type === "item" && field("stored", "Guardado", "check", k)}
         {type === "implant" && (
           <div className="flex">
             {data.variant === "Jailbreak" && <b>Jailbreak</b>}
             {field("damaged", "Avaria", "check", k)}
           </div>
         )}
-        {(type === "experience" || data.used !== undefined) &&
+        {(type === "experience" ||
+          type === "deck" && data.used !== undefined) &&
           field(
             "used",
             type === "experience" ? "Usada neste episódio" : "Uso marcado",
             "check",
             k,
           )}
-        {data.upgradeUsed && <small>Melhorias usadas</small>}
+        {type === "deck" && data.upgradeUsed && <small>Melhorias usadas</small>}
       </div>
     );
   }
@@ -531,7 +575,7 @@ export function Sheet(
     const entries = keys(type);
     if (!editable && !entries.length) return null;
     return (
-      <section className="sheetbox">
+      <section className={"sheetbox " + type + "-group"}>
         <h3>
           {titles[type]}
           {editable && (
@@ -554,10 +598,19 @@ export function Sheet(
             {categories.map((v) => <option key={v}>{v}</option>)}
           </select>
         )}
-        {entries.filter((k) =>
-          type !== "implant" || !category ||
-          (f[k] as Card).category === category
-        ).map(line)}
+        {type === "item"
+          ? [false, true].map((stored) => (
+            <div className="itemset" key={String(stored)}>
+              <strong>{stored ? "Guardados" : "Carregados"}</strong>
+              {entries.filter((k) =>
+                !!(f[k] as Card).stored === stored
+              ).map(line)}
+            </div>
+          ))
+          : entries.filter((k) =>
+            type !== "implant" || !category ||
+            (f[k] as Card).category === category
+          ).map(line)}
       </section>
     );
   }
@@ -596,6 +649,7 @@ export function Sheet(
     );
   }
   const panels: Record<string, [string, ReactNode]> = {
+    cash: ["Eurodólares", field("cash", "Saldo · eb", "num")],
     identity: [
       "Identidade",
       <Fragment key="identity">
@@ -606,7 +660,7 @@ export function Sheet(
         {field("job", "Profissão")}
         {field("motto", "Lema", "long")}
         {field("flaw", "Defeito", "long")}
-        {field("annotations", "Anotações", "long")}
+        {field("annotations", "Anotações", "longWide")}
       </Fragment>,
     ],
     limits: [
@@ -691,7 +745,7 @@ export function Sheet(
     ],
   };
   const type = panel.split(":")[0], active = activeConditions(f);
-  const vehicle = [
+  const vehicle = !f.vehicleHidden && [
     "vehicle",
     "vehicleType",
     "vehicleCapacity",
@@ -863,27 +917,46 @@ export function Sheet(
         </div>
       )}
       {page === 1 && (
-        <div className="columns">
+        <div className="columns inventory">
           <div>
             {list("weapon")}
             <section className="sheetbox">
-              <h3>Proteção e interface</h3>
+              <h3>Proteção</h3>
               {line("armor")}
-              {line("deck")}
             </section>
           </div>
           <div>
-            <section className="sheetbox">
-              <h3>Eurodólares</h3>
-              {field("cash", "Saldo · eb", "num")}
+            <section className="sheetbox teal">
+              <h3>
+                Eurodólares {editable && (
+                  <Pencil
+                    label="Editar saldo"
+                    edit={() => show("cash")}
+                  />
+                )}
+              </h3>
+              <strong className="cash">
+                {num("cash").toLocaleString("pt-BR")} eb
+              </strong>
             </section>
             {list("item")}
-            <details className="sheetbox">
-              <summary>Reserva e notas</summary>
-              {field("equipment", "Equipamentos / Ferramentas", "long")}
-              {field("storage", "Reserva / Local e itens", "long")}
-              {field("extraAmmo", "Munição extra", "long")}
-            </details>
+          </div>
+          <section className="sheetbox teal">
+            <h3>Cyberdeck</h3>
+            {f.deck && !f.deckHidden ? line("deck") : editable && (
+              <button
+                className="optional"
+                type="button"
+                onClick={() => {
+                  if (f.deckHidden) put("deckHidden", false);
+                  show("deck");
+                }}
+              >
+                + Adicionar cyberdeck
+              </button>
+            )}
+          </section>
+          <div className="teal">
             {vehicle
               ? (
                 <section className="sheetbox">
@@ -922,40 +995,35 @@ export function Sheet(
                 </section>
               )
               : editable && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    put("speed", 1);
-                    show("vehicle");
-                  }}
-                >
-                  + Veículo
-                </button>
+                <section className="sheetbox">
+                  <h3>Veículos</h3>
+                  <button
+                    className="optional"
+                    type="button"
+                    onClick={() => {
+                      if (f.vehicleHidden) put("vehicleHidden", false);
+                      else put("speed", 1);
+                      show("vehicle");
+                    }}
+                  >
+                    + Adicionar veículo
+                  </button>
+                </section>
               )}
           </div>
         </div>
       )}
       {page === 2 && (
-        <div className="columns">
-          {list("implant")}
+        <div className="columns inventory">
+          <Neural
+            implants={keys("implant").map((k) => f[k] as Card)}
+            filter={(v) => filter(category === v ? "" : v)}
+          />
           <div>
+            {list("implant")}
             <section className="sheetbox">
-              <h3>Interface somática</h3>
-              <p>Neural Link Mnemosyne · Carga 0</p>
-              <div className="formgrid">
-                {field("charge", "Carga instalada · 4 segura", "num")}
-                {field("excess", "Excesso de carga", "num")}
-              </div>
+              {field("cyberAnnotations", "Anotações", "longWide")}
             </section>
-            <details className="sheetbox">
-              <summary>Observações</summary>
-              {field("cyberNotes", "Observações de cyberware", "long")}
-              {field(
-                "fashion",
-                "Fashionware / Observações · Próteses restaurativas de Carga 0",
-                "long",
-              )}
-            </details>
           </div>
         </div>
       )}
@@ -966,7 +1034,28 @@ export function Sheet(
         <Panel title={panels[panel]?.[0] ?? labels[type]} close={close}>
           <div className="formgrid">
             {panels[panel]?.[1] ?? card(panel)}
-            {editable && panel.includes(":") && (
+          </div>
+          {store.edits.size > 0 && (
+            <small role="status">
+              {[...store.edits.values()].find((d) => d.error)?.error
+                ? "Edição pendente. Feche o painel para revisar."
+                : "Salvando…"}
+            </small>
+          )}
+          <div className="panelactions">
+            {editable &&
+              ((panel === "deck" && !!f.deck) || panel === "vehicle") && (
+              <button
+                type="button"
+                className="remove"
+                onClick={() => {
+                  put(panel + "Hidden", true);
+                  show("");
+                }}
+              >
+                Ocultar
+              </button>
+            )} {editable && panel.includes(":") && (
               <button
                 type="button"
                 className="remove"
@@ -980,17 +1069,10 @@ export function Sheet(
                 Remover
               </button>
             )}
+            <button type="button" className="accent done" onClick={close}>
+              Concluir
+            </button>
           </div>
-          {store.edits.size > 0 && (
-            <small role="status">
-              {[...store.edits.values()].find((d) => d.error)?.error
-                ? "Edição pendente. Feche o painel para revisar."
-                : "Salvando…"}
-            </small>
-          )}
-          <button type="button" className="accent done" onClick={close}>
-            Concluir
-          </button>
         </Panel>
       )}
     </div>
