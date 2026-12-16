@@ -995,3 +995,17 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
+if (
+  "serviceWorker" in navigator && window.isSecureContext &&
+  location.protocol !== "file:"
+) {
+  window.addEventListener(
+    "load",
+    () =>
+      void navigator.serviceWorker.register("/sw.js", {
+        updateViaCache: "none",
+      }).catch(() => {}),
+    { once: true },
+  );
+}

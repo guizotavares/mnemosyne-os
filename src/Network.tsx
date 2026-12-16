@@ -1,3 +1,6 @@
+import {useLayerBack} from "./useLayerBack"
+import { persist, read } from "./local";
+import { db } from "./api";
 import { Icon, Picker } from "./Icons";
 import { Meter } from "./Resources";
 import {
@@ -375,6 +378,9 @@ function Wire(props: EdgeProps<MapEdge>) {
 }
 const nodeTypes = { station: Station }, edgeTypes = { wire: Wire };
 type Props = {
+  memory: string;
+  moduleId: string;
+  seq?: number;
   graph: Graph;
   update?: (g: Graph) => void;
   write?: WriteNode;
@@ -387,15 +393,48 @@ export default function Network(props: Props) {
     </ReactFlowProvider>
   );
 }
-function Board({ graph, update, write, director }: Props) {
+function Board(
+  { graph, update: modify, write, director, memory, moduleId, seq }: Props,
+) {
+  const pref = "mn.net." + memory + "." + moduleId;
+  const [locked, setLock] = useState(() => read("mn.read." + memory, false));
+  const update = locked ? undefined : modify;
   const { nodes, edges } = graph, editing = !!update;
+  const [initial] = useState(() =>
+    read<{ x: number; y: number; zoom: number; id?: string } | undefined>(
+      pref,
+      undefined,
+    )
+  );
+  const camera =
+    initial && Number.isFinite(initial.x) && Number.isFinite(initial.y) &&
+      initial.zoom > 0 && initial.zoom <= 2.2 &&
+      nodes.some((n) => n.id === initial.id)
+      ? initial
+      : undefined;
+  const [log, showLog] = useState(false),
+    [events, record] = useState<
+      { name?: string; at: string; change: string }[]
+    >([]);
+  useEffect(() => {
+    if (!log || modify || seq === undefined) return;
+    let live = true;
+    void db!.rpc("invasion_feed", { p_module: moduleId }).then(({ data }) => {
+      if (live) record(data ?? []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [log, seq, moduleId]);
+
   const mapId = useId();
   const flow = useReactFlow<MapNode, MapEdge>();
-  const [chosen, pick] = useState(nodes[0]?.id ?? ""),
+  const [chosen, pick] = useState(camera?.id ?? nodes[0]?.id ?? ""),
     [source, link] = useState(""),
     [search, filter] = useState("");
   const [mode, display] = useState<"map" | "list">("map"),
     [expanded, expand] = useState(false);
+  useLayerBack(expanded,()=>expand(false))
   const [category, template] = useState<Category>("node");
   const [moving, move] = useState<{ id: string; x: number; y: number } | null>(
     null,
@@ -438,7 +477,7 @@ function Board({ graph, update, write, director }: Props) {
   useEffect(() => {
     if (!expanded) return;
     const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") expand(false);
+      if (e.key === "Escape"&&!document.querySelector("dialog[open]")) expand(false);
     };
     window.addEventListener("keydown", close);
     return () => {
@@ -538,10 +577,26 @@ function Board({ graph, update, write, director }: Props) {
     pick(e?.source ?? next[0]?.id ?? "");
     link("");
   }
+  const nearby = useMemo(
+    () =>
+      new Set(
+        edges.filter((e) => [e.source, e.target].includes(chosen)).flatMap(
+          (e) => [e.source, e.target],
+        ),
+      ),
+    [chosen, edges],
+  );
   const mapNodes: MapNode[] = useMemo(() =>
     nodes.map((n) => ({
       id: n.id,
       type: "station",
+      className: n.id === chosen
+        ? "focused"
+        : nearby.has(n.id)
+        ? "neighbor"
+        : nearby.size
+        ? "dimmer"
+        : "",
       position: moving?.id === n.id
         ? { x: moving.x, y: moving.y }
         : { x: n.x, y: n.y },
@@ -551,7 +606,7 @@ function Board({ graph, update, write, director }: Props) {
       ariaLabel: (n.name.trim() || "Sem título") +
         (n.access ? ", " + captions[n.access] : ""),
       selected: n.id === chosen,
-    })), [nodes, chosen, source, moving]);
+    })), [nodes, chosen, source, moving, nearby]);
   const mapEdges: MapEdge[] = useMemo(() =>
     edges.map((edge) => {
       const a = byId.get(edge.source)!, b = byId.get(edge.target)!;
@@ -566,9 +621,13 @@ function Board({ graph, update, write, director }: Props) {
         sourceHandle: dirs[0],
         targetHandle: dirs[1],
         type: "wire",
+        className: (a.access === "locked" || b.access === "locked"
+          ? "wire-blocked "
+          : "") +
+          (![a.id, b.id].includes(chosen) && nearby.size ? "dimmer" : ""),
         data: {
           e: edge,
-          highlight: edge.id === chosen,
+          highlight: edge.id === chosen || [a.id, b.id].includes(chosen),
           pick: () => {
             if (!canLeaveNode()) return;
             pick(edge.id);
@@ -578,11 +637,11 @@ function Board({ graph, update, write, director }: Props) {
         },
         ariaLabel: edge.label || a.name + " — " + b.name,
       };
-    }), [byId, edges, chosen]);
+    }), [byId, edges, chosen, nearby]);
   const connected = p
     ? edges.filter((l) => l.source === p.id || l.target === p.id)
     : [];
-  if (editing && !expanded) {
+  if (modify && !expanded) {
     return (
       <button
         type="button"
@@ -611,6 +670,28 @@ function Board({ graph, update, write, director }: Props) {
       }}
     >
       <div className="net-bar">
+        {modify && (
+          <button
+            type="button"
+            aria-pressed={locked}
+            onClick={() => {
+              setLock(!locked);
+              persist("mn.read." + memory, !locked);
+              link("");
+            }}
+          >
+            {locked ? "Leitura · Desbloquear" : "Modo leitura"}
+          </button>
+        )}
+        {seq !== undefined && !modify && (
+          <button
+            type="button"
+            aria-expanded={log}
+            onClick={() => showLog(!log)}
+          >
+            Histórico da invasão
+          </button>
+        )}
         <div>
           <button
             type="button"
@@ -628,9 +709,22 @@ function Board({ graph, update, write, director }: Props) {
           </button>
         </div>
         <button type="button" onClick={() => expand(!expanded)}>
-          {editing ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
+          {modify ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
         </button>
       </div>
+      {log && (
+        <div className="invasion">
+          {events.length
+            ? events.map((e, i) => (
+              <div key={i}>
+                <time>{new Date(e.at).toLocaleTimeString()}</time> {e.name} ·
+                {" "}
+                {e.change}
+              </div>
+            ))
+            : "Sem alterações registradas."}
+        </div>
+      )}
       {editing && (
         <div className="net-tools">
           <select
@@ -711,7 +805,9 @@ function Board({ graph, update, write, director }: Props) {
                   minZoom={.001}
                   maxZoom={2.2}
                   onlyRenderVisibleElements={nodes.length > 75}
-                  fitView
+                  defaultViewport={camera}
+                  onMoveEnd={(_, v) => persist(pref, { ...v, id: chosen })}
+                  fitView={!camera}
                   fitViewOptions={{ padding: "6%", maxZoom: 1.06 }}
                 >
                   <Background gap={22} size={1.3} color="#3d3853" />

@@ -629,7 +629,12 @@ function Configure(
         {m.kind === "net" && expanded && (
           <>
             <Suspense fallback={<p>Abrindo mapa…</p>}>
-              <Network graph={m as Graph} update={patch} />
+              <Network
+                memory={roster.sheets.scope}
+                moduleId={m.id}
+                graph={m as Graph}
+                update={patch}
+              />
             </Suspense>
             {m.visible && (
               <details className="grant">
@@ -1206,6 +1211,9 @@ function Projection(
                     : m.kind === "net" && (
                       <Suspense fallback={<p>Abrindo mapa…</p>}>
                         <Network
+                          memory={roster.sheets.scope}
+                          moduleId={m.id}
+                          seq={change ? scene.seq : undefined}
                           graph={m as Graph}
                           director={director}
                           write={m.control ? write?.(m) : undefined}
@@ -2061,17 +2069,17 @@ export default function Scenes(
                   · local
                 </strong>
                 {valid && (
-                  <button onClick={() => edit(d, true)}>
+                  <button type="button" onClick={() => edit(d, true)}>
                     Recuperar como cópia
                   </button>
                 )}
-                <button
+                <button type="button"
                   onClick={() =>
                     download("rascunho.json", localStorage.getItem(key))}
                 >
                   Baixar
                 </button>
-                <button
+                <button type="button"
                   onClick={() => {
                     if (
                       confirm("Descartar esta cópia local?") &&
@@ -2199,6 +2207,7 @@ export default function Scenes(
             <div className="scene-basics">
               <div className="sc-row">
                 <button
+                  aria-label="Rascunhos"
                   type="button"
                   onClick={() => {
                     if (

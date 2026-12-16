@@ -151,6 +151,7 @@ export function Workbench(
   return (
     <>
       <button
+        type="button"
         className="work-toggle"
         title={status + " · Comandos e preferências (Ctrl + K)"}
         aria-label="Comandos e preferências"
@@ -163,9 +164,13 @@ export function Workbench(
       </button>
       {message && (
         <div className="undo-toast" role="status">
-          {message}{" "}
-          {message === "Registro alterado" && (
-            <button onClick={() => say(store.move())}>Desfazer</button>
+          {message} {message === "Registro alterado" && (
+            <button
+              type="button"
+              onClick={() => say(store.move())}
+            >
+              Desfazer
+            </button>
           )}
         </div>
       )}
@@ -187,6 +192,7 @@ export function Workbench(
                 k.toLowerCase().includes(query.toLowerCase())
               ).map(([k, fn]) => (
                 <button
+                  type="button"
                   key={k}
                   onClick={() => {
                     toggle(false);
@@ -233,6 +239,7 @@ export function Workbench(
             </div>
             {update && (
               <button
+                type="button"
                 disabled={blocked()}
                 onClick={() => {
                   if (!blocked()) location.reload();
@@ -251,6 +258,7 @@ export function Workbench(
                   {store.cacheFailed && "· Verifique o espaço local"}
                 </p>
                 <button
+                  type="button"
                   onClick={() => {
                     toggle(false);
                     document.querySelectorAll<HTMLButtonElement>(
@@ -261,6 +269,7 @@ export function Workbench(
                   Gerenciar acessos na equipe
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     toggle(false);
                     window.dispatchEvent(new Event("mn-dice"));

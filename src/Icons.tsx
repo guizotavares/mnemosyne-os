@@ -181,18 +181,27 @@ export function Upload(
               ) throw Error();
               const img = await createImageBitmap(file);
               const canvas = document.createElement("canvas");
-              canvas.width = canvas.height = 384;
+              const portrait = caption === "Imagem do personagem";
+              const ratio = portrait
+                ? 1
+                : Math.min(1, 720 / Math.max(img.width, img.height));
+              canvas.width = portrait
+                ? 384
+                : Math.max(1, Math.round(img.width * ratio));
+              canvas.height = portrait
+                ? 384
+                : Math.max(1, Math.round(img.height * ratio));
               const size = Math.min(img.width, img.height);
               canvas.getContext("2d")!.drawImage(
                 img,
-                (img.width - size) / 2,
-                (img.height - size) / 2,
-                size,
-                size,
+                portrait ? (img.width - size) / 2 : 0,
+                portrait ? (img.height - size) / 2 : 0,
+                portrait ? size : img.width,
+                portrait ? size : img.height,
                 0,
                 0,
-                384,
-                384,
+                canvas.width,
+                canvas.height,
               );
               img.close();
               const data = canvas.toDataURL("image/jpeg", .82);

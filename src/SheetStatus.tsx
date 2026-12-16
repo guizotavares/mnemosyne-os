@@ -29,7 +29,8 @@ const fields: Record<string, string> = {
   ...Object.fromEntries(conditions.map(([id, n]) => [id, n])),
 };
 export const readable = (k: string) =>
-  fields[k] ?? k.split(":")[0].replace(/[A-Z]/g, (m) => " " + m.toLowerCase());
+  k.startsWith("order") ? "Ordem dos registros" : fields[k] ??
+    k.split(":")[0].replace(/[A-Z]/g, (m) => " " + m.toLowerCase());
 export const showValue = (v: Value | undefined) =>
   v == null
     ? "Sem registro"
@@ -62,10 +63,11 @@ export function SaveState(
       {[...store.corrupt].map(([k, v]) => (
         <div key={k}>
           Edição local ilegível{" "}
-          <button onClick={() => download("pendencia.txt", v)}>
+          <button type="button" onClick={() => download("pendencia.txt", v)}>
             Recuperar arquivo
           </button>
           <button
+            type="button"
             onClick={() =>
               confirm("Descartar este registro ilegível?") &&
               store.discardBad(k)}
@@ -76,7 +78,7 @@ export function SaveState(
       ))}
       {store.failed
         ? (
-          <button onClick={store.refresh}>
+          <button type="button" onClick={store.refresh}>
             Falha ao sincronizar fichas · Tentar de novo
           </button>
         )
@@ -113,6 +115,7 @@ export function SaveState(
                   {diff(row.value, remote)}
                 </p>
                 <button
+                  type="button"
                   disabled={d.running}
                   onClick={() =>
                     multiple ? store.resolve(k, i) : store.decide(k, true)}
@@ -127,6 +130,7 @@ export function SaveState(
             ))}
             <p>Valor da mesa · {diff(remote, d.row.value)}</p>
             <button
+              type="button"
               disabled={d.running}
               onClick={() =>
                 multiple ? store.resolve(k, -1) : store.decide(k, false)}

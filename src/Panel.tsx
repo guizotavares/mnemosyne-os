@@ -1,3 +1,4 @@
+import { useLayerBack } from "./useLayerBack";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 export function Panel(
   { title, children, close }: {
@@ -6,6 +7,7 @@ export function Panel(
     close: () => void;
   },
 ) {
+  useLayerBack(true, close);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;

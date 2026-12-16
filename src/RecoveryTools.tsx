@@ -82,7 +82,7 @@ export function GameBackup({ blocked }: { blocked: () => boolean }) {
         Cópia privada do jogo. Não inclui contas, convites nem infraestrutura.
         Restauração na mesa de origem.
       </p>
-      <button disabled={busy} onClick={() => act("download")}>
+      <button type="button" disabled={busy} onClick={() => act("download")}>
         Exportar campanha
       </button>
       <label>
@@ -109,7 +109,7 @@ export function GameBackup({ blocked }: { blocked: () => boolean }) {
             Atualiza registros por ID e recupera a cena ativa. Preserva
             vínculos, históricos e registros adicionais.
           </p>
-          <button disabled={busy} onClick={() => act("restore")}>
+          <button type="button" disabled={busy} onClick={() => act("restore")}>
             Baixar cópia preventiva e restaurar
           </button>
         </div>

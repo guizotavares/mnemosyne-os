@@ -93,7 +93,9 @@ export function Models(
         <label>
           Etiquetas<input name="tags" maxLength={500} defaultValue={m?.tags} />
         </label>
-        <button className="accent" disabled={busy}>Salvar modelo</button>
+        <button type="submit" className="accent" disabled={busy}>
+          Salvar modelo
+        </button>
       </form>
     );
   }
@@ -162,6 +164,7 @@ export function Models(
                 </small>
                 <div className="sc-row">
                   <button
+                    type="button"
                     disabled={busy}
                     onClick={() => {
                       void run("use", { id: m.id });
@@ -172,6 +175,7 @@ export function Models(
                     Usar modelo
                   </button>
                   <button
+                    type="button"
                     disabled={busy}
                     aria-label="Favorito"
                     aria-pressed={m.favorite}
@@ -184,6 +188,7 @@ export function Models(
                   <summary>Organizar</summary>
                   {form(m)}
                   <button
+                    type="button"
                     disabled={busy}
                     onClick={() =>
                       run("add", {
@@ -196,6 +201,7 @@ export function Models(
                     Duplicar
                   </button>
                   <button
+                    type="button"
                     disabled={busy}
                     onClick={() => run("edit", { ...m, archived: !archive })}
                   >

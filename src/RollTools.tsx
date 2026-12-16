@@ -84,7 +84,10 @@ export function Picker(
           </label>
         </div>
       )}
-      <button onClick={() => set({ ...value, manual: !value.manual })}>
+      <button
+        type="button"
+        onClick={() => set({ ...value, manual: !value.manual })}
+      >
         {value.manual ? "Usar perícia" : "Quantidade manual"}
       </button>
     </section>

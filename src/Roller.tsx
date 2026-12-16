@@ -1,3 +1,4 @@
+import { useLayerBack } from "./useLayerBack";
 import { combination, Picker, type PickRoll, useFilters } from "./RollTools";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
@@ -701,6 +702,22 @@ export function Roller(
   const [events, setEvents] = useState<Row[]>([]),
     [mine, setMine] = useState<Row | null>(null),
     [spin, setSpin] = useState<Row | null>(null);
+  const [activeTests, allow] = useState<string[]>();
+  const [visible, opened] = useState(false);
+  useLayerBack(visible, () => dialog.current?.close());
+  useEffect(() => {
+    const el = dialog.current!;
+    const observer = new MutationObserver(() => opened(el.open));
+    observer.observe(el, { attributes: true, attributeFilter: ["open"] });
+    const tests = (e: Event) => allow((e as CustomEvent).detail);
+    window.addEventListener("mn-open-tests", tests);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("mn-open-tests", tests);
+    };
+  }, []);
+  const rerollable = !mine?.test_id || !activeTests ||
+    activeTests.includes(mine.test_id);
   const sound = useRollSound(mine);
   const filters = useFilters(people, history);
   const pinKey = "mn.pin." + sheets.scope,
@@ -1014,6 +1031,7 @@ export function Roller(
   }
   function run(step: string, fields: Partial<Params> = {}) {
     if (blocked || locked.current) return;
+    if (pick?.test) window.dispatchEvent(new Event("mn-tests"));
     if (step !== "lose") sound.start();
     void send({
       action: "roll",
@@ -1198,6 +1216,7 @@ export function Roller(
         {pinned && (
           <div className="pin-row">
             <button
+              type="button"
               className="rollalert"
               onClick={() => {
                 inspect(pinned);
@@ -1207,7 +1226,13 @@ export function Roller(
               ◆ {pinned.author} · {label(pinned.result)}
               <Breakdown result={pinned.result} />
             </button>
-            <button aria-label="Desafixar" onClick={() => fix("")}>×</button>
+            <button
+              type="button"
+              aria-label="Desafixar"
+              onClick={() => fix("")}
+            >
+              ×
+            </button>
           </div>
         )}
         {!dialog.current?.open &&
@@ -1231,6 +1256,7 @@ export function Roller(
                 <Breakdown result={alertRow.result} />
               </button>
               <button
+                type="button"
                 aria-label="Dispensar aviso"
                 onClick={() =>
                   setNotices((items) =>
@@ -1535,7 +1561,7 @@ export function Roller(
               : mode === "mnemosyne" && roll && (
                 <div className="actions">
                   {(["reroll", "free", "allin"] as const).map((a) =>
-                    can(roll, a) && (
+                    rerollable && can(roll, a) && (
                       <button
                         type="button"
                         className={"act-" + a}
@@ -1652,24 +1678,25 @@ export function Roller(
                             Perder {g.face}
                           </button>
                         ))}
-                      {own && (["reroll", "free", "allin"] as const).map((a) =>
-                        e.result.kind === "mnemosyne" &&
-                        can(e.result.roll, a) && (
-                          <button
-                            type="button"
-                            className={"act-" + a}
-                            key={a}
-                            disabled={!own || blocked}
-                            onClick={() => run(a, { roll: e.roll_id })}
-                          >
-                            {a === "free"
-                              ? "Rerrolar grátis"
-                              : a === "allin"
-                              ? "Tudo ou Nada"
-                              : "Rerrolar"}
-                          </button>
-                        )
-                      )}
+                      {own && rerollable &&
+                        (["reroll", "free", "allin"] as const).map((a) =>
+                          e.result.kind === "mnemosyne" &&
+                          can(e.result.roll, a) && (
+                            <button
+                              type="button"
+                              className={"act-" + a}
+                              key={a}
+                              disabled={!own || blocked}
+                              onClick={() => run(a, { roll: e.roll_id })}
+                            >
+                              {a === "free"
+                                ? "Rerrolar grátis"
+                                : a === "allin"
+                                ? "Tudo ou Nada"
+                                : "Rerrolar"}
+                            </button>
+                          )
+                        )}
                     </div>
                   )}
                 </article>

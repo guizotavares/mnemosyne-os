@@ -1,3 +1,4 @@
+import { useLayerBack } from "./useLayerBack";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "../supabase/functions/mesa/dice.ts";
 import { NAMES } from "../supabase/functions/mesa/engine.ts";
@@ -49,6 +50,7 @@ export function Session(
   const [form, set] = useState(""),
     [notes, note] = useState(""),
     [request, renew] = useState(crypto.randomUUID());
+  useLayerBack(open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const pending = tests.filter((t) => !t.ended);
   const members = people.filter((p) => p.status !== "archived");
@@ -68,6 +70,13 @@ export function Session(
       }
       fail((old) => old === "Painel sem sincronização." ? "" : old);
       update(data);
+      window.dispatchEvent(
+        new CustomEvent("mn-open-tests", {
+          detail: (data as Snapshot).tests.filter((t) =>
+            !t.ended && t.entries.some((e) => e.id === own && !e.completed)
+          ).map((t) => t.id),
+        }),
+      );
     }
     const ch = db!.channel("session").on("postgres_changes", {
       event: "UPDATE",
@@ -76,11 +85,13 @@ export function Session(
     }, load).subscribe((s) => {
       if (s === "SUBSCRIBED") void load();
     });
+    document.addEventListener("visibilitychange", load);
     const timer = setInterval(load, 30000);
     const events = ["mn-sync", "mn-tests", "pageshow", "focus", "online"];
     events.forEach((k) => window.addEventListener(k, load));
     void load();
     return () => {
+      document.removeEventListener("visibilitychange", load);
       mounted = false;
       clearInterval(timer);
       events.forEach((k) => window.removeEventListener(k, load));
@@ -163,6 +174,8 @@ export function Session(
   return (
     <>
       <button
+        type="button"
+        aria-live="polite"
         className={"session-open" + (pending.length ? " active" : "")}
         aria-expanded={open}
         title="Testes coletivos e episódios"
@@ -181,15 +194,21 @@ export function Session(
       >
         <div className="sc-row">
           <h2>Testes coletivos</h2>
-          <button onClick={() => toggle(false)}>Recolher</button>
+          <button type="button" onClick={() => toggle(false)}>Recolher</button>
         </div>
         {director && (
           <div className="action-grid">
-            <button className="accent" onClick={() => set("test")}>
+            <button
+              type="button"
+              className="accent"
+              onClick={() => set("test")}
+            >
               + Teste coletivo
             </button>
             {!active && (
-              <button onClick={() => set("episode")}>Iniciar episódio</button>
+              <button type="button" onClick={() => set("episode")}>
+                Iniciar episódio
+              </button>
             )}
           </div>
         )}
@@ -283,7 +302,7 @@ export function Session(
                 </select>
               </details>
             )}
-            <button disabled={busy} className="accent">
+            <button type="submit" disabled={busy} className="accent">
               {form === "test" ? "Solicitar teste" : "Iniciar"}
             </button>
             <button
@@ -353,6 +372,7 @@ export function Session(
               {!t.ended && me && !me.completed && (
                 <div className="action-grid">
                   <button
+                    type="button"
                     className="accent"
                     onClick={() => {
                       if (me.event) {
@@ -374,6 +394,7 @@ export function Session(
                   </button>
                   {me.event && (
                     <button
+                      type="button"
                       disabled={busy ||
                         me.event.result.kind === "mnemosyne" &&
                           me.event.result.roll.phase === "choose-loss"}
@@ -387,12 +408,17 @@ export function Session(
               {director && !t.ended && (
                 <div className="action-grid">
                   <button
+                    type="button"
                     disabled={busy}
                     onClick={() => act("end", t.id)}
                   >
                     Encerrar teste
                   </button>
-                  <button disabled={busy} onClick={() => act("cancel", t.id)}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act("cancel", t.id)}
+                  >
                     Cancelar teste
                   </button>
                 </div>
@@ -422,6 +448,7 @@ export function Session(
                   />
                 </label>
                 <button
+                  type="button"
                   disabled={busy}
                   onClick={() =>
                     act("finish", e.id, { notes })}
@@ -429,6 +456,7 @@ export function Session(
                   Encerrar episódio
                 </button>
                 <button
+                  type="button"
                   onClick={() =>
                     exportGame().catch(() => fail("Falha ao gerar a cópia."))}
                 >
@@ -440,11 +468,17 @@ export function Session(
               <>
                 <p>{e.notes}</p>
                 {!active && (
-                  <button onClick={() => act("resume", e.id)}>Retomar</button>
+                  <button
+                    type="button"
+                    onClick={() => act("resume", e.id)}
+                  >
+                    Retomar
+                  </button>
                 )}
               </>
             )}
             <button
+              type="button"
               onClick={() => {
                 window.dispatchEvent(
                   new CustomEvent("mn-episode", { detail: e.id }),

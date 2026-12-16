@@ -538,6 +538,24 @@ export function Sheet(
             } as Record<string, string>)[type] || "◇"}
           </span>
           <strong>{name}</strong>
+          <button
+            type="button"
+            className="pencil"
+            title="Copiar nome e descrição"
+            aria-label={"Copiar " + name}
+            onClick={async () => {
+              const text = [name, data.effect, data.aid, data.mods].filter(
+                Boolean,
+              ).join("\n");
+              try {
+                await navigator.clipboard.writeText(text);
+              } catch {
+                window.prompt("Copiar registro", text);
+              }
+            }}
+          >
+            ⧉
+          </button>
           {editable && shown.length > 1 && (
             <SortHandle
               id={k}
