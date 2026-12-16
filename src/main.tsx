@@ -2,7 +2,7 @@ import { LinkEmail, Restore } from "./Continuity";
 import { SaveState, Sheet } from "./Sheet";
 import { useSheets } from "./useSheets";
 import { InviteControls, type Member, Team } from "./Team";
-import { Roller, SymbolFace } from "./Roller";
+import { Roller } from "./Roller";
 import {
   Component,
   type FormEvent,
@@ -424,6 +424,7 @@ const paths = {
   Cena: "M3 10h18v11H3z M3 10 2 6l18-4 1 4z M7 5l3 3M13 4l3 3",
   Netrunning: "M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12l8-7M8 12l8 7",
   Histórico: "M4 6v5h5 M4 11a9 9 0 1 1 2 7 M12 7v6l4 2",
+  Dados: "M3 3h18v18H3z M7 7h1M16 7h1M11 12h2M7 17h1M16 17h1",
   "Preparar cena": "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
 };
 function NavIcon({ name }: { name: keyof typeof paths }) {
@@ -640,7 +641,7 @@ function Table({ access, onRevoke, pending, uid }: {
             type="button"
             onClick={() => window.dispatchEvent(new Event("mn-dice"))}
           >
-            <SymbolFace face={6} />Dados
+            <NavIcon name="Dados" />
           </button>
           <button
             type="button"

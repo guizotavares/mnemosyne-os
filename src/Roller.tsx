@@ -42,10 +42,10 @@ const faces = [
 const art = ["", "44", "2", "48", "39", "25", "21"];
 type RollerKind = "mnemosyne" | "d6" | "coin" | "roulette";
 type CoinSide = "cara" | "coroa";
-export function SymbolFace({ face }: { face: Face }) {
+function SymbolFace({ face }: { face: Face }) {
   return (
-    <svg className="face-art" viewBox="0 0 482 482" aria-hidden="true">
-      <image href={"/dice/" + art[face] + ".png"} width="482" height="482" />
+    <svg className="face-art" viewBox="0 0 512 512" aria-hidden="true">
+      <image href={"/dice/" + art[face] + ".png"} width="512" height="512" />
     </svg>
   );
 }
@@ -59,7 +59,9 @@ function Icon(
       | "arrow"
       | "bolt"
       | "chevron"
+      | "spark"
       | "die6"
+      | "coin"
       | "roulette";
   },
 ) {
@@ -81,6 +83,9 @@ function Icon(
     arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
     bolt: <path d="m13 2-8 11h6l-1 9 9-12h-6z" />,
     chevron: <path d="m7 10 5 5 5-5" />,
+    spark: (
+      <path d="M12 2v4m0 12v4M2 12h4m12 0h4m-3.5-6.5-2.8 2.8m-8.4 8.4-2.8 2.8m0-14 2.8 2.8m8.4 8.4 2.8 2.8" />
+    ),
     die6: (
       <>
         <rect x="4" y="4" width="16" height="16" rx="4" />
@@ -90,6 +95,13 @@ function Icon(
         <circle cx="16" cy="12" r="1.2" fill="currentColor" stroke="none" />
         <circle cx="8" cy="16" r="1.2" fill="currentColor" stroke="none" />
         <circle cx="16" cy="16" r="1.2" fill="currentColor" stroke="none" />
+      </>
+    ),
+    coin: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <circle cx="12" cy="12" r="5.2" />
+        <path d="M12 6.8v10.4" />
       </>
     ),
     roulette: (
@@ -166,7 +178,14 @@ function CoinWidget(
           side === "coroa" ? "tails" : ""
         }`}
       >
-        {waiting
+        {waiting && busy
+          ? (
+            <>
+              <SymbolFace face={1} />
+              <SymbolFace face={6} />
+            </>
+          )
+          : waiting
           ? <span>…</span>
           : side === "coroa"
           ? <SymbolFace face={6} />
@@ -183,7 +202,9 @@ const modes = {
   roulette: "Roleta",
 };
 const icons = {
+  mnemosyne: "spark",
   d6: "die6",
+  coin: "coin",
   roulette: "roulette",
 } as const;
 const stages: Record<string, string> = {
@@ -535,13 +556,9 @@ function ThrowMotion(
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
     if (reduce || params.step === "coin") return;
-    let count = 0;
-    const id = setInterval(() => {
-      tick(++count);
-      if (count >= 5) clearInterval(id);
-    }, 80);
+    const id = setInterval(() => tick((i) => (i + 1) % 6), 88);
     return () => clearInterval(id);
-  }, [reduce]);
+  }, [reduce, params.step]);
   const keep = params.roll && previous?.result.kind === "mnemosyne"
     ? previous.result.roll
     : null;
@@ -553,13 +570,13 @@ function ThrowMotion(
   const moving = new Set((keep ? available(dice) : dice).map((d) => d.id));
   return (
     <div className={"idle casting " + params.step}>
-      {frame >= 5 && <small role="status">Confirmando jogada…</small>}
+      {reduce && <small role="status">Confirmando jogada…</small>}
       {params.step === "coin"
         ? <CoinWidget waiting busy={!reduce} side={null} />
         : (
           <div className="tiles" aria-hidden="true">
             {dice.map((d) =>
-              moving.has(d.id) && (reduce || frame >= 5)
+              moving.has(d.id) && reduce
                 ? <div className="die" key={d.id}>·</div>
                 : (
                   <Tile
@@ -1024,7 +1041,7 @@ export function Roller(
         aria-label="Abrir rolador"
         onClick={() => dialog.current!.showModal()}
       >
-        <SymbolFace face={6} />Dados
+        <Icon name="die6" />Dados
       </button>
       <dialog
         className={history ? "roller expanded" : "roller"}
@@ -1080,11 +1097,7 @@ export function Roller(
                     if (k === "mnemosyne") setCount((c) => Math.max(2, c));
                   }}
                 >
-                  {k === "mnemosyne"
-                    ? <SymbolFace face={6} />
-                    : k === "coin"
-                    ? <SymbolFace face={1} />
-                    : <Icon name={icons[k]} />}
+                  <Icon name={icons[k]} />
                   {modes[k]}
                 </button>
               ))}
