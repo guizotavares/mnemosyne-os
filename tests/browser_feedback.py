@@ -34,7 +34,7 @@ with sync_playwright() as pw:
             roll=event['result']['roll']
             for die in roll['dice']:die['lost']=die['face']==1
             roll.update(phase='finished',message='Sucesso perdido.')
-            event.update(step='lose',id='loss',seq=2)
+            event.update(step='lose',id='loss',seq=2,version=3)
         elif data['step']=='coin':
             side=responses.pop(0)
             event.update(id=side,seq=event['seq']+1,step='coin',duration=1200,result=dict(kind='coin',side=side))
@@ -44,12 +44,20 @@ with sync_playwright() as pw:
     p.route('**/functions/v1/mesa',respond)
     expect(button(p,"+ Personagem")).to_be_visible()
     p.reload()
-    button(p,'Abrir rolador').click()
+    button(p,'Histórico').click()
+    expect(p.locator('.deck')).to_be_hidden()
+    expect(p.locator('.entry .win')).to_have_count(2)
+    expect(p.locator('.entry .miss i')).to_have_text('4')
+    button(p,'Fechar histórico').click()
     expect(p.locator('.feed')).to_be_hidden()
     button(p,'Perder 1').click()
     expect(p.get_by_text('Perdido',exact=True)).to_be_visible(timeout=400)
     expect(p.locator('.die.lost')).to_have_count(2)
     expect(p.locator('.throw')).to_be_enabled()
+    button(p,'Abrir histórico').click()
+    expect(p.locator('.entry .forfeit i')).to_have_count(2)
+    expect(p.locator('.entry')).to_have_count(1)
+    button(p,'Fechar histórico').click()
     button(p,'Moeda').click()
     for side in ['Coroa','Cara']:
         p.locator('.throw').evaluate("""b=>{window.coinStopped=false;b.click();setTimeout(()=>{const el=document.querySelector('.casting .coin-widget');window.coinStopped=!!el&&!el.querySelector('svg')&&el.getAnimations().every(a=>a.playState==='finished')},770)}""")

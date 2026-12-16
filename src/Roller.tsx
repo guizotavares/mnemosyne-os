@@ -275,6 +275,62 @@ function label(r: Result) {
       return "Soma " + r.sum;
   }
 }
+function DiceLine(
+  { title, values, tone = "" }: {
+    title: string;
+    values: number[];
+    tone?: string;
+  },
+) {
+  return (
+    <div className={"dice-line " + tone}>
+      <span>{title}</span>
+      {values.map((v, i) => (
+        <i key={i} aria-label={String(v)} title={String(v)}>{v}</i>
+      ))}
+    </div>
+  );
+}
+function Timeline({ steps }: { steps: Row[] }) {
+  const result = steps.at(-1)!.result;
+  if (result.kind !== "mnemosyne") return null;
+  const roll = result.roll;
+  const singles = available(roll.dice);
+  return (
+    <>
+      {steps.map((x) =>
+        x.result.kind === "mnemosyne" && x.step !== "lose" && (
+          <DiceLine
+            key={x.seq}
+            title={x.step === "mnemosyne" ? "Rolagem" : stages[x.step]}
+            values={x.result.roll.dice.map((d) => d.face).sort((a, b) => a - b)}
+          />
+        )
+      )}
+      <div className="breakdown">
+        {[...successes(roll.dice), ...groups(roll.dice, true)].map((g) => {
+          const lost = g.dice[0].lost;
+          return (
+            <DiceLine
+              key={g.face}
+              tone={lost ? "forfeit" : "win"}
+              title={(lost ? "Perdeu · " : "") + NAMES[g.level]?.[0]}
+              values={g.dice.map((d) => d.face)}
+            />
+          );
+        })}
+        {!!singles.length && (
+          <DiceLine
+            title="Sem sucesso"
+            tone="miss"
+            values={singles.map((d) => d.face)}
+          />
+        )}
+      </div>
+      {roll.message && <small>{roll.message}</small>}
+    </>
+  );
+}
 function detail(r: Result) {
   switch (r.kind) {
     case "mnemosyne":
@@ -445,7 +501,10 @@ function Outcome(
       !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   useEffect(() => {
-    const t = setTimeout(() => animate(false), row.duration - offset);
+    const t = setTimeout(
+      () => animate(false),
+      Math.min(row.duration - offset, r.kind === "coin" ? 1200 : 180),
+    );
     return () => clearTimeout(t);
   }, []);
   const tile = (d: Die, matched = false) => (
@@ -768,7 +827,6 @@ export function Roller(
     select("mnemosyne");
     setCount((c) => Math.max(2, c));
     inspect(null);
-    toggleHistory(false);
   }, [pending]);
   async function send(packet: Packet) {
     if (locked.current) return;
@@ -886,9 +944,16 @@ export function Roller(
       setRisk((ev as CustomEvent).detail);
       inspect(null);
     };
+    const past = () => {
+      show();
+      toggleHistory(true);
+      notify(null);
+    };
+    window.addEventListener("mn-history", past);
     window.addEventListener("mn-dice", show);
     window.addEventListener("mn-roulette", fromSheet);
     return () => {
+      window.removeEventListener("mn-history", past);
       window.removeEventListener("mn-dice", show);
       window.removeEventListener("mn-roulette", fromSheet);
     };
@@ -1007,11 +1072,11 @@ export function Roller(
           inspect(null);
         }}
         ref={dialog}
-        aria-label="Rolador compartilhado"
+        aria-label={history ? "Histórico da mesa" : "Rolador compartilhado"}
       >
         <div className="rollerbar">
           <strong>
-            MNEMOSYNE <span>/ DICE</span>
+            MNEMOSYNE <span>{history ? "/ HISTÓRICO" : "/ DICE"}</span>
           </strong>
           <button
             type="button"
@@ -1245,6 +1310,7 @@ export function Roller(
                     can(roll, a) && (
                       <button
                         type="button"
+                        className={"act-" + a}
                         key={a}
                         disabled={blocked}
                         onClick={() => run(a, { roll: mine!.roll_id })}
@@ -1264,6 +1330,19 @@ export function Roller(
             <h3>
               <Icon name="history" />Histórico da mesa
             </h3>
+            {history && error && (
+              <p role="alert">
+                {error} {retry && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => send(retry)}
+                  >
+                    Tentar novamente
+                  </button>
+                )}
+              </p>
+            )}
             {manual && (
               <textarea
                 readOnly
@@ -1277,7 +1356,17 @@ export function Roller(
               const e = steps.at(-1)!;
               const own = e.id === mine?.id;
               return (
-                <article className="entry" key={e.roll_id} data-seq={e.seq}>
+                <article
+                  className={"entry" +
+                    (e.result.kind === "mnemosyne" &&
+                        can(e.result.roll, "allin") && events.find((x) =>
+                          x.actor === e.actor
+                        )?.id === e.id
+                      ? " risk-now"
+                      : "")}
+                  key={e.roll_id}
+                  data-seq={e.seq}
+                >
                   <button
                     type="button"
                     disabled={pending || busy}
@@ -1293,34 +1382,40 @@ export function Roller(
                       {new Date(steps[0].at).toLocaleTimeString("pt-BR")}
                     </small>
                     <b>{label(e.result)}</b>
-                    <small>{detail(e.result)}</small>
+                    {e.result.kind === "d6"
+                      ? <DiceLine title="Rolagem" values={e.result.dice} />
+                      : e.result.kind !== "mnemosyne" && (
+                        <small>{detail(e.result)}</small>
+                      )}
                   </button>
                   <button
                     type="button"
                     aria-label="Copiar resultado"
-                    onClick={() =>
-                      clip(e)}
+                    onClick={() => clip(e)}
                   >
                     {copy === e.id ? "✓" : <Icon name="copy" />}
                   </button>
                   {e.result.kind === "mnemosyne" && (
                     <div className="record-steps">
-                      <div className="record-faces">
-                        {e.result.roll.dice.map((d) => (
-                          <span key={d.id} className={d.lost ? "lost" : ""}>
-                            {d.face === 1 ? "☠" : d.face}
-                          </span>
+                      {history && <Timeline steps={steps} />}
+                      {own && pending &&
+                        successes(e.result.roll.dice).map((g) => (
+                          <button
+                            key={g.face}
+                            type="button"
+                            disabled={blocked}
+                            onClick={() =>
+                              run("lose", { face: g.face, roll: e.roll_id })}
+                          >
+                            Perder {g.face}
+                          </button>
                         ))}
-                      </div>
-                      <small>
-                        {e.result.roll.bet ? "Aposta · " : ""}
-                        {skulls(e.result.roll)} caveiras
-                      </small>
-                      {(["reroll", "free", "allin"] as const).map((a) =>
+                      {own && (["reroll", "free", "allin"] as const).map((a) =>
                         e.result.kind === "mnemosyne" &&
                         can(e.result.roll, a) && (
                           <button
                             type="button"
+                            className={"act-" + a}
                             key={a}
                             disabled={!own || blocked}
                             onClick={() => run(a, { roll: e.roll_id })}
@@ -1332,18 +1427,6 @@ export function Roller(
                               : "Rerrolar"}
                           </button>
                         )
-                      )}
-                      {steps.length > 1 && (
-                        <details>
-                          <summary>Etapas · {steps.length}</summary>
-                          {steps.map((x) => (
-                            <p key={x.seq}>
-                              {stages[x.step]} · {x.result.kind === "mnemosyne"
-                                ? share(x.result.roll)
-                                : detail(x.result)}
-                            </p>
-                          ))}
-                        </details>
                       )}
                     </div>
                   )}

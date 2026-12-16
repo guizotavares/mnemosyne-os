@@ -66,7 +66,12 @@ Deno.serve(async (request) => {
         if (!res.ok) throw Error("RPC");
         return res.json();
       }
-      let receipt = await gate(null);
+      // Fresh rolls need no previous dice. The same atomic RPC still checks
+      // membership, version, outstanding losses and idempotent receipts.
+      const fresh = ["mnemosyne", "d6", "coin", "roulette"].includes(
+        body.params.step,
+      );
+      let receipt = await gate(fresh ? resolve(body.params, null) : null);
       if (!receipt.error && !receipt.event) {
         let result: Result;
         try {

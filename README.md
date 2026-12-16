@@ -2,7 +2,7 @@
 
 Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
 
-## Versão 1.1.0
+## Versão 1.1.1
 
 [Abrir a mesa](https://mnemosyne-os.pages.dev) · [Roteiro de revisão, testes e recuperação](HOMOLOGACAO-V4.md)
 

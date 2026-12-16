@@ -423,6 +423,7 @@ const paths = {
     "M2 21a7 7 0 0 1 14 0M9 4a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 4a4 4 0 0 1 0 8M17 14a6 6 0 0 1 5 6",
   Cena: "M3 10h18v11H3z M3 10 2 6l18-4 1 4z M7 5l3 3M13 4l3 3",
   Netrunning: "M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12l8-7M8 12l8 7",
+  Histórico: "M4 6v5h5 M4 11a9 9 0 1 1 2 7 M12 7v6l4 2",
   Dados: "M3 3h18v18H3z M7 7h1M16 7h1M11 12h2M7 17h1M16 17h1",
   "Preparar cena": "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
 };
@@ -641,6 +642,12 @@ function Table({ access, onRevoke, pending, uid }: {
             onClick={() => window.dispatchEvent(new Event("mn-dice"))}
           >
             <NavIcon name="Dados" />
+          </button>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("mn-history"))}
+          >
+            <NavIcon name="Histórico" />
           </button>
           {director && (
             <>
