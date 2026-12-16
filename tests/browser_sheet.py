@@ -61,21 +61,26 @@ with sync_playwright() as pw:
     player.keyboard.press("Escape")
     button(player,"+ Condição").click()
     field(player,"Ferido").check()
+    field(player,"Colapso").check()
+    field(player,"Nervoso").check()
     player.keyboard.press("Escape")
+    expect(player.locator(".in-collapse .condition")).to_have_count(3)
+    expect(player.locator(".stats .affected")).to_have_count(2)
+    expect(player.locator(".identity .evolution")).to_be_visible()
     button(player,"Físico 3").click()
     saved(player)
     # Test a still-mounted sheet by hiding the player's view and editing from the Director's.
     button(director,"Editar identidade").click()
     expect(field(director, "Lema")).to_be_visible()
     button(player,"Cena").click()
-    field(director,"Missão").fill("Atravessar o distrito. "*80)
-    field(director,"Missão").blur()
+    field(director,"Anotações").fill("Atravessar o distrito. "*80)
+    field(director,"Anotações").blur()
     saved(director)
     button(player,"Ficha").click()
     button(player,"Editar identidade").click()
-    expect(field(player,"Missão")).to_have_value("Atravessar o distrito. "*80)
+    expect(field(player,"Anotações")).to_have_value("Atravessar o distrito. "*80)
     player.wait_for_function("""() => {
-        const field=document.querySelector('textarea[aria-label="Missão"]');
+        const field=document.querySelector('textarea[aria-label="Anotações"]');
         return field.clientHeight > 100 && field.clientHeight >= field.scrollHeight;
     }""")
     # Conflict followed by a failed reread must preserve the local edit for retry.

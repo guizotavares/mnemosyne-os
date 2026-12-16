@@ -140,7 +140,6 @@
   font-size: 13px;
 }
 .resources .limits,
-.ego,
 .sheet .wide {
   grid-column: 1/-1;
 }
@@ -181,7 +180,7 @@
 .meter:not(.compact) > div:first-child,
 .sheet nav button,
 .sheet .call,
-.stats section > .compact:first-child b {
+.stats section > .compact:first-of-type b {
   font: 700 15px/1.35 Oswald,sans-serif;
   letter-spacing: .03em;
   text-transform: uppercase;
@@ -263,8 +262,11 @@
   display: block;
 }
 .ego {
-  border-top: 1px solid #605075;
-  padding-top: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px;
+  border: 1px solid var(--line);
   color: var(--muted);
   gap: 8px 16px;
 }
@@ -272,6 +274,7 @@
   color: #ff768d;
 }
 .chambers {
+  order: 1;
   text-align: center;
 }
 .dial {
@@ -444,7 +447,7 @@
   align-items: center;
   min-height: 36px;
 }
-.stats .compact:first-child {
+.stats .compact:first-of-type {
   border-bottom: 1px solid var(--line);
   padding-bottom: 8px;
   margin-bottom: 4px;
@@ -707,5 +710,139 @@ body:has(.drawer[open]) {
   }
   .sheet nav button {
     font-size: 13px;
+  }
+}
+.identity .evolution {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.identity .evolution .track button {
+  min-height: 24px;
+}
+.identity .annotations p {
+  font-weight: 400;
+  color: var(--muted);
+}
+.sheet .condition {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.condition .signal {
+  display: inline-block;
+  min-width: 16px;
+  color: #ff8799;
+  font: 700 16px monospace;
+  animation: condition-beat 6s ease-in-out infinite;
+}
+.nervous .signal {
+  animation-name: tremor;
+}
+.demoralized .signal {
+  animation-name: sink;
+}
+.distracted .signal {
+  animation-name: refocus;
+}
+.afraid .signal {
+  animation-name: shrink;
+}
+.exhausted .signal {
+  animation-name: fade-energy;
+}
+.collapse .signal {
+  color: white;
+  animation-duration: 4s;
+}
+.stats .affected {
+  border-left: 2px solid var(--red);
+}
+.stats .affected small {
+  display: block;
+  color: #ff92a6;
+}
+.in-collapse:after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  box-shadow: inset 0 0 36px #ff204d45;
+  animation: collapse-pulse 4s ease-in-out infinite;
+}
+@keyframes collapse-pulse {
+  0%,
+  100% {
+    opacity: .32;
+  }
+  50% {
+    opacity: .85;
+  }
+}
+@keyframes condition-beat {
+  5%,
+  15% {
+    transform: scale(1.17);
+  }
+  0%,
+  10%,
+  20% {
+    transform: scale(1);
+  }
+}
+@keyframes tremor {
+  6%,
+  12% {
+    transform: translateX(-1px);
+  }
+  9%,
+  15% {
+    transform: translateX(1px);
+  }
+  0%,
+  18% {
+    transform: none;
+  }
+}
+@keyframes sink {
+  20%,
+  45% {
+    transform: none;
+  }
+  32% {
+    transform: translateY(3px);
+  }
+}
+@keyframes refocus {
+  30%,
+  55% {
+    transform: none;
+  }
+  42% {
+    transform: rotate(18deg) scale(1.2);
+  }
+}
+@keyframes shrink {
+  45%,
+  65% {
+    transform: none;
+  }
+  55% {
+    transform: scale(.76);
+  }
+}
+@keyframes fade-energy {
+  60%,
+  95% {
+    opacity: 1;
+  }
+  78% {
+    opacity: .45;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .condition .signal,
+  .in-collapse:after {
+    animation: none;
   }
 }

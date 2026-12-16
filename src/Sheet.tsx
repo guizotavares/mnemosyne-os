@@ -172,7 +172,7 @@ export function Field(
           <LongText
             aria-label={label}
             rows={3}
-            maxLength={20000}
+            maxLength={label === "Anotações" ? 42000 : 20000}
             readOnly={disabled}
             value={text}
             onChange={(e) => set(e.target.value, 450)}
@@ -231,6 +231,9 @@ export function Sheet(
   const [panel, show] = useState("");
   const [category, filter] = useState("");
   const str = (key: string) => String(f[key] ?? "");
+  const notes = f.annotations == null
+    ? [str("mission"), str("motivation")].filter(Boolean).join("\n\n")
+    : str("annotations");
   const change = (key: string) =>
     editable ? (v: number) => put(key, v) : undefined;
   const close = () => {
@@ -245,6 +248,8 @@ export function Sheet(
     const card = parent ? f[parent] as Card : undefined;
     const value = parent
       ? card?.[k] ?? initial[parent.split(":")[0]]?.[k]
+      : k === "annotations"
+      ? notes
       : f[k] as Scalar ?? defaults[k];
     return (
       <Field
@@ -601,8 +606,7 @@ export function Sheet(
         {field("job", "Profissão")}
         {field("motto", "Lema", "long")}
         {field("flaw", "Defeito", "long")}
-        {field("mission", "Missão", "long")}
-        {field("motivation", "Motivação pessoal", "long")}
+        {field("annotations", "Anotações", "long")}
       </Fragment>,
     ],
     limits: [
@@ -709,7 +713,7 @@ export function Sheet(
     />
   );
   return (
-    <div className="sheet">
+    <div className={f.collapse ? "sheet in-collapse" : "sheet"}>
       <section className="dashboard">
         <div className="identity">
           <div className="biotop">
@@ -730,6 +734,13 @@ export function Sheet(
               </div>
             )
           )}
+          {notes && (
+            <div className="annotations">
+              <small>Anotações</small>
+              <p>{notes}</p>
+            </div>
+          )}
+          {res("evolution", "Evoluções", "mint")}
           <div className="flex">
             {str("age") && <span className="age">{str("age")}</span>}
             <Pencil
@@ -761,7 +772,6 @@ export function Sheet(
               : (12 - limit) + " riscados · Limite neural",
           )}
           {res("hero", "Protagonismo")}
-          {res("evolution", "Evoluções", "mint")}
           <Chambers value={num("bullets")} change={change("bullets")} />
           <div className="ego flex">
             EGO{" "}
@@ -779,13 +789,24 @@ export function Sheet(
             key={k}
             disabled={!editable}
             title={"Remover " + t}
-            className={k === "collapse" ? "collapse" : ""}
+            className={"condition " + (k.includes(":") ? "custom" : k)}
             onClick={() =>
               put(
                 k,
                 k.includes(":") ? { ...f[k] as Card, active: false } : false,
               )}
           >
+            <span className="signal" aria-hidden="true">
+              {({
+                wounded: "✚",
+                nervous: "ϟ",
+                demoralized: "↓",
+                distracted: "◎",
+                afraid: "◇",
+                exhausted: "◒",
+                collapse: "⚠",
+              } as Record<string, string>)[k] ?? "◆"}
+            </span>{" "}
             <b>{t}</b> {e} {editable && " ×"}
           </button>
         ))}
@@ -814,7 +835,13 @@ export function Sheet(
             <h3>Atributos e perícias</h3>
             <div className="stats">
               {attributes.map((group, i) => (
-                <section key={i}>
+                <section
+                  key={i}
+                  className={f[conditions[i][0]] ? "affected" : ""}
+                >
+                  {!!f[conditions[i][0]] && (
+                    <small>{conditions[i][1]} · −1</small>
+                  )}
                   {group.map((name, j) => {
                     const k = "stat" + i + j;
                     return (
