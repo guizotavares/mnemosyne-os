@@ -83,6 +83,7 @@ const chase = {
   allow: { progress: [character], speed: [character] },
 };
 const enemy = {
+  icon: "gi88",
   ...make("enemy", "Guarda", { breath: 0, status: "Ativo" }),
   capacity: 8,
   defense: "SECRET enemy",
@@ -145,6 +146,7 @@ assert.equal(live.modules[2].icon, "◎");
 assert.equal(live.modules[2].cost, undefined);
 assert.equal(live.modules[2].subject, undefined);
 assert.equal(live.modules[1].abilities, undefined);
+assert.equal(live.modules[1].icon, "gi88");
 assert.ok(!JSON.stringify(live).includes("SECRET"));
 assert.ok(!("source" in live));
 assert.ok(!("draftVersion" in live || "unpublished" in live));

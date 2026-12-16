@@ -1,3 +1,4 @@
+import { Icon, Picker, Portrait, Upload } from "./Icons";
 import { Ammo, colors, experience, Mods, Neural, Ranges } from "./Inventory";
 import {
   type ComponentPropsWithoutRef,
@@ -288,19 +289,12 @@ export function Sheet(
     const type = k.split(":")[0],
       c = (a: string, b: string, t: Kind = "text") => field(a, b, t, k);
     const record = f[k] as Card;
-    const icon = c("icon", "Ícone", [
-      "◈",
-      "✦",
-      "⬡",
-      "☠",
-      "⚡",
-      "◎",
-      "✚",
-      "▣",
-      "△",
-      "◆",
-      "◇",
-    ]);
+    const icon = editable && (
+      <Picker
+        value={record?.icon}
+        set={(v) => put(k, { ...store.rows(id)[k] as Card, icon: v })}
+      />
+    );
     switch (type) {
       case "weapon":
         return (
@@ -334,6 +328,7 @@ export function Sheet(
         return (
           <>
             {c("name", "Condição")}
+            {icon}
             {c("effect", "Penalidade / Efeito")}
             {c("active", "Ativa", "check")}
           </>
@@ -367,6 +362,7 @@ export function Sheet(
         return (
           <>
             {c("name", "Experiência")}
+            {icon}
             {c("type", "Tipo", [
               "Conquista",
               "Cicatriz",
@@ -417,6 +413,7 @@ export function Sheet(
         return (
           <>
             {c("name", "Nome")}
+            {icon}
             {c("effect", "Observações", "long")}
             {c("mods", "Modificações", "long")}
           </>
@@ -425,6 +422,7 @@ export function Sheet(
         return (
           <>
             {c("name", "Modelo")}
+            {icon}
 
             {c("effect", "Efeito", "long")}
             {c("mods", "Modificações", "long")}
@@ -508,13 +506,12 @@ export function Sheet(
       >
         <div className="recordhead">
           <span aria-hidden="true">
-            {data.icon ||
-              ({
-                implant: "⬡",
-                experience: "✦",
-                weapon: "◎",
-                advantage: "◈",
-              } as Record<string, string>)[type] || "◇"}
+            {data.icon ? <Icon value={data.icon} /> : ({
+              implant: "⬡",
+              experience: "✦",
+              weapon: "◎",
+              advantage: "◈",
+            } as Record<string, string>)[type] || "◇"}
           </span>
           <strong>{name}</strong>
           {data.type && <small>{data.type}</small>}
@@ -645,6 +642,13 @@ export function Sheet(
     identity: [
       "Identidade",
       <Fragment key="identity">
+        {editable && (
+          <Upload
+            key={id}
+            value={str("portrait")}
+            set={(v) => put("portrait", v)}
+          />
+        )}
         {editable && <div className="wide">{editor}</div>}
         {field("age", "Idade", ["Jovem", "Adulto", "Idoso"])}
         {field("archetype", "Arquétipo")}
@@ -709,6 +713,12 @@ export function Sheet(
     vehicle: [
       "Veículo",
       <Fragment key="vehicle">
+        {editable && (
+          <Picker
+            value={f.vehicleIcon}
+            set={(v) => put("vehicleIcon", v)}
+          />
+        )}
         {field("vehicle", "Nome do veículo")}
         {field("vehicleType", "Tipo(s)")}
         {field("vehicleMods", "Modificações", "long")}
@@ -739,6 +749,7 @@ export function Sheet(
   const type = panel.split(":")[0], active = activeConditions(f);
   const vehicle = !f.vehicleHidden && [
     "vehicle",
+    "vehicleIcon",
     "vehicleType",
     "vehicleCapacity",
     "vehicleMods",
@@ -763,7 +774,10 @@ export function Sheet(
       <section className="dashboard">
         <div className="identity">
           <div className="biotop">
-            <span className="seal">{Array.from(person.name)[0]}</span>
+            <Portrait
+              value={f.portrait}
+              fallback={Array.from(person.name)[0]}
+            />
             <div>
               <small>{str("archetype") || "Mercenário"}</small>
               <h2>{person.name}</h2>
@@ -843,7 +857,7 @@ export function Sheet(
               )}
           >
             <span className="signal" aria-hidden="true">
-              {({
+              {(f[k] as Card)?.icon ? <Icon value={(f[k] as Card).icon} /> : ({
                 wounded: "✚",
                 nervous: "ϟ",
                 demoralized: "↓",
@@ -955,6 +969,7 @@ export function Sheet(
               ? (
                 <section className="sheetbox">
                   <h3>
+                    <Icon value={f.vehicleIcon} />
                     {str("vehicle") || "Veículo"}
                     {editable && (
                       <Pencil
@@ -1055,6 +1070,7 @@ export function Sheet(
                     for (
                       const k of [
                         "vehicle",
+                        "vehicleIcon",
                         "vehicleType",
                         "vehicleMods",
                         "vehicleCapacity",

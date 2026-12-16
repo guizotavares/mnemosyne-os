@@ -1,0 +1,5 @@
+Game-icons.net — https://game-icons.net/
+Source: https://github.com/game-icons/icons/tree/82d948812bfe3f269ef8f731dcdb07b08160edc4
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Artist and title for each icon: see catalog.json (author/title, zero-based symbol index).
+Adaptations: transparent background, inherited color, SVG sprite grouping.

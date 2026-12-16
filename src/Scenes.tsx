@@ -1,3 +1,4 @@
+import { Icon, Picker } from "./Icons";
 import {
   lazy,
   Suspense,
@@ -303,7 +304,7 @@ function Configure(
     <section className={"scene-card setup " + m.kind}>
       <div className="sc-row">
         <h3>
-          <Emblem kind={m.kind} />
+          {m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}
           {titles[m.kind]} {m.name && " · " + m.name}
         </h3>
         <button
@@ -366,19 +367,7 @@ function Configure(
             )}
           </>
         )}
-        {m.kind === "hack" && (
-          <label>
-            Ícone<select
-              value={m.icon || ""}
-              onChange={(e) => patch({ icon: e.target.value })}
-            >
-              <option value="">Padrão</option>
-              {["◎", "◉", "⌘", "⚡", "⬡", "▣", "✚", "◈"].map((icon) => (
-                <option key={icon}>{icon}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        <Picker value={m.icon} set={(icon) => patch({ icon })} />
         <div className="config-grid">
           {info[m.kind].map((k) => (
             <div key={k}>
@@ -781,8 +770,12 @@ function Projection(
                   key={m.id}
                 >
                   <div className="module-name">
-                    {m.kind === "hack" && m.icon
-                      ? <span className="hack-icon">{m.icon}</span>
+                    {m.icon
+                      ? (
+                        <span className="hack-icon">
+                          <Icon value={m.icon} />
+                        </span>
+                      )
                       : <Emblem kind={m.kind} />}
                     <div>
                       <small>

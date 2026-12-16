@@ -1,3 +1,4 @@
+import { Portrait } from "./Icons";
 import { useEffect, useState } from "react";
 import { type Character, command, db } from "./api";
 import { activeConditions, Meter } from "./Resources";
@@ -278,7 +279,7 @@ export function Team(
                 onClick={() => open(c.id)}
                 aria-label={"Abrir ficha de " + c.name}
               >
-                <span className="seal">{initials(c.name)}</span>
+                <Portrait value={f.portrait} fallback={initials(c.name)} />
                 <span>
                   <strong>{c.name}</strong>
                   <small>

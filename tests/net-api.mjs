@@ -70,6 +70,7 @@ const nodes = Array.from({ length: 501 }, (_, i) => ({
   id: randomUUID(),
   type: i === 0 ? "entry" : i === 1 ? "ice" : i === 500 ? "entry" : "file",
   name: i === 500 ? "Secreto" : "Nó " + i,
+  icon: "gi301",
   color: "#c084fc",
   x: (i % 25) * 288,
   y: Math.floor(i / 25) * 160,
@@ -126,6 +127,7 @@ await ok(publish(1, preview.seq));
 const initial = await ok(snap(member));
 const g = initial.modules[0];
 assert.equal(g.nodes[0].access, "entry");
+assert.equal(g.nodes[0].icon, "gi301");
 assert.equal(g.nodes[1].access, "available");
 assert.equal(g.nodes[2].access, "locked");
 assert.equal(g.edges[0].label, "Setor 1");

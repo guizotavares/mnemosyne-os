@@ -15,6 +15,7 @@ export const captions = {
   locked: "Bloqueado",
 };
 export type Point = {
+  icon?: string;
   id: string;
   type: Category;
   name: string;

@@ -1,3 +1,4 @@
+import { Icon, Picker } from "./Icons";
 import { Meter } from "./Resources";
 import {
   type CSSProperties,
@@ -103,6 +104,7 @@ function NodeOptions(
   const controls = p.controls ?? [];
   return (
     <>
+      <Picker value={p.icon} set={(icon) => patch({ icon })} />
       <label>
         Defesa do nó<input
           maxLength={4000}
@@ -284,7 +286,7 @@ const Station = memo(
         ).join(" · ")}
       >
         <div>
-          <Glyph kind={p.type} />
+          {p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}
           <small>
             {types[p.type]}
             {p.type === "ice" && !!p.marks?.alert && " · Alerta"}
@@ -757,7 +759,9 @@ function Board({ graph, update, write, director }: Props) {
                     onClick={() => select(n.id)}
                   >
                     <span style={{ color: n.color }}>
-                      <Glyph kind={n.type} />
+                      {n.icon
+                        ? <Icon value={n.icon} />
+                        : <Glyph kind={n.type} />}
                     </span>
                     <b>{n.name.trim() || "Sem título"}</b>
                     <span className={"access net-" + n.access}>
@@ -778,7 +782,7 @@ function Board({ graph, update, write, director }: Props) {
             ? (
               <>
                 <div className="net-focus">
-                  <Glyph kind={p.type} />
+                  {p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}
                   <strong>{p.name.trim() || "Sem título"}</strong>
                   <button type="button" onClick={() => center(p)}>
                     Localizar

@@ -566,3 +566,57 @@ html {
   cursor: default;
   opacity: .8;
 }
+svg.gi {
+  width: 1.4em;
+  height: 1.4em;
+  fill: currentColor;
+  stroke: none;
+  vertical-align: middle;
+  flex: none;
+}
+.gi-picker {
+  min-width: 0;
+  grid-column: 1/-1;
+}
+.gi-panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: #181522;
+  border: 1px solid var(--border);
+  margin-top: 6px;
+}
+.gi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(40px,1fr));
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+}
+.gi-grid button {
+  padding: 4px;
+  height: 42px;
+  color: var(--violet);
+}
+.gi-grid button:hover,
+.gi-grid button[aria-pressed=true] {
+  color: white;
+  background: #63449a;
+}
+.gi-panel a {
+  color: var(--violet);
+}
+.seal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.seal:has(img) {
+  overflow: hidden;
+  min-width: 0;
+}
+.wide > .seal {
+  width: 96px;
+  margin: 8px 0;
+}

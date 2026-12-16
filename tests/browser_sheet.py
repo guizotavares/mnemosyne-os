@@ -24,6 +24,8 @@ with sync_playwright() as pw:
     director.get_by_role("button", name="Gerar convite").click()
     link = director.get_by_label("Convite individual").input_value()
     player = mobile.new_page()
+    # The disposable gateway serves SVG files as application/octet-stream.
+    player.route("**/gi/*.svg*", lambda route: route.fulfill(response=route.fetch(),content_type="image/svg+xml"))
     player.goto(link)
     expect(player.get_by_role("heading", name=name, exact=True)).to_be_visible()
     assert "#" not in player.url
@@ -56,6 +58,8 @@ with sync_playwright() as pw:
 
     expect(player.get_by_text("Excedente +4")).to_be_visible()
     button(player,"Editar identidade").click()
+    player.locator('input[type=file]').set_input_files({"name":"avatar.png","mimeType":"image/png","buffer":player.screenshot()})
+    expect(director.locator(".biotop img")).to_be_visible()
     field(player,"Lema").fill("Uma memória. "*200)
     field(player,"Idade").select_option("Jovem")
     player.keyboard.press("Escape")
@@ -101,6 +105,9 @@ with sync_playwright() as pw:
     button(player,"Equipamentos").click()
     button(player,"+ Item").click()
     field(player,"Item").fill("Lanterna")
+    player.locator(".gi-picker > button").click()
+    field(player,"Buscar ícone").fill("lantern")
+    player.locator(".gi-grid button").first.click()
     player.keyboard.press("Escape")
     carried,stored=player.locator(".itemset").all()
     carried.get_by_label("Guardado").click()
@@ -147,6 +154,8 @@ with sync_playwright() as pw:
     button(player,"Equipamentos").click()
     expect(button(player,"Editar veículo")).to_be_visible()
     expect(player.locator(".itemset").first).to_contain_text("Lanterna")
+    expect(player.locator(".biotop img")).to_be_visible()
+    player.wait_for_function("document.querySelector('.itemset .gi use')?.getBBox().width>0")
     button(player,"+ Adicionar cyberdeck").click()
     expect(field(player,"Modelo")).to_have_value("")
     player.keyboard.press("Escape")
