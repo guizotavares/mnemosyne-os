@@ -440,3 +440,91 @@ body:has(.net-full:not([hidden] *)) {
     min-height: 410px;
   }
 }
+.station {
+  width: 100%;
+  height: 100%;
+  min-height: 116px;
+  padding: 12px;
+  gap: 6px;
+  border-radius: 0;
+}
+.station b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.station .node-info {
+  flex: 1 1 auto;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.station .node-notes {
+  white-space: pre-wrap;
+}
+.station.black-ice {
+  background: linear-gradient(135deg,#451e30,#281925);
+  border-color: var(--red);
+}
+.station.black-ice > div:first-child,
+.station.black-ice .node-info > div:first-child {
+  color: #ff7894;
+}
+.station.black-ice:not(.private):has(.net-locked) {
+  background: linear-gradient(120deg,#37222d,#292930);
+  border-color: #a397a4;
+}
+.station .node-meters .meter {
+  padding: 2px;
+  border: 0;
+  background: none;
+}
+.station .node-meters .track button {
+  min-height: 20px;
+  min-width: 0;
+}
+.node-blocks,
+.node-access,
+.node-option {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.node-option {
+  padding: 8px;
+  background: #251f32;
+  align-items: end;
+}
+.node-option label {
+  flex: 1;
+  min-width: 80px;
+}
+.node-blocks button,
+.station .node-meters button:disabled {
+  opacity: 1;
+}
+.node-blocks button[aria-pressed=true] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.node-meters .meter {
+  margin-top: 6px;
+}
+.net-map.net-full {
+  inset: 0;
+  border: 0;
+  z-index: 30;
+  border-radius: 0;
+  background: #111119;
+}
+.net-full .net-detail {
+  padding-bottom: 60px;
+}
+.net-full .net-detail input[type=range] {
+  width: 100%;
+  accent-color: var(--violet);
+}
+@media (min-width:761px) {
+  .net-full .net-body {
+    grid-template-columns: minmax(0,1fr) clamp(300px,25vw,420px);
+  }
+}

@@ -22,6 +22,13 @@ export type Point = {
   y: number;
   color: string;
   visible: boolean;
+  annotations?: string;
+  width?: number;
+  height?: number;
+  health?: number;
+  controls?: { id: string; label: string; max: number }[];
+  marks?: Record<string, number>;
+  override?: "locked" | "available";
   defense?: string;
   attack?: string;
   breath?: string;
@@ -41,7 +48,7 @@ export type Link = {
 export type Graph = { nodes: Point[]; edges: Link[] };
 export type WriteNode = (
   node: Point,
-  update: { hacked: boolean } | { status: string },
+  update: { key: string; value: number },
 ) => Promise<void>;
 const hues = {
   entry: "#64dcc2",
@@ -88,6 +95,9 @@ export function searchNodes(nodes: Point[], text: string) {
       n.name.trim() || "Sem título",
       types[n.type],
       n.access && captions[n.access],
+      n.annotations,
+      n.description,
+      n.effect,
       n.status,
       !n.visible ? "Privado" : "",
     ].join(" ")).includes(query)

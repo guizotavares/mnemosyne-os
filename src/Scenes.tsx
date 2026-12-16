@@ -42,7 +42,7 @@ const fields: Record<Kind, Key[]> = {
   net: ["trace"],
   chase: ["progress", "speed"],
   hack: ["status"],
-  enemy: ["breath", "status"],
+  enemy: ["breath"],
 };
 const info: Record<Kind, TextKey[]> = {
   net: ["description"],
@@ -117,7 +117,7 @@ function create(kind: Kind): Module {
     m.initial = { progress: 0, speed: 0 };
   }
   if (kind === "enemy") m.initial = { breath: 0, status: "" };
-  if (kind === "hack") m.initial = { status: "" };
+  if (kind === "hack") m.initial = { status: "Ativo" };
   if (kind === "net") {
     Object.assign(m, {
       name: "Arquitetura NET",
@@ -475,12 +475,27 @@ function Configure(
                   )}
                   {k === "status"
                     ? (
-                      <Text
-                        title="Estado inicial"
-                        limit={4000}
-                        value={String(m.initial[k] ?? "")}
-                        set={(v) => init(k, v)}
-                      />
+                      <label>
+                        Estado inicial<select
+                          aria-label="Estado inicial"
+                          value={String(m.initial[k] ?? "")}
+                          onChange={(e) => init(k, e.target.value)}
+                        >
+                          {[
+                            ...new Set([
+                              "Ativo",
+                              "Inativo",
+                              "Bloqueado",
+                              "Desativado",
+                              "Comprometido",
+                              "Em alerta",
+                              String(m.initial[k] ?? ""),
+                            ]),
+                          ].map((x) => (
+                            <option key={x} value={x}>{x || "—"}</option>
+                          ))}
+                        </select>
+                      </label>
                     )
                     : (
                       <NumberBox
@@ -612,6 +627,7 @@ function LiveState(
                   {[
                     "Ativo",
                     "Inativo",
+                    "Bloqueado",
                     "Em alerta",
                     "Desativado",
                     "Comprometido",
@@ -729,8 +745,17 @@ function LiveState(
     </div>
   );
 }
+const sections: Kind[] = ["hack", "enemy", "chase", "net"];
+const headings = {
+  hack: "Quickhacking",
+  enemy: "Inimigos",
+  chase: "Perseguições",
+  net: "Netrunning",
+};
 function Projection(
-  { scene, change, write }: {
+  { scene, change, write, openNet, director }: {
+    openNet?: () => void;
+    director?: boolean;
     write?: (m: Card) => WriteNode;
     scene: Scene;
     change?: (m: Card, k: Key) => Send;
@@ -740,78 +765,110 @@ function Projection(
     <div className="projection">
       <h2>{scene.name}</h2>
       <div className="scene-grid">
-        {scene.modules?.map((m) => (
-          <section
-            className={"scene-card " + m.kind +
-              (m.visible === false ? " secret" : "")}
-            key={m.id}
-          >
-            <div className="module-name">
-              {m.kind === "hack" && m.icon
-                ? <span className="hack-icon">{m.icon}</span>
-                : <Emblem kind={m.kind} />}
-              <div>
-                <small>
-                  {titles[m.kind]}
-                  {m.visible === false ? " · Só Diretor" : ""}
-                </small>
-                <h3>{m.name}</h3>
-              </div>
-            </div>
-            {m.kind === "net" && (
-              <Suspense fallback={<p>Abrindo mapa…</p>}>
-                <Network
-                  graph={m as Graph}
-                  write={m.control ? write?.(m) : undefined}
-                />
-              </Suspense>
-            )}
-            {info[m.kind].map((k) =>
-              m[k] && (
-                <div key={k} className="sc-fact">
-                  <small>
-                    {label(m.kind, k)}
-                    {m.hidden?.includes(k) ? " · Privado" : ""}
-                  </small>
-                  <p>{m[k]}</p>
-                </div>
-              )
-            )}
-            {m.abilities?.map((a, i) => (
-              <div key={i} className="sc-fact">
-                <small>
-                  {a.name || "Capacidade"}{" "}
-                  {m.hidden?.includes("ability") ? "· Privado" : ""}
-                </small>
-                <p>{a.effect}</p>
-              </div>
-            ))}
-            {fields[m.kind].map((k) =>
-              m.states[k] && (
-                <div key={k}>
-                  {m.hidden?.includes(k) && <small>Privado</small>}
-                  <LiveState
-                    field={k}
-                    state={m.states[k]!}
-                    send={change?.(m, k)}
-                  />
-                </div>
-              )
-            )}
-            {m.notes && (
-              <div className="sc-note">
-                <small>Notas do Diretor</small>
-                <p>{m.notes}</p>
-              </div>
-            )}
-          </section>
-        ))}
+        {sections.map((kind) => {
+          const items = scene.modules?.filter((m) => m.kind === kind);
+          if (!items?.length) return null;
+          return (
+            <section
+              key={kind}
+              className={"module-section " + kind + "-section"}
+            >
+              <h3>{headings[kind]}</h3>
+              {items.map((m) => (
+                <section
+                  className={"scene-card " + m.kind +
+                    (m.visible === false ? " secret" : "")}
+                  key={m.id}
+                >
+                  <div className="module-name">
+                    {m.kind === "hack" && m.icon
+                      ? <span className="hack-icon">{m.icon}</span>
+                      : <Emblem kind={m.kind} />}
+                    <div>
+                      <small>
+                        {titles[m.kind]}
+                        {m.visible === false ? " · Só Diretor" : ""}
+                      </small>
+                      <h3>{m.name}</h3>
+                    </div>
+                  </div>
+                  {m.kind === "net" && openNet
+                    ? (
+                      <div className="net-launch">
+                        <span>
+                          {m.nodes?.length ?? 0} nós ·{" "}
+                          {m.nodes?.filter((n) => n.type === "ice").length ?? 0}
+                          {" "}
+                          Black ICE
+                        </span>
+                        <button
+                          className="accent"
+                          type="button"
+                          onClick={openNet}
+                        >
+                          Abrir Netrunning
+                        </button>
+                      </div>
+                    )
+                    : m.kind === "net" && (
+                      <Suspense fallback={<p>Abrindo mapa…</p>}>
+                        <Network
+                          graph={m as Graph}
+                          director={director}
+                          write={m.control ? write?.(m) : undefined}
+                        />
+                      </Suspense>
+                    )}
+                  {info[m.kind].map((k) =>
+                    m[k] && (
+                      <div key={k} className="sc-fact">
+                        <small>
+                          {label(m.kind, k)}
+                          {m.hidden?.includes(k) ? " · Privado" : ""}
+                        </small>
+                        <p>{m[k]}</p>
+                      </div>
+                    )
+                  )}
+                  {m.abilities?.map((a, i) => (
+                    <div key={i} className="sc-fact">
+                      <small>
+                        {a.name || "Capacidade"}{" "}
+                        {m.hidden?.includes("ability") ? "· Privado" : ""}
+                      </small>
+                      <p>{a.effect}</p>
+                    </div>
+                  ))}
+                  {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
+                    m.states[k] && (
+                      <div key={k}>
+                        {m.hidden?.includes(k) && <small>Privado</small>}
+                        <LiveState
+                          field={k}
+                          state={m.states[k]!}
+                          send={change?.(m, k)}
+                        />
+                      </div>
+                    )
+                  )}
+                  {m.notes && (
+                    <div className="sc-note">
+                      <small>Notas do Diretor</small>
+                      <p>{m.notes}</p>
+                    </div>
+                  )}
+                </section>
+              ))}
+            </section>
+          );
+        })}
       </div>
     </div>
   );
 }
 export default function Scenes(
-  { director, people, active, onDirty, destination }: {
+  { director, people, active, onDirty, destination, openNet }: {
+    openNet: () => void;
     destination: { page: "net" | "live" | "prepare" };
     onDirty?: (dirty: boolean) => void;
     director: boolean;
@@ -928,13 +985,13 @@ export default function Scenes(
   };
   const write = (m: Card): WriteNode => async (n, update) => {
     try {
-      await rpc("change_network_node", {
+      await rpc("set_node_control", {
         p_revision: scene!.revision,
         p_module: m.id,
         p_node: n.id,
         p_version: n.version,
-        p_hacked: "hacked" in update ? update.hacked : null,
-        p_status: "status" in update ? update.status : null,
+        p_key: update.key,
+        p_value: update.value,
       });
     } catch (e) {
       await refresh().catch(() => {});
@@ -1113,7 +1170,7 @@ export default function Scenes(
               <h1>{privateMode ? "Preparar cena" : "Cena"}</h1>
             </div>
           )}
-        {director && (
+        {director && !onlyNet && (
           <div className="sc-row">
             {current && !privateMode && (
               <button
@@ -1182,13 +1239,17 @@ export default function Scenes(
                 : scene}
               change={change}
               write={write}
+              director={director}
+              openNet={onlyNet ? undefined : openNet}
             />
           </>
         )
         : scene && (
           <section className="sc-empty">
-            <h2>Nenhuma cena publicada</h2>
-            {director
+            <h2>
+              {onlyNet ? "Nenhuma rede publicada" : "Nenhuma cena publicada"}
+            </h2>
+            {director && !onlyNet
               ? (
                 <button
                   type="button"
@@ -1300,26 +1361,38 @@ export default function Scenes(
               value={draft.notes}
               set={(notes) => patch({ notes })}
             />
-            {draft.modules.map((m) => (
-              <Configure
-                key={m.id}
-                m={m}
-                people={people.filter((p) => p.status !== "archived")}
-                patch={(v) =>
-                  patch({
-                    modules: draft.modules.map((x) =>
-                      x.id === m.id ? { ...x, ...v } : x
-                    ),
-                  })}
-                remove={() => {
-                  if (confirm("Remover este módulo do rascunho?")) {
-                    patch({
-                      modules: draft.modules.filter((x) => x.id !== m.id),
-                    });
-                  }
-                }}
-              />
-            ))}
+            {sections.map((kind) => {
+              const items = draft.modules.filter((m) => m.kind === kind);
+              if (!items.length) return null;
+              return (
+                <section
+                  key={kind}
+                  className={"module-section " + kind + "-section"}
+                >
+                  <h3>{headings[kind]}</h3>
+                  {items.map((m) => (
+                    <Configure
+                      key={m.id}
+                      m={m}
+                      people={people.filter((p) => p.status !== "archived")}
+                      patch={(v) =>
+                        patch({
+                          modules: draft.modules.map((x) =>
+                            x.id === m.id ? { ...x, ...v } : x
+                          ),
+                        })}
+                      remove={() => {
+                        if (confirm("Remover este módulo do rascunho?")) {
+                          patch({
+                            modules: draft.modules.filter((x) => x.id !== m.id),
+                          });
+                        }
+                      }}
+                    />
+                  ))}
+                </section>
+              );
+            })}
             <div className="sc-tools">
               {(Object.keys(titles) as Kind[]).map((kind) => (
                 <button

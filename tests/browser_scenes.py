@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     hack.get_by_label('Ícone').select_option('◎')
     edit(hack,'Defesa','1 Crítico')
     expect(hack.get_by_label('Custo adicional')).to_have_count(0)
-    edit(hack,'Estado inicial','Ativa')
+    hack.get_by_label('Estado inicial').select_option('Ativo')
     btn(d,'+ Inimigo').click()
     enemy=d.locator('.setup.enemy')
     edit(enemy,'Nome do inimigo','Sentinela')
@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     btn(enemy,'+ Capacidade').click()
     edit(enemy,'Nome da capacidade','Chamada')
     edit(enemy,'Efeito da capacidade','Reforços a caminho')
-    edit(enemy,'Estado inicial','Em alerta')
+    expect(enemy.get_by_label('Estado inicial')).to_have_count(0)
     btn(d,'+ Inimigo').click()
     private=enemy.last
     edit(private,'Nome do inimigo','SECRET oculto')

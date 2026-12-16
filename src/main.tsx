@@ -663,6 +663,7 @@ function Table({ access, onRevoke, pending, uid }: {
           <SceneBoundary>
             <Suspense fallback={<p>Abrindo cena…</p>}>
               <Scenes
+                openNet={() => navigate("net")}
                 destination={destination}
                 onDirty={onDirty}
                 active={area === "scene"}

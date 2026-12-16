@@ -390,3 +390,137 @@
     border: 0;
   }
 }
+.module-section {
+  --section: var(--cyan);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  align-content: start;
+}
+.module-section > h3 {
+  padding: 0 10px;
+  border-left: 3px solid;
+  margin: 6px 0;
+  color: var(--section);
+  font: 700 18px Oswald;
+}
+.enemy-section {
+  --section: #ff617e;
+}
+.net-section {
+  --section: var(--violet);
+}
+.scene-grid .module-section:is(.net-section,.hack-section) {
+  grid-column: 1/-1;
+}
+.module-section .scene-card {
+  padding: 16px;
+  gap: 14px;
+  border: 1px solid color-mix(in srgb,var(--section) 48%,#322d3f);
+  background: var(--surface);
+  border-radius: 0;
+}
+.module-section .scene-card h3 {
+  color: var(--section);
+  letter-spacing: .035em;
+}
+.module-section .module-name {
+  padding-bottom: 9px;
+}
+.module-section .sc-fact small {
+  color: var(--section);
+}
+.module-section .sc-fact p {
+  font-size: 14px;
+}
+.module-section .setup > .sc-row {
+  justify-content: start;
+}
+.module-section .setup > .sc-row h3 {
+  flex: 1 1 210px;
+}
+.module-edit {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.module-edit > label,
+.config-grid label,
+.module-edit .sc-row > label:not(.sc-check),
+.ability label {
+  color: var(--muted);
+  font: 600 12px monospace;
+  min-width: 0;
+}
+.module-edit :is(textarea,input:not([type=checkbox]),select) {
+  background: var(--input);
+  font: 14px system-ui;
+  color: #f1edf7;
+  border-radius: 1px;
+  border: 1px solid #584c6d;
+  padding: 9px;
+}
+.module-edit .sc-remove {
+  justify-self: end;
+  color: #ff8699;
+}
+.module-edit .ability {
+  background: #211d2f;
+  border: 1px solid var(--line);
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.module-edit .ability button {
+  justify-self: end;
+  color: #ff8699;
+}
+.module-edit summary {
+  background: #201c2b;
+  border-radius: 0;
+  font-weight: 500;
+}
+.module-edit .advanced[open] > .sc-check {
+  margin: 6px;
+}
+.net-launch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (min-width:900px) {
+  .scene-grid .module-section .scene-card.hack {
+    grid-template-columns: 1fr 160px minmax(180px,2fr) minmax(170px,1fr);
+  }
+  .scene-grid .hack .module-name {
+    padding: 0;
+    border: 0;
+  }
+  .scene-grid .hack .sc-note {
+    grid-column: 1/-1;
+  }
+  .module-edit:not([hidden]) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .module-edit > :not(label),
+  .module-edit > label:has(textarea),
+  .module-edit > label:only-of-type,
+  .module-edit > .net-map {
+    grid-column: 1/-1;
+  }
+  .module-edit .config-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .module-edit .ability {
+    grid-template-columns: minmax(130px,1fr) 2fr;
+    align-items: start;
+  }
+  .module-edit .ability button {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width:840px) {
+  .projection .scene-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}

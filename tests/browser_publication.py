@@ -81,6 +81,7 @@ with sync_playwright() as pw:
     btn(a,'Preparar cenas').click()
     btn(a.locator(".library-item").filter(has_text=name+" V3"),"Editar").click()
     publish(a)
+    btn(a,'Abrir Netrunning').click()
     expect(a.locator('.station')).to_have_count(1)
     print("PASS two Director tabs, drafts, stale preview, conflict, switch, reload and reopen")
     browser.close()

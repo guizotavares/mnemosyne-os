@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     errors=[]
     d.on('pageerror',lambda e:errors.append(str(e)))
     def btn(t):return d.get_by_role('button',name=t,exact=True)
-    btn("Cena").click()
+    btn("Netrunning").click()
     expect(d.get_by_role("heading",name="Mapa 500",exact=True)).to_be_visible()
     expect(d.locator('.station').first).to_be_visible(timeout=10000)
     btn("Lista · 501").click()

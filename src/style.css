@@ -512,3 +512,57 @@ html {
     font-size: 13px;
   }
 }
+.workspace label:has(>input[type=checkbox]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #4c425e;
+  background: #211e2c;
+  color: #dcd6eb;
+  font-size: 13px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.workspace label:has(>input[type=checkbox]:checked) {
+  border-color: #886ab4;
+  background: #322643;
+  color: #eee2ff;
+}
+.workspace label:has(>input[type=checkbox]):hover {
+  border-color: var(--violet);
+}
+.workspace label:has(>input[type=checkbox]:focus-visible) {
+  outline: 2px solid var(--cyan);
+}
+.workspace label input[type=checkbox] {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  min-height: 17px;
+  flex: 0 0 17px;
+  padding: 0;
+  margin: 0;
+  background: #13111b;
+  border: 1px solid #817092;
+  display: grid;
+  place-items: center;
+}
+.workspace label input[type=checkbox]:checked {
+  background: var(--violet);
+  border-color: var(--violet);
+}
+.workspace label input[type=checkbox]:checked:after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  transform: rotate(-45deg) translateY(-1px);
+  border-left: 2px solid #211831;
+  border-bottom: 2px solid #211831;
+}
+.workspace label:has(>input[type=checkbox]:disabled) {
+  cursor: default;
+  opacity: .8;
+}

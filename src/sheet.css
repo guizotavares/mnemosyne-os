@@ -468,7 +468,7 @@
 .sheetbox > .meter {
   margin-top: 10px;
 }
-.recordhead > span {
+.recordhead > span:first-child {
   font-size: 18px;
   color: var(--violet);
 }
@@ -893,7 +893,7 @@ body:has(.drawer[open]) {
   width: 34px;
   padding: 0;
 }
-.recordhead > span {
+.recordhead > span:first-child {
   display: grid;
   place-items: center;
   width: 34px;
@@ -1018,4 +1018,36 @@ body:has(.drawer[open]) {
   .inventory {
     grid-template-columns: minmax(0,1fr);
   }
+}
+.record.item {
+  container-type: inline-size;
+}
+.record.item .stepper {
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  font-size: 14px;
+}
+.record.item .recordhead strong {
+  min-width: 75px;
+}
+.record.item .check {
+  margin-top: 8px;
+}
+@container (max-width:310px) {
+  .record.item .stepper {
+    order: 2;
+    flex-basis: 100%;
+  }
+}
+.drawer .formgrid > div:has(>.check+small) {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.drawer .formgrid > div > .check + small {
+  color: var(--muted);
+  padding-left: 8px;
 }

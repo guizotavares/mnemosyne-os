@@ -188,3 +188,24 @@ assert.equal((await ok(snap(member))).modules[0].nodes[2].access, "locked");
 console.log(
   "PASS 500 nodes, colors, labels, visibility, adjacency, roles, races, trace, republish",
 );
+const control = (who, i, version, key, value = 0) =>
+  who.rpc("set_node_control", {
+    p_revision: after.revision,
+    p_module: mod,
+    p_node: nodes[i].id,
+    p_version: version,
+    p_key: key,
+    p_value: value,
+  });
+await denied(control(member, 2, 3, "available"));
+await ok(control(director, 2, 3, "available"));
+await denied(control(director, 2, 3, "auto"));
+assert.equal((await ok(snap(member))).modules[0].nodes[2].access, "available");
+await ok(control(director, 2, 4, "auto"));
+assert.equal((await ok(snap(member))).modules[0].nodes[2].access, "locked");
+await ok(control(director, 1, 4, "locked"));
+assert.equal((await ok(snap(member))).modules[0].nodes[1].access, "locked");
+await ok(control(director, 1, 5, "auto"));
+await denied(control(director, 1, 6, "health", 5));
+await ok(control(director, 1, 6, "health", 3));
+assert.equal((await ok(snap(member))).modules[0].nodes[1].marks.health, 3);

@@ -425,12 +425,9 @@ export function Sheet(
         return (
           <>
             {c("name", "Modelo")}
-            {c("capacity", "Capacidade · ocupada / limite")}
+
             {c("effect", "Efeito", "long")}
             {c("mods", "Modificações", "long")}
-            {c("frequency", "Uso / Frequência das melhorias")}
-            {c("upgradeUsed", "Melhorias usadas", "check")}
-            {c("used", "Equipamento usado", "check")}
           </>
         );
     }
@@ -535,11 +532,8 @@ export function Sheet(
           data.effect,
           data.variant === "Update" ? "Update" : "",
           type === "weapon" ? "" : data.mods,
-          data.frequency,
         ].map((t, i) => !!t && <p key={i}>{t}</p>)}
-        {type === "deck" && data.capacity && (
-          <small>Capacidade · {data.capacity}</small>
-        )}
+
         {type === "weapon" && (
           <>
             {ranges(k)}
@@ -559,15 +553,13 @@ export function Sheet(
             {field("damaged", "Avaria", "check", k)}
           </div>
         )}
-        {(type === "experience" ||
-          type === "deck" && data.used !== undefined) &&
+        {type === "experience" &&
           field(
             "used",
             type === "experience" ? "Usada neste episódio" : "Uso marcado",
             "check",
             k,
           )}
-        {type === "deck" && data.upgradeUsed && <small>Melhorias usadas</small>}
       </div>
     );
   }
@@ -752,7 +744,7 @@ export function Sheet(
     "vehicleMods",
     "speed",
     "shield",
-  ].some((k) => !!f[k]);
+  ].some((k) => k === "shield" ? Object.keys(shield).length > 0 : !!f[k]);
   const res = (k: string, t: string, tint = "", note?: string) => (
     <Meter
       title={t}
@@ -943,18 +935,20 @@ export function Sheet(
           </div>
           <section className="sheetbox teal">
             <h3>Cyberdeck</h3>
-            {f.deck && !f.deckHidden ? line("deck") : editable && (
-              <button
-                className="optional"
-                type="button"
-                onClick={() => {
-                  if (f.deckHidden) put("deckHidden", false);
-                  show("deck");
-                }}
-              >
-                + Adicionar cyberdeck
-              </button>
-            )}
+            {f.deck && Object.keys(f.deck as Card).length > 0 && !f.deckHidden
+              ? line("deck")
+              : editable && (
+                <button
+                  className="optional"
+                  type="button"
+                  onClick={() => {
+                    if (f.deckHidden) put("deckHidden", false);
+                    show("deck");
+                  }}
+                >
+                  + Adicionar cyberdeck
+                </button>
+              )}
           </section>
           <div className="teal">
             {vehicle
@@ -1049,11 +1043,30 @@ export function Sheet(
                 type="button"
                 className="remove"
                 onClick={() => {
-                  put(panel + "Hidden", true);
+                  if (
+                    !confirm(
+                      "Remover " +
+                        (panel === "deck" ? "o cyberdeck" : "o veículo") +
+                        " e seus dados?",
+                    )
+                  ) return;
+                  if (panel === "deck") put("deck", {});
+                  else {
+                    for (
+                      const k of [
+                        "vehicle",
+                        "vehicleType",
+                        "vehicleMods",
+                        "vehicleCapacity",
+                      ]
+                    ) if (f[k]) put(k, "");
+                    put("speed", 0);
+                    if (f.shield) put("shield", {});
+                  }
                   show("");
                 }}
               >
-                Ocultar
+                Remover
               </button>
             )} {editable && panel.includes(":") && (
               <button
