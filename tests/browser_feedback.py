@@ -1,5 +1,6 @@
 """Smoke test against an installed, disposable local table. See INSTALL.md."""
 import os
+import re
 import uuid
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -69,7 +70,8 @@ with sync_playwright() as pw:
         p.wait_for_timeout(380)
         expect(p.locator('.flipping')).to_have_count(0)
         coin=p.locator('.outcome .coin-widget')
-        expect(coin.locator("image")).to_have_attribute("href","/dice/"+("21" if side=="Coroa" else "44")+".png")
+        face="21" if side=="Coroa" else "44"
+        expect(coin.locator("image")).to_have_attribute("href",re.compile(r"/"+face+r"(?:-[\w-]+)?\.png$"))
         assert coin.evaluate("""el=>{const a=el.getBoundingClientRect(),b=el.querySelector('svg').getBoundingClientRect();return Math.abs(a.left+a.width/2-b.left-b.width/2)<1 && Math.abs(a.top+a.height/2-b.top-b.height/2)<1}""")
         p.locator('.outcome').screenshot(path='/tmp/'+side+'4.png')
     button(p,'Abrir histórico').click()

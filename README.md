@@ -10,7 +10,7 @@ Esta versão usa as migrações até 017 e a função `mesa`. Após atualizar, r
 
 ## Atualização 1.2.2
 
-Os dados e a moeda giram até a confirmação da mesa. Se a conexão falhar, o rolador interrompe a animação e permite consultar a mesma jogada. Com movimento reduzido, ele exibe uma mensagem de espera. As abas e os atalhos voltaram a usar os ícones originais. As seis faces novas vêm de `public/dice`.
+Os dados e a moeda giram até a confirmação da mesa. Se a conexão falhar, o rolador interrompe a animação e permite consultar a mesma jogada. Com movimento reduzido, ele exibe uma mensagem de espera. As abas e os atalhos voltaram a usar os ícones originais. O Vite gera endereços com hash de conteúdo para as seis faces de `src/dice`, evitando misturar versões no cache.
 
 Esta versão atualiza apenas a interface. A migração 017 e a função da versão 1.2.1 continuam válidas.
 
@@ -18,7 +18,7 @@ Esta versão atualiza apenas a interface. A migração 017 e a função da vers�
 
 Em uma mesa com a versão 1.2.0, confira os atributos dos companheiros e NPCs existentes antes de aplicar [017_ally_traits.sql](migrations/017_ally_traits.sql). A migração valida os valores de 2 a 9 nas novas gravações e preserva os registros existentes. Atualize a função `mesa` antes de publicar a interface para liberar o cabeçalho `x-region` nas rolagens. A mesa principal usa a região do banco. Outras instalações continuam com a seleção automática.
 
-Os PNGs em `public/dice` são compartilhados entre rolador, moeda, avisos e histórico. O resultado vem do servidor.
+Os PNGs são compartilhados entre rolador, moeda, avisos e histórico. O resultado vem do servidor.
 
 ## Atualização 1.2.0
 

@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     notice=spectator.locator(".rollalert")
     expect(notice).to_be_visible()
     expect(notice.locator(".dice-line i")).to_have_count(5)
-    assert notice.locator(".dice-line i").evaluate_all("""items=>items.every(el=>el.querySelector('image').getAttribute('href')==='/dice/'+['','44','2','48','39','25','21'][el.textContent]+'.png')""")
+    assert notice.locator(".dice-line i").evaluate_all("""items=>items.every(el=>el.querySelector('image').getAttribute('href').split('/').pop().split(/[-.]/)[0]===['','44','2','48','39','25','21'][el.textContent])""")
     values=notice.locator(".dice-line i").all_text_contents()
     assert sorted(values)==sorted(director.locator(".outcome .die-number").all_text_contents())
     for group in ["win","miss"]:

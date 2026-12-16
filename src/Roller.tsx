@@ -39,13 +39,20 @@ const faces = [
   "Estrela",
   "Cérebro chip",
 ];
-const art = ["", "44", "2", "48", "39", "25", "21"];
+const art: Record<Face, string> = {
+  1: new URL("./dice/44.png", import.meta.url).href,
+  2: new URL("./dice/2.png", import.meta.url).href,
+  3: new URL("./dice/48.png", import.meta.url).href,
+  4: new URL("./dice/39.png", import.meta.url).href,
+  5: new URL("./dice/25.png", import.meta.url).href,
+  6: new URL("./dice/21.png", import.meta.url).href,
+};
 type RollerKind = "mnemosyne" | "d6" | "coin" | "roulette";
 type CoinSide = "cara" | "coroa";
 function SymbolFace({ face }: { face: Face }) {
   return (
     <svg className="face-art" viewBox="0 0 512 512" aria-hidden="true">
-      <image href={"/dice/" + art[face] + ".png"} width="512" height="512" />
+      <image href={art[face]} width="512" height="512" />
     </svg>
   );
 }
