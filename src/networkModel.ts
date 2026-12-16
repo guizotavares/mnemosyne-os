@@ -23,6 +23,8 @@ export type Point = {
   color: string;
   visible: boolean;
   defense?: string;
+  attack?: string;
+  breath?: string;
   description?: string;
   effect?: string;
   status?: string;

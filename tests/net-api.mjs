@@ -74,6 +74,9 @@ const nodes = Array.from({ length: 501 }, (_, i) => ({
   x: (i % 25) * 288,
   y: Math.floor(i / 25) * 160,
   visible: i !== 500,
+  ...(i === 1
+    ? { attack: "2", breath: "4", defense: "2 Críticos", effect: "Em alerta" }
+    : {}),
   status: "",
 }));
 const edge = (i, j) => ({
@@ -126,6 +129,8 @@ assert.equal(g.nodes[0].access, "entry");
 assert.equal(g.nodes[1].access, "available");
 assert.equal(g.nodes[2].access, "locked");
 assert.equal(g.edges[0].label, "Setor 1");
+assert.equal(g.nodes[1].attack, "2");
+assert.equal(g.nodes[1].breath, "4");
 assert.equal(g.nodes[1].color, "#c084fc");
 assert.ok(!JSON.stringify(g).includes(nodes[500].id));
 const act = (

@@ -86,12 +86,14 @@ const enemy = {
   ...make("enemy", "Guarda", { breath: 0, status: "Ativo" }),
   capacity: 8,
   defense: "SECRET enemy",
-  hidden: ["defense"],
+  hidden: ["defense", "ability"],
+  abilities: [{ name: "SECRET", effect: "SECRET enemy" }],
 };
 const target = {
   ...make("hack", "Sensor", { status: "" }),
   subject: "Sistema",
   cost: "2 RAM",
+  icon: "◎",
   allow: { status: [character] },
 };
 const hidden = {
@@ -139,6 +141,10 @@ await denied(publish(member, scene, 1, seq));
 await ok(publish(director, scene, 1, seq));
 const live = await ok(snap(member));
 assert.equal(live.modules.length, 3);
+assert.equal(live.modules[2].icon, "◎");
+assert.equal(live.modules[2].cost, undefined);
+assert.equal(live.modules[2].subject, undefined);
+assert.equal(live.modules[1].abilities, undefined);
 assert.ok(!JSON.stringify(live).includes("SECRET"));
 assert.ok(!("source" in live));
 assert.ok(!("draftVersion" in live || "unpublished" in live));

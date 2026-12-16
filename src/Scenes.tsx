@@ -29,10 +29,10 @@ const labels = {
 const texts = {
   objective: "Objetivo",
   description: "Descrição",
-  subject: "Tipo / Sujeito",
+
   defense: "Defesa",
   attack: "Ataque",
-  cost: "Custo adicional",
+
   ability: "Habilidade especial",
 };
 type Kind = keyof typeof titles;
@@ -47,10 +47,12 @@ const fields: Record<Kind, Key[]> = {
 const info: Record<Kind, TextKey[]> = {
   net: ["description"],
   chase: ["objective", "description", "ability"],
-  hack: ["subject", "defense", "cost", "description"],
+  hack: ["defense", "description"],
   enemy: ["defense", "attack", "description", "ability"],
 };
 type Base = Partial<Graph> & {
+  icon?: string;
+  abilities?: { name: string; effect: string }[];
   control?: boolean;
   runners?: string[];
   id: string;
@@ -290,6 +292,11 @@ function Configure(
     remove: () => void;
   },
 ) {
+  const [expanded, toggle] = useState(!m.name || m.kind === "net");
+  const abilities = m.abilities ??
+    (m.ability ? [{ name: "", effect: m.ability }] : []);
+  const updateAbilities = (next: typeof abilities) =>
+    patch({ ability: "", abilities: next });
   const init = (k: Key, v: number | string) =>
     patch({ initial: { ...m.initial, [k]: v } });
   return (
@@ -297,8 +304,15 @@ function Configure(
       <div className="sc-row">
         <h3>
           <Emblem kind={m.kind} />
-          {titles[m.kind]}
+          {titles[m.kind]} {m.name && " · " + m.name}
         </h3>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => toggle(!expanded)}
+        >
+          {expanded ? "Recolher" : "Editar módulo"}
+        </button>
         <label className="sc-check">
           <input
             type="checkbox"
@@ -307,153 +321,240 @@ function Configure(
           />Revelar módulo
         </label>
       </div>
-      <Text
-        title={names[m.kind]}
-        value={m.name}
-        set={(name) => patch({ name })}
-        required
-        limit={160}
-      />
-      {m.kind === "net" && (
-        <>
-          <Suspense fallback={<p>Abrindo mapa…</p>}>
-            <Network graph={m as Graph} update={patch} />
-          </Suspense>
-          {m.visible && (
-            <details className="grant">
-              <summary>
-                Quem pode marcar nós? ·{" "}
-                {m.runners?.length
-                  ? "Diretor + " + m.runners.length
-                  : "Diretor"}
-              </summary>
-              {people.length
-                ? people.map((p) => (
-                  <label className="sc-check" key={p.id}>
-                    <input
-                      type="checkbox"
-                      checked={m.runners?.includes(p.id) ?? false}
-                      onChange={(e) =>
-                        patch({
-                          runners: e.target.checked
-                            ? [...m.runners ?? [], p.id]
-                            : m.runners?.filter((id) => id !== p.id),
-                        })}
-                    />
-                    {p.name}
-                  </label>
-                ))
-                : <p>Não há personagens ativos.</p>}
-            </details>
-          )}
-        </>
-      )}
-      <div className="config-grid">
-        {info[m.kind].map((k) => (
-          <div key={k}>
-            <Text
-              title={label(m.kind, k)}
-              long={["description", "ability", "objective"].includes(k)}
-              value={m[k]}
-              set={(v) => patch({ [k]: v })}
-            />
-            <Visibility m={m} k={k} patch={patch} />
-          </div>
-        ))}
-      </div>
-      <div className="sc-states">
-        {fields[m.kind].map((k) => {
-          const allowed = m.allow[k] ?? [];
-          const max = k === "progress"
-            ? m.goal
-            : k === "speed" || k === "trace"
-            ? 6
-            : m.capacity;
-          return (
-            <div key={k} className="config-state">
-              <Visibility m={m} k={k} patch={patch} />
-              <div className="sc-row">
-                {k === "progress" && (
-                  <NumberBox
-                    title="Meta · 6 a 18"
-                    min={6}
-                    max={18}
-                    value={m.goal}
-                    set={(goal) => patch({ goal })}
+      <div
+        className="module-edit"
+        hidden={!expanded}
+        onInvalidCapture={() => toggle(true)}
+      >
+        <Text
+          title={names[m.kind]}
+          value={m.name}
+          set={(name) => patch({ name })}
+          required
+          limit={160}
+        />
+        {m.kind === "net" && (
+          <>
+            <Suspense fallback={<p>Abrindo mapa…</p>}>
+              <Network graph={m as Graph} update={patch} />
+            </Suspense>
+            {m.visible && (
+              <details className="grant">
+                <summary>
+                  Quem pode marcar nós? · {m.runners?.length
+                    ? "Diretor + " + m.runners.length
+                    : "Diretor"}
+                </summary>
+                {people.length
+                  ? people.map((p) => (
+                    <label className="sc-check" key={p.id}>
+                      <input
+                        type="checkbox"
+                        checked={m.runners?.includes(p.id) ?? false}
+                        onChange={(e) =>
+                          patch({
+                            runners: e.target.checked
+                              ? [...m.runners ?? [], p.id]
+                              : m.runners?.filter((id) => id !== p.id),
+                          })}
+                      />
+                      {p.name}
+                    </label>
+                  ))
+                  : <p>Não há personagens ativos.</p>}
+              </details>
+            )}
+          </>
+        )}
+        {m.kind === "hack" && (
+          <label>
+            Ícone<select
+              value={m.icon || ""}
+              onChange={(e) => patch({ icon: e.target.value })}
+            >
+              <option value="">Padrão</option>
+              {["◎", "◉", "⌘", "⚡", "⬡", "▣", "✚", "◈"].map((icon) => (
+                <option key={icon}>{icon}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="config-grid">
+          {info[m.kind].map((k) => (
+            <div key={k}>
+              {k === "ability" && m.kind === "enemy"
+                ? (
+                  <>
+                    {abilities.map((a, i) => (
+                      <div key={i} className="ability">
+                        <Text
+                          title="Nome da capacidade"
+                          limit={160}
+                          value={a.name}
+                          set={(name) =>
+                            updateAbilities(
+                              abilities.map((v, j) =>
+                                i === j ? { ...v, name } : v
+                              ),
+                            )}
+                        />
+                        <Text
+                          title="Efeito da capacidade"
+                          long
+                          value={a.effect}
+                          set={(effect) =>
+                            updateAbilities(
+                              abilities.map((v, j) =>
+                                i === j ? { ...v, effect } : v
+                              ),
+                            )}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm("Remover capacidade?")) {
+                              updateAbilities(
+                                abilities.filter((_, j) => i !== j),
+                              );
+                            }
+                          }}
+                        >
+                          Remover capacidade
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateAbilities([...abilities, {
+                          name: "",
+                          effect: "",
+                        }])}
+                    >
+                      + Capacidade
+                    </button>
+                  </>
+                )
+                : (
+                  <Text
+                    title={label(m.kind, k)}
+                    long={["description", "ability", "objective"].includes(k)}
+                    value={m[k]}
+                    set={(v) => patch({ [k]: v })}
                   />
                 )}
-                {k === "breath" && (
-                  <NumberBox
-                    title="Fôlego total"
-                    min={1}
-                    value={m.capacity}
-                    set={(capacity) => patch({ capacity })}
-                  />
-                )}
-                {k === "status"
-                  ? (
-                    <Text
-                      title="Estado inicial"
-                      limit={4000}
-                      value={String(m.initial[k] ?? "")}
-                      set={(v) => init(k, v)}
-                    />
-                  )
-                  : (
+            </div>
+          ))}
+        </div>
+        <div className="sc-states">
+          {fields[m.kind].map((k) => {
+            const max = k === "progress"
+              ? m.goal
+              : k === "speed" || k === "trace"
+              ? 6
+              : m.capacity;
+            return (
+              <div key={k} className="config-state">
+                <div className="sc-row">
+                  {k === "progress" && (
                     <NumberBox
-                      title={labels[k] + " inicial"}
-                      max={max}
-                      value={Number(m.initial[k])}
-                      set={(v) => init(k, v)}
+                      title="Meta · 6 a 18"
+                      min={6}
+                      max={18}
+                      value={m.goal}
+                      set={(goal) => patch({ goal })}
                     />
                   )}
+                  {k === "breath" && (
+                    <NumberBox
+                      title="Fôlego total"
+                      min={1}
+                      value={m.capacity}
+                      set={(capacity) => patch({ capacity })}
+                    />
+                  )}
+                  {k === "status"
+                    ? (
+                      <Text
+                        title="Estado inicial"
+                        limit={4000}
+                        value={String(m.initial[k] ?? "")}
+                        set={(v) => init(k, v)}
+                      />
+                    )
+                    : (
+                      <NumberBox
+                        title={labels[k] + " inicial"}
+                        max={max}
+                        value={Number(m.initial[k])}
+                        set={(v) => init(k, v)}
+                      />
+                    )}
+                </div>
+                {k === "speed" && (
+                  <small>
+                    Veículo de partida · 1 a 3. Velocidade atual · 0 a 6.
+                  </small>
+                )}
               </div>
-              {k === "speed" && (
-                <small>
-                  Veículo de partida · 0 a 3. Velocidade atual · 0 a 6.
-                </small>
-              )}
-              {m.visible && !m.hidden.includes(k) && (
-                <details className="grant">
-                  <summary>
-                    Quem pode alterar {labels[k].toLowerCase()}? ·{" "}
-                    {allowed.length ? "Diretor + " + allowed.length : "Diretor"}
-                  </summary>
-                  {people.length
-                    ? people.map((p) => (
-                      <label key={p.id} className="sc-check">
-                        <input
-                          type="checkbox"
-                          checked={allowed.includes(p.id)}
-                          onChange={(e) =>
-                            patch({
-                              allow: {
-                                ...m.allow,
-                                [k]: e.target.checked
-                                  ? [...allowed, p.id]
-                                  : allowed.filter((id) => id !== p.id),
-                              },
-                            })}
-                        />
-                        {p.name}
-                      </label>
-                    ))
-                    : <p>Não há personagens ativos.</p>}
-                </details>
-              )}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        <details className="advanced">
+          <summary>Visibilidade e permissões</summary>
+          {[...info[m.kind], ...fields[m.kind]].map((k) => (
+            <Visibility key={k} m={m} k={k} patch={patch} />
+          ))}
+          {fields[m.kind].map((k) => {
+            const allowed = m.allow[k] ?? [];
+            return (
+              <div key={k}>
+                {m.visible && !m.hidden.includes(k) && (
+                  <details className="grant">
+                    <summary>
+                      Quem pode alterar {labels[k].toLowerCase()}? ·{" "}
+                      {allowed.length
+                        ? "Diretor + " + allowed.length
+                        : "Diretor"}
+                    </summary>
+                    {people.length
+                      ? people.map((p) => (
+                        <label key={p.id} className="sc-check">
+                          <input
+                            type="checkbox"
+                            checked={allowed.includes(p.id)}
+                            onChange={(e) =>
+                              patch({
+                                allow: {
+                                  ...m.allow,
+                                  [k]: e.target.checked
+                                    ? [...allowed, p.id]
+                                    : allowed.filter((id) =>
+                                      id !== p.id
+                                    ),
+                                },
+                              })}
+                          />
+                          {p.name}
+                        </label>
+                      ))
+                      : <p>Não há personagens ativos.</p>}
+                  </details>
+                )}
+              </div>
+            );
+          })}
+        </details>
+        <Text
+          title="Notas privadas do módulo"
+          value={m.notes}
+          set={(notes) => patch({ notes })}
+          long
+        />
+        <button type="button" className="sc-remove" onClick={remove}>
+          Remover módulo
+        </button>
       </div>
-      <Text
-        title="Notas privadas do módulo"
-        value={m.notes}
-        set={(notes) => patch({ notes })}
-        long
-      />
-      <button type="button" className="sc-remove" onClick={remove}>
-        Remover módulo
-      </button>
     </section>
   );
 }
@@ -488,10 +589,32 @@ function LiveState(
         ? write
           ? (
             <>
+              <label>
+                Estado rápido<select
+                  disabled={busy || !!error || !!changed}
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      void save(
+                        e.target.value,
+                        state.version,
+                      );
+                    }
+                  }}
+                >
+                  <option value="">{value || "Selecionar"}</option>
+                  {[
+                    "Ativo",
+                    "Inativo",
+                    "Em alerta",
+                    "Desativado",
+                    "Comprometido",
+                  ].map((t) => <option key={t}>{t}</option>)}
+                </select>
+              </label>
               <Text
                 title="Estado"
                 readOnly={busy}
-                long
                 limit={4000}
                 value={String(value)}
                 set={(v) =>
@@ -525,7 +648,13 @@ function LiveState(
                 ? "Detectado"
                 : "Rastreado")
               : undefined}
-            tint={field==="trace"?"trace":field === "breath" ? "red" : field === "speed" ? "mint" : ""}
+            tint={field === "trace"
+              ? "trace"
+              : field === "breath"
+              ? "red"
+              : field === "speed"
+              ? "mint"
+              : ""}
             change={write && !busy && !error
               ? (v) => void save(v, state.version)
               : undefined}
@@ -599,7 +728,9 @@ function Projection(
             key={m.id}
           >
             <div className="module-name">
-              <Emblem kind={m.kind} />
+              {m.kind === "hack" && m.icon
+                ? <span className="hack-icon">{m.icon}</span>
+                : <Emblem kind={m.kind} />}
               <div>
                 <small>
                   {titles[m.kind]}
@@ -627,6 +758,15 @@ function Projection(
                 </div>
               )
             )}
+            {m.abilities?.map((a, i) => (
+              <div key={i} className="sc-fact">
+                <small>
+                  {a.name || "Capacidade"}{" "}
+                  {m.hidden?.includes("ability") ? "· Privado" : ""}
+                </small>
+                <p>{a.effect}</p>
+              </div>
+            ))}
             {fields[m.kind].map((k) =>
               m.states[k] && (
                 <div key={k}>
@@ -652,8 +792,8 @@ function Projection(
   );
 }
 export default function Scenes(
-  { director, people, active, onDirty,destination }: {
- destination:{page:"net"|"live"|"prepare"};
+  { director, people, active, onDirty, destination }: {
+    destination: { page: "net" | "live" | "prepare" };
     onDirty?: (dirty: boolean) => void;
     director: boolean;
     people: Member[];
@@ -931,13 +1071,16 @@ export default function Scenes(
       Reabrir versão salva
     </button>
   );
-  useEffect(()=>{
-    if(destination.page==="prepare"&&director){
-     if(dirty) navigate("edit")
-     else {navigate("library");void reload().catch(e=>fail(message(e)))}
-    } else navigate("live")
-  },[destination])
-  const onlyNet=destination.page==="net"
+  useEffect(() => {
+    if (destination.page === "prepare" && director) {
+      if (dirty) navigate("edit");
+      else {
+        navigate("library");
+        void reload().catch((e) => fail(message(e)));
+      }
+    } else navigate("live");
+  }, [destination]);
+  const onlyNet = destination.page === "net";
   const privateMode = director && mode !== "live";
   const changed = preview?.seq !== scene?.seq;
   return (
@@ -1005,10 +1148,17 @@ export default function Scenes(
       {mode === "live" && (scene?.name
         ? (
           <>
-            {onlyNet&&!scene.modules?.some(m=>m.kind==="net")&&<p>Nenhuma rede disponível nesta cena.</p>}
+            {onlyNet && !scene.modules?.some((m) => m.kind === "net") && (
+              <p>Nenhuma rede disponível nesta cena.</p>
+            )}
             <Projection
               key={scene.revision}
-              scene={onlyNet?{...scene,modules:scene.modules?.filter(m=>m.kind==="net")}:scene}
+              scene={onlyNet
+                ? {
+                  ...scene,
+                  modules: scene.modules?.filter((m) => m.kind === "net"),
+                }
+                : scene}
               change={change}
               write={write}
             />

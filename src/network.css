@@ -215,10 +215,10 @@
   font-size: .9rem;
 }
 .station {
-  width: 182px;
-  height: 92px;
+  width: 206px;
+  height: 156px;
   border: 1.5px solid var(--node);
-  border-radius: 12px;
+  border-radius: 3px;
   background: linear-gradient(114deg,color-mix(in srgb,var(--node)
     15%,#13111c),#171522 80%);
   box-shadow: 0 6px 20px #0007;
@@ -311,8 +311,32 @@
   border-radius: 1px;
 }
 .access.net-locked:before {
-  border-radius: 1px;
-  background: #554f65;
+  display: none;
+}
+.station:not(.private):has(.net-locked) {
+  background: #292930;
+  border-color: #94949f;
+}
+.station .access.net-locked {
+  color: #eeeef4;
+}
+.station .node-info {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font: 12px/1.35 system-ui;
+  color: #ddd9e4;
+  overflow-wrap: anywhere;
+}
+.station b,
+.station > div,
+.station .access {
+  flex: none;
+}
+.station > div:first-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 .net-detail > .access {
   font-size: 14px;

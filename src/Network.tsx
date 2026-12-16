@@ -38,7 +38,7 @@ import {
   type WriteNode,
 } from "./networkModel";
 
-const W = 182, H = 92;
+const W = 206, H = 156;
 const icons: Record<Category, string> = {
   entry: "M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5",
   firewall: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v5m7 0v5m-7 0v4",
@@ -76,15 +76,44 @@ const Station = memo(
       <div
         className={"station " + (highlight ? "focus " : "") +
           (origin ? "origin " : "") + (p.visible ? "" : "private")}
-        style={{ "--node": p.color } as CSSProperties}
-        title={[p.name, p.defense, p.description].filter(Boolean).join(" · ")}
+        style={{
+          "--node": p.visible && p.access === "locked" ? "#a0a1ac" : p.color,
+        } as CSSProperties}
+        title={[p.name, p.defense, p.description, p.effect, p.status].filter(
+          Boolean,
+        ).join(" · ")}
       >
         <div>
           <Glyph kind={p.type} />
           {p.name !== types[p.type] && <small>{types[p.type]}</small>}
         </div>
         <b>{p.name.trim() || "Sem título"}</b>
+        <section className="node-info nowheel nodrag">
+          {p.defense && <div>Defesa · {p.defense}</div>}
+          {p.type === "ice" && (
+            <>
+              {p.attack && <div>Ataque · {p.attack}</div>}
+              {p.breath && <div>Fôlego · {p.breath}</div>}
+            </>
+          )}
+          {p.description && <div>{p.description}</div>}
+          {p.effect && <div>Efeito · {p.effect}</div>}
+          {p.status && <div>Estado · {p.status}</div>}
+        </section>
         <span className={"access net-" + p.access}>
+          {p.visible && p.access === "locked" && (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              width="14"
+              height="14"
+              stroke="currentColor"
+              fill="none"
+            >
+              <rect x="3" y="7" width="10" height="8" />
+              <path d="M5 7V4a3 3 0 0 1 6 0v3" />
+            </svg>
+          )}
           {!p.visible
             ? "Só Diretor"
             : p.access
@@ -254,7 +283,7 @@ function Board({ graph, update, write }: Props) {
     const x = anchor ? anchor.x + 288 : 0;
     let y = anchor?.y ?? 0;
     const column = nodes.filter((n) => Math.abs(n.x - x) < W + 20);
-    while (column.some((n) => Math.abs(n.y - y) < H + 20)) y += 160;
+    while (column.some((n) => Math.abs(n.y - y) < H + 20)) y += H + 24;
     const n = from
       ? {
         ...from,
@@ -576,6 +605,18 @@ function Board({ graph, update, write }: Props) {
                             changeNode(p.id, { visible: ev.target.checked })}
                         />Revelar nó
                       </label>
+                      {p.type === "ice" &&
+                        (["attack", "breath"] as const).map((k) => (
+                          <label key={k}>
+                            {k === "attack" ? "Ataque do ICE" : "Fôlego do ICE"}
+                            <input
+                              value={p[k] ?? ""}
+                              maxLength={4000}
+                              onChange={(e) =>
+                                changeNode(p.id, { [k]: e.target.value })}
+                            />
+                          </label>
+                        ))}
                       {(["defense", "status", "description", "effect"] as const)
                         .map((k, i) => (
                           <label key={k}>
@@ -745,6 +786,12 @@ function NodeDetail({ p, write, pending }: {
         {captions[p.access!]}
         {!p.visible ? " · Só Diretor" : ""}
       </div>
+      {p.type === "ice" && (
+        <>
+          {p.attack && <p>Ataque · {p.attack}</p>}
+          {p.breath && <p>Fôlego · {p.breath}</p>}
+        </>
+      )}
       {p.defense && <p>Defesa · {p.defense}</p>}
       {write && p.access !== "entry" && (
         <button
