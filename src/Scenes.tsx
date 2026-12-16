@@ -905,18 +905,12 @@ export default function Scenes(
       throw e;
     }
   }, []);
+  const libraryRequest = useRef(0);
   const reload = useCallback(
     async () => {
+      const request = ++libraryRequest.current;
       const remote = await rpc<Draft[]>("scene_library");
-      list((old) => {
-        const latest = new Map(remote.map((d) => [d.id, d]));
-        for (const d of old) {
-          if (d.version > (latest.get(d.id)?.version ?? 0)) {
-            latest.set(d.id, d);
-          }
-        }
-        return Array.from(latest.values());
-      });
+      if (request === libraryRequest.current) list(remote);
       return remote;
     },
     [],
@@ -1004,6 +998,38 @@ export default function Scenes(
     tell("");
     fail("");
     window.scrollTo(0, 0);
+  }
+  async function removeScene(d: Draft) {
+    if (busy || !scene) return;
+    const live = scene.source === d.id;
+    const question = live
+      ? "Encerrar “" + d.name + "” para todos e excluir a cena e o rascunho?"
+      : "Excluir a cena “" + d.name + "” e todos os seus módulos?";
+    if (!confirm(question + " Esta ação não pode ser desfeita.")) return;
+    lock(true);
+    fail("");
+    tell("");
+    try {
+      await rpc("delete_scene", {
+        p_id: d.id,
+        p_version: d.version,
+        p_live_seq: live ? scene.seq : null,
+      });
+      libraryRequest.current++;
+      list((items) => items.filter((item) => item.id !== d.id));
+      if (draft?.id === d.id) {
+        choose(undefined);
+        project(undefined);
+        mark(false);
+      }
+      tell("Cena excluída.");
+      if (live) await refresh();
+    } catch (e) {
+      fail(message(e));
+      await Promise.allSettled([reload(), refresh()]);
+    } finally {
+      lock(false);
+    }
   }
   async function openLatest(id: string, copy = false) {
     if (busy) return;
@@ -1108,6 +1134,7 @@ export default function Scenes(
         setConflict(false);
         choose(d);
         mark(false);
+        libraryRequest.current++;
         list((items) => [d, ...items.filter((item) => item.id !== d.id)]);
       }
       if (operation === "preview") {
@@ -1302,6 +1329,14 @@ export default function Scenes(
                   onClick={() => openLatest(d.id)}
                 >
                   Editar
+                </button>
+                <button
+                  type="button"
+                  className="delete-scene"
+                  disabled={busy || !scene}
+                  onClick={() => void removeScene(d)}
+                >
+                  Excluir
                 </button>
               </div>
             </div>

@@ -186,6 +186,21 @@ await denied(publish(director, scene, 3, fresh.seq));
 assert.deepEqual(await ok(snap(member)), fresh);
 await ok(publish(director, next, 1, fresh.seq));
 assert.deepEqual((await ok(snap(member))).modules, []);
+const remove = (who, id, version, seq = null) =>
+  who.rpc("delete_scene", { p_id: id, p_version: version, p_live_seq: seq });
+const active = await ok(snap(director));
+await denied(remove(member, scene, 3));
+await denied(remove(director, scene, 2));
+await ok(remove(director, scene, 3));
+await denied(remove(director, scene, 3));
+await denied(remove(director, next, 1));
+await denied(remove(director, next, 1, active.seq - 1));
+await denied(remove(member, next, 1, active.seq));
+assert.deepEqual(await ok(snap(director)), active);
+await ok(remove(director, next, 1, active.seq));
+assert.equal((await ok(snap(member))).revision, active.revision + 1);
+assert.equal((await ok(snap(director))).source, undefined);
+assert.ok(!(await ok(director.rpc("scene_library"))).some(d => [scene,next].includes(d.id)));
 await ok(call(director, "disconnect", { character }));
 await denied(snap(member));
 console.log(
