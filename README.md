@@ -2,6 +2,10 @@
 
 Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
 
+## Homologação V4
+
+Consulte o [roteiro de revisão, testes e recuperação](HOMOLOGACAO-V4.md) antes de integrar esta branch.
+
 ## Desenvolvimento
 
 Use Node.js 24 e npm. Na raiz do repositório, execute `npm ci`, depois `npm run dev`. Antes de enviar mudanças, rode `npm run check` para executar os testes de unidade, conferir os tipos e gerar o site em `dist/`.
