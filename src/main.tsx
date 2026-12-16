@@ -685,21 +685,31 @@ function Table({ access, onRevoke, pending, uid }: {
       )}
       <div hidden={area === "scene"}>
         {!person && (
-          <div className="title">
+          <div className="title team-title">
             <div>
               <span className="rule" />
               <h1>Equipe</h1>
             </div>
             {director && (
-              <button
-                type="button"
-                className="accent"
-                onClick={() => {
-                  if (!adding || canCloseName()) add(!adding);
-                }}
-              >
-                {adding ? "Fechar" : "+ Personagem"}
-              </button>
+              <div className="team-actions">
+                {!adding && (
+                  <Restore
+                    open={async (id) => {
+                      await refresh();
+                      select(id);
+                    }}
+                  />
+                )}
+                <button
+                  type="button"
+                  className="accent"
+                  onClick={() => {
+                    if (!adding || canCloseName()) add(!adding);
+                  }}
+                >
+                  {adding ? "Fechar" : "+ Personagem"}
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -709,14 +719,6 @@ function Table({ access, onRevoke, pending, uid }: {
           </p>
         )}
 
-        {director && !person && !adding && (
-          <Restore
-            open={async (id) => {
-              await refresh();
-              select(id);
-            }}
-          />
-        )}
         {adding && !person && director && (
           <div className="panel">
             <h2>Novo personagem</h2>

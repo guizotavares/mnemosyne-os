@@ -620,3 +620,171 @@ svg.gi {
   width: 96px;
   margin: 8px 0;
 }
+
+/* Acesso, equipe e editores */
+body:has(main .gate):not(:has(.workspace)) {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 50% 35%,#30234587,transparent 60%),
+    linear-gradient(#76658f0c 1px,transparent 1px) center/44px 44px,
+    linear-gradient(90deg,#76658f0c 1px,transparent 1px) center/44px 44px,
+    #101019;
+}
+main:has(.gate) {
+  padding-block: clamp(18px,6vh,70px);
+}
+.gate,
+.workspace .panel {
+  border-radius: 1px;
+  background: linear-gradient(135deg,#211c31,#181622 46%);
+  border-top: 2px solid var(--violet);
+  box-shadow: 0 20px 50px #05040b4d;
+}
+.gate {
+  position: relative;
+}
+.gate:before {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 24%;
+  height: 2px;
+  background: var(--cyan);
+  content: "";
+}
+.gate .rule {
+  display: none;
+}
+.gate h1 {
+  margin-bottom: 10px;
+  letter-spacing: .015em;
+}
+.gate .muted {
+  font-size: 14px;
+}
+.gate input {
+  font-size: 16px;
+  background: #15131f;
+}
+.gate button:not(.accent) {
+  border-color: transparent;
+  background: none;
+  color: #d3baff;
+}
+.gate button:not(.accent):hover {
+  border-color: #735790;
+}
+.team-title,
+.team-actions {
+  flex-wrap: wrap;
+}
+.team-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.team-actions > div > button,
+.sheet .backup {
+  color: var(--violet);
+  background: transparent;
+}
+.team-actions [role=alert] {
+  max-width: 34ch;
+  margin: 6px 0 0;
+}
+.teammate .teamhead {
+  box-shadow: inset 3px 0 var(--identity);
+}
+.workspace .drawer {
+  border-top: 3px solid var(--violet);
+  box-shadow: -18px 0 60px #08071066;
+}
+.drawer .panelhead h2 {
+  font-size: 1.45rem;
+  letter-spacing: .035em;
+}
+.drawer .panelhead button {
+  background: transparent;
+  color: var(--muted);
+  padding: 4px;
+  width: 40px;
+  min-height: 40px;
+  font-size: 20px;
+}
+.drawer .panelhead button:hover {
+  color: white;
+  background: #31263e;
+}
+.workspace .gi-picker > button {
+  color: #d3baff;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.workspace .gi-picker > button[aria-expanded=true] {
+  background: #34294b;
+  border-color: var(--violet);
+}
+.workspace .gi-panel {
+  border: 1px solid #625075;
+  background: #12111b;
+  gap: 10px;
+  grid-template-columns: minmax(0,1fr) auto;
+}
+.gi-panel > input {
+  min-width: 0;
+}
+.gi-panel > button {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.gi-panel > :not(input):not(:nth-child(2)) {
+  grid-column: 1/-1;
+}
+.gi-grid button {
+  border-color: #39314a;
+  display: grid;
+  place-items: center;
+}
+.gi-grid {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.gi-panel small {
+  color: var(--muted);
+}
+@media (max-width:620px) {
+  .team-title h1 {
+    font-size: 1.85rem;
+  }
+  .team-actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .team-actions > *,
+  .team-actions > div button {
+    flex: 1;
+    width: 100%;
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .team-actions > div {
+    padding: 0;
+  }
+  .workspace .drawer {
+    padding-inline: 14px;
+  }
+  .drawer input:not([type=checkbox]),
+  .drawer select,
+  .drawer textarea {
+    font-size: 16px;
+  }
+  .gate {
+    padding: 22px;
+    margin-block: 16px;
+  }
+  .gate h1 {
+    font-size: 1.95rem;
+  }
+}

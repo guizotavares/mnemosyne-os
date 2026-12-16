@@ -20,6 +20,7 @@ import type {
   Result,
 } from "../supabase/functions/mesa/dice.ts";
 import "./dice.css";
+import { useRollSound } from "./useRollSound";
 import { groupRolls } from "./rollHistory";
 import { resolve } from "../supabase/functions/mesa/dice.ts";
 type ReadyCall = {
@@ -476,10 +477,11 @@ function Outcome(
 ) {
   const r = row.result;
   const [offset] = useState(() => Math.max(0, delay));
-  const [motion, animate] = useState(
+  const [fresh] = useState(() =>
     offset < row.duration &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+  const [motion, animate] = useState(fresh);
   useEffect(() => {
     const t = setTimeout(
       () => animate(false),
@@ -498,7 +500,8 @@ function Outcome(
   );
   return (
     <div
-      className={motion ? "outcome reveal" : "outcome"}
+      className={"outcome" + (motion ? " reveal" : "") +
+        (fresh ? " arrival" : "")}
       style={{ "--offset": -offset + "ms" } as React.CSSProperties}
     >
       <small>{row.author} · {stages[row.step]}</small>
@@ -522,7 +525,11 @@ function Outcome(
               (g) => {
                 const lost = g.dice[0].lost;
                 return (
-                  <div key={g.face}>
+                  <div
+                    key={g.face}
+                    className="result-group"
+                    data-level={lost ? undefined : g.level}
+                  >
                     <small>{lost ? "Perdido" : NAMES[g.level][0]}</small>
                     <div className="tiles">
                       {g.dice.map((d) => tile(d, !lost))}
@@ -634,6 +641,7 @@ export function Roller(
   const [events, setEvents] = useState<Row[]>([]),
     [mine, setMine] = useState<Row | null>(null),
     [spin, setSpin] = useState<Row | null>(null);
+  const sound = useRollSound(mine);
   const [casting, cast] = useState<
     { params: Params; previous: Row | null } | null
   >(null);
@@ -831,6 +839,7 @@ export function Roller(
         timeout: 12000,
       });
       if (error) {
+        sound.cancel();
         const cause = await error.context?.json?.().catch(() => null);
         if (!cause || error.context.status >= 500) throw error;
         fail(cause.error || "Confira a sessão.");
@@ -866,6 +875,7 @@ export function Roller(
         }
       }
     } catch {
+      sound.cancel();
       setRetry(packet);
       fail("Sem confirmação. Consulte a mesma jogada.");
     } finally {
@@ -875,7 +885,8 @@ export function Roller(
     }
   }
   function run(step: string, fields: Partial<Params> = {}) {
-    if (blocked) return;
+    if (blocked || locked.current) return;
+    if (step !== "lose") sound.start();
     void send({
       action: "roll",
       request: crypto.randomUUID(),
@@ -1063,6 +1074,32 @@ export function Roller(
           <strong>
             MNEMOSYNE <span>{history ? "/ HISTÓRICO" : "/ DICE"}</span>
           </strong>
+          <button
+            type="button"
+            className="sound-toggle"
+            aria-label="Som das rolagens"
+            aria-pressed={sound.enabled}
+            title={sound.enabled
+              ? "Silenciar rolagens"
+              : "Ativar som das rolagens"}
+            onClick={sound.toggle}
+          >
+            <svg
+              className="icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            >
+              <path d="M3 9h4l5-4v14l-5-4H3Z" />
+              {sound.enabled
+                ? <path d="M15.5 8a6 6 0 0 1 0 8M18.5 5a10 10 0 0 1 0 14" />
+                : <path d="m16 10 5 5m0-5-5 5" />}
+            </svg>
+          </button>
           <button
             type="button"
             className="history-arrow"
@@ -1304,10 +1341,11 @@ export function Roller(
                         disabled={blocked}
                         onClick={() => run(a, { roll: mine!.roll_id })}
                       >
+                        <Icon name={a === "reroll" ? "reset" : "bolt"} />
                         {a === "reroll"
                           ? "Rerrolar"
                           : a === "free"
-                          ? "Grátis"
+                          ? "Rerrolar grátis"
                           : "Tudo ou Nada"}
                       </button>
                     )
@@ -1410,7 +1448,7 @@ export function Roller(
                             onClick={() => run(a, { roll: e.roll_id })}
                           >
                             {a === "free"
-                              ? "Grátis"
+                              ? "Rerrolar grátis"
                               : a === "allin"
                               ? "Tudo ou Nada"
                               : "Rerrolar"}

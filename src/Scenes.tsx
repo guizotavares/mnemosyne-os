@@ -214,6 +214,23 @@ function Emblem({ kind }: { kind: Kind }) {
         ? (
           <path d="M7 7h18v18H7zM12 3v4m8-4v4m0 18v4m-8-4v4M3 12h4m-4 8h4m18 0h4m-4-8h4M18 10l-6 7h8l-5 6" />
         )
+        : kind === "companion"
+        ? (
+          <>
+            <circle cx="7" cy="13" r="2.4" />
+            <circle cx="13" cy="7.5" r="2.4" />
+            <circle cx="21" cy="8.5" r="2.4" />
+            <circle cx="26" cy="15" r="2.4" />
+            <path d="M9 22q7-15 14 0c3 7-4 4-7 4s-10 2-7-4Z" />
+          </>
+        )
+        : kind === "npc"
+        ? (
+          <>
+            <circle cx="13" cy="10" r="5" />
+            <path d="M4 25c0-11 18-11 18 0M25 10v8m-4-4h8" />
+          </>
+        )
         : (
           <path d="M4 12V5h7m10 0h7v7M4 20v7h7m10 0h7v-7M9 23c1-7 13-7 14 0m-3-11a4 4 0 1 1-8 0 4 4 0 1 1 8 0" />
         )}
@@ -454,7 +471,18 @@ function Linked(
   );
 }
 function Configure(
-  { m, people, patch, remove, roster, liveAdd = false }: {
+  {
+    m,
+    people,
+    patch,
+    remove,
+    roster,
+    liveAdd = false,
+    expanded = true,
+    toggle,
+  }: {
+    expanded?: boolean;
+    toggle?: () => void;
     roster: Roster;
     liveAdd?: boolean;
     m: Module;
@@ -463,7 +491,6 @@ function Configure(
     remove: () => void;
   },
 ) {
-  const [expanded, toggle] = useState(!m.name || m.kind === "net");
   const abilities = m.abilities ??
     (m.ability ? [{ name: "", effect: m.ability }] : []);
   const updateAbilities = (next: typeof abilities) =>
@@ -471,51 +498,68 @@ function Configure(
   const init = (k: Key, v: number | string) =>
     patch({ initial: { ...m.initial, [k]: v } });
   return (
-    <section className={"scene-card setup " + m.kind}>
-      <div className="sc-row">
+    <section
+      id={"module-" + m.id}
+      data-module={m.id}
+      className={"scene-card setup " + m.kind + (expanded ? " editing" : "")}
+    >
+      <div className="sc-row module-heading">
         <h3>
           {m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}
-          {titles[m.kind]} {m.name && " · " + m.name}
+          <span>{m.name || titles[m.kind]}</span>
         </h3>
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => toggle(!expanded)}
+        {toggle && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={toggle}
+            aria-controls={"edit-" + m.id}
+          >
+            {expanded ? "Recolher" : "Editar módulo"}
+          </button>
+        )}
+        <label
+          className="sc-check audience"
+          title="Incluir este módulo na visão dos jogadores"
         >
-          {expanded ? "Recolher" : "Editar módulo"}
-        </button>
-        <label className="sc-check">
           <input
             type="checkbox"
+            aria-label="Revelar módulo"
             checked={m.visible}
             onChange={(e) => patch({ visible: e.target.checked })}
-          />Revelar módulo
+          />
+          {m.visible
+            ? (liveAdd ? "Visível à mesa" : "Na prévia")
+            : "Só Diretor"}
         </label>
       </div>
       <div
         className="module-edit"
+        id={"edit-" + m.id}
         hidden={!expanded}
-        onInvalidCapture={() => toggle(true)}
       >
         {(m.kind === "companion" || m.kind === "chase") && (
           <Links m={m} roster={roster} patch={patch} />
         )}
+        <div className="module-identity">
+          {m.kind !== "companion" && (
+            <Text
+              title={names[m.kind]}
+              value={m.name}
+              set={(name) => patch({ name })}
+              required
+              limit={160}
+            />
+          )}
+          <Picker value={m.icon} set={(icon) => patch({ icon })} />
+        </div>
         {m.kind === "npc" && (
           <Traits
             data={m.traits ?? baseTraits}
             set={(v) => patch({ traits: { ...m.traits, ...v } })}
           />
         )}
-        {m.kind !== "companion" && (
-          <Text
-            title={names[m.kind]}
-            value={m.name}
-            set={(name) => patch({ name })}
-            required
-            limit={160}
-          />
-        )}
-        {m.kind === "net" && (
+        {m.kind === "net" && expanded && (
           <>
             <Suspense fallback={<p>Abrindo mapa…</p>}>
               <Network graph={m as Graph} update={patch} />
@@ -548,195 +592,214 @@ function Configure(
             )}
           </>
         )}
-        <Picker value={m.icon} set={(icon) => patch({ icon })} />
-        <div className="config-grid">
-          {info[m.kind].map((k) => (
-            <div key={k}>
-              {k === "ability" && m.kind === "enemy"
-                ? (
-                  <>
-                    {abilities.map((a, i) => (
-                      <div key={i} className="ability">
-                        <Text
-                          title="Nome da capacidade"
-                          limit={160}
-                          value={a.name}
-                          set={(name) =>
-                            updateAbilities(
-                              abilities.map((v, j) =>
-                                i === j ? { ...v, name } : v
-                              ),
-                            )}
-                        />
-                        <Text
-                          title="Efeito da capacidade"
-                          long
-                          value={a.effect}
-                          set={(effect) =>
-                            updateAbilities(
-                              abilities.map((v, j) =>
-                                i === j ? { ...v, effect } : v
-                              ),
-                            )}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm("Remover capacidade?")) {
+        {!!info[m.kind].length && (
+          <div className="config-grid">
+            {info[m.kind].map((k) => (
+              <div key={k} className={"config-" + k}>
+                {k === "ability" && m.kind === "enemy"
+                  ? (
+                    <>
+                      <strong className="section-caption">
+                        Capacidades e vantagens
+                      </strong>
+                      {abilities.map((a, i) => (
+                        <div key={i} className="ability">
+                          <Text
+                            title="Nome da capacidade"
+                            limit={160}
+                            value={a.name}
+                            set={(name) =>
                               updateAbilities(
-                                abilities.filter((_, j) => i !== j),
-                              );
-                            }
-                          }}
-                        >
-                          Remover capacidade
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateAbilities([...abilities, {
-                          name: "",
-                          effect: "",
-                        }])}
-                    >
-                      + Capacidade
-                    </button>
-                  </>
-                )
-                : (
-                  <Text
-                    title={label(m.kind, k)}
-                    long={["description", "ability", "objective"].includes(k)}
-                    value={m[k]}
-                    set={(v) => patch({ [k]: v })}
-                  />
-                )}
-            </div>
-          ))}
-        </div>
-        <div className="sc-states">
-          {fields[m.kind].map((k) => {
-            if (k === "speed" && m.owner) return null;
-            const max = k === "progress"
-              ? m.goal
-              : k === "speed" || k === "trace"
-              ? 6
-              : m.capacity;
-            return (
-              <div key={k} className="config-state">
-                <div className="sc-row">
-                  {k === "progress" && (
-                    <NumberBox
-                      title="Meta · 6 a 18"
-                      min={6}
-                      max={18}
-                      value={m.goal}
-                      set={(goal) => patch({ goal })}
+                                abilities.map((v, j) =>
+                                  i === j ? { ...v, name } : v
+                                ),
+                              )}
+                          />
+                          <Text
+                            title="Efeito da capacidade"
+                            long
+                            value={a.effect}
+                            set={(effect) =>
+                              updateAbilities(
+                                abilities.map((v, j) =>
+                                  i === j ? { ...v, effect } : v
+                                ),
+                              )}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm("Remover capacidade?")) {
+                                updateAbilities(
+                                  abilities.filter((_, j) => i !== j),
+                                );
+                              }
+                            }}
+                          >
+                            Remover capacidade
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateAbilities([...abilities, {
+                            name: "",
+                            effect: "",
+                          }])}
+                      >
+                        + Capacidade
+                      </button>
+                    </>
+                  )
+                  : (
+                    <Text
+                      title={label(m.kind, k)}
+                      long={["description", "ability", "objective"].includes(k)}
+                      value={m[k]}
+                      set={(v) => patch({ [k]: v })}
                     />
                   )}
-                  {k === "breath" && m.kind !== "npc" && (
-                    <NumberBox
-                      title="Fôlego total"
-                      min={1}
-                      value={m.capacity}
-                      set={(capacity) => patch({ capacity })}
-                    />
-                  )}
-                  {k === "status"
-                    ? (
-                      <label>
-                        Estado inicial<select
-                          aria-label="Estado inicial"
-                          value={String(m.initial[k] ?? "")}
-                          onChange={(e) => init(k, e.target.value)}
-                        >
-                          {[
-                            ...new Set([
-                              "Ativo",
-                              "Inativo",
-                              "Bloqueado",
-                              "Desativado",
-                              "Comprometido",
-                              "Em alerta",
-                              String(m.initial[k] ?? ""),
-                            ]),
-                          ].map((x) => (
-                            <option key={x} value={x}>{x || "—"}</option>
-                          ))}
-                        </select>
-                      </label>
-                    )
-                    : (
+              </div>
+            ))}
+          </div>
+        )}
+        {!!fields[m.kind].length && (
+          <div className="sc-states">
+            {fields[m.kind].map((k) => {
+              if (k === "speed" && m.owner) return null;
+              const max = k === "progress"
+                ? m.goal
+                : k === "speed" || k === "trace"
+                ? 6
+                : m.capacity;
+              return (
+                <div key={k} className="config-state">
+                  <div className="sc-row">
+                    {k === "progress" && (
                       <NumberBox
-                        title={labels[k] + " inicial"}
-                        max={max}
-                        value={Number(m.initial[k])}
-                        set={(v) => init(k, v)}
+                        title="Meta · 6 a 18"
+                        min={6}
+                        max={18}
+                        value={m.goal}
+                        set={(goal) => patch({ goal })}
                       />
                     )}
-                </div>
-                {k === "speed" && (
-                  <small>
-                    Veículo de partida · 1 a 3. Velocidade atual · 0 a 6.
-                  </small>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <details className="advanced">
-          <summary>Visibilidade e permissões</summary>
-          {[...info[m.kind], ...fields[m.kind]].map((k) => (
-            <Visibility key={k} m={m} k={k} patch={patch} />
-          ))}
-          {fields[m.kind].map((k) => {
-            const allowed = m.allow[k] ?? [];
-            return (
-              <div key={k}>
-                {m.visible && !m.hidden.includes(k) && (
-                  <details className="grant">
-                    <summary>
-                      Quem pode alterar {labels[k].toLowerCase()}? ·{" "}
-                      {allowed.length
-                        ? "Diretor + " + allowed.length
-                        : "Diretor"}
-                    </summary>
-                    {people.length
-                      ? people.map((p) => (
-                        <label key={p.id} className="sc-check">
-                          <input
-                            type="checkbox"
-                            checked={allowed.includes(p.id)}
-                            onChange={(e) =>
-                              patch({
-                                allow: {
-                                  ...m.allow,
-                                  [k]: e.target.checked
-                                    ? [...allowed, p.id]
-                                    : allowed.filter((id) =>
-                                      id !== p.id
-                                    ),
-                                },
-                              })}
-                          />
-                          {p.name}
+                    {k === "breath" && m.kind !== "npc" && (
+                      <NumberBox
+                        title="Fôlego total"
+                        min={1}
+                        value={m.capacity}
+                        set={(capacity) => patch({ capacity })}
+                      />
+                    )}
+                    {k === "status"
+                      ? (
+                        <label>
+                          Estado inicial<select
+                            aria-label="Estado inicial"
+                            value={String(m.initial[k] ?? "")}
+                            onChange={(e) => init(k, e.target.value)}
+                          >
+                            {[
+                              ...new Set([
+                                "Ativo",
+                                "Inativo",
+                                "Bloqueado",
+                                "Desativado",
+                                "Comprometido",
+                                "Em alerta",
+                                String(m.initial[k] ?? ""),
+                              ]),
+                            ].map((x) => (
+                              <option key={x} value={x}>{x || "—"}</option>
+                            ))}
+                          </select>
                         </label>
-                      ))
-                      : <p>Não há personagens ativos.</p>}
-                  </details>
-                )}
-              </div>
-            );
-          })}
+                      )
+                      : (
+                        <NumberBox
+                          title={labels[k] + " inicial"}
+                          max={max}
+                          value={Number(m.initial[k])}
+                          set={(v) => init(k, v)}
+                        />
+                      )}
+                  </div>
+                  {k === "speed" && (
+                    <small>
+                      Veículo de partida · 1 a 3. Velocidade atual · 0 a 6.
+                    </small>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {!!fields[m.kind].length && (
+          <details className="advanced">
+            <summary>
+              Visibilidade e permissões{m.hidden.length
+                ? " · " + m.hidden.length + " oculto(s)"
+                : ""}
+            </summary>
+            <div className="visibility-grid">
+              {[...info[m.kind], ...fields[m.kind]].map((k) => (
+                <Visibility key={k} m={m} k={k} patch={patch} />
+              ))}
+            </div>
+            {fields[m.kind].map((k) => {
+              const allowed = m.allow[k] ?? [];
+              return (
+                <div key={k}>
+                  {m.visible && !m.hidden.includes(k) && (
+                    <details className="grant">
+                      <summary>
+                        Quem pode alterar {labels[k].toLowerCase()}? ·{" "}
+                        {allowed.length
+                          ? "Diretor + " + allowed.length
+                          : "Diretor"}
+                      </summary>
+                      {people.length
+                        ? people.map((p) => (
+                          <label key={p.id} className="sc-check">
+                            <input
+                              type="checkbox"
+                              checked={allowed.includes(p.id)}
+                              onChange={(e) =>
+                                patch({
+                                  allow: {
+                                    ...m.allow,
+                                    [k]: e.target.checked
+                                      ? [...allowed, p.id]
+                                      : allowed.filter((id) =>
+                                        id !== p.id
+                                      ),
+                                  },
+                                })}
+                            />
+                            {p.name}
+                          </label>
+                        ))
+                        : <p>Não há personagens ativos.</p>}
+                    </details>
+                  )}
+                </div>
+              );
+            })}
+          </details>
+        )}
+        <details className="private-notes">
+          <summary>
+            Notas privadas do módulo{m.notes?.trim() ? " · preenchidas" : ""}
+          </summary>
+          <Text
+            title="Notas privadas do módulo"
+            value={m.notes}
+            set={(notes) => patch({ notes })}
+            long
+          />
         </details>
-        <Text
-          title="Notas privadas do módulo"
-          value={m.notes}
-          set={(notes) => patch({ notes })}
-          long
-        />
         <button type="button" className="sc-remove" onClick={remove}>
           {liveAdd ? "Cancelar" : "Remover módulo"}
         </button>
@@ -1103,6 +1166,17 @@ export default function Scenes(
     director,
     people: people.filter((p) => p.status !== "archived"),
   };
+  const [selectedModule, selectModule] = useState<string>();
+  function focusModule(id: string) {
+    selectModule(id);
+    requestAnimationFrame(() => {
+      const card = document.getElementById("module-" + id);
+      card?.scrollIntoView({ block: "start" });
+      card?.querySelector<HTMLElement>(
+        ".module-edit input:not([type=checkbox]), .module-edit select",
+      )?.focus({ preventScroll: true });
+    });
+  }
   const [addition, add] = useState<Module>();
   const additionSource = useRef<string | undefined>(undefined);
   const [scene, show] = useState<Scene>(),
@@ -1293,6 +1367,11 @@ export default function Scenes(
         }
         : d,
     );
+    selectModule(
+      !copy && d.modules.length === 1 && d.modules[0].kind === "net"
+        ? d.modules[0].id
+        : undefined,
+    );
     mark(copy || !d.version);
     navigate("edit");
   }
@@ -1310,18 +1389,25 @@ export default function Scenes(
         if (m.kind !== "companion") continue;
         const key = m.owner + "/" + m.ref;
         if (companions.has(key)) {
+          focusModule(m.id);
           return fail("Esse companheiro já está na cena.");
         }
         companions.add(key);
       }
-      if (!draft.name.trim()) return fail("Preencha o nome da cena.");
+      if (!draft.name.trim()) {
+        document.querySelector<HTMLInputElement>(".scene-basics input")
+          ?.focus();
+        return fail("Preencha o nome da cena.");
+      }
       for (const [i, m] of draft.modules.entries()) {
         if (!m.name.trim()) {
+          focusModule(m.id);
           return fail(
             "Módulo " + (i + 1) + " · Preencha " + names[m.kind] + ".",
           );
         }
         if (m.kind === "net" && m.nodes?.some((n) => !n.name.trim())) {
+          focusModule(m.id);
           return fail(
             m.name + " · Há um nó sem nome. Use Corrigir título no mapa.",
           );
@@ -1625,8 +1711,10 @@ export default function Scenes(
         ))}
       {privateMode && mode === "library" && (
         <>
-          <div className="sc-row">
-            <p>Rascunhos do Diretor</p>
+          <div className="sc-row library-bar">
+            <h2>
+              Rascunhos do Diretor <span>{library.length}</span>
+            </h2>
             <button
               type="button"
               className="accent"
@@ -1635,10 +1723,30 @@ export default function Scenes(
               Nova cena
             </button>
           </div>
+          {!library.length && (
+            <div className="sc-empty">
+              Crie uma cena para montar os módulos e conferir a prévia.
+            </div>
+          )}
           {library.map((d) => (
             <div className="library-item" key={d.id}>
               <div>
                 <strong>{d.name}</strong>
+                <div className="module-tags">
+                  {sections.map((kind) => {
+                    const count = d.modules.filter((m) =>
+                      m.kind === kind
+                    ).length;
+                    return count
+                      ? (
+                        <span key={kind} className={kind}>
+                          <Emblem kind={kind} />
+                          {count} {count === 1 ? titles[kind] : headings[kind]}
+                        </span>
+                      )
+                      : null;
+                  })}
+                </div>
                 <small>
                   {d.modules.length}{" "}
                   {d.modules.length === 1 ? "módulo" : "módulos"}
@@ -1679,11 +1787,25 @@ export default function Scenes(
       )}
       {privateMode && mode === "edit" && draft && (
         <form
-          className="scene-form"
-          onInvalid={() =>
-            fail("Confira o campo indicado antes de salvar a cena.")}
+          className="scene-form composer"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            // Open a collapsed module before displaying its native validation message.
+            const field = e.currentTarget.querySelector<
+              HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+            >("input:invalid,select:invalid,textarea:invalid");
+            if (field) {
+              const id = field.closest<HTMLElement>("[data-module]")?.dataset
+                .module;
+              if (id) selectModule(id);
+              fail("Confira o campo indicado antes de salvar a cena.");
+              requestAnimationFrame(() => {
+                field.focus();
+                field.reportValidity();
+              });
+              return;
+            }
             void act(
               (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
                   "value",
@@ -1698,83 +1820,149 @@ export default function Scenes(
           }}
         >
           <fieldset disabled={busy}>
-            <div className="sc-row">
-              <button
-                type="button"
-                onClick={() => {
-                  if (
-                    !dirty || confirm("Descartar as alterações não salvas?")
-                  ) {
-                    mark(false);
-                    navigate("library");
-                    void reload().catch((e) => fail(message(e)));
-                  }
-                }}
-              >
-                Rascunhos
-              </button>
-              <small>
-                {dirty ? "Alterações não salvas" : "Salvo"} · Só Diretor
-              </small>
-            </div>
-            <Text
-              title="Nome da cena"
-              value={draft.name}
-              set={(name) => patch({ name })}
-              required
-              limit={160}
-            />
-            <Text
-              title="Notas privadas da cena"
-              long
-              value={draft.notes}
-              set={(notes) => patch({ notes })}
-            />
-            {sections.map((kind) => {
-              const items = draft.modules.filter((m) => m.kind === kind);
-              if (!items.length) return null;
-              return (
-                <section
-                  key={kind}
-                  className={"module-section " + kind + "-section"}
-                >
-                  <h3>{headings[kind]}</h3>
-                  {items.map((m) => (
-                    <Configure
-                      roster={roster}
-                      key={m.id}
-                      m={m}
-                      people={people.filter((p) => p.status !== "archived")}
-                      patch={(v) =>
-                        patch({
-                          modules: draft.modules.map((x) =>
-                            x.id === m.id ? { ...x, ...v } : x
-                          ),
-                        })}
-                      remove={() => {
-                        if (confirm("Remover este módulo do rascunho?")) {
-                          patch({
-                            modules: draft.modules.filter((x) => x.id !== m.id),
-                          });
-                        }
-                      }}
-                    />
-                  ))}
-                </section>
-              );
-            })}
-            <div className="sc-tools">
-              {(Object.keys(titles) as Kind[]).map((kind) => (
+            <div className="scene-basics">
+              <div className="sc-row">
                 <button
                   type="button"
-                  className={kind}
-                  key={kind}
-                  onClick={() =>
-                    patch({ modules: [...draft.modules, create(kind)] })}
+                  onClick={() => {
+                    if (
+                      !dirty || confirm("Descartar as alterações não salvas?")
+                    ) {
+                      mark(false);
+                      navigate("library");
+                      void reload().catch((e) => fail(message(e)));
+                    }
+                  }}
                 >
-                  <Emblem kind={kind} />+ {titles[kind]}
+                  Rascunhos
                 </button>
-              ))}
+                <small className={dirty ? "draft-unsaved" : "draft-saved"}>
+                  {dirty ? "Alterações não salvas" : "Salvo"} · Só Diretor
+                </small>
+              </div>
+              <Text
+                title="Nome da cena"
+                value={draft.name}
+                set={(name) => patch({ name })}
+                required
+                limit={160}
+              />
+              <Text
+                title="Notas privadas da cena"
+                long
+                value={draft.notes}
+                set={(notes) => patch({ notes })}
+              />
+            </div>
+            <div className="composer-body">
+              <aside className="module-palette" id="module-menu">
+                <h3>Adicionar módulo</h3>
+                <div className="sc-tools">
+                  {sections.map((kind) => (
+                    <button
+                      type="button"
+                      key={kind}
+                      className={kind}
+                      aria-label={"+ " + titles[kind]}
+                      onClick={() => {
+                        const next = create(kind);
+                        patch({ modules: [...draft.modules, next] });
+                        focusModule(next.id);
+                      }}
+                    >
+                      <Emblem kind={kind} />
+                      {titles[kind]}
+                      <span aria-hidden="true">+</span>
+                    </button>
+                  ))}
+                </div>
+                {!!draft.modules.length && (
+                  <div className="scene-outline">
+                    <h3>
+                      Nesta cena <span>{draft.modules.length}</span>
+                    </h3>
+                    {sections.flatMap((kind) =>
+                      draft.modules.filter((m) => m.kind === kind).map((m) => (
+                        <button
+                          type="button"
+                          key={m.id}
+                          className={kind}
+                          aria-current={selectedModule === m.id}
+                          onClick={() => focusModule(m.id)}
+                        >
+                          <Emblem kind={kind} />
+                          <span>{m.name || titles[kind]}</span>
+                          {!m.visible && <small>Só Diretor</small>}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </aside>
+              <div className="module-stack">
+                {!draft.modules.length && (
+                  <div className="composer-empty">
+                    <svg
+                      viewBox="0 0 64 64"
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M6 18 32 6 58 18 32 30Z M6 30 32 42 58 30M6 42 32 54 58 42" />
+                    </svg>
+                    <h2>Monte a cena</h2>
+                    <p>
+                      Escolha um módulo para começar. Confira a visão dos
+                      jogadores na prévia antes de publicar.
+                    </p>
+                  </div>
+                )}
+                {sections.map((kind) => {
+                  const items = draft.modules.filter((m) => m.kind === kind);
+                  if (!items.length) return null;
+                  return (
+                    <section
+                      key={kind}
+                      className={"module-section " + kind + "-section"}
+                    >
+                      <h3>
+                        {headings[kind]} <span>{items.length}</span>
+                      </h3>
+                      {items.map((m) => (
+                        <Configure
+                          expanded={selectedModule === m.id}
+                          toggle={() =>
+                            selectedModule === m.id
+                              ? selectModule(undefined)
+                              : focusModule(m.id)}
+                          roster={roster}
+                          key={m.id}
+                          m={m}
+                          people={people.filter((p) => p.status !== "archived")}
+                          patch={(v) =>
+                            patch({
+                              modules: draft.modules.map((x) =>
+                                x.id === m.id ? { ...x, ...v } : x
+                              ),
+                            })}
+                          remove={() => {
+                            if (confirm("Remover este módulo do rascunho?")) {
+                              patch({
+                                modules: draft.modules.filter((x) =>
+                                  x.id !== m.id
+                                ),
+                              });
+                            }
+                          }}
+                        />
+                      ))}
+                    </section>
+                  );
+                })}
+              </div>
             </div>
             <div className="sc-save">
               {error && <p role="alert">{error}</p>}
@@ -1788,6 +1976,25 @@ export default function Scenes(
                 </>
               )}
               <div className="sc-row">
+                <small className="draft-count">
+                  {draft.modules.filter((m) => m.visible).length} de{" "}
+                  {draft.modules.length} na prévia
+                </small>
+                <button
+                  type="button"
+                  className="jump-tools"
+                  aria-label="Adicionar módulo"
+                  aria-controls="module-menu"
+                  onClick={() => {
+                    const menu = document.getElementById("module-menu");
+                    menu?.scrollIntoView({ block: "start" });
+                    menu?.querySelector("button")?.focus({
+                      preventScroll: true,
+                    });
+                  }}
+                >
+                  +
+                </button>
                 <button type="submit" value="save">Salvar rascunho</button>
                 {reopen}
                 {conflict && (

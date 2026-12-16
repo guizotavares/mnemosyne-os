@@ -2,11 +2,17 @@
 
 Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
 
-## Versão 1.2.2
+## Versão 1.3.0
 
 [Abrir a mesa](https://mnemosyne-os.pages.dev) · [Roteiro de revisão, testes e recuperação](HOMOLOGACAO-V4.md)
 
 Esta versão usa as migrações até 017 e a função `mesa`. Após atualizar, recarregue as abas antigas antes de iniciar uma roleta.
+
+## Atualização 1.3.0
+
+Na preparação de cenas, o Diretor pode abrir um módulo pelo índice ou usar o atalho de adição no celular. A prévia continua separada da publicação. Os campos privados mantêm as mesmas regras de acesso.
+
+O ícone de alto-falante do rolador ativa sons locais e guarda a preferência no navegador. O padrão é silencioso. Os efeitos de sucesso respeitam a configuração de movimento reduzido do aparelho. Não há alteração de banco nem de regras.
 
 ## Atualização 1.2.2
 

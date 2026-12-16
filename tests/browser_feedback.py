@@ -62,6 +62,10 @@ with sync_playwright() as pw:
     expect(p.locator('.launch .icon circle')).to_have_count(6)
     expect(p.locator('.modes .icon')).to_have_count(4)
     expect(p.locator('.modes image')).to_have_count(0)
+    sound=button(p,'Som das rolagens')
+    expect(sound).to_have_attribute('aria-pressed','false')
+    sound.click()
+    expect(sound).to_have_attribute('aria-pressed','true')
     button(p,'Moeda').click()
     for side in ['Coroa','Cara']:
         p.locator('.throw').evaluate("""b=>{window.coinMoving=false;b.click();setTimeout(()=>{const el=document.querySelector('.casting .coin-widget');window.coinMoving=!!el&&el.querySelectorAll('image').length===2&&el.getAnimations().some(a=>a.playState==='running')},770)}""")
