@@ -34,8 +34,21 @@ summary {
   min-width: 0;
 }
 @media (max-width:640px) {
-  .notice-row:has(~.notice-row) {
+  .notice-row ~ .notice-row {
     display: none;
+  }
+  .rollnotices {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    max-height: 32dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .notice-row .rollalert {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .notice-row > button:last-child {
+    min-width: 42px;
   }
   .topline small {
     display: none;
@@ -322,6 +335,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 .workspace:has(.composer,.net-full) .rollnotices .notice-row {
   display: none;
 }
+.workspace .scenes .title .sc-row select,
 .workspace .skill-choice select,
 .workspace .feed details select {
   background: #2b2537;
@@ -410,4 +424,23 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 .fold-section span {
   font: 13px system-ui;
   color: var(--muted);
+}
+
+.workspace .scenes .title .sc-row select {
+  min-height: 44px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cyan);
+  border-color: color-mix(in srgb,var(--cyan) 52%,var(--line));
+}
+@media (max-width: 550px) {
+  .workspace .scenes .title .sc-row:has(select) {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .workspace .scenes .title .sc-row select {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
 }

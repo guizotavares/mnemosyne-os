@@ -117,6 +117,7 @@ with sync_playwright() as pw:
     button(d,"Adicionar à cena").click()
     expect(d.locator(".projection .scene-card.counter")).to_have_count(2)
     inspect(d,"Duplicacao")
+    assert d.locator('[aria-label="Improvisar na cena"]').bounding_box()["height"] >= 44
     assert not errors,errors
     print("PASS keyboard, skills, collective participation, session reload, 9 widths",flush=True)
     b.close()
