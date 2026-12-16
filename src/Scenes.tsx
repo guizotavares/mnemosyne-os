@@ -622,6 +622,7 @@ function LiveState(
               />
               {edit && !error && !changed && (
                 <button
+                  type="button"
                   disabled={busy}
                   onClick={() => save(value, edit.version)}
                 >
@@ -682,7 +683,9 @@ function LiveState(
                         version: edit?.version ?? state.version,
                       })}
                   />
-                  <button disabled={busy || !!changed}>Salvar</button>
+                  <button type="submit" disabled={busy || !!changed}>
+                    Salvar
+                  </button>
                 </fieldset>
               </form>
             )}
@@ -695,6 +698,7 @@ function LiveState(
             {state.value || "0"}
           </p>
           <button
+            type="button"
             onClick={() => {
               set(null);
               fail("");
@@ -702,7 +706,11 @@ function LiveState(
           >
             Usar valor da mesa
           </button>
-          <button disabled={busy} onClick={() => save(value, state.version)}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => save(value, state.version)}
+          >
             Confirmar minha edição
           </button>
         </div>
@@ -1098,6 +1106,7 @@ export default function Scenes(
           <div className="sc-row">
             {current && !privateMode && (
               <button
+                type="button"
                 disabled={busy}
                 onClick={() => openLatest(current)}
               >
@@ -1105,6 +1114,7 @@ export default function Scenes(
               </button>
             )}
             <button
+              type="button"
               disabled={busy}
               onClick={() => {
                 if (privateMode) {
@@ -1131,7 +1141,7 @@ export default function Scenes(
       {issue && (
         <p role="alert">
           {issue}{" "}
-          <button onClick={() => void refresh().catch(() => {})}>
+          <button type="button" onClick={() => void refresh().catch(() => {})}>
             Reconectar
           </button>
         </p>
@@ -1169,7 +1179,11 @@ export default function Scenes(
             <h2>Nenhuma cena publicada</h2>
             {director
               ? (
-                <button className="accent" onClick={() => edit(fresh())}>
+                <button
+                  type="button"
+                  className="accent"
+                  onClick={() => edit(fresh())}
+                >
                   Criar cena
                 </button>
               )
@@ -1180,7 +1194,11 @@ export default function Scenes(
         <>
           <div className="sc-row">
             <p>Rascunhos do Diretor</p>
-            <button className="accent" onClick={() => edit(fresh())}>
+            <button
+              type="button"
+              className="accent"
+              onClick={() => edit(fresh())}
+            >
               Nova cena
             </button>
           </div>
@@ -1199,10 +1217,18 @@ export default function Scenes(
                 </small>
               </div>
               <div className="sc-row">
-                <button disabled={busy} onClick={() => openLatest(d.id, true)}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openLatest(d.id, true)}
+                >
                   Duplicar
                 </button>
-                <button disabled={busy} onClick={() => openLatest(d.id)}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openLatest(d.id)}
+                >
                   Editar
                 </button>
               </div>
@@ -1308,14 +1334,14 @@ export default function Scenes(
                 </>
               )}
               <div className="sc-row">
-                <button value="save">Salvar rascunho</button>
+                <button type="submit" value="save">Salvar rascunho</button>
                 {reopen}
                 {conflict && (
-                  <button value="copy">
+                  <button type="submit" value="copy">
                     Salvar cópia
                   </button>
                 )}
-                <button className="accent" value="preview">
+                <button type="submit" className="accent" value="preview">
                   Prévia dos jogadores
                 </button>
               </div>
@@ -1335,19 +1361,26 @@ export default function Scenes(
                 : "Publicar substitui a cena ativa e usa os valores iniciais deste rascunho."}
             </p>
             <div className="sc-row">
-              <button disabled={busy} onClick={() => navigate("edit")}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => navigate("edit")}
+              >
                 Voltar à edição
               </button>
-              {conflict
-                ? null
-                : changed
+              {conflict ? null : changed
                 ? (
-                  <button disabled={busy} onClick={() => act("preview")}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act("preview")}
+                  >
                     Atualizar prévia
                   </button>
                 )
                 : (
                   <button
+                    type="button"
                     className="accent"
                     disabled={busy}
                     onClick={() => act("publish")}

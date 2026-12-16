@@ -1,5 +1,6 @@
 import {
   type ComponentPropsWithoutRef,
+  Fragment,
   type ReactNode,
   useLayoutEffect,
   useRef,
@@ -68,7 +69,7 @@ export function SaveState({ store }: { store: Store }) {
       )}
       {store.failed
         ? (
-          <button onClick={store.refresh}>
+          <button type="button" onClick={store.refresh}>
             Falha ao sincronizar fichas · Tentar de novo
           </button>
         )
@@ -92,10 +93,10 @@ export function SaveState({ store }: { store: Store }) {
                 Na mesa <pre>{JSON.stringify(store.saved.get(k)?.value)}</pre>
               </>
             )}
-            <button onClick={() => store.decide(k, true)}>
+            <button type="button" onClick={() => store.decide(k, true)}>
               {d.error === "Conflito" ? "Usar minha edição" : "Tentar de novo"}
             </button>
-            <button onClick={() => store.decide(k, false)}>
+            <button type="button" onClick={() => store.decide(k, false)}>
               Usar valor da mesa
             </button>
           </div>
@@ -530,6 +531,7 @@ export function Sheet(
           {titles[type]}
           {editable && (
             <button
+              type="button"
               aria-label={"+ " + labels[type]}
               onClick={() => add(type)}
             >
@@ -591,7 +593,7 @@ export function Sheet(
   const panels: Record<string, [string, ReactNode]> = {
     identity: [
       "Identidade",
-      <>
+      <Fragment key="identity">
         {editable && <div className="wide">{editor}</div>}
         {field("age", "Idade", ["Jovem", "Adulto", "Idoso"])}
         {field("archetype", "Arquétipo")}
@@ -601,11 +603,11 @@ export function Sheet(
         {field("flaw", "Defeito", "long")}
         {field("mission", "Missão", "long")}
         {field("motivation", "Motivação pessoal", "long")}
-      </>,
+      </Fragment>,
     ],
     limits: [
       "Limites dos recursos",
-      <>
+      <Fragment key="limits">
         <p className="wide">
           Reduzir o máximo de Fôlego, Adrenalina ou Evoluções reduz também os
           valores acima dele. Instabilidade e Protagonismo podem exceder o
@@ -627,11 +629,11 @@ export function Sheet(
         )}
         {field("instability", "Instabilidade atual", "num")}
         {field("hero", "Protagonismo atual", "num")}
-      </>,
+      </Fragment>,
     ],
     conditions: [
       "Condições",
-      <>
+      <Fragment key="conditions">
         {conditions.map(([k, t, e]) => (
           <div key={k}>
             {field(k, t, "check")}
@@ -649,12 +651,14 @@ export function Sheet(
             <Pencil label="Editar condição" edit={() => show(k)} />
           </div>
         ))}
-        <button onClick={() => add("condition")}>+ Personalizada</button>
-      </>,
+        <button type="button" onClick={() => add("condition")}>
+          + Personalizada
+        </button>
+      </Fragment>,
     ],
     vehicle: [
       "Veículo",
-      <>
+      <Fragment key="vehicle">
         {field("vehicle", "Nome do veículo")}
         {field("vehicleType", "Tipo(s)")}
         {field("vehicleMods", "Modificações", "long")}
@@ -679,7 +683,7 @@ export function Sheet(
             Velocidade anterior preservada até você escolher um valor de 1 a 3.
           </p>
         )}
-      </>,
+      </Fragment>,
     ],
   };
   const type = panel.split(":")[0], active = activeConditions(f);
@@ -738,6 +742,7 @@ export function Sheet(
         <div className="resources">
           {editable && (
             <button
+              type="button"
               aria-label="Limites dos recursos"
               className="limits"
               onClick={() => show("limits")}
@@ -770,6 +775,7 @@ export function Sheet(
         <h3>Condições</h3>
         {active.map(([k, t, e]) => (
           <button
+            type="button"
             key={k}
             disabled={!editable}
             title={"Remover " + t}
@@ -785,12 +791,15 @@ export function Sheet(
         ))}
         {!active.length && <small>Nenhuma ativa</small>}
         {editable && (
-          <button onClick={() => show("conditions")}>+ Condição</button>
+          <button type="button" onClick={() => show("conditions")}>
+            + Condição
+          </button>
         )}
       </section>
       <nav aria-label="Seções da ficha">
         {["Operativo", "Equipamentos", "Cyberware"].map((t, i) => (
           <button
+            type="button"
             key={i}
             aria-pressed={page === i}
             onClick={() => tab(i)}
@@ -887,6 +896,7 @@ export function Sheet(
               )
               : editable && (
                 <button
+                  type="button"
                   onClick={() => {
                     put("speed", 1);
                     show("vehicle");
@@ -922,13 +932,16 @@ export function Sheet(
           </div>
         </div>
       )}
-      <button className="backup" onClick={backup}>Exportar ficha</button>
+      <button type="button" className="backup" onClick={backup}>
+        Exportar ficha
+      </button>
       {panel && (
         <Panel title={panels[panel]?.[0] ?? labels[type]} close={close}>
           <div className="formgrid">
             {panels[panel]?.[1] ?? card(panel)}
             {editable && panel.includes(":") && (
               <button
+                type="button"
                 className="remove"
                 onClick={() => {
                   if (confirm("Remover esta entrada da ficha?")) {
@@ -941,7 +954,16 @@ export function Sheet(
               </button>
             )}
           </div>
-          <button className="accent done" onClick={close}>Concluir</button>
+          {store.edits.size > 0 && (
+            <small role="status">
+              {[...store.edits.values()].find((d) => d.error)?.error
+                ? "Edição pendente. Feche o painel para revisar."
+                : "Salvando…"}
+            </small>
+          )}
+          <button type="button" className="accent done" onClick={close}>
+            Concluir
+          </button>
         </Panel>
       )}
     </div>

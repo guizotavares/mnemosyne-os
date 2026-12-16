@@ -76,6 +76,7 @@ export function InviteControls(
       <div className="row">
         {status !== "linked" && (
           <button
+            type="button"
             disabled={busy}
             onClick={() =>
               status === "invited" ? setConfirm("issue") : act("issue")}
@@ -91,12 +92,14 @@ export function InviteControls(
                 ? (
                   <>
                     <button
+                      type="button"
                       disabled={busy}
                       onClick={() => setConfirm("replace")}
                     >
                       Trocar dispositivo
                     </button>
                     <button
+                      type="button"
                       disabled={busy}
                       onClick={() => setConfirm("disconnect")}
                     >
@@ -105,7 +108,11 @@ export function InviteControls(
                   </>
                 )
                 : (
-                  <button disabled={busy} onClick={() => act("cancel")}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act("cancel")}
+                  >
                     Cancelar convite
                   </button>
                 )}
@@ -122,10 +129,10 @@ export function InviteControls(
               ? "Encerrar o acesso anterior e gerar um novo link?"
               : "Encerrar o acesso deste jogador e cancelar convites pendentes?"}
           </p>
-          <button disabled={busy} onClick={() => act(confirm)}>
+          <button type="button" disabled={busy} onClick={() => act(confirm)}>
             Confirmar
           </button>{" "}
-          <button onClick={() => setConfirm("")}>Voltar</button>
+          <button type="button" onClick={() => setConfirm("")}>Voltar</button>
         </div>
       )}
       {link && (
@@ -135,6 +142,7 @@ export function InviteControls(
             <input readOnly value={link} onFocus={(e) => e.target.select()} />
           </label>
           <button
+            type="button"
             disabled={busy}
             onClick={async () => {
               try {
@@ -265,6 +273,7 @@ export function Team(
               style={{ "--identity": accent } as React.CSSProperties}
             >
               <button
+                type="button"
                 className="teamhead"
                 onClick={() => open(c.id)}
                 aria-label={"Abrir ficha de " + c.name}
@@ -405,6 +414,7 @@ export function Team(
                 <>
                   <div className="teamtools">
                     <button
+                      type="button"
                       aria-expanded={edit}
                       disabled={!sheets.online}
                       onClick={() => toggle(c.id + "edit")}
@@ -412,6 +422,7 @@ export function Team(
                       {edit ? "Concluir" : "Recursos"}
                     </button>
                     <button
+                      type="button"
                       aria-expanded={manage}
                       onClick={() => toggle(c.id + "manage")}
                     >
@@ -432,6 +443,7 @@ export function Team(
                           histórico ficam guardados.
                         </p>
                         <button
+                          type="button"
                           disabled={pending}
                           className="archive"
                           onClick={() => archive(c, true)}
@@ -457,7 +469,11 @@ export function Team(
           {archived.map((c) => (
             <div key={c.id}>
               <b>{c.name}</b>
-              <button disabled={pending} onClick={() => archive(c, false)}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => archive(c, false)}
+              >
                 Restaurar
               </button>
               {error?.id === c.id && <p role="alert">{error.message}</p>}

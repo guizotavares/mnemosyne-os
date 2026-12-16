@@ -19,12 +19,18 @@ export function Panel(
       aria-label={"Painel de " + title}
       onCancel={(e) => {
         e.preventDefault();
+        if (document.activeElement instanceof HTMLInputElement) {
+          document
+            .activeElement.blur();
+        }
         close();
       }}
     >
       <div className="panelhead">
         <h2>{title}</h2>
-        <button aria-label="Fechar painel" onClick={close}>×</button>
+        <button type="button" aria-label="Fechar painel" onClick={close}>
+          ×
+        </button>
       </div>
       {children}
     </dialog>

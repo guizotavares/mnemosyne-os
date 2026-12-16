@@ -114,7 +114,7 @@ function ButtonForm({
           }}
         />
       </label>
-      <button className="accent" disabled={pending}>
+      <button type="submit" className="accent" disabled={pending}>
         {pending ? "Salvando…" : submit}
       </button>
       {error && <p role="alert">{error}</p>}
@@ -173,7 +173,7 @@ function Login() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        <button className="accent" disabled={busy}>
+        <button type="submit" className="accent" disabled={busy}>
           {busy ? "Entrando…" : "Entrar"}
         </button>
         <button type="button" disabled={busy} onClick={() => setForgot(true)}>
@@ -273,10 +273,18 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
         <>
           <p>Vincule uma conta para voltar em outro dispositivo.</p>
           <div className="sc-row">
-            <button disabled={busy} onClick={() => setAccount("new")}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setAccount("new")}
+            >
               Criar conta
             </button>
-            <button disabled={busy} onClick={() => setAccount("return")}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setAccount("return")}
+            >
               Já tenho conta
             </button>
           </div>
@@ -306,7 +314,7 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
                     : "current-password"}
                 />
               </label>
-              <button disabled={busy} className="accent">
+              <button type="submit" disabled={busy} className="accent">
                 {account === "new" ? "Cadastrar e-mail" : "Confirmar conta"}
               </button>
             </form>
@@ -315,7 +323,12 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
         </>
       )}
       {name && !account && (
-        <button className="accent" onClick={enter} disabled={busy}>
+        <button
+          type="button"
+          className="accent"
+          onClick={enter}
+          disabled={busy}
+        >
           {busy
             ? "Entrando…"
             : guest
@@ -326,8 +339,12 @@ function Invitation({ token, onDone }: { token: string; onDone: () => void }) {
       {!error && !name && <p role="status">Conferindo convite…</p>}
       {error && <p role="alert">{error}</p>}
       {error && !name && /^[0-9a-f]{64}$/.test(token) &&
-        <button onClick={() => retry(attempt + 1)}>Conferir novamente</button>}
-      {error && <button onClick={onDone}>Voltar à mesa</button>}
+        (
+          <button type="button" onClick={() => retry(attempt + 1)}>
+            Conferir novamente
+          </button>
+        )}
+      {error && <button type="button" onClick={onDone}>Voltar à mesa</button>}
     </section>
   );
 }
@@ -393,7 +410,9 @@ class SceneBoundary
         <p role="alert">
           Confira a conexão e salve outras edições antes de recarregar a mesa.
         </p>
-        <button onClick={() => location.reload()}>Recarregar mesa</button>
+        <button type="button" onClick={() => location.reload()}>
+          Recarregar mesa
+        </button>
       </section>
     );
   }
@@ -550,7 +569,8 @@ function Table({ access, onRevoke, pending, uid }: {
   function navigate(page: typeof destination.page) {
     visit(true);
     setArea("scene");
-    go({ page });
+    // Returning to Cena must not replace an editor already mounted there.
+    if (page !== destination.page || page === "prepare") go({ page });
   }
   useEffect(() => {
     if (person) remember(person.id);
@@ -577,6 +597,7 @@ function Table({ access, onRevoke, pending, uid }: {
         <nav aria-label="Navegação da mesa" className="mesa-nav">
           <small>Mesa</small>
           <button
+            type="button"
             aria-pressed={where === "Ficha"}
             disabled={!mine}
             onClick={() => {
@@ -590,6 +611,7 @@ function Table({ access, onRevoke, pending, uid }: {
             <NavIcon name="Ficha" />
           </button>
           <button
+            type="button"
             aria-pressed={where === "Equipe"}
             onClick={() => {
               if (!canCloseName()) return;
@@ -601,24 +623,30 @@ function Table({ access, onRevoke, pending, uid }: {
             <NavIcon name="Equipe" />
           </button>
           <button
+            type="button"
             aria-pressed={where === "Cena"}
             onClick={() => navigate("live")}
           >
             <NavIcon name="Cena" />
           </button>
           <button
+            type="button"
             aria-pressed={where === "Netrunning"}
             onClick={() => navigate("net")}
           >
             <NavIcon name="Netrunning" />
           </button>
-          <button onClick={() => window.dispatchEvent(new Event("mn-dice"))}>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("mn-dice"))}
+          >
             <NavIcon name="Dados" />
           </button>
           {director && (
             <>
               <small>Diretor</small>
               <button
+                type="button"
                 className="prepare-link"
                 aria-pressed={where === "Preparar cena"}
                 onClick={() => navigate("prepare")}
@@ -654,6 +682,7 @@ function Table({ access, onRevoke, pending, uid }: {
             </div>
             {director && (
               <button
+                type="button"
                 className="accent"
                 onClick={() => {
                   if (!adding || canCloseName()) add(!adding);
@@ -840,7 +869,7 @@ function App() {
           </span>
         )}
         {user && !inviting && (
-          <button onClick={leave} disabled={leaving}>
+          <button type="button" onClick={leave} disabled={leaving}>
             Sair
           </button>
         )}
@@ -880,7 +909,7 @@ function App() {
           ? (
             <section className="gate">
               <p role="alert">{error}</p>
-              <button onClick={() => location.reload()}>
+              <button type="button" onClick={() => location.reload()}>
                 Tentar novamente
               </button>
             </section>

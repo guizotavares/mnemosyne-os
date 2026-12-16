@@ -378,18 +378,25 @@ function Spin(
   );
   useEffect(() => {
     const d = dialog.current!;
-    // A spectator outside the terminal can keep editing during a spin.
-    if (spectator && !document.querySelector(".roller[open]")) {
+    // Another tab can be using the same account. Never steal focus outside
+    // the terminal, including while a sheet editor is open.
+    const floating = !document.querySelector(".roller[open]");
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog:modal")) end();
+    };
+    if (floating) {
       d.classList.add("floating");
-      d.show();
+      d.open = true;
+      window.addEventListener("keydown", escape);
     } else d.showModal();
-    const dismiss = spectator
+    const dismiss = floating || spectator
       ? window.setTimeout(end, Math.max(0, row.duration - delay) + 8000)
       : undefined;
     const timer = setTimeout(() => setSkip(true), row.duration - delay);
     return () => {
       clearTimeout(timer);
       clearTimeout(dismiss);
+      window.removeEventListener("keydown", escape);
       d.close();
     };
   }, []);
@@ -403,7 +410,9 @@ function Spin(
         skip ? end() : setSkip(true);
       }}
     >
-      {spectator && !skip && <button onClick={end}>Dispensar</button>}
+      {spectator && !skip && (
+        <button type="button" onClick={end}>Dispensar</button>
+      )}
       <small>ROLETA DA MORTE</small>
       <h2>{row.author}</h2>
       <Drum r={row.result} delay={delay} spin={!skip} />
@@ -415,7 +424,7 @@ function Spin(
           ? "1 Bala Letal"
           : row.result.count + " Balas Letais"}
       </p>
-      <button onClick={() => skip ? end() : setSkip(true)}>
+      <button type="button" onClick={() => skip ? end() : setSkip(true)}>
         {skip ? "Fechar" : "Ver resultado"}
       </button>
     </dialog>
@@ -481,6 +490,7 @@ function Outcome(
                     </div>
                     {choose && !lost && r.roll.phase === "choose-loss" && (
                       <button
+                        type="button"
                         disabled={busy}
                         onClick={() => choose(g.face)}
                       >
@@ -766,7 +776,9 @@ export function Roller(
     setBusy(true);
     try {
       sessionStorage.setItem(requestKey, JSON.stringify(packet));
-    } catch {}
+    } catch {
+      // In-memory retry still uses the same request in storage-restricted browsers.
+    }
     cast({ params: packet.params, previous: mine });
     setManual("");
     fail("");
@@ -783,7 +795,9 @@ export function Roller(
         setRetry(null);
         try {
           sessionStorage.removeItem(requestKey);
-        } catch {}
+        } catch {
+          // A stale receipt can be safely reconciled with the same request ID.
+        }
         void load();
       } else {
         const e: Row = data.event;
@@ -805,7 +819,9 @@ export function Roller(
         setRetry(null);
         try {
           sessionStorage.removeItem(requestKey);
-        } catch {}
+        } catch {
+          // A stale receipt can be safely reconciled with the same request ID.
+        }
       }
     } catch {
       setRetry(packet);
@@ -883,6 +899,7 @@ export function Roller(
       <span>{call.amount} / 6 balas letais</span>
       {uid === call.actor && (
         <button
+          type="button"
           className="accent"
           disabled={blocked || pending}
           onClick={() =>
@@ -902,6 +919,7 @@ export function Roller(
       {uid === call.actor || director
         ? (
           <button
+            type="button"
             disabled={busy}
             onClick={() => void dial(call.amount, true)}
           >
@@ -909,7 +927,12 @@ export function Roller(
           </button>
         )
         : (
-          <button onClick={() => ignore(call.id)}>Dispensar</button>
+          <button
+            type="button"
+            onClick={() => ignore(call.id)}
+          >
+            Dispensar
+          </button>
         )}
     </div>
   );
@@ -954,6 +977,7 @@ export function Roller(
         {callPanel}
         {alertRow && !dialog.current?.open && (
           <button
+            type="button"
             className="rollalert"
             role="status"
             onClick={() => {
@@ -969,6 +993,7 @@ export function Roller(
         )}
       </div>
       <button
+        type="button"
         className="launch"
         aria-label="Abrir rolador"
         onClick={() => dialog.current!.showModal()}
@@ -989,6 +1014,7 @@ export function Roller(
             MNEMOSYNE <span>/ DICE</span>
           </strong>
           <button
+            type="button"
             className="history-arrow"
             aria-label={history ? "Fechar histórico" : "Abrir histórico"}
             title="Histórico da mesa"
@@ -1002,6 +1028,7 @@ export function Roller(
             <Icon name="chevron" />
           </button>
           <button
+            type="button"
             onClick={() => dialog.current!.close()}
             aria-label="Fechar rolador"
           >
@@ -1014,6 +1041,7 @@ export function Roller(
             <div className="modes">
               {(Object.keys(modes) as RollerKind[]).map((k, i) => (
                 <button
+                  type="button"
                   key={k}
                   ref={(el) => {
                     tabs.current[i] = el!;
@@ -1039,6 +1067,7 @@ export function Roller(
                   </small>
                   <div className="counter">
                     <button
+                      type="button"
                       aria-label="Diminuir"
                       disabled={n <= min || busy || pending}
                       onClick={() => change(n - 1)}
@@ -1046,6 +1075,7 @@ export function Roller(
                       −
                     </button>
                     <button
+                      type="button"
                       className="orb"
                       disabled={busy || pending}
                       onContextMenu={(e) => {
@@ -1070,6 +1100,7 @@ export function Roller(
                       {n}
                     </button>
                     <button
+                      type="button"
                       aria-label="Aumentar"
                       disabled={n >= max || busy || pending}
                       onClick={() => change(n + 1)}
@@ -1081,6 +1112,7 @@ export function Roller(
               )}
               {mode === "mnemosyne" && (
                 <button
+                  type="button"
                   className="bet"
                   disabled={busy || pending}
                   aria-pressed={bet}
@@ -1090,6 +1122,7 @@ export function Roller(
                 </button>
               )}
               <button
+                type="button"
                 className="accent throw"
                 disabled={blocked || pending || (mode === "roulette" && !!call)}
                 onClick={() =>
@@ -1107,6 +1140,7 @@ export function Roller(
             </div>
             {(offline || feedError) && mode !== "roulette" && (
               <button
+                type="button"
                 onClick={() =>
                   local(resolve({
                     step: mode,
@@ -1128,7 +1162,9 @@ export function Roller(
                 {contingency.kind === "mnemosyne" && (
                   <p>{share(contingency.roll)}</p>
                 )}
-                <button onClick={() => local(undefined)}>Descartar</button>
+                <button type="button" onClick={() => local(undefined)}>
+                  Descartar
+                </button>
               </div>
             )}
             {offline && (
@@ -1137,12 +1173,15 @@ export function Roller(
             {!offline && feedError && (
               <div role="alert">
                 Histórico sem conexão.{" "}
-                <button onClick={() => void load()}>Atualizar histórico</button>
+                <button type="button" onClick={() => void load()}>
+                  Atualizar histórico
+                </button>
               </div>
             )}
             {error && <p role="alert">{error}</p>}
             {retry && (
               <button
+                type="button"
                 disabled={busy || offline}
                 onClick={() => send(retry)}
               >
@@ -1191,7 +1230,7 @@ export function Roller(
               )}
             {view && !pending
               ? (
-                <button onClick={() => inspect(null)}>
+                <button type="button" onClick={() => inspect(null)}>
                   Voltar à minha jogada
                 </button>
               )
@@ -1200,6 +1239,7 @@ export function Roller(
                   {(["reroll", "free", "allin"] as const).map((a) =>
                     can(roll, a) && (
                       <button
+                        type="button"
                         key={a}
                         disabled={blocked}
                         onClick={() => run(a, { roll: mine!.roll_id })}
@@ -1234,6 +1274,7 @@ export function Roller(
               return (
                 <article className="entry" key={e.roll_id} data-seq={e.seq}>
                   <button
+                    type="button"
                     disabled={pending || busy}
                     onClick={() => {
                       inspect(own ? null : e);
@@ -1250,6 +1291,7 @@ export function Roller(
                     <small>{detail(e.result)}</small>
                   </button>
                   <button
+                    type="button"
                     aria-label="Copiar resultado"
                     onClick={() =>
                       clip(e)}
@@ -1273,6 +1315,7 @@ export function Roller(
                         e.result.kind === "mnemosyne" &&
                         can(e.result.roll, a) && (
                           <button
+                            type="button"
                             key={a}
                             disabled={!own || blocked}
                             onClick={() => run(a, { roll: e.roll_id })}
@@ -1309,6 +1352,7 @@ export function Roller(
             )}
             {more && events.length > 0 && (
               <button
+                type="button"
                 disabled={paging}
                 onClick={() => {
                   if (oldest.current !== null) void load(oldest.current);

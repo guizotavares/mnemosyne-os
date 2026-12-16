@@ -35,7 +35,7 @@ export function LinkEmail() {
             autoComplete="email"
           />
         </label>
-        <button disabled={busy}>Vincular e-mail</button>
+        <button type="submit" disabled={busy}>Vincular e-mail</button>
         <p role="status">{note}</p>
       </form>
     </details>
@@ -104,7 +104,11 @@ export function Restore({ open }: { open: (id: string) => Promise<void> }) {
           if (f) void restore(f);
         }}
       />
-      <button disabled={busy} onClick={() => chooser.current?.click()}>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => chooser.current?.click()}
+      >
         {busy ? "Restaurando…" : "Restaurar ficha"}
       </button>
       {issue && <p role="alert">{issue}</p>}

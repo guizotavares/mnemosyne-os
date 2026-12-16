@@ -617,7 +617,11 @@ body:has(.roller[open]) .rollnotices {
   color: #ff798a;
   text-decoration: line-through;
 }
+dialog.theater.floating button {
+  pointer-events: auto;
+}
 dialog.theater.floating {
+  pointer-events: none;
   position: fixed;
   inset: auto 12px 82px auto;
   width: min(310px,calc(100vw - 24px));

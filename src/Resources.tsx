@@ -39,6 +39,7 @@ export function Counter(
     <span className="stepper">
       {change && (
         <button
+          type="button"
           aria-label={"Diminuir " + title}
           disabled={value <= min}
           onClick={() => change(value - 1)}
@@ -49,6 +50,7 @@ export function Counter(
       <b>{value}</b>
       {change && (
         <button
+          type="button"
           aria-label={"Aumentar " + title}
           disabled={value >= max}
           onClick={() => change(value + 1)}
@@ -106,6 +108,7 @@ export function Meter(
           const cut = n > limit;
           return (
             <button
+              type="button"
               key={n}
               disabled={!change}
               aria-label={title + " " + n}
@@ -179,6 +182,7 @@ export function Chambers(
           (_, i) => (
             <span key={i} style={{ rotate: i * 60 + "deg" }}>
               <button
+                type="button"
                 style={{ rotate: -i * 60 + "deg" }}
                 disabled={!change}
                 aria-label={"Balas Letais " + (i + 1)}
@@ -193,6 +197,7 @@ export function Chambers(
       </div>
       {change && (
         <button
+          type="button"
           className="call"
           onClick={() =>
             window.dispatchEvent(
