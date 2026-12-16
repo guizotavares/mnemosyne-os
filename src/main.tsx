@@ -1,3 +1,4 @@
+import { Session } from "./Session";
 import { persist, read } from "./local";
 import { Workbench } from "./Workbench";
 import "./v2.css";
@@ -606,6 +607,12 @@ function Table({ access, onRevoke, pending, uid }: {
   return (
     <section className="workspace">
       <div className="topline">
+        <Session
+          director={director}
+          people={people}
+          own={access.character_id}
+          sheets={sheets}
+        />
         <Workbench
           store={sheets}
           director={director}

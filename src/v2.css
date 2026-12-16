@@ -30,3 +30,15 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 .skill-choice .action-grid{margin-block:8px}
 .skill-choice :is(label,select,input){display:block;min-width:0;width:100%}
 .entry .pin-action{grid-column:1/-1;justify-self:start;font-size:12px}
+.session-panel,.session-open{pointer-events:auto;font-size:13px}
+.session-open.active{border-color:var(--positive);color:var(--positive)}
+.session-panel{position:fixed;right:8px;top:calc(var(--bar) + 6px);width:min(390px,calc(100vw - 16px));max-height:calc(100dvh - var(--bar) - 94px);overflow:auto;overscroll-behavior:contain;background:#191723;border:1px solid #745794;box-shadow:0 14px 50px #0009;padding:15px;color:#f1eef9;overflow-wrap:anywhere}
+.session-panel :is(article,form){margin:12px 0;padding:12px;background:#211f30;border-left:2px solid var(--violet)}
+.session-panel :is(button,details,label){margin-block:4px}
+.session-panel :is(label:not(:has(input[type=checkbox])),select,textarea,input:not([type=checkbox]),progress){display:block;width:100%;min-width:0}
+.session-panel summary{padding:7px 0;border-bottom:1px solid var(--line)}
+.session-panel summary:has(.seal){display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px}
+.session-panel summary small{grid-column:2/-1}
+.session-panel .seal{width:32px;height:32px;grid-row:span 2}
+.session-panel progress{accent-color:var(--positive)}
+@media(max-width:900px){.topline>span,.topline>small{display:none}.session-panel{bottom:calc(64px + env(safe-area-inset-bottom));top:auto}.session-open,.work-toggle{padding:4px 6px;min-height:36px}}
