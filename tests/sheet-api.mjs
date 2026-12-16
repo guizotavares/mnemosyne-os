@@ -117,6 +117,14 @@ await ok(
 );
 await ok(write(member, keyId, null, 1));
 assert.ok((await write(member, keyId, {}, 2)).error);
+const restoreCard = (p_id, p_value = { name: "Recuperado" }) =>
+  member.rpc("restore_card", { p_id, p_field: keyId, p_version: 2, p_value });
+assert.equal((await restoreCard(other)).error.code, "42501");
+assert.ok((await restoreCard(character, { role: true })).error);
+const recovered = await ok(restoreCard(character));
+assert.equal(recovered.version, 3);
+assert.equal(recovered.field, keyId);
+assert.equal((await restoreCard(character)).error.code, "40001");
 const fields = await read(director);
 assert.equal(fields.find((r) => r.field === "instability").value, 14);
 assert.equal(fields.find((r) => r.field === "hero").value, 0);

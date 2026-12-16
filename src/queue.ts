@@ -5,6 +5,7 @@ export type Row = {
   value: Value;
   version: number;
   created_at: string;
+  revive?: boolean;
   tab?: string;
   time?: number;
 };
@@ -37,6 +38,31 @@ export function parseRow(raw: string, own: string | null): Row {
     /^(breath|instability|adrenaline|evolution|cash|limit|hero|ego|speed|bullets|stat\d\d|\w+Max)$/
       .test(r.field) && !Number.isInteger(v)
   ) throw Error("Número inválido");
+  if (
+    r.revive !== undefined &&
+    (typeof r.revive !== "boolean" ||
+      r.revive && (!v || !r.field.includes(":") || !r.version))
+  ) throw Error("Restauração inválida");
+  if (
+    r.field.includes(":") &&
+    (!uuid.test(r.field.split(":")[1]) ||
+      !/^(item|weapon|melee|condition|implant|contact|companion|advantage|experience):/
+        .test(r.field))
+  ) throw Error("Registro inválido");
+  if (
+    /^(wounded|nervous|demoralized|distracted|afraid|exhausted|collapse|rupture|egoUsed|deckHidden|vehicleHidden)$/
+      .test(r.field) && typeof v !== "boolean"
+  ) throw Error("Marcação inválida");
+  if (
+    r.field.startsWith("order") &&
+    (typeof v !== "string" ||
+      !v.split(",").every((x: string) =>
+        !x || /^[a-z]+:[a-f0-9-]{36}$/.test(x)
+      ))
+  ) throw Error("Ordem inválida");
+  if (
+    typeof v === "number" && v < 0 || /Max$/.test(r.field) && (v < 1 || v > 99)
+  ) throw Error("Quantidade inválida");
   return r;
 }
 export function reconcile(entries: [string, string][], own: string | null) {

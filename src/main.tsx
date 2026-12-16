@@ -591,16 +591,18 @@ function Table({ access, onRevoke, pending, uid }: {
     }
     const k = "mn.scroll." + sheets.scope + "." + where + "." +
       (person?.id ?? "");
-    let timer = 0;
+    let timer = 0, y: number | undefined;
     const save = () => {
       clearTimeout(timer);
-      timer = window.setTimeout(() => persist(k, window.scrollY), 100);
+      y = window.scrollY;
+      timer = window.setTimeout(() => persist(k, y), 100);
     };
     const frame = requestAnimationFrame(() => window.scrollTo(0, read(k, 0)));
     window.addEventListener("scroll", save);
     return () => {
       window.removeEventListener("scroll", save);
       cancelAnimationFrame(frame);
+      if (y !== undefined) persist(k, y);
       clearTimeout(timer);
     };
   }, [person?.id, where, sheets.online]);

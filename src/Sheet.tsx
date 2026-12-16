@@ -168,7 +168,18 @@ export function Sheet(
   },
 ) {
   const position = "mn.view." + store.scope + "." + person.id;
-  const [page, tab] = useState(() => read<number>(position, 0));
+  const [page, tab] = useState(() => {
+    const n = read<number>(position, 0);
+    return [0, 1, 2, 3].includes(n) ? n : 0;
+  });
+  const [folded, fold] = useState(() =>
+    read<Record<string, boolean>>(position + ".folded", {}) || {}
+  );
+  function collapse(group: string, value: boolean) {
+    const next = { ...folded, [group]: value };
+    persist(position + ".folded", next);
+    fold(next);
+  }
 
   const id = person.id, f = store.rows(id);
   const num = (k: string, base = 0) => Number(f[k] ?? defaults[k] ?? base);
@@ -484,6 +495,7 @@ export function Sheet(
     deck: "Cyberdeck",
   };
   function add(type: string) {
+    collapse(type === "melee" ? "weapon" : type, false);
     if (type === "implant") filter("");
     const k = type + ":" + crypto.randomUUID();
     put(k, type === "condition" ? { active: true } : initial[type] ?? {});
@@ -632,7 +644,15 @@ export function Sheet(
     return (
       <section className={"sheetbox " + type + "-group"}>
         <h3>
-          {titles[type]}
+          <button
+            type="button"
+            className="fold-section"
+            aria-expanded={!folded[type]}
+            onClick={() => collapse(type, !folded[type])}
+          >
+            {titles[type]}{" "}
+            <span aria-hidden="true">{folded[type] ? "▸" : "▾"}</span>
+          </button>
           {editable && type === "weapon" && (
             <button
               type="button"
@@ -657,36 +677,41 @@ export function Sheet(
             </button>
           )}
         </h3>
-        {!entries.length && (type === "contact" || type === "companion") && (
-          <p className="ally-empty">
-            {type === "contact"
-              ? "Pessoas de Night City que podem oferecer ajuda."
-              : "Quem acompanha o mercenário de perto."}
-          </p>
-        )}
-        {type === "implant" && !!entries.length && (
-          <select
-            aria-label="Filtrar implantes"
-            value={category}
-            onChange={(e) => filter(e.target.value)}
-          >
-            <option value="">Todas as categorias</option>
-            {categories.map((v) => <option key={v}>{v}</option>)}
-          </select>
-        )}
-        {type === "item"
-          ? [false, true].map((stored) => (
-            <div className="itemset" key={String(stored)}>
-              <strong>{stored ? "Guardados" : "Carregados"}</strong>
-              {entries.filter((k) =>
-                !!(f[k] as Card).stored === stored
+        {!folded[type] && (
+          <>
+            {!entries.length && (type === "contact" || type === "companion") &&
+              (
+                <p className="ally-empty">
+                  {type === "contact"
+                    ? "Pessoas de Night City que podem oferecer ajuda."
+                    : "Quem acompanha o mercenário de perto."}
+                </p>
+              )}
+            {type === "implant" && !!entries.length && (
+              <select
+                aria-label="Filtrar implantes"
+                value={category}
+                onChange={(e) => filter(e.target.value)}
+              >
+                <option value="">Todas as categorias</option>
+                {categories.map((v) => <option key={v}>{v}</option>)}
+              </select>
+            )}
+            {type === "item"
+              ? [false, true].map((stored) => (
+                <div className="itemset" key={String(stored)}>
+                  <strong>{stored ? "Guardados" : "Carregados"}</strong>
+                  {entries.filter((k) =>
+                    !!(f[k] as Card).stored === stored
+                  ).map(line)}
+                </div>
+              ))
+              : entries.filter((k) =>
+                type !== "implant" || !category ||
+                (f[k] as Card).category === category
               ).map(line)}
-            </div>
-          ))
-          : entries.filter((k) =>
-            type !== "implant" || !category ||
-            (f[k] as Card).category === category
-          ).map(line)}
+          </>
+        )}
       </section>
     );
   }
@@ -843,9 +868,7 @@ export function Sheet(
       limit={k === "instability" ? limit : undefined}
       setLimit={k === "instability" ? change("limit") : undefined}
       change={change(k)}
-      recent={store.history.slice().reverse().find((op) =>
-        op.field === k && op.id === id
-      )}
+      recent={store.recent.get(id+"/"+k)}
       note={k === "breath" && num(k) >= num("breathMax")
         ? "Último Gás"
         : k === "breath" && num(k) >= 8

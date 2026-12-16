@@ -84,10 +84,8 @@ class Sheets {
       for (const [k, list] of groups) {
         const current = this.edits.get(k);
         if (current?.running) {
-          this.alternatives.set(
-            k,
-            list.filter((x) => x.storage !== current.storage),
-          );
+          const rest = list.filter((x) => x.storage !== current.storage);
+          if (rest.length) this.alternatives.set(k, rest);
           continue;
         }
         const primary = current ??
@@ -148,7 +146,7 @@ class Sheets {
     const d = this.edits.get(k);
     if (d) this.removeEntry(d);
     this.edits.delete(k);
-    if (this.alternatives.get(k)?.length) this.scan();
+    if (this.alternatives.has(k)) this.scan();
   }
   resolve(k: string, index: number) {
     const d = this.edits.get(k);
@@ -185,9 +183,30 @@ class Sheets {
     this.render();
   }
   render = () => {};
+  recent = new Map<string, { before: Value; after: Value; time: number }>();
   merge = (r: Row) => {
     const k = key(r.character_id, r.field);
-    if ((this.saved.get(k)?.version ?? 0) < r.version) this.saved.set(k, r);
+    const prev = this.saved.get(k);
+    if ((prev?.version ?? 0) >= r.version) return;
+    if (
+      this.online &&
+      [
+        "breath",
+        "adrenaline",
+        "instability",
+        "hero",
+        "evolution",
+        "ego",
+        "bullets",
+        "vehicleSpeed",
+      ].includes(r.field)
+    ) {
+      const before = prev?.value ?? initialValue(r.field, r.value);
+      if (!sameValue(before, r.value)) {
+        this.recent.set(k, { before, after: r.value, time: Date.now() });
+      }
+    }
+    this.saved.set(k, r);
   };
   refresh = async () => {
     const request = ++this.refreshId;
@@ -256,9 +275,6 @@ class Sheets {
       from.pop();
       return "O valor mudou em outra edição. Mantive a versão atual.";
     }
-    if (saved?.value === null && target !== null && op.field.includes(":")) {
-      op.field = op.field.split(":")[0] + ":" + crypto.randomUUID();
-    }
     from.pop();
     to.push(op);
     this.edit(op.id, op.field, target, 0, false);
@@ -310,7 +326,12 @@ class Sheets {
             created_at: new Date().toISOString(),
           },
       };
-    draft.row = { ...draft.row, value };
+    draft.row = {
+      ...draft.row,
+      value,
+      revive: value !== null && field.includes(":") &&
+        (!remember && this.saved.get(k)?.value === null || !!draft.row.revive),
+    };
     if (this.alternatives.get(k)?.length) draft.error = "Várias edições";
     this.edits.set(k, draft);
     this.confirmed = false;
@@ -347,12 +368,15 @@ class Sheets {
       return;
     }
     d.running = true;
-    const { data, error } = await db!.rpc("save_sheet", {
-      p_id: r.character_id,
-      p_field: r.field,
-      p_value: r.value,
-      p_version: r.version,
-    }).abortSignal(timeoutSignal(15000));
+    const { data, error } = await db!.rpc(
+      r.revive ? "restore_card" : "save_sheet",
+      {
+        p_id: r.character_id,
+        p_field: r.field,
+        p_value: r.value,
+        p_version: r.version,
+      },
+    ).abortSignal(timeoutSignal(15000));
     if (error?.code === "40001") {
       // Keep the write lock until the current version is known. A failed
       // reread must allow retry, never offer to overwrite an unknown value.
@@ -393,7 +417,11 @@ class Sheets {
     this.confirmed = true;
     if (r === d.row) this.clear(k);
     else {
-      d.row = { ...d.row, version: receipt.version };
+      d.row = {
+        ...d.row,
+        version: receipt.version,
+        revive: receipt.value === null && d.row.value !== null,
+      };
       this.cache(d);
       void this.flush(k);
     }
@@ -417,7 +445,7 @@ class Sheets {
           this.render();
           return;
         }
-        d.row = { ...d.row, version: saved.version };
+        d.row = { ...d.row, version: saved.version, revive: false };
         if (d.row.tab !== tabId) {
           this.removeEntry(d);
           d.storage = undefined;

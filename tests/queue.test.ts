@@ -25,3 +25,24 @@ test("Reconcilia todas as abas sem depender da ordem do armazenamento", () => {
   }
   assert.equal(reconcile(items, crypto.randomUUID()).groups.size, 0);
 });
+
+test("Apenas cartões válidos e versionados permitem desfazer exclusão", () => {
+  const card = {
+    ...JSON.parse(row(3)),
+    field: "item:" + id,
+    value: { name: "Kit" },
+    revive: true,
+  };
+  const data: [string, string][] = [
+    {},
+    { field: "item:" + "-".repeat(36) },
+    { revive: 1 },
+    { version: 0 },
+    { value: null },
+    { field: "deck" },
+    { field: "collapse", value: "false", revive: false },
+  ].map((props, i) => [String(i), JSON.stringify({ ...card, ...props })]);
+  const { groups, bad } = reconcile(data, id);
+  assert.equal(groups.size, 1);
+  assert.equal(bad.size, 6);
+});

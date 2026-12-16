@@ -57,6 +57,21 @@ const state = async (who) =>
   );
 await ok(request(director, "episode", episode, data));
 try {
+  const participant = await ok(players[0].rpc("session_sync"));
+  assert.deepEqual(participant.recent, []);
+  assert.ok(
+    (await ok(director.rpc("session_sync"))).recent.includes(people[0]),
+  );
+  const notes = (client, p_before, p_notes) =>
+    client.rpc("episode_notes", { p_id: episode, p_before, p_notes });
+  assert.ok((await notes(players[0], "", "Intruso")).error);
+  await ok(notes(director, "", "Rascunho privado"));
+  assert.equal((await notes(director, "", "Outra cópia")).error.code, "40001");
+  assert.ok(
+    !JSON.stringify(await ok(players[0].rpc("session_sync"))).includes(
+      "Rascunho privado",
+    ),
+  );
   await ok(request(director, "test", test, data));
   await ok(request(director, "test", test, data));
   assert.ok((await request(players[0], "end", test)).error);
@@ -115,6 +130,37 @@ try {
     (await state(director)).entries.find((e) => e.id === people[2]).event.id,
     results[2].id,
   );
+  const spin = randomUUID();
+  await ok(
+    players[4].rpc("roulette_ready", {
+      p_id: spin,
+      p_cancel: false,
+      p_amount: 2,
+    }),
+  );
+  const [roulette, during] = await Promise.all([
+    ok(
+      call(players[4], "roll", {
+        request: spin,
+        params: { step: "roulette", count: 2, expected: results[4].seq },
+      }),
+    ),
+    ok(
+      call(players[3], "roll", {
+        request: randomUUID(),
+        params: { step: "coin", expected: results[3].seq },
+      }),
+    ),
+  ]);
+  assert.equal(roulette.event.test_id, null);
+  assert.equal(during.event.test_id, null);
+  assert.equal(
+    (await state(players[1])).entries.find((e) => e.id === people[4]).event.id,
+    results[4].id,
+  );
+  console.log(
+    "PASS presença, notas privadas, concorrência, roleta e moeda durante o teste",
+  );
   await ok(request(director, "end", test));
   assert.ok((await state(players[4])).ended);
   const other = randomUUID();
@@ -129,7 +175,14 @@ try {
     "PASS 5 participantes, recibos, permissões, jogada avulsa, encerramento e cancelamento",
   );
 } finally {
-  await ok(request(director, "finish", episode, { notes: "Privado" }));
+  await ok(
+    director.rpc("episode_notes", {
+      p_id: episode,
+      p_before: "Rascunho privado",
+      p_notes: "Privado",
+      p_close: true,
+    }),
+  );
 }
 assert.equal(
   (await ok(players[0].rpc("session_view"))).episodes[0].notes,
