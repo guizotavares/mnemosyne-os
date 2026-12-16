@@ -1,3 +1,4 @@
+import { persist, read } from "./local";
 import { Workbench } from "./Workbench";
 import "./v2.css";
 import { LinkEmail, Restore } from "./Continuity";
@@ -478,7 +479,9 @@ function Table({ access, onRevoke, pending, uid }: {
   const [destination, go] = useState<{ page: "net" | "live" | "prepare" }>({
     page: "live",
   });
-  const [last, remember] = useState<string | null>(null);
+  const [last, remember] = useState<string | null>(() =>
+    read("mn.last." + sheets.scope, null)
+  );
   const [visited, visit] = useState(false);
   const [people, setPeople] = useState<Member[]>([]),
     [selected, select] = useState<string | null>(access.character_id),
@@ -581,9 +584,25 @@ function Table({ access, onRevoke, pending, uid }: {
     if (page !== destination.page || page === "prepare") go({ page });
   }
   useEffect(() => {
-    if (person) remember(person.id);
-    window.scrollTo(0, 0);
-  }, [person?.id, area, destination]);
+    if (person) {
+      remember(person.id);
+      persist("mn.last." + sheets.scope, person.id);
+    }
+    const k = "mn.scroll." + sheets.scope + "." + where + "." +
+      (person?.id ?? "");
+    let timer = 0;
+    const save = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => persist(k, window.scrollY), 100);
+    };
+    const frame = requestAnimationFrame(() => window.scrollTo(0, read(k, 0)));
+    window.addEventListener("scroll", save);
+    return () => {
+      window.removeEventListener("scroll", save);
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [person?.id, where, sheets.online]);
   return (
     <section className="workspace">
       <div className="topline">
@@ -602,6 +621,9 @@ function Table({ access, onRevoke, pending, uid }: {
       </div>
       <div>
         <Roller
+          sheets={sheets}
+          people={people}
+          own={access.character_id}
           uid={uid}
           director={director}
           bullets={access.character_id

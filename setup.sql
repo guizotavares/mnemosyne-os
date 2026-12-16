@@ -2080,4 +2080,222 @@ end $$;
 revoke all on function mesa_private.game_data(),public.export_game(),public.restore_game(jsonb,uuid) from public,anon,authenticated;
 grant execute on function public.export_game(),public.restore_game(jsonb,uuid) to authenticated;
 
+create or replace function mesa_private.check_sheet(k text,v jsonb)
+returns boolean language plpgsql immutable set search_path='' as $$
+declare
+ kind text:=split_part(k,':',1); item record; allowed text; upper_bound int;
+begin
+ if k is null or length(k)>80 then return false; end if;
+ if k ~ '^(melee|contact|companion|weapon|advantage|item|experience|implant|condition):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or k in ('armor','deck','shield') then
+   if v is null then return k like '%:%';end if;
+   if jsonb_typeof(v)<>'object' then return false;end if;
+   allowed:=case kind
+    when 'melee' then 'name effect mods icon'
+    when 'contact' then 'name bond aid flaw icon'
+    when 'companion' then 'name bond aid flaw icon specialty stat0 stat1 stat2 stat3 stat4 maximum loss'
+    when 'weapon' then 'name cc c m l factory mods capacity loaded reserve unit icon'
+    when 'advantage' then 'name effect used icon color'
+    when 'item' then 'name quantity effect icon stored'
+    when 'experience' then 'name effect used type icon'
+    when 'implant' then 'name category charge damaged used effect variant capacity upgradeUsed mods icon'
+    when 'condition' then 'name active effect icon'
+    when 'shield' then 'armored loss maximum'
+    else 'name capacity effect mods frequency used upgradeUsed icon' end;
+   for item in select * from jsonb_each(v) loop
+     if not item.key=any(string_to_array(allowed,' ')) or not coalesce(mesa_private.check_sheet('_'||item.key,item.value),false)
+       then return false; end if;
+   end loop;
+   if kind='companion' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,3);end if;
+   if kind='shield' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,case when v->>'armored'='true' then 6 else 3 end);end if;
+   return true;
+ end if;
+ if v is null then return false; end if;
+ if k ~ '^order(weapon|contact|companion|condition|item|implant|experience|advantage)$' then
+  return jsonb_typeof(v)='string' and length(v#>>'{}')<=60000 and (v#>>'{}') ~ '^(([a-z]+:[0-9a-f-]{36})(,[a-z]+:[0-9a-f-]{36})*)?$';
+ end if;
+ if k in ('breathMax','adrenalineMax','heroMax','evolutionMax','_maximum') then
+   return jsonb_typeof(v)='number' and v::text ~ '^[1-9][0-9]?$';
+ end if;
+ -- Both legacy texts may contain 20,000 characters each.
+ if k in ('_stored','vehicleHidden','deckHidden') then return jsonb_typeof(v)='boolean'; end if;
+ if k='_color' then return jsonb_typeof(v)='string' and v#>>'{}' in ('Violeta','Turquesa','Ouro','Rosa','Verde','Azul');end if;
+ if k in ('annotations','cyberAnnotations') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=42000; end if;
+ if k='vehicleSpeed' then return v='""'::jsonb or (jsonb_typeof(v)='number' and v::text ~ '^[0-6]$');end if;
+ if k ~ '^_stat[0-4]$' then return jsonb_typeof(v)='number' and v::text ~ '^[2-9]$';end if;
+ if k='portrait' then return jsonb_typeof(v)='string' and length(v#>>'{}')<=240000 and (v#>>'{}'='' or v#>>'{}' ~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$');end if;
+ if k in ('vehicleIcon','_icon') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=24; end if;
+ if k in ('egoUsed','rupture','wounded','nervous','demoralized','distracted','afraid','exhausted','collapse',
+ '_loaded','_active','_used','_damaged','_upgradeUsed','_armored') then return jsonb_typeof(v)='boolean';end if;
+ if k in ('archetype','profile','job','mission','motto','flaw','motivation','equipment','storage','extraAmmo',
+ 'vehicle','vehicleType','vehicleMods','vehicleCapacity','cyberNotes','fashion','_bond','_aid','_flaw','_specialty','_name','_cc','_c','_m','_l','_factory','_mods','_capacity','_effect','_frequency') then
+   return jsonb_typeof(v)='string' and length(v#>>'{}')<=20000;
+ end if;
+ if jsonb_typeof(v)='string' then
+  return case k
+   when 'age' then v#>>'{}' in ('','Jovem','Adulto','Idoso')
+   when '_type' then v#>>'{}' in ('','Conquista','Cicatriz','Vínculo','Reputação')
+   when '_unit' then v#>>'{}' in ('Pentes','Unidades')
+   when '_variant' then v#>>'{}' in ('','Fábrica','Update','Jailbreak')
+   when '_category' then v#>>'{}' in ('','Cérebro','Sistema Nervoso','Olhos','Coração','Braços','Mãos','Pernas','Corpo','Esqueleto','Pele')
+   else false end;
+ end if;
+ upper_bound:=case
+  when k='limit' then 12 when k in ('breath','adrenaline','evolution','_loss') then 99 when k='hero' then 2147483647
+  when k in ('bullets','speed') then 6
+  when k~'^stat[0-4][0-4]$' then 3
+  when k in ('instability','ego','cash','charge','excess','_reserve','_quantity','_charge') then 2147483647
+  else -1 end;
+ return jsonb_typeof(v)='number' and v::text ~ '^[0-9]+$' and v::text::numeric<=upper_bound;
+end $$;
+revoke all on function mesa_private.check_sheet(text,jsonb) from public,anon,authenticated;
+
+alter table public.roll_events add column if not exists test_id uuid,add column if not exists episode_id uuid,add column if not exists skill_label text;
+create table if not exists mesa_private.episodes(
+ id uuid primary key, number int not null check(number between 1 and 999999), name text not null check(length(name)<=160),
+ participants uuid[] not null, started timestamptz default now(), ended timestamptz, notes text not null default '' check(length(notes)<=20000));
+create unique index if not exists current_episode on mesa_private.episodes((true)) where ended is null;
+create table if not exists mesa_private.tests(
+ id uuid primary key,name text not null check(length(name) between 1 and 160),description text check(length(description)<=3000),
+ suggestion jsonb,episode_id uuid,started timestamptz default now(),ended timestamptz,cancelled boolean default false);
+create table if not exists mesa_private.entries(
+ test_id uuid references mesa_private.tests(id),character_id uuid references public.characters(id),
+ roll_id uuid unique,completed boolean default false, primary key(test_id,character_id));
+create table if not exists mesa_private.roll_plan(
+ actor uuid,request uuid,test_id uuid,label text check(length(label)<=180),created timestamptz default now(),primary key(actor,request));
+revoke all on mesa_private.episodes,mesa_private.tests,mesa_private.entries,mesa_private.roll_plan from public,anon,authenticated;
+create table if not exists public.session_signal(singleton boolean primary key check(singleton),seq bigint default 0);
+insert into public.session_signal values(true,0) on conflict do nothing;
+alter table public.session_signal enable row level security;
+revoke all on public.session_signal from public,anon,authenticated;
+grant select on public.session_signal to authenticated;
+drop policy if exists session_reader on public.session_signal;
+create policy session_reader on public.session_signal for select to authenticated using ((select public.my_access()) is not null);
+do $$ begin
+ if exists(select from pg_publication where pubname='supabase_realtime') and not exists(select from pg_publication_tables where pubname='supabase_realtime' and tablename='session_signal') then
+ alter publication supabase_realtime add table public.session_signal;end if;
+end $$;
+
+create or replace function public.session_action(p_action text,p_id uuid,p_data jsonb default '{}') returns void
+language plpgsql security definer set search_path='' as $$
+declare m mesa_private.memberships; ids uuid[]; t mesa_private.tests;
+begin
+ select * into m from mesa_private.memberships where user_id=auth.uid() and active for share;
+ if not found or p_id is null or jsonb_typeof(p_data) is distinct from 'object' or length(p_data::text)>60000 then raise insufficient_privilege;end if;
+ if p_action='plan' then
+  delete from mesa_private.roll_plan where actor=m.user_id and created<now()-interval '2 days';
+  if p_data->>'test' is not null and not exists(select from mesa_private.entries e join mesa_private.tests s on s.id=e.test_id
+    where e.test_id=(p_data->>'test')::uuid and e.character_id=m.character_id and (s.ended is null and e.roll_id is null or exists(select from mesa_private.roll_receipts where actor=m.user_id and request=p_id)))
+   then raise exception 'Participação indisponível.' using errcode='22023';end if;
+  insert into mesa_private.roll_plan(actor,request,test_id,label) values(m.user_id,p_id,(p_data->>'test')::uuid,p_data->>'label') on conflict do nothing;
+  if not exists(select from mesa_private.roll_plan where actor=m.user_id and request=p_id and test_id is not distinct from (p_data->>'test')::uuid and label is not distinct from p_data->>'label')
+  then raise invalid_parameter_value;end if;
+  return;
+ elsif p_action='complete' then
+  perform from mesa_private.tests where id=p_id and ended is null for share;
+  if not found then raise invalid_parameter_value;end if;
+  update mesa_private.entries e set completed=true where test_id=p_id and character_id=m.character_id and roll_id is not null
+   and (select r.result#>>'{roll,phase}' from public.roll_events r where r.roll_id=e.roll_id order by version desc limit 1)<>'choose-loss';
+  if not found then raise invalid_parameter_value;end if;
+ elsif m.role<>'director' then raise insufficient_privilege;
+ elsif p_action in ('test','episode') then
+  select array_agg(distinct x::uuid) into ids from jsonb_array_elements_text(p_data->'people') x;
+  if coalesce(cardinality(ids),0)>200 or exists(select from unnest(ids) i where not exists(select from public.characters c where c.id=i and archived_at is null)) then raise invalid_parameter_value;end if;
+  if p_action='episode' then
+   insert into mesa_private.episodes(id,number,name,participants) values(p_id,(p_data->>'number')::integer,coalesce(p_data->>'name',''),coalesce(ids,'{}')) on conflict(id) do nothing;
+  else
+   if ids is null or length(coalesce(p_data->>'difficulty',''))>50 or coalesce(p_data->>'skill','')!~'^(stat[0-4][1-4])?$' or coalesce(p_data->>'attr','')!~'^[0-4]?$' then raise invalid_parameter_value;end if;
+   insert into mesa_private.tests(id,name,description,suggestion,episode_id)
+   values(p_id,trim(p_data->>'name'),p_data->>'description',jsonb_build_object('difficulty',p_data->>'difficulty','skill',p_data->>'skill','attr',p_data->>'attr'),(select id from mesa_private.episodes where ended is null))
+   on conflict(id) do nothing returning * into t;
+   if found then insert into mesa_private.entries(test_id,character_id) select p_id,unnest(ids);end if;
+  end if;
+ elsif p_action in ('end','cancel') then
+  update mesa_private.tests set ended=now(),cancelled=p_action='cancel' where id=p_id and ended is null;
+ elsif p_action='finish' then
+  update mesa_private.episodes set ended=now(),notes=coalesce(p_data->>'notes','') where id=p_id and ended is null;
+ elsif p_action='resume' then
+  update mesa_private.episodes set ended=null where id=p_id and ended is not null;
+ else raise invalid_parameter_value;end if;
+ update public.session_signal set seq=seq+1;
+end $$;
+
+create or replace function public.session_view(p_archive boolean default false) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare m mesa_private.memberships;
+begin
+ select * into m from mesa_private.memberships where user_id=auth.uid() and active;
+ if not found then raise insufficient_privilege;end if;
+ return jsonb_build_object('episodes',coalesce((select jsonb_agg(case when m.role='director' then to_jsonb(s) else to_jsonb(s)-'notes' end order by started desc) from mesa_private.episodes s),'[]'),
+ 'tests',coalesce((select jsonb_agg(to_jsonb(t)||jsonb_build_object('entries',(select jsonb_agg(jsonb_build_object('id',e.character_id,'completed',e.completed,'event',
+ (select to_jsonb(r) from public.roll_events r where r.roll_id=e.roll_id order by r.version desc limit 1)) order by e.character_id)
+ from mesa_private.entries e where e.test_id=t.id)) order by t.started desc)
+ from mesa_private.tests t where (p_archive or t.ended is null) and (m.role='director' or exists(select from mesa_private.entries where test_id=t.id and character_id=m.character_id))),'[]'));
+end $$;
+revoke all on function public.session_view(boolean),public.session_action(text,uuid,jsonb) from public,anon;
+grant execute on function public.session_view(boolean),public.session_action(text,uuid,jsonb) to authenticated;
+
+create or replace function public.roll_command(p_actor uuid,p_request uuid,p_params jsonb,p_result jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ plan mesa_private.roll_plan; ep uuid; ended_test boolean; done boolean; m mesa_private.memberships; r mesa_private.roll_receipts; h public.roll_events; e public.roll_events;
+ action text:=p_params->>'step'; fresh boolean:=action in ('mnemosyne','coin','d6','roulette');
+begin
+ select * into m from mesa_private.memberships where user_id=p_actor and active for update;
+ if not found then return '{"error":"Acesso revogado."}'; end if;
+ select * into r from mesa_private.roll_receipts where actor=p_actor and request=p_request;
+ if found then
+   if r.params<>p_params then return '{"error":"Identificador já usado."}'; end if;
+   select * into e from public.roll_events where seq=r.event_seq;
+   return jsonb_build_object('event',e);
+ end if;
+ select * into h from public.roll_events where actor=p_actor order by seq desc limit 1;
+ if (p_params->>'expected')::bigint is distinct from coalesce(h.seq,0) then
+   return '{"error":"Sua jogada mudou em outra janela. Confira o histórico."}';
+ end if;
+ if fresh then
+   if h.result#>>'{roll,phase}'='choose-loss' then return '{"error":"Escolha a perda primeiro."}'; end if;
+ elsif h.roll_id is null or h.roll_id is distinct from (p_params->>'roll')::uuid or h.result->>'kind'<>'mnemosyne'
+   or not coalesce(case action
+     when 'lose' then h.result#>>'{roll,phase}'='choose-loss'
+     when 'allin' then h.result#>>'{roll,phase}'='improved'
+     else action in ('free','reroll') and h.result#>>'{roll,phase}'='initial' end,false)
+ then return '{"error":"Etapa indisponível."}'; end if;
+ if action='roulette' then
+   perform pg_advisory_xact_lock(72831642);
+   if not exists(select from public.roulette_call where id=p_request and actor=p_actor and amount=(p_params->>'count')::int and expires_at>clock_timestamp())
+   then return '{"error":"Chamada expirada ou cancelada."}';end if;
+   if exists(select from public.roll_events where step='roulette' and at+duration*interval '1 millisecond'>clock_timestamp()) then
+     return '{"error":"Aguarde o giro da mesa terminar."}';
+   end if;
+ end if;
+ if fresh then
+   select * into plan from mesa_private.roll_plan where actor=p_actor and request=p_request;
+   if found and action<>'mnemosyne' then return '{"error":"Teste inválido."}';end if;
+   select id into ep from mesa_private.episodes where ended is null for share;
+ else
+   plan.test_id:=h.test_id;plan.label:=h.skill_label;ep:=h.episode_id;
+ end if;
+ if plan.test_id is not null then
+   select ended is not null into ended_test from mesa_private.tests where id=plan.test_id for share;
+   select completed into done from mesa_private.entries where test_id=plan.test_id and character_id=m.character_id and
+     (fresh and roll_id is null or not fresh and roll_id=h.roll_id) for update;
+   if not found or ((ended_test or done) and action<>'lose') then return '{"error":"Participação já registrada ou encerrada."}';end if;
+ end if;
+ if p_result is null then return jsonb_build_object('head',h.result); end if;
+ insert into public.roll_events(episode_id,test_id,skill_label,actor,character_id,author,roll_id,version,step,result,duration,at)
+ values(ep,plan.test_id,plan.label,p_actor,m.character_id,coalesce((select name from public.characters where id=m.character_id),'Diretor'),
+ case when fresh then gen_random_uuid() else h.roll_id end,case when fresh then 1 else h.version+1 end,
+ action,p_result,case action when 'roulette' then 5000
+ when 'coin' then 1200 when 'lose' then 0 else 550 end,clock_timestamp()) returning * into e;
+ if action='roulette' then update public.roulette_call set expires_at=clock_timestamp() where id=p_request;end if;
+ if plan.test_id is not null then
+  if fresh then update mesa_private.entries set roll_id=e.roll_id where test_id=plan.test_id and character_id=m.character_id;end if;
+  update public.session_signal set seq=seq+1;
+ end if;
+ insert into mesa_private.roll_receipts values(p_actor,p_request,p_params,e.seq);
+ return jsonb_build_object('event',e);
+end $$;
+revoke all on function public.roll_command(uuid,uuid,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.roll_command(uuid,uuid,jsonb,jsonb) to service_role;
+
 commit;

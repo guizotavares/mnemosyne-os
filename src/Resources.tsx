@@ -71,6 +71,8 @@ export function Meter(
     note,
     limit = max,
     compact = false,
+    roll,
+    recent,
     setLimit,
     min = 0,
     unbounded = false,
@@ -83,6 +85,8 @@ export function Meter(
     note?: string;
     limit?: number;
     compact?: boolean;
+    roll?: () => void;
+    recent?: { before: Value; after: Value; time: number };
     setLimit?: Setter;
     min?: number;
     unbounded?: boolean;
@@ -92,7 +96,27 @@ export function Meter(
   return (
     <div className={"meter " + tint + (compact ? " compact" : "")}>
       <div>
-        <b>{title}</b>
+        {roll
+          ? (
+            <button
+              type="button"
+              className="roll-stat"
+              title={"Rolar " + title}
+              onClick={roll}
+            >
+              {title}
+            </button>
+          )
+          : <b>{title}</b>}
+        {recent && (
+          <details className="recent">
+            <summary aria-label={"Última alteração de " + title}>↶</summary>
+            <small>
+              {String(recent.before)} → {String(recent.after)} ·{" "}
+              {new Date(recent.time).toLocaleTimeString()}
+            </small>
+          </details>
+        )}
         <output>{value}{!compact && <span>/ {limit}</span>}</output>
       </div>
       <div

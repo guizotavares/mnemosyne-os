@@ -1,3 +1,6 @@
+import { combination, Picker, type PickRoll, useFilters } from "./RollTools";
+import type { Store } from "./useSheets";
+import type { Member } from "./Team";
 import { campaign, persist, read } from "./local";
 import { FunctionRegion } from "@supabase/supabase-js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -223,7 +226,7 @@ const stages: Record<string, string> = {
   allin: "Tudo ou Nada",
   lose: "Perda",
 };
-function label(r: Result) {
+export function label(r: Result) {
   switch (r.kind) {
     case "mnemosyne":
       return summary(r.roll.dice) +
@@ -277,7 +280,7 @@ function Timeline({ steps }: { steps: Row[] }) {
     </>
   );
 }
-function Breakdown({ result }: { result: Result }) {
+export function Breakdown({ result }: { result: Result }) {
   if (result.kind === "coin") {
     return (
       <span className="coin-mini">
@@ -479,7 +482,7 @@ function Outcome(
   const r = row.result;
   const [offset] = useState(() => Math.max(0, delay));
   const [fresh] = useState(() =>
-    offset < row.duration &&
+    offset < row.duration && document.documentElement.dataset.motion !== "2" &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches
   );
   const [motion, animate] = useState(fresh);
@@ -612,7 +615,12 @@ function ThrowMotion(
   );
 }
 
-type Packet = { request: string; params: Params; action: "roll" };
+type Packet = {
+  context?: { test?: string; label: string };
+  request: string;
+  params: Params;
+  action: "roll";
+};
 function pendingRoll(prefix: string, uid: string): Packet | null {
   try {
     const legacy = "mn.jogada." + uid, old = sessionStorage.getItem(legacy);
@@ -643,7 +651,10 @@ function pendingRoll(prefix: string, uid: string): Packet | null {
   }
 }
 export function Roller(
-  { bullets, uid, director }: {
+  { bullets, uid, director, sheets, people, own }: {
+    sheets: Store;
+    people: Member[];
+    own: string | null;
     bullets?: number;
     uid: string;
     director: boolean;
@@ -691,6 +702,33 @@ export function Roller(
     [mine, setMine] = useState<Row | null>(null),
     [spin, setSpin] = useState<Row | null>(null);
   const sound = useRollSound(mine);
+  const filters = useFilters(people, history);
+  const pinKey = "mn.pin." + sheets.scope,
+    configKey = "mn.lastRoll." + sheets.scope;
+  const [pin, fix] = useState<string>(() => read(pinKey, ""));
+  const [oldPin, storedPin] = useState<Row>();
+  useEffect(() => {
+    persist(pinKey, pin);
+    if (!pin) return;
+    let live = true;
+    void db!.from("roll_events").select("*").eq("roll_id", pin).order(
+      "version",
+      { ascending: false },
+    ).limit(1).then(({ data }) => {
+      if (live) storedPin(data?.[0]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [pin]);
+  const pinned = events.find((e) => e.roll_id === pin) ??
+    (oldPin?.roll_id === pin ? oldPin : undefined);
+  const [pick, configure] = useState<PickRoll>();
+  const combo = pick && combination(pick, sheets);
+  useEffect(() => {
+    if (combo && !pick?.manual) setCount(Math.min(9, Math.max(2, combo.total)));
+  }, [combo?.total, pick]);
+
   const [casting, cast] = useState<
     { params: Params; previous: Row | null } | null
   >(null);
@@ -805,6 +843,7 @@ export function Roller(
       if (
         e.seq > top.current && top.current >= 0 && e.seq > noticeSeq.current
       ) {
+        if (e.actor !== uid) sound.table(e.result);
         notify(e);
         noticeSeq.current = e.seq;
       }
@@ -860,6 +899,12 @@ export function Roller(
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [load, uid]);
+  useEffect(() => {
+    if (
+      filters.active && history && more && !paging && !pageError &&
+      oldest.current
+    ) void load(oldest.current);
+  }, [filters.active, history, more, paging, pageError, events, load]);
   const roll = mine?.result.kind === "mnemosyne" ? mine.result.roll : null;
   const pending = roll?.phase === "choose-loss",
     blocked = busy || !!retry || !ready || offline;
@@ -891,6 +936,21 @@ export function Roller(
         if (check.error) throw check.error;
         confirmed = check.data;
       }
+      if (!confirmed && packet.context) {
+        const { error } = await db!.rpc("session_action", {
+          p_action: "plan",
+          p_id: packet.request,
+          p_data: packet.context,
+        });
+        if (error) {
+          if (["22023", "42501"].includes(error.code)) {
+            complete(packet);
+            fail("Participação indisponível. Atualize o teste.");
+            return;
+          }
+          throw error;
+        }
+      }
       const { error, data } = confirmed
         ? { error: null, data: { event: confirmed } }
         : await db!.functions.invoke("mesa", {
@@ -899,7 +959,11 @@ export function Roller(
               "https://runrlqtrnaamjaxkcjap.supabase.co"
             ? FunctionRegion.UsWest2
             : FunctionRegion.Any,
-          body: packet,
+          body: {
+            action: "roll",
+            request: packet.request,
+            params: packet.params,
+          },
           timeout: 12000,
         });
       if (error) {
@@ -919,7 +983,14 @@ export function Roller(
           seen.current = e.seq;
           setSpin(e);
         }
-        if (packet.params.step === "mnemosyne") setBet(false);
+        if (packet.params.step === "mnemosyne") {
+          setBet(false);
+          configure(undefined);
+        }
+        if (["mnemosyne", "d6", "coin"].includes(packet.params.step)) {
+          persist(configKey, packet.params);
+        }
+        if (e.test_id) window.dispatchEvent(new Event("mn-tests"));
         setMine((old) => old && old.seq > e.seq ? old : e);
         setEvents((prev) =>
           [e, ...prev.filter((x) => x.id !== e.id)].sort((a, b) =>
@@ -947,6 +1018,9 @@ export function Roller(
     void send({
       action: "roll",
       request: crypto.randomUUID(),
+      context: step === "mnemosyne" && pick && combo
+        ? { test: pick.test, label: combo.label }
+        : undefined,
       params: { step, expected: mine?.seq ?? 0, ...fields },
     });
   }
@@ -954,6 +1028,7 @@ export function Roller(
     max = mode === "roulette" ? 6 : 9;
   const n = mode === "roulette" ? risk : count;
   function change(v: number) {
+    if (pick) configure({ ...pick, manual: true });
     (mode === "roulette" ? setRisk : setCount)(Math.max(min, Math.min(max, v)));
   }
   const dial = async (amount: number, cancel = false) => {
@@ -1001,15 +1076,43 @@ export function Roller(
       toggleHistory(true);
       notify(null);
     };
+    const skill = (event: Event) => {
+      if (busy || pending) return;
+      const x = (event as CustomEvent<PickRoll>).detail;
+      if (
+        !x || !people.some((c) => c.id === x.id) || (!director && x.id !== own)
+      ) return;
+      configure(x);
+      select("mnemosyne");
+      inspect(null);
+      toggleHistory(false);
+      show();
+    };
+    const repeat = () => {
+      if (busy || pending) return;
+      const prev = read<Params | null>(configKey, null);
+      if (!prev || !["mnemosyne", "coin", "d6"].includes(prev.step)) return;
+      configure(undefined);
+      select(prev.step as RollerKind);
+      setCount(prev.count ?? 5);
+      setBet(!!prev.bet);
+      inspect(null);
+      toggleHistory(false);
+      show();
+    };
+    window.addEventListener("mn-skill", skill);
+    window.addEventListener("mn-repeat", repeat);
     window.addEventListener("mn-history", past);
     window.addEventListener("mn-dice", show);
     window.addEventListener("mn-roulette", fromSheet);
     return () => {
+      window.removeEventListener("mn-skill", skill);
+      window.removeEventListener("mn-repeat", repeat);
       window.removeEventListener("mn-history", past);
       window.removeEventListener("mn-dice", show);
       window.removeEventListener("mn-roulette", fromSheet);
     };
-  }, []);
+  }, [busy, pending, people]);
   const callPanel = call && ignored !== call.id && (
     <div className="callbox" role="status">
       <b>Roleta da Morte · {call.author}</b>
@@ -1092,6 +1195,21 @@ export function Roller(
     <>
       <div className="rollnotices">
         {callPanel}
+        {pinned && (
+          <div className="pin-row">
+            <button
+              className="rollalert"
+              onClick={() => {
+                inspect(pinned);
+                dialog.current?.showModal();
+              }}
+            >
+              ◆ {pinned.author} · {label(pinned.result)}
+              <Breakdown result={pinned.result} />
+            </button>
+            <button aria-label="Desafixar" onClick={() => fix("")}>×</button>
+          </div>
+        )}
         {!dialog.current?.open &&
           notices.map(({ row: alertRow }) => (
             <div className="notice-row" key={alertRow.roll_id}>
@@ -1137,6 +1255,7 @@ export function Roller(
       <dialog
         className={history ? "roller expanded" : "roller"}
         onClose={() => {
+          configure(undefined);
           toggleHistory(false);
           inspect(null);
         }}
@@ -1209,6 +1328,7 @@ export function Roller(
                   aria-pressed={mode === k}
                   disabled={busy || pending}
                   onClick={() => {
+                    configure(undefined);
                     select(k);
                     inspect(null);
                     if (k === "mnemosyne") setCount((c) => Math.max(2, c));
@@ -1219,6 +1339,14 @@ export function Roller(
                 </button>
               ))}
             </div>
+            {pick && mode === "mnemosyne" && (
+              <Picker value={pick} set={configure} sheets={sheets} />
+            )}
+            {combo && !pick?.manual && (combo.total < 2 || combo.total > 9) && (
+              <small>
+                {combo.total} dados · reserva ajustada ao limite de 2 a 9
+              </small>
+            )}
             <div className="controls">
               {mode !== "coin" && (
                 <div>
@@ -1356,7 +1484,8 @@ export function Roller(
             )}
             {casting && (mine?.seq ?? 0) <= casting.params.expected &&
                 casting.params.step !== "lose" &&
-                casting.params.step !== "roulette"
+                casting.params.step !== "roulette" &&
+                document.documentElement.dataset.motion !== "2"
               ? <ThrowMotion {...casting} />
               : shown
               ? (
@@ -1452,7 +1581,11 @@ export function Roller(
               />
             )}
             {!latest && ready && <small>Aguardando a primeira rolagem.</small>}
-            {groupRolls(events).map((steps) => {
+            {filters.ui}
+            {filters.active && more && (
+              <small>Consultando todas as páginas…</small>
+            )}
+            {groupRolls(events).filter(filters.match).map((steps) => {
               const e = steps.at(-1)!;
               const own = e.id === mine?.id;
               return (
@@ -1478,7 +1611,9 @@ export function Roller(
                     }}
                   >
                     <small>
-                      {e.author} · {stages[e.step]} ·{" "}
+                      {e.author} · {e.test_id ? "Coletivo · " : ""}
+                      {e.skill_label && e.skill_label + " · "}
+                      {stages[e.step]} ·{" "}
                       {new Date(steps[0].at).toLocaleTimeString("pt-BR")}
                     </small>
                     <b>{label(e.result)}</b>
@@ -1487,6 +1622,13 @@ export function Roller(
                       : e.result.kind !== "mnemosyne" && (
                         <small>{detail(e.result)}</small>
                       )}
+                  </button>
+                  <button
+                    type="button"
+                    className="pin-action"
+                    onClick={() => fix(pin === e.roll_id ? "" : e.roll_id)}
+                  >
+                    {pin === e.roll_id ? "Desafixar" : "Fixar"}
                   </button>
                   <button
                     type="button"

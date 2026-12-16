@@ -116,10 +116,14 @@ export function Workbench(
         );
       }
     };
+    const audio = (e: Event) =>
+      set((prev) => ({ ...prev, audio: (e as CustomEvent).detail }));
+    window.addEventListener("mn-audio", audio);
     window.addEventListener("keydown", keys);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", check);
+      window.removeEventListener("mn-audio", audio);
       window.removeEventListener("keydown", keys);
     };
   }, []);

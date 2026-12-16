@@ -1,3 +1,5 @@
+import { persist, read } from "./local";
+import { ordered, SortHandle } from "./SortHandle";
 import { attributes, defaults } from "./stats";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
 import { Icon, Picker, Portrait, Upload } from "./Icons";
@@ -165,14 +167,23 @@ export function Sheet(
     canClose: () => boolean;
   },
 ) {
-  const [page, tab] = useState(0);
+  const position = "mn.view." + store.scope + "." + person.id;
+  const [page, tab] = useState(() => read<number>(position, 0));
+
   const id = person.id, f = store.rows(id);
   const num = (k: string, base = 0) => Number(f[k] ?? defaults[k] ?? base);
   const put = (k: string, v: Value, delay = 0) => {
     if (editable) store.edit(id, k, v, delay);
   };
   const [panel, show] = useState("");
-  const [category, filter] = useState("");
+  const [category, filter] = useState(() =>
+    read<string>(position + ".filter", "")
+  );
+  useLayoutEffect(() => {
+    persist(position, page);
+    persist(position + ".filter", category);
+  }, [position, page, category]);
+
   const str = (key: string) => String(f[key] ?? "");
   const cyber = f.cyberAnnotations == null
     ? [str("cyberNotes"), str("fashion")].filter(Boolean).join("\n\n")
@@ -478,7 +489,22 @@ export function Sheet(
     put(k, type === "condition" ? { active: true } : initial[type] ?? {});
     show(k);
   }
+  function order(group: string) {
+    return ordered(
+      group === "weapon" ? [...keys("weapon"), ...keys("melee")] : keys(group),
+      str("order" + group),
+    );
+  }
   function line(k: string) {
+    const group = k.startsWith("melee:") ? "weapon" : k.split(":")[0];
+    const all = order(group);
+    const shown = all.filter((x) =>
+      group === "item"
+        ? !!(f[x] as Card).stored === !!(f[k] as Card).stored
+        : group !== "implant" || !category ||
+          (f[x] as Card).category === category
+    );
+
     const type = k.split(":")[0], data = f[k] as Card || {};
     const accent = type === "experience"
       ? experience[String(data.type)]
@@ -497,6 +523,7 @@ export function Sheet(
     }
     return (
       <div
+        data-record={k}
         className={"record " + type}
         key={k}
         style={{ "--accent": accent || "var(--violet)" } as React.CSSProperties}
@@ -511,6 +538,19 @@ export function Sheet(
             } as Record<string, string>)[type] || "◇"}
           </span>
           <strong>{name}</strong>
+          {editable && shown.length > 1 && (
+            <SortHandle
+              id={k}
+              entries={shown}
+              save={(list) => {
+                let i = 0;
+                put(
+                  "order" + group,
+                  all.map((x) => shown.includes(x) ? list[i++] : x).join(","),
+                );
+              }}
+            />
+          )}
           {data.type && <small>{data.type}</small>}
           {type === "melee" && <small>Arma branca</small>}
           {type === "item" && counter("quantity", "Quantidade", 1)}
@@ -569,9 +609,7 @@ export function Sheet(
     );
   }
   function list(type: string) {
-    const entries = type === "weapon"
-      ? [...keys(type), ...keys("melee")]
-      : keys(type);
+    const entries = order(type);
     if (!editable && !entries.length) return null;
     return (
       <section className={"sheetbox " + type + "-group"}>
@@ -787,7 +825,16 @@ export function Sheet(
       limit={k === "instability" ? limit : undefined}
       setLimit={k === "instability" ? change("limit") : undefined}
       change={change(k)}
-      note={note}
+      recent={store.history.slice().reverse().find((op) =>
+        op.field === k && op.id === id
+      )}
+      note={k === "breath" && num(k) >= num("breathMax")
+        ? "Último Gás"
+        : k === "breath" && num(k) >= 8
+        ? "No Limite"
+        : k === "instability" && num(k) === limit
+        ? "No limite neural"
+        : note}
       tint={tint + " " + k}
       unbounded={k === "hero" || k === "instability"}
     />
@@ -857,7 +904,7 @@ export function Sheet(
           {res("hero", "Protagonismo")}
           <Chambers value={num("bullets")} change={change("bullets")} />
           <div className="ego flex">
-            EGO{" "}
+            EGO{!num("ego") && <small>Sem doses</small>}{" "}
             <Counter title="EGO" value={num("ego")} change={change("ego")} />
             {field("egoUsed", "EGO neste episódio", "check")}
             {field("rupture", "Ruptura", "check")}
@@ -931,6 +978,14 @@ export function Sheet(
                       <Meter
                         key={k}
                         title={name}
+                        roll={j && editable
+                          ? () =>
+                            window.dispatchEvent(
+                              new CustomEvent("mn-skill", {
+                                detail: { id, i, skill: k },
+                              }),
+                            )
+                          : undefined}
                         value={num(k, j === 0 ? 2 : 1)}
                         max={3}
                         compact
