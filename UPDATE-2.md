@@ -1,0 +1,13 @@
+# MNEMOSYNE 2.0 · acompanhamento
+Base 14ea2fe (1.3.0). Branch feat/mnemosyne-2.0. Sem merge nem operação na mesa real antes da aprovação.
+
+- [x] Conferir origin/main, instruções, arquitetura, regras, instalação, homologação, migrações 002–017, dependências e testes. Reaproveitar save_sheet, save_scene, roll_command, roll_feed, recibos, React Flow e o isolamento de mesa_private.
+- [ ] A · Fila concorrente, corrupção e conflitos, exportações, restauração de campanha, recuperação de cenas e pedidos, avisos, conexão, atualização, manutenção.
+- [ ] B · Preferências, histórico, comparação e desfazer/refazer.
+- [ ] C · Perícias, ordem, memória, recursos, apresentação, filtros, pin e repetição.
+- [ ] D · Testes coletivos, participação, resultados, episódios e revisão.
+- [ ] E · Improvisação, contadores, revelação, cópias e biblioteca privada.
+- [ ] F · Rede, atalhos, acessibilidade, celular e PWA.
+- [ ] G · Regressão, cenários 1–25, nove larguras, instalação, rollback, prévia e PR.
+
+Os itens em aberto incluem as respectivas verificações do escopo. Não inferir aprovação pelo build. Homologação usa exclusivamente dados fictícios em localhost.
