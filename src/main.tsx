@@ -1,5 +1,8 @@
+import { Workbench } from "./Workbench";
+import "./v2.css";
 import { LinkEmail, Restore } from "./Continuity";
-import { SaveState, Sheet } from "./Sheet";
+import { SaveState } from "./SheetStatus";
+import { Sheet } from "./Sheet";
 import { useSheets } from "./useSheets";
 import { InviteControls, type Member, Team } from "./Team";
 import { Roller } from "./Roller";
@@ -542,12 +545,16 @@ function Table({ access, onRevoke, pending, uid }: {
     window.addEventListener("online", resume);
     window.addEventListener("offline", offline);
     window.addEventListener("focus", resume);
+    window.addEventListener("mn-sync", resume);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       seq.current++;
       clearInterval(timer);
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", offline);
       window.removeEventListener("focus", resume);
+      window.removeEventListener("mn-sync", resume);
+      document.removeEventListener("visibilitychange", resume);
       void db!.removeChannel(channel);
     };
   }, [refresh]);
@@ -580,6 +587,12 @@ function Table({ access, onRevoke, pending, uid }: {
   return (
     <section className="workspace">
       <div className="topline">
+        <Workbench
+          store={sheets}
+          director={director}
+          sync={sync}
+          blocked={() => pending.current()}
+        />
         <span>
           Mnemosyne / <b>{where}</b>
         </span>
@@ -664,7 +677,7 @@ function Table({ access, onRevoke, pending, uid }: {
           )}
         </nav>
       </div>
-      <SaveState store={sheets} />
+      <SaveState store={sheets} people={people} />
       {visited && (
         <div hidden={area !== "scene"}>
           <SceneBoundary>

@@ -3,15 +3,11 @@ import { db } from "./api";
 export type Scalar = number | string | boolean;
 export type Card = Record<string, Scalar>;
 export type Value = Scalar | Card | null;
-type Row = {
-  character_id: string;
-  field: string;
-  value: Value;
-  version: number;
-  created_at: string;
-};
+import { campaign, tabId } from "./local";
+import { reconcile, type Row } from "./queue";
 type Draft = {
   storage?: string;
+  raw?: string;
   row: Row;
   running?: boolean;
   timer?: number;
@@ -42,47 +38,142 @@ class Sheets {
   disposed = false;
   cacheFailed = false;
   confirmed = false;
+  scope: string;
+  lastSync = 0;
+  corrupt = new Map<string, string>();
+  alternatives = new Map<string, Draft[]>();
+  private legacy: string;
+  private own: string | null;
   constructor(uid: string, own: string | null) {
-    this.prefix = "mn.sheet." + uid + "." + (own ?? "director") + ".";
+    this.own = own;
+    this.scope = campaign() + "." + uid + "." + (own ?? "director");
+    this.prefix = "mn.sheet.v2." + this.scope + ".";
+    this.legacy = "mn.sheet." + uid + "." + (own ?? "director") + ".";
+    this.scan(true);
+  }
+  relevant = (s: string) =>
+    s.startsWith(this.prefix) || s.startsWith(this.legacy);
+  scan(initial = false) {
     try {
-      for (
-        const storage of Object.keys(localStorage).filter((k) =>
-          k.startsWith(this.prefix)
-        )
-      ) {
-        const row = JSON.parse(localStorage.getItem(storage)!) as Row;
+      const records = Object.keys(localStorage).filter(this.relevant).map((
+        s,
+      ): [string, string] => [s, localStorage.getItem(s) ?? ""]);
+      const { groups, bad } = reconcile(records, this.own);
+      this.corrupt = bad;
+      for (const [k, d] of this.edits) {
+        if (d.running || !d.raw || !d.storage) continue;
         if (
-          !row?.character_id || !row?.field || own && row.character_id !== own
-        ) continue;
-        const k = key(row.character_id, row.field);
-        if (!this.edits.has(k)) {
-          this.edits.set(k, { storage, row, error: "Pendente" });
+          !groups.get(k)?.some((x) =>
+            x.storage === d.storage && x.raw === d.raw
+          )
+        ) {
+          clearTimeout(d.timer);
+          this.edits.delete(k);
         }
+      }
+      this.alternatives.clear();
+      for (const [k, list] of groups) {
+        const current = this.edits.get(k);
+        if (current?.running) {
+          this.alternatives.set(
+            k,
+            list.filter((x) => x.storage !== current.storage),
+          );
+          continue;
+        }
+        const primary = current ??
+          { ...list[0], error: initial ? "Pendente" : "Outra aba" };
+        const other = list.filter((x) => x.storage !== primary.storage);
+        if (other.length || primary.error === "Várias edições") {
+          primary.error = "Várias edições";
+          this.alternatives.set(k, other);
+        }
+        this.edits.set(k, primary);
       }
     } catch {
       this.cacheFailed = true;
     }
   }
+  discardBad(storage: string) {
+    try {
+      if (localStorage.getItem(storage) === this.corrupt.get(storage)) {
+        localStorage.removeItem(storage);
+      }
+      this.scan();
+      this.render();
+    } catch {
+      this.cacheFailed = true;
+      this.render();
+    }
+  }
   cache(d: Draft) {
     try {
-      d.storage ??= this.prefix + crypto.randomUUID();
-      localStorage.setItem(d.storage, JSON.stringify(d.row));
+      // Never write into another tab's journal or resurrect an already resolved key.
+      if (
+        !d.storage || d.row.tab !== tabId ||
+        d.raw !== localStorage.getItem(d.storage)
+      ) {
+        d.storage = this.prefix + crypto.randomUUID();
+      }
+      d.row = { ...d.row, tab: tabId, time: Date.now() };
+      const raw = JSON.stringify(d.row);
+      localStorage.setItem(d.storage, raw);
+      d.raw = raw;
+    } catch {
+      d.raw = undefined;
+      this.cacheFailed = true;
+    }
+  }
+  removeEntry(d: Draft) {
+    clearTimeout(d.timer);
+    if (!d.storage) return;
+    try {
+      if (localStorage.getItem(d.storage) === d.raw) {
+        localStorage.removeItem(d.storage);
+      }
     } catch {
       this.cacheFailed = true;
     }
   }
   clear(k: string) {
     const d = this.edits.get(k);
-    if (d?.storage) {
-      try {
-        if (localStorage.getItem(d.storage) === JSON.stringify(d.row)) {
-          localStorage.removeItem(d.storage);
-        }
-      } catch {
-        this.cacheFailed = true;
-      }
-    }
+    if (d) this.removeEntry(d);
     this.edits.delete(k);
+    if (this.alternatives.get(k)?.length) this.scan();
+  }
+  resolve(k: string, index: number) {
+    const d = this.edits.get(k);
+    if (!d || d.running) return;
+    const choices = [d, ...this.alternatives.get(k) ?? []];
+    try {
+      if (
+        choices.some((x) =>
+          x.storage && x.raw && localStorage.getItem(x.storage) !== x.raw
+        )
+      ) {
+        this.scan();
+        this.render();
+        return;
+      }
+    } catch {
+      this.cacheFailed = true;
+      return;
+    }
+    const chosen = choices[index];
+    for (const x of choices) if (x !== chosen) this.removeEntry(x);
+    this.alternatives.delete(k);
+    if (!chosen) {
+      this.edits.delete(k);
+      this.render();
+      return;
+    }
+    this.edits.set(k, chosen);
+    const saved = this.saved.get(k);
+    chosen.error = saved && saved.version !== chosen.row.version
+      ? "Conflito"
+      : undefined;
+    if (!chosen.error) void this.flush(k);
+    this.render();
   }
   render = () => {};
   merge = (r: Row) => {
@@ -107,6 +198,7 @@ class Sheets {
       if (data.length < 1000) break;
     }
     rows.forEach(this.merge);
+    this.lastSync = Date.now();
     this.failed = false;
     for (const [k, d] of this.edits) {
       if (
@@ -122,10 +214,10 @@ class Sheets {
     this.online = true;
     this.render();
   };
-  rows(id: string) {
+  rows(id: string, confirmed = false) {
     const result: Record<string, Value> = {};
     const map = new Map(this.saved);
-    for (const [k, d] of this.edits) map.set(k, d.row);
+    if (!confirmed) { for (const [k, d] of this.edits) map.set(k, d.row); }
     for (
       const r of [...map.values()].filter((r) =>
         r.character_id === id && r.value !== null
@@ -135,7 +227,12 @@ class Sheets {
   }
   edit(id: string, field: string, value: Value, delay = 0) {
     const k = key(id, field);
-    const draft = this.edits.get(k) ??
+    const old = this.edits.get(k);
+    if (old && old.row.tab !== tabId && !old.running) {
+      this.alternatives.set(k, [old, ...this.alternatives.get(k) ?? []]);
+      this.edits.delete(k);
+    }
+    const draft: Draft = this.edits.get(k) ??
       {
         row: this.saved.get(k) ??
           {
@@ -147,6 +244,7 @@ class Sheets {
           },
       };
     draft.row = { ...draft.row, value };
+    if (this.alternatives.get(k)?.length) draft.error = "Várias edições";
     this.edits.set(k, draft);
     this.confirmed = false;
     this.cache(draft);
@@ -158,6 +256,17 @@ class Sheets {
   async flush(k: string) {
     const d = this.edits.get(k);
     if (this.disposed || !d || d.running || d.error) return;
+    if (d.storage && d.raw) {
+      try {
+        if (localStorage.getItem(d.storage) !== d.raw) {
+          this.scan();
+          this.render();
+          return;
+        }
+      } catch {
+        this.cacheFailed = true;
+      }
+    }
     if (!navigator.onLine) {
       d.error = "Pendente";
       this.render();
@@ -203,6 +312,11 @@ class Sheets {
   }
   finish(k: string, d: Draft, r: Row, receipt: Row) {
     this.merge(receipt);
+    this.lastSync = Date.now();
+    if (this.alternatives.get(k)?.length && r !== d.row) {
+      d.error = "Várias edições";
+      return;
+    }
     this.confirmed = true;
     if (r === d.row) this.clear(k);
     else {
@@ -231,6 +345,10 @@ class Sheets {
           return;
         }
         d.row = { ...d.row, version: saved.version };
+        if (d.row.tab !== tabId) {
+          this.removeEntry(d);
+          d.storage = undefined;
+        }
         this.cache(d);
       }
       d.error = undefined;
@@ -257,9 +375,30 @@ export function useSheets(uid: string, own: string | null) {
       if (status === "SUBSCRIBED") refresh();
     });
     refresh();
-    const tick = setInterval(() => {
+    let wait = 1000, tick = 0;
+    const poll = async () => {
+      if (
+        !document.hidden && navigator.onLine &&
+        (store.failed || Date.now() - store.lastSync >= 30000)
+      ) await store.refresh();
+      wait = store.failed ? Math.min(30000, wait * 2) : 3000;
+      if (!store.disposed) tick = window.setTimeout(poll, wait);
+    };
+    tick = window.setTimeout(poll, wait);
+    const storage = (e: StorageEvent) => {
+      if (!e.key || store.relevant(e.key)) {
+        store.scan();
+        draw();
+        if (!e.newValue) refresh();
+      }
+    };
+    const resume = () => {
       if (!document.hidden) refresh();
-    }, 30000);
+    };
+    window.addEventListener("storage", storage);
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    window.addEventListener("mn-sync", refresh);
     const warn = (e: BeforeUnloadEvent) => {
       if (store.edits.size) {
         e.preventDefault();
@@ -270,7 +409,11 @@ export function useSheets(uid: string, own: string | null) {
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
     return () => {
-      clearInterval(tick);
+      clearTimeout(tick);
+      window.removeEventListener("storage", storage);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("mn-sync", refresh);
       store.disposed = true;
       store.render = () => {};
       window.removeEventListener("beforeunload", warn);

@@ -1,0 +1,236 @@
+import { useEffect, useState } from "react";
+import type { Store } from "./useSheets";
+import { Panel } from "./Panel";
+import { persist, read } from "./local";
+import { GameBackup } from "./RecoveryTools";
+const version = document.querySelector<HTMLMetaElement>("meta[name=version]")
+  ?.content;
+const options = {
+  dice: ["Dados", "Símbolos e números", "Símbolos", "Números"],
+  motion: ["Animação", "Normal", "Rápida", "Instantânea"],
+  density: ["Espaçamento", "Normal", "Compacto"],
+  size: ["Texto", "Normal", "Ampliado", "Grande"],
+  quiet: ["Avisos comuns", "Exibir", "Silenciar"],
+  audio: ["Sons", "Desligados", "Minhas rolagens", "Toda a mesa"],
+};
+export function Workbench(
+  { store, director, sync, blocked }: {
+    store: Store;
+    director: boolean;
+    sync: string;
+    blocked: () => boolean;
+  },
+) {
+  const [open, toggle] = useState(false),
+    [query, search] = useState(""),
+    [update, offer] = useState(false);
+  const key = "mn.settings." + store.scope;
+  const [prefs, set] = useState(() =>
+    read<Record<string, number>>(key, {}) || {}
+  );
+  useEffect(() => {
+    const root = document.documentElement;
+    for (const k of Object.keys(options)) {
+      root.dataset[k] = String(prefs[k] ?? 0);
+    }
+    root.dataset.volume = String(prefs.volume ?? 60);
+    persist(key, prefs);
+    window.dispatchEvent(new Event("mn-preferences"));
+    return () => {
+      for (const k of [...Object.keys(options), "volume"]) {
+        delete root.dataset[k];
+      }
+    };
+  }, [prefs, key]);
+  useEffect(() => {
+    let last = 0;
+    async function check() {
+      if (document.hidden || Date.now() - last < 60000 || !navigator.onLine) {
+        return;
+      }
+      last = Date.now();
+      try {
+        const res = await fetch(location.pathname, {
+          cache: "no-store",
+          credentials: "omit",
+        });
+        if (!res.ok) return;
+        const v = new DOMParser().parseFromString(await res.text(), "text/html")
+          .querySelector<HTMLMetaElement>("meta[name=version]")?.content;
+        if (v && v !== version) offer(true);
+      } catch { /* Offline */ }
+    }
+    const timer = setInterval(check, 300000);
+    window.addEventListener("focus", check);
+    const keys = (e: KeyboardEvent) => {
+      if (
+        e.isComposing || e.altKey || e.repeat || e.defaultPrevented ||
+        document.querySelector("dialog[open]") ||
+        (e.target instanceof Element &&
+          e.target.closest("input,select,textarea,[contenteditable=true]")) ||
+        window.getSelection()?.toString()
+      ) return;
+      const k = e.key.toLowerCase();
+      if (e.ctrlKey || e.metaKey) {
+        if (k === "k") {
+          e.preventDefault();
+          search("");
+          toggle(true);
+        }
+        return;
+      }
+      if (!e.shiftKey && ["d", "h", "r"].includes(k)) {
+        window.dispatchEvent(
+          new Event(
+            k === "d" ? "mn-dice" : k === "h" ? "mn-history" : "mn-repeat",
+          ),
+        );
+      }
+    };
+    window.addEventListener("keydown", keys);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("keydown", keys);
+    };
+  }, []);
+  const actions: Record<string, () => void> = {
+    "Rolador · D": () => window.dispatchEvent(new Event("mn-dice")),
+    "Histórico · H": () => window.dispatchEvent(new Event("mn-history")),
+    "Configuração anterior · R": () =>
+      window.dispatchEvent(new Event("mn-repeat")),
+    "Ressincronizar": () => window.dispatchEvent(new Event("mn-sync")),
+  };
+  for (
+    const b of Array.from(document.querySelectorAll<HTMLButtonElement>(
+      ".mesa-nav button:not(:disabled)",
+    ))
+  ) actions[b.innerText.trim()] = () => b.click();
+  if (document.fullscreenEnabled) {
+    actions["Tela cheia"] = () =>
+      void (document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen()).catch(() => {});
+  }
+  const status = sync || store.failed ? "Sem sincronização" : "Conectado";
+  return (
+    <>
+      <button
+        className="work-toggle"
+        title={status + " · Comandos e preferências (Ctrl + K)"}
+        aria-label="Comandos e preferências"
+        onClick={() => {
+          search("");
+          toggle(true);
+        }}
+      >
+        {sync || store.failed ? "!" : "●"} {update ? "Atualizar" : "☰"}
+      </button>
+      {open && (
+        <Panel
+          title="Comandos e preferências"
+          close={() => toggle(false)}
+        >
+          <div className="workbench">
+            <input
+              type="search"
+              aria-label="Filtrar comandos"
+              placeholder="Filtrar comandos"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            <div className="action-grid">
+              {Object.entries(actions).filter(([k]) =>
+                k.toLowerCase().includes(query.toLowerCase())
+              ).map(([k, fn]) => (
+                <button
+                  key={k}
+                  onClick={() => {
+                    toggle(false);
+                    requestAnimationFrame(fn);
+                  }}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+            <small>
+              Ctrl ou ⌘ + K · Comandos / Z · Desfazer / Shift + Z · Refazer / S
+              · Salvar cena / Esc · Fechar
+            </small>
+            <details>
+              <summary>Preferências</summary>
+              {Object.entries(options).map(([k, [label, ...choices]]) => (
+                <label key={k}>
+                  {label}
+                  <select
+                    value={prefs[k] ?? 0}
+                    onChange={(e) =>
+                      set({ ...prefs, [k]: +e.target.value })}
+                  >
+                    {choices.map((c, i) => (
+                      <option key={i} value={i}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <label>
+                Volume<input
+                  type="range"
+                  value={prefs.volume ?? 60}
+                  onChange={(e) => set({ ...prefs, volume: +e.target.value })}
+                />
+              </label>
+            </details>
+            <h3>{director ? "Manutenção" : "Conexão"} · {version}</h3>
+            <div>
+              {sync || status} · Última sincronização {store.lastSync
+                ? new Date(store.lastSync).toLocaleTimeString()
+                : "pendente"}
+            </div>
+            {update && (
+              <button
+                disabled={blocked()}
+                onClick={() => {
+                  if (!blocked()) location.reload();
+                }}
+              >
+                Atualização disponível ·{" "}
+                {blocked() ? "Resolva as pendências" : "Recarregar"}
+              </button>
+            )}
+            {director && (
+              <>
+                <p>
+                  {store.edits.size} alterações pendentes · {store.corrupt.size}
+                  {" "}
+                  registros ilegíveis{" "}
+                  {store.cacheFailed && "· Verifique o espaço local"}
+                </p>
+                <button
+                  onClick={() => {
+                    toggle(false);
+                    document.querySelectorAll<HTMLButtonElement>(
+                      ".mesa-nav button",
+                    )[1]?.click();
+                  }}
+                >
+                  Gerenciar acessos na equipe
+                </button>
+                <button
+                  onClick={() => {
+                    toggle(false);
+                    window.dispatchEvent(new Event("mn-dice"));
+                  }}
+                >
+                  Abrir rolador de emergência
+                </button>
+                <GameBackup blocked={blocked} />
+              </>
+            )}
+          </div>
+        </Panel>
+      )}
+    </>
+  );
+}

@@ -1,3 +1,4 @@
+import { campaign, persist, read } from "./local";
 import { FunctionRegion } from "@supabase/supabase-js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "./api";
@@ -612,6 +613,35 @@ function ThrowMotion(
 }
 
 type Packet = { request: string; params: Params; action: "roll" };
+function pendingRoll(prefix: string, uid: string): Packet | null {
+  try {
+    const legacy = "mn.jogada." + uid, old = sessionStorage.getItem(legacy);
+    if (old) {
+      const packet = JSON.parse(old);
+      if (
+        packet?.action === "roll" &&
+        persist(prefix + packet.request, { packet, time: Date.now() })
+      ) sessionStorage.removeItem(legacy);
+    }
+    const records = Object.keys(localStorage).filter((k) =>
+      k.startsWith(prefix)
+    ).flatMap((k) => {
+      const r = read<{ packet: Packet; time: number } | null>(k, null);
+      if (
+        !r || !Number.isFinite(r.time) || Date.now() - r.time > 86400000 ||
+        r.packet?.action !== "roll" || !r.packet.params ||
+        k !== prefix + r.packet.request
+      ) {
+        persist(k, undefined);
+        return [];
+      }
+      return [r];
+    });
+    return records.sort((a, b) => a.time - b.time)[0]?.packet ?? null;
+  } catch {
+    return null;
+  }
+}
 export function Roller(
   { bullets, uid, director }: {
     bullets?: number;
@@ -620,19 +650,38 @@ export function Roller(
   },
 ) {
   const [call, announce] = useState<ReadyCall | null>(null),
-    [alertRow, notify] = useState<Row | null>(null),
+    [notices, setNotices] = useState<{ row: Row; until: number }[]>([]),
     [contingency, local] = useState<Result>();
   const firstSeq = useRef<number | undefined>(undefined);
-  const requestKey = "mn.jogada." + uid;
+  const requestKey = "mn.roll." + campaign() + "." + uid + ".";
+  function notify(row: Row | null) {
+    if (!row) {
+      setNotices([]);
+      return;
+    }
+    if (
+      row.step === "roulette" || Math.abs(Date.parse(row.at) - now()) > 20000 ||
+      document.documentElement.dataset.quiet === "1"
+    ) return;
+    setNotices((list) =>
+      [
+        { row, until: Date.now() + 7000 },
+        ...list.filter((x) => x.row.roll_id !== row.roll_id),
+      ].slice(0, 3)
+    );
+  }
   const [ignored, ignore] = useState("");
   const opening = useRef(false);
   const noticeSeq = useRef(-1);
   useEffect(() => {
-    if (!alertRow) return;
-    const t = setTimeout(() => notify(null), 6500);
-    return () => clearTimeout(t);
-  }, [alertRow]);
-
+    if (!notices.length) return;
+    const id = setTimeout(
+      () =>
+        setNotices((items) => items.filter((item) => item.until > Date.now())),
+      Math.max(1, notices.at(-1)!.until - Date.now()),
+    );
+    return () => clearTimeout(id);
+  }, [notices]);
   const dialog = useRef<HTMLDialogElement>(null),
     locked = useRef(false),
     clock = useRef(0),
@@ -649,13 +698,13 @@ export function Roller(
     [ready, setReady] = useState(false),
     [more, setMore] = useState(false);
   const [error, fail] = useState(""),
-    [retry, setRetry] = useState<Packet | null>(() => {
-      try {
-        return JSON.parse(sessionStorage.getItem(requestKey) || "null");
-      } catch {
-        return null;
-      }
-    });
+    [retry, setRetry] = useState<Packet | null>(() =>
+      pendingRoll(requestKey, uid)
+    );
+  function complete(packet: Packet) {
+    persist(requestKey + packet.request, undefined);
+    setRetry(pendingRoll(requestKey, uid));
+  }
   const [mode, select] = useState<RollerKind>("mnemosyne"),
     [count, setCount] = useState(5),
     [bet, setBet] = useState(false),
@@ -709,7 +758,8 @@ export function Roller(
       else if (
         rows[0] && rows[0].seq > noticeSeq.current && rows[0].seq > top.current
       ) {
-        notify(rows[0]);
+        rows.filter((r) => r.seq > Math.max(top.current, noticeSeq.current))
+          .reverse().forEach(notify);
         noticeSeq.current = rows[0].seq;
       }
       last.current = t;
@@ -798,12 +848,16 @@ export function Roller(
     window.addEventListener("offline", disconnected);
     window.addEventListener("online", connected);
     window.addEventListener("focus", refresh);
+    window.addEventListener("mn-sync", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(tick);
       void db!.removeChannel(ch);
       window.removeEventListener("offline", disconnected);
       window.removeEventListener("online", connected);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("mn-sync", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [load, uid]);
   const roll = mine?.result.kind === "mnemosyne" ? mine.result.roll : null;
@@ -819,36 +873,41 @@ export function Roller(
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
-    try {
-      sessionStorage.setItem(requestKey, JSON.stringify(packet));
-    } catch {
-      // In-memory retry still uses the same request in storage-restricted browsers.
-    }
+    const stored = persist(requestKey + packet.request, {
+      packet,
+      time: Date.now(),
+    });
     cast({ params: packet.params, previous: mine });
     setManual("");
     fail("");
     inspect(null);
     try {
-      const { error, data } = await db!.functions.invoke("mesa", {
-        // Keep the Auth and database round trips local to this installation.
-        region: window.MNEMOSYNE_CONFIG?.url ===
-            "https://runrlqtrnaamjaxkcjap.supabase.co"
-          ? FunctionRegion.UsWest2
-          : FunctionRegion.Any,
-        body: packet,
-        timeout: 12000,
-      });
+      let confirmed: Row | null = null;
+      if (retry?.request === packet.request) {
+        const check = await db!.rpc("my_roll_receipt", {
+          p_request: packet.request,
+          p_params: packet.params,
+        });
+        if (check.error) throw check.error;
+        confirmed = check.data;
+      }
+      const { error, data } = confirmed
+        ? { error: null, data: { event: confirmed } }
+        : await db!.functions.invoke("mesa", {
+          // Keep the Auth and database round trips local to this installation.
+          region: window.MNEMOSYNE_CONFIG?.url ===
+              "https://runrlqtrnaamjaxkcjap.supabase.co"
+            ? FunctionRegion.UsWest2
+            : FunctionRegion.Any,
+          body: packet,
+          timeout: 12000,
+        });
       if (error) {
         sound.cancel();
         const cause = await error.context?.json?.().catch(() => null);
         if (!cause || error.context.status >= 500) throw error;
         fail(cause.error || "Confira a sessão.");
-        setRetry(null);
-        try {
-          sessionStorage.removeItem(requestKey);
-        } catch {
-          // A stale receipt can be safely reconciled with the same request ID.
-        }
+        complete(packet);
         void load();
       } else {
         const e: Row = data.event;
@@ -867,17 +926,15 @@ export function Roller(
             b.seq - a.seq
           )
         );
-        setRetry(null);
-        try {
-          sessionStorage.removeItem(requestKey);
-        } catch {
-          // A stale receipt can be safely reconciled with the same request ID.
-        }
+        complete(packet);
       }
     } catch {
       sound.cancel();
       setRetry(packet);
-      fail("Sem confirmação. Consulte a mesma jogada.");
+      if (!stored) {
+        fail("Não feche esta janela. Armazenamento local indisponível.");
+      }
+      if (stored) fail("Sem confirmação. Consulte a mesma jogada.");
     } finally {
       cast(null);
       locked.current = false;
@@ -1035,23 +1092,39 @@ export function Roller(
     <>
       <div className="rollnotices">
         {callPanel}
-        {alertRow && !dialog.current?.open && (
-          <button
-            type="button"
-            className="rollalert"
-            role="status"
-            onClick={() => {
-              if (!dialog.current?.open) dialog.current?.showModal();
-              inspect(alertRow);
-              toggleHistory(true);
-              notify(null);
-            }}
-          >
-            {alertRow.author} · {stages[alertRow.step]} ·{" "}
-            {label(alertRow.result)}
-            <Breakdown result={alertRow.result} />
-          </button>
-        )}
+        {!dialog.current?.open &&
+          notices.map(({ row: alertRow }) => (
+            <div className="notice-row" key={alertRow.roll_id}>
+              <button
+                type="button"
+                className="rollalert"
+                role="status"
+                onClick={() => {
+                  if (!dialog.current?.open) {
+                    dialog.current?.showModal();
+                  }
+                  inspect(alertRow);
+                  toggleHistory(true);
+                  notify(null);
+                }}
+              >
+                {alertRow.author} · {stages[alertRow.step]} ·{" "}
+                {label(alertRow.result)}
+                <Breakdown result={alertRow.result} />
+              </button>
+              <button
+                aria-label="Dispensar aviso"
+                onClick={() =>
+                  setNotices((items) =>
+                    items.filter((i) =>
+                      i.row.id !== alertRow.id
+                    )
+                  )}
+              >
+                ×
+              </button>
+            </div>
+          ))}
       </div>
       <button
         type="button"

@@ -1,0 +1,9 @@
+.work-toggle{pointer-events:auto;color:var(--positive);min-height:32px;padding:4px 9px}
+.workbench,.workbench section{display:grid;gap:12px;min-width:0}
+.workbench details label,.workbench section label{display:grid;gap:5px;margin:10px 0}
+.workbench summary,summary{cursor:pointer}
+.action-grid{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.notice-row{display:flex;align-items:stretch}
+.notice-row .rollalert{flex:1;min-width:0}
+@media(max-width:640px){.notice-row:has(~.notice-row){display:none}.topline small{display:none}.topline{gap:4px}}
+.drawer{max-height:92dvh;padding-bottom:max(18px,env(safe-area-inset-bottom))}

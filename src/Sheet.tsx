@@ -64,53 +64,6 @@ const initial: Record<string, Card> = {
   weapon: { reserve: 0, unit: "Pentes" },
   item: { quantity: 1 },
 };
-export function SaveState({ store }: { store: Store }) {
-  return (
-    <div className="sheetstate" role="status">
-      {store.cacheFailed && (
-        <p role="alert">
-          O navegador não pôde guardar a fila local. Aguarde a confirmação antes
-          de sair.
-        </p>
-      )}
-      {store.failed
-        ? (
-          <button type="button" onClick={store.refresh}>
-            Falha ao sincronizar fichas · Tentar de novo
-          </button>
-        )
-        : !store.online
-        ? "Abrindo fichas…"
-        : store.edits.size &&
-            !Array.from(store.edits.values()).some((d) => d.error)
-        ? "Salvando…"
-        : ""}
-      {[...store.edits].map(([k, d]) =>
-        d.error && (
-          <div key={k} role="alert">
-            <b>
-              {d.error === "Pendente"
-                ? "Pendente · reenvio ao reconectar"
-                : d.error}
-            </b>{" "}
-            · Sua edição <pre>{JSON.stringify(d.row.value)}</pre>
-            {d.error === "Conflito" && (
-              <>
-                Na mesa <pre>{JSON.stringify(store.saved.get(k)?.value)}</pre>
-              </>
-            )}
-            <button type="button" onClick={() => store.decide(k, true)}>
-              {d.error === "Conflito" ? "Usar minha edição" : "Tentar de novo"}
-            </button>
-            <button type="button" onClick={() => store.decide(k, false)}>
-              Usar valor da mesa
-            </button>
-          </div>
-        )
-      )}
-    </div>
-  );
-}
 // A hidden sheet has zero width. Resize again when returning from a scene,
 // or when the available width changes after rotating the phone.
 function LongText(props: ComponentPropsWithoutRef<"textarea">) {
@@ -479,7 +432,7 @@ export function Sheet(
         );
     }
   }
-  function backup() {
+  function backup(local = false) {
     const values: Record<string, Value> = {
       ...defaults,
       instability: 0,
@@ -488,7 +441,7 @@ export function Sheet(
       speed: 0,
       charge: 0,
       excess: 0,
-      ...f,
+      ...store.rows(id, !local),
     };
     attributes.forEach((group, i) =>
       group.forEach((_, j) => {
@@ -497,13 +450,21 @@ export function Sheet(
     );
     const file = new Blob([
       JSON.stringify(
-        { format: "mnemosyne-ficha-v1", id, name: person.name, fields: values },
+        {
+          format: "mnemosyne-ficha-v1",
+          version: 2,
+          createdAt: new Date().toISOString(),
+          source: local ? "local" : "confirmed",
+          id,
+          name: person.name,
+          fields: values,
+        },
         null,
         2,
       ),
     ], { type: "application/json" });
     const a = document.createElement("a");
-    a.download = person.name + ".json";
+    a.download = person.name + (local ? "-local" : "-confirmada") + ".json";
     a.href = URL.createObjectURL(file);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -1122,9 +1083,17 @@ export function Sheet(
           {list("companion")}
         </div>
       )}
-      <button type="button" className="backup" onClick={backup}>
-        Exportar ficha
-      </button>
+      <div className="row">
+        <button type="button" className="backup" onClick={() => backup()}>
+          Exportar ficha
+        </button>
+        <small>Última versão confirmada</small>
+        {[...store.edits.values()].some((d) => d.row.character_id === id) && (
+          <button type="button" onClick={() => backup(true)}>
+            Exportar versão local com pendências
+          </button>
+        )}
+      </div>
       {panel && (
         <Panel title={panels[panel]?.[0] ?? labels[type]} close={close}>
           <div className="formgrid">

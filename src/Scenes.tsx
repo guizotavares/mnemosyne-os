@@ -1,3 +1,4 @@
+import { download, persist, read, tabId } from "./local";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
 import { Panel } from "./Panel";
 import type { Card as RecordData, Store } from "./useSheets";
@@ -1194,6 +1195,99 @@ export default function Scenes(
     onDirty?.(dirty);
     return () => onDirty?.(false);
   }, [dirty, onDirty]);
+  const prefix = "mn.scene." + sheets.scope + ".";
+  const localKey = (d: Draft) => prefix + tabId + "." + d.id;
+  const [recovery, records] = useState<string[]>([]);
+  const [auto, autoSet] = useState("");
+  const writing = useRef(false);
+  const latest = useRef(draft);
+  latest.current = draft;
+  useEffect(() => {
+    if (!director || mode !== "library") return;
+    const scan = () => {
+      try {
+        records(
+          Object.keys(localStorage).filter((k) => k.startsWith(prefix)).sort(),
+        );
+      } catch {
+        warn("Sem armazenamento local.");
+      }
+    };
+    scan();
+    window.addEventListener("storage", scan);
+    return () => window.removeEventListener("storage", scan);
+  }, [mode, director, prefix]);
+  useEffect(() => {
+    if (!dirty || !draft || !director) return;
+    const ok = persist(localKey(draft), draft);
+    autoSet(ok ? "Salvo neste navegador" : "Sem cópia local");
+    if (mode !== "edit" || conflict || busy || !draft.name.trim()) return;
+    let stopped = false;
+    async function save(snapshot: Draft) {
+      if (
+        stopped || !navigator.onLine ||
+        document.querySelector(".composer :invalid")
+      ) return;
+      if (writing.current) {
+        timer = setTimeout(() => save(snapshot), 500);
+        return;
+      }
+      writing.current = true;
+      autoSet("Salvando…");
+      try {
+        const d = await rpc<Draft>("save_scene", {
+          p_id: snapshot.id,
+          p_version: snapshot.version,
+          p_name: snapshot.name,
+          p_modules: snapshot.modules,
+          p_notes: snapshot.notes,
+        });
+        libraryRequest.current++;
+        list((items) => [d, ...items.filter((x) => x.id !== d.id)]);
+        if (latest.current === snapshot) {
+          persist(localKey(snapshot), undefined);
+          choose(d);
+          mark(false);
+          autoSet("");
+        } else {choose((current) =>
+            current?.id === d.id && current.version === snapshot.version
+              ? { ...current, version: d.version }
+              : current
+          );}
+      } catch (e) {
+        if (latest.current?.id === snapshot.id) {
+          autoSet(
+            ok ? "Cópia local · sincronização pendente" : "Falha ao salvar",
+          );
+          if (/rascunho (mudou|alterado)/i.test(message(e))) {
+            setConflict(true);
+            fail(message(e));
+          } else if (!stopped) timer = setTimeout(() => save(snapshot), 15000);
+        }
+      } finally {
+        writing.current = false;
+      }
+    }
+    let timer = setTimeout(() => save(draft), 2200);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [draft, dirty, mode, busy, conflict, director]);
+  useEffect(() => {
+    if (!active || mode !== "edit") return;
+    const save = (e: KeyboardEvent) => {
+      if (
+        !e.isComposing && (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "s" && !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        document.querySelector<HTMLFormElement>(".composer")?.requestSubmit();
+      }
+    };
+    window.addEventListener("keydown", save);
+    return () => window.removeEventListener("keydown", save);
+  }, [active, mode]);
   const seen = useRef(-1), sceneRef = useRef<number | undefined>(undefined);
   const refresh = useCallback(async () => {
     try {
@@ -1245,11 +1339,15 @@ export default function Scenes(
       if (!document.hidden) update();
     }, 15000);
     window.addEventListener("focus", update);
+    window.addEventListener("mn-sync", update);
+    document.addEventListener("visibilitychange", update);
     window.addEventListener("online", update);
     return () => {
       mounted = false;
       clearInterval(id);
       window.removeEventListener("focus", update);
+      window.removeEventListener("mn-sync", update);
+      document.removeEventListener("visibilitychange", update);
       window.removeEventListener("online", update);
       void db!.removeChannel(channel);
     };
@@ -1383,6 +1481,10 @@ export default function Scenes(
   }
   async function act(operation: "save" | "preview" | "publish" | "copy") {
     if (!draft || busy) return;
+    if (writing.current) {
+      tell("Salvamento em andamento. Aguarde a confirmação.");
+      return;
+    }
     if (operation !== "publish") {
       const companions = new Set<string>();
       for (const m of draft.modules) {
@@ -1457,6 +1559,7 @@ export default function Scenes(
           p_notes: d.notes,
         });
         setConflict(false);
+        persist(localKey(draft), undefined);
         choose(d);
         mark(false);
         libraryRequest.current++;
@@ -1711,6 +1814,44 @@ export default function Scenes(
         ))}
       {privateMode && mode === "library" && (
         <>
+          {recovery.map((key) => {
+            const d = read<Draft | null>(key, null);
+            const valid = d && typeof d.name === "string" &&
+              Array.isArray(d.modules) && d.modules.every((m) =>
+                m && typeof m.id === "string" && typeof m.kind === "string" &&
+                m.initial && m.allow
+              );
+            return (
+              <div key={key} className="sc-row">
+                <strong>
+                  {valid ? d.name || "Rascunho sem nome" : "Cópia ilegível"}
+                  {" "}
+                  · local
+                </strong>
+                {valid && (
+                  <button onClick={() => edit(d, true)}>
+                    Recuperar como cópia
+                  </button>
+                )}
+                <button
+                  onClick={() =>
+                    download("rascunho.json", localStorage.getItem(key))}
+                >
+                  Baixar
+                </button>
+                <button
+                  onClick={() => {
+                    if (
+                      confirm("Descartar esta cópia local?") &&
+                      persist(key, undefined)
+                    ) records((v) => v.filter((k) => k !== key));
+                  }}
+                >
+                  Descartar
+                </button>
+              </div>
+            );
+          })}
           <div className="sc-row library-bar">
             <h2>
               Rascunhos do Diretor <span>{library.length}</span>
@@ -1828,6 +1969,7 @@ export default function Scenes(
                     if (
                       !dirty || confirm("Descartar as alterações não salvas?")
                     ) {
+                      persist(localKey(draft), undefined);
                       mark(false);
                       navigate("library");
                       void reload().catch((e) => fail(message(e)));
@@ -1837,7 +1979,8 @@ export default function Scenes(
                   Rascunhos
                 </button>
                 <small className={dirty ? "draft-unsaved" : "draft-saved"}>
-                  {dirty ? "Alterações não salvas" : "Salvo"} · Só Diretor
+                  {dirty ? auto || "Alterações não salvas" : "Salvo"}{" "}
+                  · Só Diretor
                 </small>
               </div>
               <Text
