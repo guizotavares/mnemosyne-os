@@ -4,6 +4,7 @@ import type { Store } from "./useSheets";
 import type { Member } from "./Team";
 import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
 import type { EventRow as Row } from "../supabase/functions/mesa/dice.ts";
+import { persist, read } from "./local";
 import { db } from "./api";
 export const skills = attributes.flatMap((group, i) =>
   group.slice(1).map((name, j) => ({ name, key: "stat" + i + (j + 1) }))
@@ -72,13 +73,19 @@ export function Picker(
           <label>
             Modificador<input
               type="number"
+              onBlur={(e) => {
+                e.target.value = String(value.modifier ?? 0);
+              }}
               min="-9"
               max="9"
-              value={value.modifier ?? 0}
+              defaultValue={value.modifier ?? 0}
               onChange={(e) =>
                 set({
                   ...value,
-                  modifier: Math.max(-9, Math.min(9, +e.target.value)),
+                  modifier: Math.max(
+                    -9,
+                    Math.min(9, Math.trunc(+e.target.value)),
+                  ),
                 })}
             />
           </label>
@@ -94,14 +101,39 @@ export function Picker(
   );
 }
 type Episode = { id: string; number: number; name: string };
-export function useFilters(people: Member[], history: boolean) {
-  const [filter, set] = useState<Record<string, string>>({}),
+export function useFilters(people: Member[], history: boolean, scope: string) {
+  const key = "mn.filters." + scope;
+  const [filter, set] = useState<Record<string, string>>(() =>
+      read(key, {}) || {}
+    ),
+    [focusRoll, focus] = useState(""),
     [episodes, list] = useState<Episode[]>([]);
   useEffect(() => {
-    if (!history) return;
+    persist(key, filter);
+  }, [key, filter]);
+  useEffect(() => {
+    if (!history) {
+      focus("");
+      return;
+    }
     let active = true;
     void db!.rpc("session_view").then(({ data }) => {
-      if (active && data) list(data.episodes);
+      if (active && data) {
+        list(data.episodes);
+        set((f) => {
+          const person = f.person && f.person !== "director" && people.length &&
+            !people.some((p) => p.id === f.person);
+          const episode = f.episode && f.episode !== "none" &&
+            !data.episodes.some((e: Episode) => e.id === f.episode);
+          return person || episode
+            ? {
+              ...f,
+              person: person ? "" : f.person,
+              episode: episode ? "" : f.episode,
+            }
+            : f;
+        });
+      }
     });
     return () => {
       active = false;
@@ -109,8 +141,13 @@ export function useFilters(people: Member[], history: boolean) {
   }, [history]);
   useEffect(() => {
     const episode = (e: Event) => set({ episode: (e as CustomEvent).detail });
+    const showRoll = (e: Event) => focus((e as CustomEvent<string>).detail);
     window.addEventListener("mn-episode", episode);
-    return () => window.removeEventListener("mn-episode", episode);
+    window.addEventListener("mn-show-roll", showRoll);
+    return () => {
+      window.removeEventListener("mn-episode", episode);
+      window.removeEventListener("mn-show-roll", showRoll);
+    };
   }, []);
   function select(k: string, name: string, items: string[][]) {
     return (
@@ -128,9 +165,10 @@ export function useFilters(people: Member[], history: boolean) {
       </label>
     );
   }
-  const active = Object.values(filter).some(Boolean);
+  const active = !!focusRoll || Object.values(filter).some(Boolean);
   function match(steps: Row[]) {
     const e = steps.at(-1)!, r = e.result;
+    if (focusRoll) return e.roll_id === focusRoll;
     return (!filter.person ||
       (e.character_id || "director") === filter.person) &&
       (!filter.episode || filter.episode === (e.episode_id || "none")) &&
@@ -141,32 +179,38 @@ export function useFilters(people: Member[], history: boolean) {
         r.kind === "mnemosyne" &&
           successes(r.roll.dice).some((g) => g.level === +filter.level));
   }
-  const ui = (
-    <details>
-      <summary>Filtros{active ? " · ativos" : ""}</summary>
-      {select("person", "Personagem", [
-        ["director", "Diretor"],
-        ...people.map((c) => [c.id, c.name]),
-      ])}
-      {select("episode", "Episódio", [
-        ["none", "Sem episódio"],
-        ...episodes.map((e) => [e.id, "#" + e.number + " " + e.name]),
-      ])}
-      {select("kind", "Tipo", [["mnemosyne", "Mnemosyne"], ["d6", "D6"], [
-        "coin",
-        "Moeda",
-      ], ["roulette", "Roleta da Morte"]])}
-      {select("bet", "Aposta", [["true", "Com aposta"], [
-        "false",
-        "Sem aposta",
-      ]])}
-      {select(
-        "level",
-        "Sucesso",
-        Object.entries(NAMES).map(([i, [label]]) => [i, label]),
-      )}
-      <button type="button" onClick={() => set({})}>Limpar</button>
-    </details>
-  );
-  return { active, match, ui };
+  const ui = focusRoll
+    ? (
+      <button type="button" onClick={() => focus("")}>
+        Voltar ao histórico
+      </button>
+    )
+    : (
+      <details>
+        <summary>Filtros{active ? " · ativos" : ""}</summary>
+        {select("person", "Personagem", [
+          ["director", "Diretor"],
+          ...people.map((c) => [c.id, c.name]),
+        ])}
+        {select("episode", "Episódio", [
+          ["none", "Sem episódio"],
+          ...episodes.map((e) => [e.id, "#" + e.number + " " + e.name]),
+        ])}
+        {select("kind", "Tipo", [["mnemosyne", "Mnemosyne"], ["d6", "D6"], [
+          "coin",
+          "Moeda",
+        ], ["roulette", "Roleta da Morte"]])}
+        {select("bet", "Aposta", [["true", "Com aposta"], [
+          "false",
+          "Sem aposta",
+        ]])}
+        {select(
+          "level",
+          "Sucesso",
+          Object.entries(NAMES).map(([i, [label]]) => [i, label]),
+        )}
+        <button type="button" onClick={() => set({})}>Limpar</button>
+      </details>
+    );
+  return { active, match, ui, focusRoll };
 }

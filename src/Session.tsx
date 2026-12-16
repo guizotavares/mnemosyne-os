@@ -1,3 +1,4 @@
+import { EpisodeNotes } from "./EpisodeNotes";
 import { useLayerBack } from "./useLayerBack";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "../supabase/functions/mesa/dice.ts";
@@ -29,7 +30,7 @@ type Episode = {
   started: string;
   ended?: string;
 };
-type Snapshot = { tests: Test[]; episodes: Episode[] };
+type Snapshot = { tests: Test[]; episodes: Episode[]; recent: string[] };
 const date = (s: string) => new Date(s).toLocaleString("pt-BR");
 export function Session(
   { director, own, sheets, people }: {
@@ -39,8 +40,9 @@ export function Session(
     people: Member[];
   },
 ) {
-  const [{ tests, episodes }, update] = useState<Snapshot>({
+  const [{ tests, episodes, recent }, update] = useState<Snapshot>({
     tests: [],
+    recent: [],
     episodes: [],
   });
   const [open, toggle] = useState(false),
@@ -48,7 +50,6 @@ export function Session(
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
   const [form, set] = useState(""),
-    [notes, note] = useState(""),
     [request, renew] = useState(crypto.randomUUID());
   useLayerBack(open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
@@ -60,7 +61,7 @@ export function Session(
     async function load() {
       if (document.hidden) return;
       const n = ++gen.current;
-      const { data, error } = await db!.rpc("session_view", {
+      const { data, error } = await db!.rpc("session_sync", {
         p_archive: archive,
       });
       if (!mounted || n !== gen.current) return;
@@ -98,9 +99,7 @@ export function Session(
       void db!.removeChannel(ch);
     };
   }, [archive]);
-  useEffect(() => {
-    note(active?.notes ?? "");
-  }, [active?.id]);
+
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
@@ -117,7 +116,7 @@ export function Session(
   ) {
     if (
       busy ||
-      (["end", "finish", "cancel"].includes(action) &&
+      (["end", "cancel"].includes(action) &&
         !confirm(
           action === "cancel"
             ? "Cancelar o teste? Os resultados permanecem registrados."
@@ -155,12 +154,13 @@ export function Session(
           const f = sheets.rows(p.id);
           return (
             <p key={p.id}>
-              <b>{p.name}</b> ·{" "}
-              {p.status === "linked" ? "Vinculado" : "Sem vínculo"} · Adrenalina
-              {" "}
-              {Number(f.adrenaline ?? 1)} · Protagonismo {Number(f.hero ?? 1)}
-              {" "}
-              · EGO {f.egoUsed ? "usado" : "livre"} ·{" "}
+              <b>{p.name}</b> · {p.status === "linked"
+                ? recent.includes(p.id)
+                  ? "Ativo nos últimos 90 s"
+                  : "Sem sinal recente"
+                : "Sem vínculo"} · Adrenalina {Number(f.adrenaline ?? 1)}{" "}
+              · Protagonismo {Number(f.hero ?? 1)} · EGO{" "}
+              {f.egoUsed ? "usado" : "livre"} ·{" "}
               {Object.entries(f).filter(([k, v]) =>
                 k.startsWith("experience:") && v && typeof v === "object" &&
                 v.used
@@ -270,7 +270,10 @@ export function Session(
                     value={p.id}
                     name="person"
                   />
-                  {p.name}
+                  {p.name}{" "}
+                  {recent.includes(p.id) && (
+                    <small>· Ativo nos últimos 90 s</small>
+                  )}
                 </label>
               ))}
             </details>
@@ -376,6 +379,11 @@ export function Session(
                     className="accent"
                     onClick={() => {
                       if (me.event) {
+                        window.dispatchEvent(
+                          new CustomEvent("mn-show-roll", {
+                            detail: me.event.roll_id,
+                          }),
+                        );
                         window.dispatchEvent(new Event("mn-history"));
                       } else {window.dispatchEvent(
                           new CustomEvent("mn-skill", {
@@ -440,21 +448,11 @@ export function Session(
             {director && review(e)}
             {director && !e.ended && (
               <>
-                <label>
-                  Anotações privadas<textarea
-                    maxLength={20000}
-                    value={notes}
-                    onChange={(e) => note(e.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    act("finish", e.id, { notes })}
-                >
-                  Encerrar episódio
-                </button>
+                <EpisodeNotes
+                  id={e.id}
+                  scope={sheets.scope}
+                  saved={e.notes ?? ""}
+                />
                 <button
                   type="button"
                   onClick={() =>

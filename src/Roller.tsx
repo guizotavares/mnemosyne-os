@@ -1,3 +1,4 @@
+import { type Packet, pendingRoll } from "./rollRequests";
 import { useLayerBack } from "./useLayerBack";
 import { combination, Picker, type PickRoll, useFilters } from "./RollTools";
 import type { Store } from "./useSheets";
@@ -616,41 +617,6 @@ function ThrowMotion(
   );
 }
 
-type Packet = {
-  context?: { test?: string; label: string };
-  request: string;
-  params: Params;
-  action: "roll";
-};
-function pendingRoll(prefix: string, uid: string): Packet | null {
-  try {
-    const legacy = "mn.jogada." + uid, old = sessionStorage.getItem(legacy);
-    if (old) {
-      const packet = JSON.parse(old);
-      if (
-        packet?.action === "roll" &&
-        persist(prefix + packet.request, { packet, time: Date.now() })
-      ) sessionStorage.removeItem(legacy);
-    }
-    const records = Object.keys(localStorage).filter((k) =>
-      k.startsWith(prefix)
-    ).flatMap((k) => {
-      const r = read<{ packet: Packet; time: number } | null>(k, null);
-      if (
-        !r || !Number.isFinite(r.time) || Date.now() - r.time > 86400000 ||
-        r.packet?.action !== "roll" || !r.packet.params ||
-        k !== prefix + r.packet.request
-      ) {
-        persist(k, undefined);
-        return [];
-      }
-      return [r];
-    });
-    return records.sort((a, b) => a.time - b.time)[0]?.packet ?? null;
-  } catch {
-    return null;
-  }
-}
 export function Roller(
   { bullets, uid, director, sheets, people, own }: {
     sheets: Store;
@@ -719,7 +685,7 @@ export function Roller(
   const rerollable = !mine?.test_id || !activeTests ||
     activeTests.includes(mine.test_id);
   const sound = useRollSound(mine);
-  const filters = useFilters(people, history);
+  const filters = useFilters(people, history, sheets.scope);
   const pinKey = "mn.pin." + sheets.scope,
     configKey = "mn.lastRoll." + sheets.scope;
   const [pin, fix] = useState<string>(() => read(pinKey, ""));
@@ -916,12 +882,16 @@ export function Roller(
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [load, uid]);
+  const searchMore = filters.active && (!filters.focusRoll ||
+    !events.some((row) =>
+      row.roll_id === filters.focusRoll && row.version === 1
+    ));
   useEffect(() => {
     if (
-      filters.active && history && more && !paging && !pageError &&
+      searchMore && history && more && !paging && !pageError &&
       oldest.current
     ) void load(oldest.current);
-  }, [filters.active, history, more, paging, pageError, events, load]);
+  }, [searchMore, history, more, paging, pageError, events, load]);
   const roll = mine?.result.kind === "mnemosyne" ? mine.result.roll : null;
   const pending = roll?.phase === "choose-loss",
     blocked = busy || !!retry || !ready || offline;
@@ -1005,7 +975,19 @@ export function Roller(
           configure(undefined);
         }
         if (["mnemosyne", "d6", "coin"].includes(packet.params.step)) {
-          persist(configKey, packet.params);
+          const x = packet.picker;
+          persist(configKey, {
+            ...packet.params,
+            picker: x
+              ? {
+                id: x.id,
+                i: x.i,
+                skill: x.skill,
+                modifier: x.modifier,
+                manual: x.manual,
+              }
+              : undefined,
+          });
         }
         if (e.test_id) window.dispatchEvent(new Event("mn-tests"));
         setMine((old) => old && old.seq > e.seq ? old : e);
@@ -1031,11 +1013,11 @@ export function Roller(
   }
   function run(step: string, fields: Partial<Params> = {}) {
     if (blocked || locked.current) return;
-    if (pick?.test) window.dispatchEvent(new Event("mn-tests"));
     if (step !== "lose") sound.start();
     void send({
       action: "roll",
       request: crypto.randomUUID(),
+      picker: step === "mnemosyne" ? pick : undefined,
       context: step === "mnemosyne" && pick && combo
         ? { test: pick.test, label: combo.label }
         : undefined,
@@ -1108,9 +1090,28 @@ export function Roller(
     };
     const repeat = () => {
       if (busy || pending) return;
-      const prev = read<Params | null>(configKey, null);
+      const prev = read<(Params & { picker?: PickRoll }) | null>(
+        configKey,
+        null,
+      );
       if (!prev || !["mnemosyne", "coin", "d6"].includes(prev.step)) return;
-      configure(undefined);
+      const saved = prev.picker;
+      const usable = saved && prev.step === "mnemosyne" && people.some((p) =>
+        p.id === saved.id && p.status !== "archived"
+      ) && (director || saved.id === own) && Number.isInteger(saved.i) &&
+        saved.i >= 0 && saved.i <= 4 && /^stat[0-4][1-4]$/.test(saved.skill) &&
+        Number.isInteger(saved.modifier ?? 0);
+      configure(
+        usable
+          ? {
+            id: saved.id,
+            i: saved.i,
+            skill: saved.skill,
+            modifier: saved.modifier,
+            manual: saved.manual,
+          }
+          : undefined,
+      );
       select(prev.step as RollerKind);
       setCount(prev.count ?? 5);
       setBet(!!prev.bet);
@@ -1608,9 +1609,7 @@ export function Roller(
             )}
             {!latest && ready && <small>Aguardando a primeira rolagem.</small>}
             {filters.ui}
-            {filters.active && more && (
-              <small>Consultando todas as páginas…</small>
-            )}
+            {searchMore && more && <small>Consultando todas as páginas…</small>}
             {groupRolls(events).filter(filters.match).map((steps) => {
               const e = steps.at(-1)!;
               const own = e.id === mine?.id;
