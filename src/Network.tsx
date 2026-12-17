@@ -1,6 +1,6 @@
 import { useLayerBack } from "./useLayerBack";
 import { persist, read } from "./local";
-import { db } from "./api";
+import { InvasionHistory } from "./InvasionHistory";
 import { Icon, Picker } from "./Icons";
 import { Meter } from "./Resources";
 import {
@@ -33,8 +33,8 @@ import "@xyflow/react/dist/style.css";
 import "./network.css";
 import {
   captions,
-  clonePoint,
   type Category,
+  clonePoint,
   type Graph,
   type Link,
   type Point,
@@ -413,21 +413,7 @@ function Board(
       nodes.some((n) => n.id === initial.id)
       ? initial
       : undefined;
-  const [log, showLog] = useState(false),
-    [events, record] = useState<
-      { name?: string; at: string; change: string }[]
-    >([]);
-  useEffect(() => {
-    if (!log || modify || seq === undefined) return;
-    let live = true;
-    void db!.rpc("invasion_feed", { p_module: moduleId }).then(({ data }) => {
-      if (live) record(data ?? []);
-    });
-    return () => {
-      live = false;
-    };
-  }, [log, seq, moduleId]);
-
+  const [log, showLog] = useState(false);
   const mapId = useId();
   const flow = useReactFlow<MapNode, MapEdge>();
   const [chosen, pick] = useState(camera?.id ?? nodes[0]?.id ?? ""),
@@ -714,19 +700,8 @@ function Board(
           {modify ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
         </button>
       </div>
-      {log && (
-        <div className="invasion">
-          {events.length
-            ? events.map((e, i) => (
-              <div key={i}>
-                <time>{new Date(e.at).toLocaleTimeString()}</time> {e.name} ·
-                {" "}
-                {e.change}
-              </div>
-            ))
-            : "Sem alterações registradas."}
-        </div>
-      )}
+      {log && !modify && seq !== undefined &&
+        <InvasionHistory key={moduleId} moduleId={moduleId} seq={seq} />}
       {editing && (
         <div className="net-tools">
           <select

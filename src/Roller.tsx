@@ -27,7 +27,7 @@ import type {
 } from "../supabase/functions/mesa/dice.ts";
 import "./dice.css";
 import { useRollSound } from "./useRollSound";
-import { groupRolls } from "./rollHistory";
+import { useRollSearch } from "./useRollSearch";
 import { resolve } from "../supabase/functions/mesa/dice.ts";
 type ReadyCall = {
   id: string;
@@ -882,16 +882,14 @@ export function Roller(
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [load, uid]);
-  const searchMore = filters.active && (!filters.focusRoll ||
-    !events.some((row) =>
-      row.roll_id === filters.focusRoll && row.version === 1
-    ));
-  useEffect(() => {
-    if (
-      searchMore && history && more && !paging && !pageError &&
-      oldest.current
-    ) void load(oldest.current);
-  }, [searchMore, history, more, paging, pageError, events, load]);
+  const search = useRollSearch(history, events, filters);
+  const heads = React.useMemo(() => {
+    const latest = new Map<string, string>();
+    for (const row of events) {
+      if (!latest.has(row.actor)) latest.set(row.actor, row.id);
+    }
+    return latest;
+  }, [events]);
   const roll = mine?.result.kind === "mnemosyne" ? mine.result.roll : null;
   const pending = roll?.phase === "choose-loss",
     blocked = busy || !!retry || !ready || offline;
@@ -1609,17 +1607,21 @@ export function Roller(
             )}
             {!latest && ready && <small>Aguardando a primeira rolagem.</small>}
             {filters.ui}
-            {searchMore && more && <small>Consultando todas as páginas…</small>}
-            {groupRolls(events).filter(filters.match).map((steps) => {
+            {search.loading && (
+              <small role="status">Buscando no histórico…</small>
+            )}
+            {filters.active && !search.loading && !search.failed &&
+              !search.groups.length &&
+              <small>Nenhuma rolagem encontrada.</small>}
+            {search.groups.map((steps) => {
               const e = steps.at(-1)!;
               const own = e.id === mine?.id;
               return (
                 <article
                   className={"entry" +
                     (e.result.kind === "mnemosyne" &&
-                        can(e.result.roll, "allin") && events.find((x) =>
-                          x.actor === e.actor
-                        )?.id === e.id
+                        can(e.result.roll, "allin") &&
+                        heads.get(e.actor) === e.id
                       ? " risk-now"
                       : "")}
                   key={e.roll_id}
@@ -1701,20 +1703,23 @@ export function Roller(
                 </article>
               );
             })}
-            {pageError && (
+            {(filters.active ? search.failed : pageError) && (
               <p role="alert">
                 Não foi possível carregar jogadas anteriores. Tente novamente.
               </p>
             )}
-            {more && events.length > 0 && (
+            {(filters.active ? search.hasMore : more && events.length > 0) && (
               <button
                 type="button"
-                disabled={paging}
+                disabled={filters.active ? search.loading : paging}
                 onClick={() => {
-                  if (oldest.current !== null) void load(oldest.current);
+                  if (filters.active) search.more();
+                  else if (oldest.current !== null) void load(oldest.current);
                 }}
               >
-                Mais antigas
+                {filters.active && search.failed
+                  ? "Tentar novamente"
+                  : "Mais antigas"}
               </button>
             )}
           </aside>

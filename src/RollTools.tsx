@@ -212,5 +212,6 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
         <button type="button" onClick={() => set({})}>Limpar</button>
       </details>
     );
-  return { active, match, ui, focusRoll };
+  const query = JSON.stringify(focusRoll ? { roll: focusRoll } : filter);
+  return { active, match, ui, query };
 }
