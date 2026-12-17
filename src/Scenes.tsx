@@ -1181,7 +1181,7 @@ function Projection(
                             onClick={() => duplicate(m, "current")}
                           >
                             {m.kind === "net"
-                              ? "Duplicar com Rastreio atual"
+                              ? "Duplicar com progresso atual"
                               : "Duplicar com valores atuais"}
                           </button>
                         )}
@@ -1343,6 +1343,13 @@ export default function Scenes(
   const [target, attach] = useState<Module>();
   const [models, browse] = useState<Module | true>();
   const [addition, add] = useState<Module>();
+  const [networkCopy, setNetworkCopy] = useState<{
+    moduleId: string;
+    revision: number;
+    seq: number;
+    copy: string;
+    name: string;
+  }>();
   const additionSource = useRef<string | undefined>(undefined);
   const [scene, show] = useState<Scene>(),
     [library, list] = useState<Draft[]>([]),
@@ -1845,6 +1852,17 @@ export default function Scenes(
   }
   async function duplicateLive(m: Card, mode: "initial" | "current" | "model") {
     if (!scene?.source || busy) return;
+    if (mode === "current" && m.kind === "net") {
+      fail("");
+      setNetworkCopy({
+        moduleId: m.id,
+        revision: scene.revision,
+        seq: scene.seq,
+        copy: uid(),
+        name: (m.name + " · Cópia").slice(0, 160),
+      });
+      return;
+    }
     lock(true);
     fail("");
     additionSource.current = scene.source;
@@ -1861,6 +1879,29 @@ export default function Scenes(
         });}
     } catch (e) {
       fail(message(e));
+    } finally {
+      lock(false);
+    }
+  }
+  async function copyProgress(form: FormData) {
+    if (!networkCopy || busy) return;
+    lock(true);
+    fail("");
+    try {
+      await rpc("copy_live_network", {
+        p_revision: networkCopy.revision,
+        p_seq: networkCopy.seq,
+        p_module: networkCopy.moduleId,
+        p_copy: networkCopy.copy,
+        p_visible: form.has("visible"),
+        p_name: form.get("name"),
+      });
+      setNetworkCopy(undefined);
+      tell("Rede duplicada.");
+      await Promise.all([refresh(), reload()]);
+    } catch (e) {
+      fail(message(e));
+      void refresh().catch(() => {});
     } finally {
       lock(false);
     }
@@ -2094,6 +2135,44 @@ export default function Scenes(
               : <p>A cena aparecerá aqui quando o Diretor publicar.</p>}
           </section>
         ))}
+      {director && networkCopy && active && (
+        <Panel
+          title="Duplicar rede"
+          close={() => {
+            if (!busy) setNetworkCopy(undefined);
+          }}
+        >
+          <form
+            className="scene-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void copyProgress(new FormData(e.currentTarget));
+            }}
+          >
+            <fieldset disabled={busy}>
+              <label>
+                Nome da cópia<input
+                  name="name"
+                  required
+                  maxLength={160}
+                  defaultValue={networkCopy.name}
+                />
+              </label>
+              <p>
+                Inclui Rastreio, acessos dos nós, Black ICE e marcadores.
+                Selecione os jogadores autorizados depois.
+              </p>
+              <label className="sc-check">
+                <input name="visible" type="checkbox" />Revelar cópia na cena
+              </label>
+              {error && <p role="alert">{error}</p>}
+              <button className="accent" type="submit">
+                Duplicar com progresso
+              </button>
+            </fieldset>
+          </form>
+        </Panel>
+      )}
       {director && models && active && (
         <Models
           source={models === true ? undefined : models}
