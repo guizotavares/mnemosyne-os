@@ -1,8 +1,14 @@
 # MNEMOSYNE 2.0 · acompanhamento
 
-**2.0.0-beta.2 em homologação** · [Branch](https://github.com/guizotavares/mnemosyne-os/tree/feat/mnemosyne-2.0) · [PR #1 em rascunho](https://github.com/guizotavares/mnemosyne-os/pull/1)
+**2.0.0-beta.3 em homologação** · [Branch](https://github.com/guizotavares/mnemosyne-os/tree/feat/mnemosyne-2.0) · [PR #1 em rascunho](https://github.com/guizotavares/mnemosyne-os/pull/1)
 
 Base 1.3.0 em `14ea2fe`. A campanha publicada continua na versão anterior. Nenhum merge ou alteração na mesa real nesta rodada.
+
+## Revisão visual da beta 3
+
+- [x] Seções recolhíveis para todos. O Diretor guarda módulos individualmente na visão local até a projeção ser desmontada. Arraste ou clique para restaurar.
+- [x] Teste coletivo com descrição e participantes. A descrição curta serve de título para manter compatibilidade. Preferências, controles e cores revisados.
+- [x] Build e verificação pontual no Chromium local. Formulário sem overflow a 390 px, menu de módulo de 28 px e restauração por arraste a 1366 px. Pendente conferir toque em aparelho físico.
 
 ## Implementação preservada e ampliada
 

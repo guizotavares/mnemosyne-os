@@ -3,7 +3,6 @@ import { EpisodeNotes } from "./EpisodeNotes";
 import { useLayerBack } from "./useLayerBack";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "../supabase/functions/mesa/dice.ts";
-import { NAMES } from "../supabase/functions/mesa/engine.ts";
 import { db } from "./api";
 import { Portrait } from "./Icons";
 import { Breakdown, label } from "./Roller";
@@ -237,13 +236,17 @@ export function Session(
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
+              const description = String(f.get("description") ?? "").trim();
+              const short = description.length <= 160 &&
+                !description.includes("\n");
               void act(form, request, {
-                name: f.get("name"),
-                description: f.get("description"),
+                name: form === "episode"
+                  ? f.get("name")
+                  : short
+                  ? description
+                  : "Teste coletivo",
+                description: short ? null : description,
                 number: f.get("number"),
-                attr: f.get("attr"),
-                skill: f.get("skill"),
-                difficulty: f.get("difficulty"),
                 people: f.getAll("person"),
               });
             }}
@@ -260,12 +263,29 @@ export function Session(
                 />
               </label>
             )}
-            <label>
-              {form === "test" ? "Nome do teste" : "Nome do episódio"}
-              <input name="name" required={form === "test"} maxLength={160} />
-            </label>
-            <details>
-              <summary>Participantes</summary>
+            {form === "test"
+              ? (
+                <label>
+                  Descrição
+                  <textarea
+                    required
+                    rows={3}
+                    name="description"
+                    maxLength={3000}
+                    onChange={(e) =>
+                      e.target.setCustomValidity(
+                        e.target.value.trim() ? "" : "Informe a descrição.",
+                      )}
+                  />
+                </label>
+              )
+              : (
+                <label>
+                  Nome do episódio<input name="name" maxLength={160} />
+                </label>
+              )}
+            <fieldset className="participants">
+              <legend>Participantes</legend>
               <button
                 type="button"
                 onClick={(e) => {
@@ -294,35 +314,7 @@ export function Session(
                   )}
                 </label>
               ))}
-            </details>
-            {form === "test" && (
-              <details>
-                <summary>Referências e descrição</summary>
-                <textarea
-                  aria-label="Descrição"
-                  name="description"
-                  maxLength={3000}
-                />
-                <select name="attr" aria-label="Atributo sugerido">
-                  <option value="">Atributo livre</option>
-                  {attributes.map(([name], i) => (
-                    <option key={name} value={i}>{name}</option>
-                  ))}
-                </select>
-                <select name="skill" aria-label="Perícia de referência">
-                  <option value="">Perícia livre</option>
-                  {skills.map((s) => (
-                    <option key={s.key} value={s.key}>{s.name}</option>
-                  ))}
-                </select>
-                <select name="difficulty" aria-label="Dificuldade">
-                  <option value="">Sem dificuldade</option>
-                  {Object.values(NAMES).map(([n]) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </details>
-            )}
+            </fieldset>
             <button type="submit" disabled={busy} className="accent">
               {form === "test" ? "Solicitar teste" : "Iniciar"}
             </button>

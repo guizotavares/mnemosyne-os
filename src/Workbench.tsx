@@ -239,6 +239,9 @@ export function Workbench(
               <label>
                 Volume<input
                   type="range"
+                  style={{
+                    "--volume": (prefs.volume ?? 60) + "%",
+                  } as React.CSSProperties}
                   value={prefs.volume ?? 60}
                   onChange={(e) => set({ ...prefs, volume: +e.target.value })}
                 />

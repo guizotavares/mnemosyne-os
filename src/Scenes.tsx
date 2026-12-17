@@ -514,6 +514,7 @@ function Configure(
     patch,
     remove,
     roster,
+    menu,
     liveAdd = false,
     expanded = true,
     toggle,
@@ -521,6 +522,7 @@ function Configure(
     expanded?: boolean;
     toggle?: () => void;
     roster: Roster;
+    menu?: React.ReactNode;
     liveAdd?: boolean;
     m: Module;
     people: Member[];
@@ -541,6 +543,7 @@ function Configure(
       className={"scene-card setup " + m.kind + (expanded ? " editing" : "")}
     >
       <div className="sc-row module-heading">
+        {menu}
         <h3>
           {m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}
           <span>{m.name || titles[m.kind]}</span>
@@ -1118,58 +1121,83 @@ function Projection(
 ) {
   const [folded, fold] = useState<string[]>([]);
   const [stowed, stow] = useState<string[]>([]);
+  const saved = director
+    ? scene.modules?.filter((m) => stowed.includes(m.id)) ?? []
+    : [];
+  const dragType = "application/x-mnemosyne-module";
+  function restore(id: string) {
+    const module = saved.find((m) => m.id === id);
+    if (!module) return;
+    stow((list) => list.filter((v) => v !== id));
+    fold((list) => list.filter((v) => v !== module.kind));
+  }
   return (
-    <div className="projection">
+    <div
+      className="projection"
+      onDragOver={(e) => {
+        if (saved.length && e.dataTransfer.types.includes(dragType)) {
+          e
+            .preventDefault();
+        }
+      }}
+      onDrop={(e) => {
+        if (!saved.length || !e.dataTransfer.types.includes(dragType)) return;
+        e.preventDefault();
+        restore(e.dataTransfer.getData(dragType));
+      }}
+    >
       <h2>{scene.name}</h2>
-      {director && stowed.length > 0 && (
-        <details className="scene-stowed">
-          <summary>Seções guardadas · {stowed.length}</summary>
-          {sections.filter((kind) => stowed.includes(kind)).map((kind) => (
+      {saved.length > 0 && (
+        <div
+          className="module-dock"
+          role="group"
+          aria-label="Módulos guardados"
+        >
+          {saved.map((m) => (
             <button
               type="button"
-              key={kind}
-              onClick={() => stow((list) => list.filter((v) => v !== kind))}
+              key={m.id}
+              draggable
+              title={m.name || titles[m.kind]}
+              aria-label={"Restaurar " + (m.name || titles[m.kind])}
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData(dragType, m.id);
+              }}
+              onClick={() => restore(m.id)}
             >
-              Restaurar {headings[kind]}
+              {m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}
             </button>
           ))}
-        </details>
+        </div>
       )}
       <div className="scene-grid">
         {sections.map((kind) => {
-          const items = scene.modules?.filter((m) => m.kind === kind);
-          if (!items?.length || director && stowed.includes(kind)) return null;
+          const items = scene.modules?.filter((m) =>
+            m.kind === kind && !(director && stowed.includes(m.id))
+          );
+          if (!items?.length) return null;
+          const closed = folded.includes(kind);
           return (
             <section
               key={kind}
               className={"module-section " + kind + "-section"}
             >
               <h3>
-                {headings[kind]}{" "}
-                {director && (
-                  <span className="scene-section-actions">
-                    <button
-                      type="button"
-                      aria-expanded={!folded.includes(kind)}
-                      onClick={() =>
-                        fold((list) =>
-                          list.includes(kind)
-                            ? list.filter((v) => v !== kind)
-                            : [...list, kind]
-                        )}
-                    >
-                      {folded.includes(kind) ? "Expandir" : "Minimizar"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stow((list) => [...list, kind])}
-                    >
-                      Guardar
-                    </button>
-                  </span>
-                )}
+                <button
+                  type="button"
+                  className="scene-fold"
+                  aria-expanded={!closed}
+                  onClick={() =>
+                    fold((list) =>
+                      closed ? list.filter((v) => v !== kind) : [...list, kind]
+                    )}
+                >
+                  {headings[kind]}
+                  <span aria-hidden="true">{closed ? "▶" : "▼"}</span>
+                </button>
               </h3>
-              {(!director || !folded.includes(kind)) &&
+              {!closed &&
                 items.map((m) => (
                   <section
                     style={{ "--counter": m.color } as React.CSSProperties}
@@ -1178,6 +1206,60 @@ function Projection(
                     key={m.id}
                   >
                     <div className="module-name">
+                      {duplicate && m.kind !== "companion" && (
+                        <details className="model-menu">
+                          <summary
+                            aria-label={"Opções de " + m.name}
+                            title={"Opções de " + m.name}
+                          >
+                            ⚙
+                          </summary>
+                          <button
+                            type="button"
+                            onClick={() => duplicate(m, "initial")}
+                          >
+                            Duplicar configuração
+                          </button>
+                          {Object.keys(m.states).length > 0 &&
+                            (
+                              <button
+                                type="button"
+                                onClick={() => duplicate(m, "current")}
+                              >
+                                {m.kind === "net"
+                                  ? "Duplicar com progresso atual"
+                                  : "Duplicar com valores atuais"}
+                              </button>
+                            )}
+                          <button
+                            type="button"
+                            onClick={() => duplicate(m, "model")}
+                          >
+                            Salvar modelo
+                          </button>
+                        </details>
+                      )}
+                      {director && (
+                        <button
+                          type="button"
+                          className="store-module"
+                          title="Guardar módulo"
+                          aria-label={"Guardar " + m.name}
+                          onClick={() => stow((list) => [...list, m.id])}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 20 20"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            aria-hidden="true"
+                          >
+                            <path d="M2 3h16v4H2zM4 7v10h12V7M8 10h4" />
+                          </svg>
+                        </button>
+                      )}
                       {m.icon
                         ? (
                           <span className="hack-icon">
@@ -1209,39 +1291,6 @@ function Projection(
                       >
                         {m.visible ? "Visível · Ocultar" : "Privado · Revelar"}
                       </button>
-                    )}
-                    {duplicate && m.kind !== "companion" && (
-                      <details className="model-menu">
-                        <summary
-                          aria-label={"Opções de " + m.name}
-                          title={"Opções de " + m.name}
-                        >
-                          ⚙
-                        </summary>
-                        <button
-                          type="button"
-                          onClick={() => duplicate(m, "initial")}
-                        >
-                          Duplicar configuração
-                        </button>
-                        {Object.keys(m.states).length > 0 &&
-                          (
-                            <button
-                              type="button"
-                              onClick={() => duplicate(m, "current")}
-                            >
-                              {m.kind === "net"
-                                ? "Duplicar com progresso atual"
-                                : "Duplicar com valores atuais"}
-                            </button>
-                          )}
-                        <button
-                          type="button"
-                          onClick={() => duplicate(m, "model")}
-                        >
-                          Salvar modelo
-                        </button>
-                      </details>
                     )}
                     {m.kind === "counter" && (
                       <strong>
@@ -2604,83 +2653,85 @@ export default function Scenes(
                       </h3>
                       {items.map((m) => (
                         <div key={m.id}>
-                          {m.kind !== "companion" && (
-                            <details className="model-menu">
-                              <summary
-                                aria-label={"Opções de " +
-                                  (m.name || titles[m.kind])}
-                                title="Opções do módulo"
-                              >
-                                ⚙
-                              </summary>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const next = instance(m);
-                                  next.name = (m.name + " · Cópia").slice(
-                                    0,
-                                    160,
-                                  );
-                                  patch({ modules: [...draft.modules, next] });
-                                  focusModule(next.id);
-                                }}
-                              >
-                                Duplicar módulo
-                              </button>
-                              <button type="button" onClick={() => browse(m)}>
-                                Salvar modelo
-                              </button>
-                              {["enemy", "net"].includes(m.kind) && (
+                          <Configure
+                            menu={m.kind !== "companion" && (
+                              <details className="model-menu">
+                                <summary
+                                  aria-label={"Opções de " +
+                                    (m.name || titles[m.kind])}
+                                  title="Opções do módulo"
+                                >
+                                  •••
+                                </summary>
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    attach(m);
-                                    browse(true);
+                                    const next = instance(m);
+                                    next.name = (m.name + " · Cópia").slice(
+                                      0,
+                                      160,
+                                    );
+                                    patch({
+                                      modules: [...draft.modules, next],
+                                    });
+                                    focusModule(next.id);
                                   }}
                                 >
-                                  {m.kind === "enemy"
-                                    ? "Inserir capacidades do modelo"
-                                    : "Inserir Black ICE do modelo"}
+                                  Duplicar módulo
                                 </button>
-                              )}
-                              {m.abilities?.map((a, i) => (
-                                <button
-                                  key={i}
-                                  type="button"
-                                  onClick={() =>
-                                    browse({
-                                      ...create("enemy"),
-                                      fragment: "ability",
-                                      capacity: 1,
-                                      name: a.name || m.name,
-                                      abilities: [a],
-                                      ability: "",
-                                    })}
-                                >
-                                  Salvar capacidade · {a.name || i + 1}
+                                <button type="button" onClick={() => browse(m)}>
+                                  Salvar modelo
                                 </button>
-                              ))}
-                              {m.nodes?.filter((n) => n.type === "ice").map(
-                                (n) => (
+                                {["enemy", "net"].includes(m.kind) && (
                                   <button
-                                    key={n.id}
+                                    type="button"
+                                    onClick={() => {
+                                      attach(m);
+                                      browse(true);
+                                    }}
+                                  >
+                                    {m.kind === "enemy"
+                                      ? "Inserir capacidades do modelo"
+                                      : "Inserir Black ICE do modelo"}
+                                  </button>
+                                )}
+                                {m.abilities?.map((a, i) => (
+                                  <button
+                                    key={i}
                                     type="button"
                                     onClick={() =>
                                       browse({
-                                        ...create("net"),
-                                        fragment: "ice",
-                                        name: n.name,
-                                        nodes: [n],
-                                        edges: [],
+                                        ...create("enemy"),
+                                        fragment: "ability",
+                                        capacity: 1,
+                                        name: a.name || m.name,
+                                        abilities: [a],
+                                        ability: "",
                                       })}
                                   >
-                                    Salvar Black ICE · {n.name}
+                                    Salvar capacidade · {a.name || i + 1}
                                   </button>
-                                ),
-                              )}
-                            </details>
-                          )}
-                          <Configure
+                                ))}
+                                {m.nodes?.filter((n) => n.type === "ice").map(
+                                  (n) => (
+                                    <button
+                                      key={n.id}
+                                      type="button"
+                                      onClick={() =>
+                                        browse({
+                                          ...create("net"),
+                                          fragment: "ice",
+                                          name: n.name,
+                                          nodes: [n],
+                                          edges: [],
+                                        })}
+                                    >
+                                      Salvar Black ICE · {n.name}
+                                    </button>
+                                  ),
+                                )}
+                              </details>
+                            )}
                             expanded={selectedModule === m.id}
                             toggle={() =>
                               selectedModule === m.id
