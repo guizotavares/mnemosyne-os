@@ -1,6 +1,5 @@
 import { useLayerBack } from "./useLayerBack";
 import { persist, read } from "./local";
-import { InvasionHistory } from "./InvasionHistory";
 import { Icon, Picker } from "./Icons";
 import { Meter } from "./Resources";
 import {
@@ -395,7 +394,7 @@ export default function Network(props: Props) {
   );
 }
 function Board(
-  { graph, update: modify, write, director, memory, moduleId, seq }: Props,
+  { graph, update: modify, write, director, memory, moduleId }: Props,
 ) {
   const pref = "mn.net." + memory + "." + moduleId;
   const [locked, setLock] = useState(() => read("mn.read." + memory, false));
@@ -413,7 +412,6 @@ function Board(
       nodes.some((n) => n.id === initial.id)
       ? initial
       : undefined;
-  const [log, showLog] = useState(false);
   const mapId = useId();
   const flow = useReactFlow<MapNode, MapEdge>();
   const [chosen, pick] = useState(camera?.id ?? nodes[0]?.id ?? ""),
@@ -568,11 +566,12 @@ function Board(
   const nearby = useMemo(
     () =>
       new Set(
-        edges.filter((e) => [e.source, e.target].includes(chosen)).flatMap(
-          (e) => [e.source, e.target],
-        ),
+        edges.filter((e) => !modify && [e.source, e.target].includes(chosen))
+          .flatMap(
+            (e) => [e.source, e.target],
+          ),
       ),
-    [chosen, edges],
+    [chosen, edges, modify],
   );
   const mapNodes: MapNode[] = useMemo(() =>
     nodes.map((n) => ({
@@ -615,7 +614,8 @@ function Board(
           (![a.id, b.id].includes(chosen) && nearby.size ? "dimmer" : ""),
         data: {
           e: edge,
-          highlight: edge.id === chosen || [a.id, b.id].includes(chosen),
+          highlight: edge.id === chosen ||
+            (!modify && [a.id, b.id].includes(chosen)),
           pick: () => {
             if (!canLeaveNode()) return;
             pick(edge.id);
@@ -671,15 +671,6 @@ function Board(
             {locked ? "Leitura · Desbloquear" : "Modo leitura"}
           </button>
         )}
-        {seq !== undefined && !modify && (
-          <button
-            type="button"
-            aria-expanded={log}
-            onClick={() => showLog(!log)}
-          >
-            Histórico da invasão
-          </button>
-        )}
         <div>
           <button
             type="button"
@@ -700,8 +691,6 @@ function Board(
           {modify ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
         </button>
       </div>
-      {log && !modify && seq !== undefined &&
-        <InvasionHistory key={moduleId} moduleId={moduleId} seq={seq} />}
       {editing && (
         <div className="net-tools">
           <select

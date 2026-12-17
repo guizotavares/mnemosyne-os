@@ -486,3 +486,41 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   padding-inline-start: 1.2rem;
   overflow-wrap: anywhere;
 }
+
+dialog.utility-drawer {
+  position: fixed;
+  inset: var(--bar, 62px) 0 auto auto;
+  z-index: 80;
+  max-height: calc(100dvh - var(--bar, 62px));
+  height: auto;
+}
+body:has(dialog:modal) { overflow: hidden; }
+body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
+.workspace .sheetbox h3 { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.workspace .sheetbox h3 .fold-section { width: auto; max-width: 100%; flex: 1 1 auto; overflow-wrap: normal; }
+.workspace :is(.scene-card,.session-panel,.record) :is(h2,h3,strong) { min-width: 0; overflow-wrap: break-word; }
+.recordhead .record-settings { order: -1; color: var(--accent); background: transparent; }
+.workspace .scene-card > .model-menu { order: -1; }
+.model-menu > summary { width: fit-content; list-style: none; }
+.scene-section-actions,.session-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.session-panel .session-tabs { border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+.session-tabs [aria-pressed=true] { border-color: var(--violet); color: var(--violet); }
+.session-panel :is(input:not([type=checkbox]), textarea, select) { color: inherit; background: var(--input); border: 1px solid var(--line); padding: .6rem; width: 100%; }
+.session-panel form { display: grid; gap: .65rem; }
+.session-panel form details > :is(select,textarea) { margin-top: .35rem; }
+.scene-grid .objective-section { --section: #fbd044; }
+.scene-grid .text-section,.scene-grid .image-section { --section: #9bbfff; }
+.scene-grid .counter-section { --section: #6ae4ba; }
+.scene-grid :is(.objective,.text,.image,.counter) { border-color: color-mix(in srgb,var(--section) 55%,var(--line)); }
+.feed .filter-toggle { width: fit-content; padding: .45rem .7rem; list-style: none; }
+.mobile-undo { display: none; }
+@media (max-width: 900px), (pointer: coarse) {
+  .workspace .mobile-undo { display: flex; flex-wrap: wrap; gap: .35rem; top: auto; bottom: calc(74px + env(safe-area-inset-bottom)); }
+}
+.workspace .scene-card.setup .module-heading { justify-content: flex-start; }
+.module-edit-gear { order: -1; }
+.workspace .session-panel { width: min(470px, calc(100vw - 16px)); }
+.session-panel .session-tabs { margin-bottom: .8rem; }
+.session-panel .sc-row > h2 { flex: 1; }
+.session-panel article > details { margin-block: .45rem; }
+.session-panel progress { width: 100%; }

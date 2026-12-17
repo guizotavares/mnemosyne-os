@@ -1115,13 +1115,13 @@ export function Roller(
       toggleHistory(false);
       show();
     };
-    window.addEventListener("mn-skill", skill);
+    window.addEventListener("mn-collective", skill);
     window.addEventListener("mn-repeat", repeat);
     window.addEventListener("mn-history", past);
     window.addEventListener("mn-dice", show);
     window.addEventListener("mn-roulette", fromSheet);
     return () => {
-      window.removeEventListener("mn-skill", skill);
+      window.removeEventListener("mn-collective", skill);
       window.removeEventListener("mn-repeat", repeat);
       window.removeEventListener("mn-history", past);
       window.removeEventListener("mn-dice", show);

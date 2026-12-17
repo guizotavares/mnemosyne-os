@@ -44,7 +44,7 @@ export function Picker(
         <strong>{value.name || "Teste de perícia"}</strong>
         <button type="button" onClick={() => set()}>Sair do teste</button>
       </div>
-      {!value.manual && (
+      {!value.manual && !value.test && (
         <div className="action-grid">
           <label>
             Atributo<select
@@ -91,12 +91,14 @@ export function Picker(
           </label>
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => set({ ...value, manual: !value.manual })}
-      >
-        {value.manual ? "Usar perícia" : "Quantidade manual"}
-      </button>
+      {!value.test && (
+        <button
+          type="button"
+          onClick={() => set({ ...value, manual: !value.manual })}
+        >
+          {value.manual ? "Usar perícia" : "Quantidade manual"}
+        </button>
+      )}
     </section>
   );
 }
@@ -187,7 +189,13 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
     )
     : (
       <details>
-        <summary>Filtros{active ? " · ativos" : ""}</summary>
+        <summary
+          className="filter-toggle"
+          aria-label="Filtros de rolagem"
+          title="Filtros de rolagem"
+        >
+          ☷{active ? " •" : ""}
+        </summary>
         {select("person", "Personagem", [
           ["director", "Diretor"],
           ...people.map((c) => [c.id, c.name]),

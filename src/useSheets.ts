@@ -308,9 +308,7 @@ class Sheets {
           });}
         if (this.history.length > 48) this.history.shift();
         this.future = [];
-        if (value === null || before === null || field.startsWith("order")) {
-          window.dispatchEvent(new Event("mn-structural"));
-        }
+        window.dispatchEvent(new Event("mn-structural"));
       }
     }
     if (old && old.row.tab !== tabId && !old.running) {

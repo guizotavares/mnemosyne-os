@@ -193,10 +193,28 @@ export function Session(
         aria-label="Testes coletivos e episódios"
       >
         <div className="sc-row">
-          <h2>Testes coletivos</h2>
+          <h2>Sessão</h2>
           <button type="button" onClick={() => toggle(false)}>Recolher</button>
         </div>
-        {director && !form && (
+        {director && (
+          <nav className="session-tabs" aria-label="Área da sessão">
+            <button
+              type="button"
+              aria-pressed={!archive}
+              onClick={() => history(false)}
+            >
+              Em andamento
+            </button>
+            <button
+              type="button"
+              aria-pressed={archive}
+              onClick={() => history(true)}
+            >
+              Histórico de sessões
+            </button>
+          </nav>
+        )}
+        {director && !form && !archive && (
           <div className="action-grid">
             <button
               type="button"
@@ -213,7 +231,7 @@ export function Session(
           </div>
         )}
         {error && <p role="status">{error}</p>}
-        {form && (
+        {form && !archive && (
           <form
             key={form}
             onSubmit={(e) => {
@@ -279,7 +297,7 @@ export function Session(
             </details>
             {form === "test" && (
               <details>
-                <summary>Descrição e sugestão</summary>
+                <summary>Referências e descrição</summary>
                 <textarea
                   aria-label="Descrição"
                   name="description"
@@ -291,7 +309,7 @@ export function Session(
                     <option key={name} value={i}>{name}</option>
                   ))}
                 </select>
-                <select name="skill" aria-label="Perícia sugerida">
+                <select name="skill" aria-label="Perícia de referência">
                   <option value="">Perícia livre</option>
                   {skills.map((s) => (
                     <option key={s.key} value={s.key}>{s.name}</option>
@@ -319,8 +337,12 @@ export function Session(
             </button>
           </form>
         )}
-        {!tests.length && !form && <p>Nenhum teste em andamento.</p>}
-        {tests.map((t) => {
+        {!tests.some((t) => archive ? !!t.ended : !t.ended) && !form && (
+          <p>
+            {archive ? "Nenhum teste encerrado." : "Nenhum teste em andamento."}
+          </p>
+        )}
+        {tests.filter((t) => archive ? !!t.ended : !t.ended).map((t) => {
           const done = t.entries.filter((e) => e.completed).length,
             me = t.entries.find((e) => e.id === own);
           const x = t.suggestion;
@@ -386,11 +408,12 @@ export function Session(
                         );
                         window.dispatchEvent(new Event("mn-history"));
                       } else {window.dispatchEvent(
-                          new CustomEvent("mn-skill", {
+                          new CustomEvent("mn-collective", {
                             detail: {
                               id: own,
-                              i: Number(x.attr || x.skill?.[4] || 0),
-                              skill: x.skill || "stat01",
+                              i: 0,
+                              skill: "stat01",
+                              manual: true,
                               name: t.name,
                               test: t.id,
                             },
@@ -398,7 +421,7 @@ export function Session(
                         );}
                     }}
                   >
-                    {me.event ? "Ver rolagem" : "Abrir teste"}
+                    {me.event ? "Ver rolagem" : "Abrir rolador manual"}
                   </button>
                   {me.event && (
                     <button
@@ -434,14 +457,7 @@ export function Session(
             </article>
           );
         })}
-        <label>
-          <input
-            type="checkbox"
-            checked={archive}
-            onChange={(e) => history(e.target.checked)}
-          />Mostrar encerrados
-        </label>
-        {episodes.filter((e) => !e.ended || archive).map((e) => (
+        {episodes.filter((e) => archive ? !!e.ended : !e.ended).map((e) => (
           <article key={e.id}>
             <h3>Episódio {e.number} · {e.name}</h3>
             <small>{date(e.started)} {e.ended && "até " + date(e.ended)}</small>

@@ -1,5 +1,5 @@
 import { persist, read } from "./local";
-import { ordered, SortHandle } from "./SortHandle";
+import { ordered } from "./SortHandle";
 import { attributes, defaults } from "./stats";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
 import { Icon, Picker, Portrait, Upload } from "./Icons";
@@ -17,10 +17,10 @@ import type { Card, Scalar, Store, Value } from "./useSheets";
 import {
   activeConditions,
   Chambers,
-  RecentChange,
   conditions,
   Counter,
   Meter,
+  RecentChange,
 } from "./Resources";
 import { Panel, Pencil } from "./Panel";
 import "./sheet.css";
@@ -509,15 +509,6 @@ export function Sheet(
     );
   }
   function line(k: string) {
-    const group = k.startsWith("melee:") ? "weapon" : k.split(":")[0];
-    const all = order(group);
-    const shown = all.filter((x) =>
-      group === "item"
-        ? !!(f[x] as Card).stored === !!(f[k] as Card).stored
-        : group !== "implant" || !category ||
-          (f[x] as Card).category === category
-    );
-
     const type = k.split(":")[0], data = f[k] as Card || {};
     const accent = type === "experience"
       ? experience[String(data.type)]
@@ -551,47 +542,20 @@ export function Sheet(
             } as Record<string, string>)[type] || "◇"}
           </span>
           <strong>{name}</strong>
-          <button
-            type="button"
-            className="pencil"
-            title="Copiar nome e descrição"
-            aria-label={"Copiar " + name}
-            onClick={async () => {
-              const text = [name, data.effect, data.aid, data.mods].filter(
-                Boolean,
-              ).join("\n");
-              try {
-                await navigator.clipboard.writeText(text);
-              } catch {
-                window.prompt("Copiar registro", text);
-              }
-            }}
-          >
-            ⧉
-          </button>
-          {editable && shown.length > 1 && (
-            <SortHandle
-              id={k}
-              entries={shown}
-              save={(list) => {
-                let i = 0;
-                put(
-                  "order" + group,
-                  all.map((x) => shown.includes(x) ? list[i++] : x).join(","),
-                );
-              }}
-            />
-          )}
           {data.type && <small>{data.type}</small>}
           {type === "melee" && <small>Arma branca</small>}
           {type === "item" && counter("quantity", "Quantidade", 1)}
           {type === "implant" && (
             <small>{data.category} · Carga {data.charge || 0}</small>
           )}
-          <Pencil
-            label={(editable ? "Editar " : "Consultar ") + name}
-            edit={() => show(k)}
-          />
+          <button
+            type="button"
+            className="record-settings"
+            aria-label={(editable ? "Editar " : "Consultar ") + name}
+            onClick={() => show(k)}
+          >
+            ⚙
+          </button>
         </div>
         {[
           data.factory,
@@ -945,7 +909,11 @@ export function Sheet(
               : (12 - limit) + " riscados · Limite neural",
           )}
           {res("hero", "Protagonismo")}
-          <Chambers recent={latest("bullets")} value={num("bullets")} change={change("bullets")} />
+          <Chambers
+            recent={latest("bullets")}
+            value={num("bullets")}
+            change={change("bullets")}
+          />
           <div className="ego flex">
             EGO{!num("ego") && <small>Sem doses</small>}{" "}
             <RecentChange title="EGO" recent={latest("ego")} />
@@ -1022,14 +990,6 @@ export function Sheet(
                       <Meter
                         key={k}
                         title={name}
-                        roll={j && editable
-                          ? () =>
-                            window.dispatchEvent(
-                              new CustomEvent("mn-skill", {
-                                detail: { id, i, skill: k },
-                              }),
-                            )
-                          : undefined}
                         value={num(k, j === 0 ? 2 : 1)}
                         max={3}
                         compact
@@ -1125,7 +1085,11 @@ export function Sheet(
                     min={1}
                     change={change("speed")}
                   />
-                  <VehicleStatus data={f} recent={latest} change={editable ? put : undefined} />
+                  <VehicleStatus
+                    data={f}
+                    recent={latest}
+                    change={editable ? put : undefined}
+                  />
                 </section>
               )
               : editable && (

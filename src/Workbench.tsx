@@ -23,12 +23,16 @@ export function Workbench(
   },
 ) {
   const [message, say] = useState("");
+  const [activity, setActivity] = useState(0);
   useEffect(() => {
-    const announce = () => say("Registro alterado");
+    const announce = () => {
+      say("");
+      setActivity((n) => n + 1);
+    };
     function shortcut(e: KeyboardEvent) {
       if (
         e.defaultPrevented || e.isComposing || !(e.ctrlKey || e.metaKey) ||
-        e.altKey || e.key.toLowerCase() !== "z" ||
+        e.altKey || !["z", "y"].includes(e.key.toLowerCase()) ||
         document.querySelector("dialog[open]") ||
         window.getSelection()?.toString() ||
         (e.target instanceof Element &&
@@ -36,7 +40,7 @@ export function Workbench(
       ) return;
       if (document.querySelector(".composer")?.getClientRects().length) return;
       e.preventDefault();
-      say(store.move(e.shiftKey));
+      store.move(e.shiftKey || e.key.toLowerCase() === "y");
     }
     window.addEventListener("mn-structural", announce);
     window.addEventListener("keydown", shortcut);
@@ -46,11 +50,19 @@ export function Workbench(
     };
   }, [store]);
   useEffect(() => {
-    if (message) {
-      const timer = setTimeout(() => say(""), 4800);
-      return () => clearTimeout(timer);
-    }
-  }, [message]);
+    if (!activity) return;
+    const timer = setTimeout(() => {
+      setActivity(0);
+      say("");
+    }, 4800);
+    return () => clearTimeout(timer);
+  }, [activity]);
+  function moveMobile(redo: boolean) {
+    if (document.querySelector(".composer")?.getClientRects().length) {
+      window.dispatchEvent(new CustomEvent("mn-draft-undo", { detail: redo }));
+    } else say(store.move(redo));
+    setActivity((n) => n + 1);
+  }
   const [open, toggle] = useState(false),
     [query, search] = useState(""),
     [update, offer] = useState(false);
@@ -131,8 +143,6 @@ export function Workbench(
     };
   }, []);
   const actions: Record<string, () => void> = {
-    "Desfazer": () => say(store.move()),
-    "Refazer": () => say(store.move(true)),
     "Rolador · D": () => window.dispatchEvent(new Event("mn-dice")),
     "Histórico · H": () => window.dispatchEvent(new Event("mn-history")),
     "Configuração anterior · R": () =>
@@ -160,26 +170,26 @@ export function Workbench(
         aria-label="Comandos e preferências"
         onClick={() => {
           search("");
-          toggle(true);
+          toggle(!open);
         }}
       >
         {sync || store.failed ? "!" : "●"} {update ? "Atualizar" : "☰"}
       </button>
-      {message && (
-        <div className="undo-toast" role="status">
-          {message} {message === "Registro alterado" && (
-            <button
-              type="button"
-              onClick={() => say(store.move())}
-            >
-              Desfazer
-            </button>
-          )}
+      {activity > 0 && (
+        <div className="undo-toast mobile-undo">
+          <button type="button" onClick={() => moveMobile(false)}>
+            Desfazer
+          </button>
+          <button type="button" onClick={() => moveMobile(true)}>
+            Refazer
+          </button>
+          {message && <small role="status">{message}</small>}
         </div>
       )}
       {open && (
         <Panel
           title="Comandos e preferências"
+          modal={false}
           close={() => toggle(false)}
         >
           <div className="workbench">

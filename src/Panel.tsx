@@ -1,8 +1,10 @@
+import { createPortal } from "react-dom";
 import { useLayerBack } from "./useLayerBack";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 export function Panel(
-  { title, children, close }: {
+  { title, children, close, modal = true }: {
     title: string;
+    modal?: boolean;
     children: ReactNode;
     close: () => void;
   },
@@ -11,13 +13,23 @@ export function Panel(
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;
-    el.showModal();
+    if (modal) el.showModal();
+    else {
+      el.show();
+      el.querySelector("input")?.focus({ preventScroll: true });
+    }
     return () => el.close();
-  }, []);
-  return (
+  }, [modal]);
+  const panel = (
     <dialog
       ref={dialog}
-      className="drawer"
+      className={modal ? "drawer" : "drawer utility-drawer"}
+      onKeyDown={(e) => {
+        if (!modal && e.key === "Escape") {
+          e.stopPropagation();
+          close();
+        }
+      }}
       aria-label={"Painel de " + title}
       onCancel={(e) => {
         e.preventDefault();
@@ -37,6 +49,7 @@ export function Panel(
       {children}
     </dialog>
   );
+  return modal ? panel : createPortal(panel, document.body);
 }
 export function Pencil({ label, edit }: { label: string; edit: () => void }) {
   return (

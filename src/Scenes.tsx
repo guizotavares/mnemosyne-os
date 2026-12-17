@@ -548,11 +548,14 @@ function Configure(
         {toggle && (
           <button
             type="button"
+            className="module-edit-gear"
+            aria-label={(expanded ? "Recolher " : "Editar ") +
+              (m.name || titles[m.kind])}
             aria-expanded={expanded}
             onClick={toggle}
             aria-controls={"edit-" + m.id}
           >
-            {expanded ? "Recolher" : "Editar módulo"}
+            ⚙
           </button>
         )}
         <label
@@ -1113,198 +1116,245 @@ function Projection(
       change?: (m: Card, k: Key) => Send;
     },
 ) {
+  const [folded, fold] = useState<string[]>([]);
+  const [stowed, stow] = useState<string[]>([]);
   return (
     <div className="projection">
       <h2>{scene.name}</h2>
+      {director && stowed.length > 0 && (
+        <details className="scene-stowed">
+          <summary>Seções guardadas · {stowed.length}</summary>
+          {sections.filter((kind) => stowed.includes(kind)).map((kind) => (
+            <button
+              type="button"
+              key={kind}
+              onClick={() => stow((list) => list.filter((v) => v !== kind))}
+            >
+              Restaurar {headings[kind]}
+            </button>
+          ))}
+        </details>
+      )}
       <div className="scene-grid">
         {sections.map((kind) => {
           const items = scene.modules?.filter((m) => m.kind === kind);
-          if (!items?.length) return null;
+          if (!items?.length || director && stowed.includes(kind)) return null;
           return (
             <section
               key={kind}
               className={"module-section " + kind + "-section"}
             >
-              <h3>{headings[kind]}</h3>
-              {items.map((m) => (
-                <section
-                  style={{ "--counter": m.color } as React.CSSProperties}
-                  className={"scene-card " + m.kind +
-                    (m.visible === false ? " secret" : "")}
-                  key={m.id}
-                >
-                  <div className="module-name">
-                    {m.icon
-                      ? (
-                        <span className="hack-icon">
-                          <Icon value={m.icon} />
-                        </span>
-                      )
-                      : <Emblem kind={m.kind} />}
-                    <div>
-                      <small>
-                        {titles[m.kind]}
-                        {m.visible === false ? " · Só Diretor" : ""}
-                      </small>
-                      <h3>
-                        {m.kind === "companion" && m.owner &&
-                            m.ref?.startsWith("companion:")
-                          ? String(
-                            (roster.sheets.rows(m.owner)[m.ref] as RecordData)
-                              ?.name || m.name,
-                          )
-                          : m.name}
-                      </h3>
-                    </div>
-                  </div>
-                  {reveal && (
+              <h3>
+                {headings[kind]}{" "}
+                {director && (
+                  <span className="scene-section-actions">
                     <button
                       type="button"
-                      className="visibility-action"
-                      onClick={() => reveal(m)}
-                    >
-                      {m.visible ? "Visível · Ocultar" : "Privado · Revelar"}
-                    </button>
-                  )}
-                  {duplicate && m.kind !== "companion" && (
-                    <details className="model-menu">
-                      <summary>Opções de {m.name}</summary>
-                      <button
-                        type="button"
-                        onClick={() => duplicate(m, "initial")}
-                      >
-                        Duplicar configuração
-                      </button>
-                      {Object.keys(m.states).length > 0 &&
-                        (
-                          <button
-                            type="button"
-                            onClick={() => duplicate(m, "current")}
-                          >
-                            {m.kind === "net"
-                              ? "Duplicar com progresso atual"
-                              : "Duplicar com valores atuais"}
-                          </button>
+                      aria-expanded={!folded.includes(kind)}
+                      onClick={() =>
+                        fold((list) =>
+                          list.includes(kind)
+                            ? list.filter((v) => v !== kind)
+                            : [...list, kind]
                         )}
+                    >
+                      {folded.includes(kind) ? "Expandir" : "Minimizar"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stow((list) => [...list, kind])}
+                    >
+                      Guardar
+                    </button>
+                  </span>
+                )}
+              </h3>
+              {(!director || !folded.includes(kind)) &&
+                items.map((m) => (
+                  <section
+                    style={{ "--counter": m.color } as React.CSSProperties}
+                    className={"scene-card " + m.kind +
+                      (m.visible === false ? " secret" : "")}
+                    key={m.id}
+                  >
+                    <div className="module-name">
+                      {m.icon
+                        ? (
+                          <span className="hack-icon">
+                            <Icon value={m.icon} />
+                          </span>
+                        )
+                        : <Emblem kind={m.kind} />}
+                      <div>
+                        <small>
+                          {titles[m.kind]}
+                          {m.visible === false ? " · Só Diretor" : ""}
+                        </small>
+                        <h3>
+                          {m.kind === "companion" && m.owner &&
+                              m.ref?.startsWith("companion:")
+                            ? String(
+                              (roster.sheets.rows(m.owner)[m.ref] as RecordData)
+                                ?.name || m.name,
+                            )
+                            : m.name}
+                        </h3>
+                      </div>
+                    </div>
+                    {reveal && (
                       <button
                         type="button"
-                        onClick={() => duplicate(m, "model")}
+                        className="visibility-action"
+                        onClick={() => reveal(m)}
                       >
-                        Salvar modelo
+                        {m.visible ? "Visível · Ocultar" : "Privado · Revelar"}
                       </button>
-                    </details>
-                  )}
-                  {m.kind === "counter" && (
-                    <strong>
-                      {m.down ? "↓ Contagem regressiva" : "↑ Progresso"}
-                    </strong>
-                  )}
-                  {m.kind === "image" &&
-                    m.image?.startsWith("data:image/jpeg;base64,") && (
-                    <img className="scene-image" alt={m.name} src={m.image} />
-                  )}
-                  {link && m.kind === "chase" && (
-                    <details className="grant">
-                      <summary>
-                        {m.owner
-                          ? "Trocar ou desvincular veículo"
-                          : "Vincular veículo"}
-                      </summary>
-                      <Links
-                        m={m}
-                        roster={roster}
-                        live
-                        patch={(v) => link(m.id, v.owner)}
-                      />
-                    </details>
-                  )}
-                  {m.kind === "npc" && <Traits data={m.traits ?? baseTraits} />}
-                  {m.kind === "companion" && (
-                    <Linked roster={roster} m={m} live={!!change} />
-                  )}
-                  {m.kind === "net" && openNet
-                    ? (
-                      <div className="net-launch">
-                        <span>
-                          {m.nodes?.length ?? 0} nós ·{" "}
-                          {m.nodes?.filter((n) => n.type === "ice").length ?? 0}
-                          {" "}
-                          Black ICE
-                        </span>
-                        <button
-                          className="accent"
-                          type="button"
-                          onClick={openNet}
-                        >
-                          Abrir Netrunning
-                        </button>
-                      </div>
-                    )
-                    : m.kind === "net" && (
-                      <Suspense fallback={<p>Abrindo mapa…</p>}>
-                        <Network
-                          memory={roster.sheets.scope}
-                          moduleId={m.id}
-                          seq={change ? scene.seq : undefined}
-                          graph={m as Graph}
-                          director={director}
-                          write={m.control ? write?.(m) : undefined}
-                        />
-                      </Suspense>
                     )}
-                  {info[m.kind].map((k) =>
-                    m[k] && (
-                      <div key={k} className="sc-fact">
-                        <small>
-                          {label(m.kind, k)}
-                          {m.hidden?.includes(k) ? " · Privado" : ""}
-                        </small>
-                        <p>{m[k]}</p>
-                      </div>
-                    )
-                  )}
-                  {m.abilities?.map((a, i) => (
-                    <div key={i} className="sc-fact">
-                      <small>
-                        {a.name || "Capacidade"}{" "}
-                        {m.hidden?.includes("ability") ? "· Privado" : ""}
-                      </small>
-                      <p>{a.effect}</p>
-                    </div>
-                  ))}
-                  {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
-                    m.states[k] && (
-                      <div key={k}>
-                        {m.hidden?.includes(k) && <small>Privado</small>}
-                        {k === "speed" && m.owner
-                          ? (
-                            <Linked
-                              m={m}
-                              roster={roster}
-                              live={!!change}
-                              send={m.states.speed?.edit
-                                ? change?.(m, k)
-                                : undefined}
-                            />
-                          )
-                          : (
-                            <LiveState
-                              field={k}
-                              state={m.states[k]!}
-                              send={change?.(m, k)}
-                            />
+                    {duplicate && m.kind !== "companion" && (
+                      <details className="model-menu">
+                        <summary
+                          aria-label={"Opções de " + m.name}
+                          title={"Opções de " + m.name}
+                        >
+                          ⚙
+                        </summary>
+                        <button
+                          type="button"
+                          onClick={() => duplicate(m, "initial")}
+                        >
+                          Duplicar configuração
+                        </button>
+                        {Object.keys(m.states).length > 0 &&
+                          (
+                            <button
+                              type="button"
+                              onClick={() => duplicate(m, "current")}
+                            >
+                              {m.kind === "net"
+                                ? "Duplicar com progresso atual"
+                                : "Duplicar com valores atuais"}
+                            </button>
                           )}
+                        <button
+                          type="button"
+                          onClick={() => duplicate(m, "model")}
+                        >
+                          Salvar modelo
+                        </button>
+                      </details>
+                    )}
+                    {m.kind === "counter" && (
+                      <strong>
+                        {m.down ? "↓ Contagem regressiva" : "↑ Progresso"}
+                      </strong>
+                    )}
+                    {m.kind === "image" &&
+                      m.image?.startsWith("data:image/jpeg;base64,") && (
+                      <img className="scene-image" alt={m.name} src={m.image} />
+                    )}
+                    {link && m.kind === "chase" && (
+                      <details className="grant">
+                        <summary>
+                          {m.owner
+                            ? "Trocar ou desvincular veículo"
+                            : "Vincular veículo"}
+                        </summary>
+                        <Links
+                          m={m}
+                          roster={roster}
+                          live
+                          patch={(v) => link(m.id, v.owner)}
+                        />
+                      </details>
+                    )}
+                    {m.kind === "npc" && (
+                      <Traits data={m.traits ?? baseTraits} />
+                    )}
+                    {m.kind === "companion" && (
+                      <Linked roster={roster} m={m} live={!!change} />
+                    )}
+                    {m.kind === "net" && openNet
+                      ? (
+                        <div className="net-launch">
+                          <span>
+                            {m.nodes?.length ?? 0} nós ·{" "}
+                            {m.nodes?.filter((n) => n.type === "ice").length ??
+                              0} Black ICE
+                          </span>
+                          <button
+                            className="accent"
+                            type="button"
+                            onClick={openNet}
+                          >
+                            Abrir Netrunning
+                          </button>
+                        </div>
+                      )
+                      : m.kind === "net" && (
+                        <Suspense fallback={<p>Abrindo mapa…</p>}>
+                          <Network
+                            memory={roster.sheets.scope}
+                            moduleId={m.id}
+                            seq={change ? scene.seq : undefined}
+                            graph={m as Graph}
+                            director={director}
+                            write={m.control ? write?.(m) : undefined}
+                          />
+                        </Suspense>
+                      )}
+                    {info[m.kind].map((k) =>
+                      m[k] && (
+                        <div key={k} className="sc-fact">
+                          <small>
+                            {label(m.kind, k)}
+                            {m.hidden?.includes(k) ? " · Privado" : ""}
+                          </small>
+                          <p>{m[k]}</p>
+                        </div>
+                      )
+                    )}
+                    {m.abilities?.map((a, i) => (
+                      <div key={i} className="sc-fact">
+                        <small>
+                          {a.name || "Capacidade"}{" "}
+                          {m.hidden?.includes("ability") ? "· Privado" : ""}
+                        </small>
+                        <p>{a.effect}</p>
                       </div>
-                    )
-                  )}
-                  {m.notes && (
-                    <div className="sc-note">
-                      <small>Notas do Diretor</small>
-                      <p>{m.notes}</p>
-                    </div>
-                  )}
-                </section>
-              ))}
+                    ))}
+                    {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
+                      m.states[k] && (
+                        <div key={k}>
+                          {m.hidden?.includes(k) && <small>Privado</small>}
+                          {k === "speed" && m.owner
+                            ? (
+                              <Linked
+                                m={m}
+                                roster={roster}
+                                live={!!change}
+                                send={m.states.speed?.edit
+                                  ? change?.(m, k)
+                                  : undefined}
+                              />
+                            )
+                            : (
+                              <LiveState
+                                field={k}
+                                state={m.states[k]!}
+                                send={change?.(m, k)}
+                              />
+                            )}
+                        </div>
+                      )
+                    )}
+                    {m.notes && (
+                      <div className="sc-note">
+                        <small>Notas do Diretor</small>
+                        <p>{m.notes}</p>
+                      </div>
+                    )}
+                  </section>
+                ))}
             </section>
           );
         })}
@@ -1359,7 +1409,11 @@ export default function Scenes(
   const [mode, tab] = useState<"live" | "library" | "edit" | "preview">("live"),
     [busy, lock] = useState(false),
     [dirty, mark] = useState(false);
-  usePending(sheets,"Operação de cena", !!addition || !!models || !!networkCopy || busy);
+  usePending(
+    sheets,
+    "Operação de cena",
+    !!addition || !!models || !!networkCopy || busy,
+  );
   const [issue, warn] = useState(""),
     [notice, tell] = useState(""),
     [error, fail] = useState("");
@@ -1621,13 +1675,18 @@ export default function Scenes(
     const shortcut = (e: KeyboardEvent) => {
       if (
         e.isComposing || !(e.metaKey || e.ctrlKey) ||
-        e.key.toLowerCase() !== "z" || document.querySelector("dialog[open]") ||
+        !["z", "y"].includes(e.key.toLowerCase()) ||
+        document.querySelector("dialog[open]") ||
         (e.target instanceof Element &&
           e.target.closest("input,textarea,select,[contenteditable=true]")) ||
         window.getSelection()?.toString()
       ) return;
       e.preventDefault();
-      const from = e.shiftKey ? future : past, to = e.shiftKey ? past : future;
+      moveDraft(e.shiftKey || e.key.toLowerCase() === "y");
+    };
+    function moveDraft(redo: boolean) {
+      if (!draft) return;
+      const from = redo ? future : past, to = redo ? past : future;
       const d = from.current.pop();
       if (d && d.id === draft.id) {
         to.current.push(draft);
@@ -1635,9 +1694,14 @@ export default function Scenes(
         mark(true);
         stamp.current = 0;
       }
-    };
+    }
+    const mobile = (e: Event) => moveDraft((e as CustomEvent<boolean>).detail);
     window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
+    window.addEventListener("mn-draft-undo", mobile);
+    return () => {
+      window.removeEventListener("keydown", shortcut);
+      window.removeEventListener("mn-draft-undo", mobile);
+    };
   }, [active, mode, draft, busy]);
   function edit(d: Draft, copy = false) {
     if (dirty && !confirm("Descartar as alterações não salvas?")) return;
@@ -1671,6 +1735,7 @@ export default function Scenes(
     navigate("edit");
   }
   function patch(p: Partial<Draft>) {
+    window.dispatchEvent(new Event("mn-structural"));
     if (
       draft &&
       (Date.now() - stamp.current > 550 ||
@@ -1686,7 +1751,9 @@ export default function Scenes(
     tell("");
     if (!conflict) fail("");
   }
-  async function act(operation: "save" | "preview" | "publish" | "copy") {
+  async function act(
+    operation: "save" | "preview" | "publish" | "copy" | "publish-now",
+  ) {
     if (!draft || busy) return;
     if (writing.current) {
       tell("Salvamento em andamento. Aguarde a confirmação.");
@@ -1772,7 +1839,7 @@ export default function Scenes(
         libraryRequest.current++;
         list((items) => [d, ...items.filter((item) => item.id !== d.id)]);
       }
-      if (operation === "preview") {
+      if (operation === "preview" || operation === "publish-now") {
         const snapshot = await rpc<Scene>("scene_snapshot", {
           p_preview: d.id,
         });
@@ -1783,6 +1850,19 @@ export default function Scenes(
           throw Error(
             "O rascunho mudou. Reabra a versão salva para conferir as alterações.",
           );
+        }
+        if (operation === "publish-now") {
+          if (confirm("Publicar “" + d.name + "” na mesa?")) {
+            await rpc("publish_scene", {
+              p_id: d.id,
+              p_version: d.version,
+              p_seq: snapshot.seq,
+            });
+            navigate("live");
+            await refresh().catch(() => {});
+            tell("Cena publicada.");
+          }
+          return;
         }
         project(snapshot);
         navigate("preview");
@@ -1795,6 +1875,26 @@ export default function Scenes(
       fail(message(e));
       if (/rascunho (mudou|alterado)/i.test(message(e))) setConflict(true);
       if (operation === "publish") void refresh().catch(() => {});
+    } finally {
+      lock(false);
+    }
+  }
+  async function publishDraft(d: Draft) {
+    if (busy || dirty || !confirm("Publicar “" + d.name + "” na mesa?")) return;
+    lock(true);
+    fail("");
+    try {
+      const snapshot = await rpc<Scene>("scene_snapshot", { p_preview: d.id });
+      await rpc("publish_scene", {
+        p_id: d.id,
+        p_version: d.version,
+        p_seq: snapshot.seq,
+      });
+      navigate("live");
+      await refresh().catch(() => {});
+      tell("Cena publicada.");
+    } catch (e) {
+      fail(message(e));
     } finally {
       lock(false);
     }
@@ -2335,6 +2435,13 @@ export default function Scenes(
                 </button>
                 <button
                   type="button"
+                  disabled={busy || dirty}
+                  onClick={() => void publishDraft(d)}
+                >
+                  Publicar
+                </button>
+                <button
+                  type="button"
                   className="delete-scene"
                   disabled={busy || !scene}
                   onClick={() => void removeScene(d)}
@@ -2367,15 +2474,12 @@ export default function Scenes(
               });
               return;
             }
+            const intent = (e.nativeEvent as SubmitEvent).submitter
+              ?.getAttribute("value");
             void act(
-              (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                  "value",
-                ) === "preview"
-                ? "preview"
-                : (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                    "value",
-                  ) === "copy"
-                ? "copy"
+              intent === "preview" || intent === "copy" ||
+                intent === "publish-now"
+                ? intent
                 : "save",
             );
           }}
@@ -2502,8 +2606,12 @@ export default function Scenes(
                         <div key={m.id}>
                           {m.kind !== "companion" && (
                             <details className="model-menu">
-                              <summary>
-                                Opções de {m.name || titles[m.kind]}
+                              <summary
+                                aria-label={"Opções de " +
+                                  (m.name || titles[m.kind])}
+                                title="Opções do módulo"
+                              >
+                                ⚙
                               </summary>
                               <button
                                 type="button"
@@ -2648,6 +2756,7 @@ export default function Scenes(
                 <button type="submit" className="accent" value="preview">
                   Prévia dos jogadores
                 </button>
+                <button type="submit" value="publish-now">Publicar</button>
               </div>
             </div>
           </fieldset>
