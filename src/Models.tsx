@@ -245,7 +245,10 @@ export function Models({ insert, close, titles, source, target }: {
                     else next.add(key);
                     setCollapsed(next);
                   }}>
-                    <span aria-hidden="true">📁</span>{folder || "Sem pasta"}
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" strokeWidth="1.6">
+                      <path d="M3 6h7l2 3h9v11H3z" />
+                    </svg><span>{folder || "Sem pasta"}</span>
                     <small>{models.length}</small><span aria-hidden="true">{collapsed.has(key) ? "▶" : "▼"}</span>
                   </button></h3>
                   {!collapsed.has(key) && models.map((m) => (

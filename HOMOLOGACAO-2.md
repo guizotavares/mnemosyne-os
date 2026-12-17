@@ -1,5 +1,30 @@
 # Mnemosyne OS 2.0 · homologação
 
+## Revisão da 2.0 para teste de mesa
+
+A referência visual é a versão 1.3.0 da `main`, commit `14ea2fe`. A 2.0 reutiliza os títulos em Oswald, a navegação, as barras de seção e a ação principal violeta da mesa. No desktop, a área atual volta a ocupar a esquerda do cabeçalho. Sessão e Comandos ficam junto das ações à direita. No celular, Comandos usa um ícone com nome acessível.
+
+| Área | O que mudou | Como conferir em homologação |
+|---|---|---|
+| Ficha | Seções sempre abertas, título à esquerda, ações à direita e lápis no card. | Abra Vantagens, Experiências, Armas, Itens e Aliados. Edite um registro pelo lápis, adicione uma arma de cada tipo e recarregue. Confira o resultado também com uma ficha antiga. |
+| Cena do Diretor | A engrenagem abre ações sobre o card. Ocultar preserva a posição visível. | Role até um módulo no meio da cena. Abra e feche a engrenagem por clique e por Esc. O título deve ficar no lugar. Oculte e revele o módulo enquanto um jogador observa em outra janela. Confira também guardar e restaurar na visão do Diretor. |
+| Criação e cópia | As notas privadas de módulo saíram da cena, do editor e dos modelos. As notas da cena continuam no editor. | Crie um módulo no rascunho, duplique-o, salve como modelo e insira uma cópia ao vivo. Confira nomes e valores iniciais. Em um contador, compare a duplicação da configuração com a dos valores atuais. |
+| Netrunning | A seleção abre os detalhes e mantém a aparência dos nós e das linhas. | Selecione um nó ligado a um nó bloqueado. Confira o detalhe e depois selecione a linha. Como jogador, confira que os dados privados e as permissões continuam respeitados. |
+| Biblioteca | Pastas recolhíveis com contagem, grupo Sem pasta, favorito no título e ação principal legível. | Combine tipo, busca e etiqueta. Confira o favorito dentro da pasta, use um modelo e depois arquive-o. Ligue Arquivados, restaure o modelo e desligue o filtro. |
+| Pastas e etiquetas | O catálogo da campanha registra os termos já usados, inclusive após mover o último modelo. | Crie uma pasta e etiquetas usando Enter e vírgula. Salve, mova o modelo e remova suas etiquetas. Reabra a biblioteca e um formulário de salvamento. Os termos antigos devem continuar disponíveis para reutilização. |
+| Comandos e sessão | Busca agrupada por Ações e Navegação, aviso de busca vazia e identificação do painel aberto. | Abra Comandos com Ctrl/⌘ + K, procure Histórico, teste uma busca vazia e feche com Esc. Abra Sessão, solicite um teste coletivo a um jogador e acompanhe a rolagem até a conclusão. |
+| Continuidade | A 2.0 inclui fila de edições, histórico de jogadas, exportação e recuperação. | Em base de teste, altere um recurso em duas abas, interrompa e retome a conexão, confira a versão salva e a ausência de jogadas duplicadas. Teste a cópia preventiva e a restauração com dados fictícios. |
+| Celular e PWA | Controles compactos e foco visível nos painéis. | Em iOS e Android físicos, use o teclado virtual no editor, alterne entre aplicativos, retome uma sessão instalada e confira o aviso de atualização com uma edição pendente. |
+
+**Capturas com dados fictícios.** [Biblioteca de modelos](docs/homologacao/modelos.webp) · [Sessão no celular](docs/homologacao/sessao-celular.webp)
+
+### Verificações desta revisão
+
+- O check do projeto passou com 38 testes, TypeScript e build. O ensaio em PostgreSQL descartável partiu do esquema da 1.3.0 e aplicou cada migração de 018 a 031. Foram exercitados catálogo, gravação com versão, valor anterior de recurso, repetição da mesma solicitação de rolagem e participação em teste coletivo.
+- No Chromium, os fluxos exercitados com dados fictícios incluíram os cabeçalhos e os controles de edição da ficha, ocultar e duplicar módulos, salvar e reutilizar modelos, agrupar por pasta, favoritar, arquivar, filtrar por etiqueta e selecionar nós. A barra superior teve suas áreas de clique verificadas em nove larguras de 320 a 1280 px com texto normal e grande.
+- O axe-core avaliou Equipe, Sessão, Comandos, Modelos e o formulário móvel de teste coletivo pelas regras automatizadas WCAG A/AA selecionadas. As cinco amostras passaram. O contraste medido do botão **Usar modelo** foi de 7,9:1.
+- A verificação desta rodada usou componentes reais e uma base descartável com adaptadores de autenticação e Realtime de teste. Conexão entre aparelhos físicos, atualização de PWA instalada e a suíte completa com Supabase Auth/Realtime são verificações separadas. A matriz da beta 1 abaixo tem seu próprio escopo.
+
 ## Beta 2 · continuação
 
 O build `npm run build` foi concluído com TypeScript, Vite e o rolador de emergência. O bundle da aplicação foi dividido em arquivos da interface, React e Supabase. O maior arquivo JavaScript é o de Netrunning, com aproximadamente 275 kB minificado. A transferência inicial total depende do cache.

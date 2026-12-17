@@ -605,6 +605,12 @@ function Table({ access, onRevoke, pending, uid }: {
   return (
     <section className="workspace">
       <div className="topline">
+        <span>
+          Mnemosyne / <b>{where}</b>
+        </span>
+        {sheets.confirmed && !sheets.edits.size && !sheets.inProgress.size && !sheets.failed && !sync && (
+          <small>✓ Salvo</small>
+        )}
         <Session
           director={director}
           people={people}
@@ -617,12 +623,6 @@ function Table({ access, onRevoke, pending, uid }: {
           sync={sync}
           blocked={() => pending.current()}
         />
-        <span>
-          Mnemosyne / <b>{where}</b>
-        </span>
-        {sheets.confirmed && !sheets.edits.size && !sheets.inProgress.size && !sheets.failed && !sync && (
-          <small>✓ Salvo</small>
-        )}
       </div>
       <div>
         <Roller

@@ -1130,7 +1130,7 @@ body:has(.drawer[open]) {
   min-width: 0;
   padding: 0;
 }
-.scenes .drawer .accent {
+.scenes .drawer .scene-form .accent {
   width: 100%;
   margin-top: 12px;
 }

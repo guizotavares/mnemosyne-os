@@ -32,9 +32,8 @@ with sync_playwright() as pw:
     btn(party[0][1],"Netrunning").click()
     d.locator(".session-open").click()
     btn(d,"+ Teste coletivo").click()
-    d.get_by_label("Nome do teste").fill("Escapar do incinerador")
     form=d.locator(".session-panel form")
-    form.locator("summary").first.click()
+    form.get_by_label("Descrição",exact=True).fill("Escapar do incinerador")
     for _ in range(2):
         if form.locator("input:checked").count():btn(form,"Todos / Nenhum").click()
     for name,p in party:form.get_by_text(name,exact=True).click()

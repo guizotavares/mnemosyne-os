@@ -149,17 +149,25 @@ export function Workbench(
       window.dispatchEvent(new Event("mn-repeat")),
     "Ressincronizar": () => window.dispatchEvent(new Event("mn-sync")),
   };
-  for (
-    const b of Array.from(document.querySelectorAll<HTMLButtonElement>(
-      ".mesa-nav button:not(:disabled)",
-    ))
-  ) actions[b.innerText.trim()] = () => b.click();
+  const destinations: Record<string, () => void> = {};
+  for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>(".mesa-nav button:not(:disabled)"))) {
+    destinations[button.innerText.trim()] = () => button.click();
+  }
   if (document.fullscreenEnabled) {
     actions["Tela cheia"] = () =>
       void (document.fullscreenElement
         ? document.exitFullscreen()
         : document.documentElement.requestFullscreen()).catch(() => {});
   }
+  const groups = [
+    { title: "Ações", commands: actions },
+    { title: "Navegação", commands: destinations },
+  ].map(({ title, commands }) => ({
+    title,
+    entries: Object.entries(commands).filter(([label]) =>
+      label.toLowerCase().includes(query.trim().toLowerCase())
+    ),
+  })).filter(({ entries }) => entries.length);
   const status = sync || store.failed ? "Sem sincronização" : "Conectado";
   return (
     <>
@@ -168,12 +176,20 @@ export function Workbench(
         className="work-toggle"
         title={status + " · Comandos e preferências (Ctrl + K)"}
         aria-label="Comandos e preferências"
+        aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => {
           search("");
           toggle(!open);
         }}
       >
-        {sync || store.failed ? "!" : "●"} {update ? "Atualizar" : "☰"}
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
+          <circle cx="12" cy="7" r="2" /><circle cx="16" cy="17" r="2" />
+        </svg>
+        <span className={update ? undefined : "command-caption"}>{update ? "Atualizar" : "Comandos"}</span>
+        {(sync || store.failed) && <span aria-hidden="true" className="sync-indicator">!</span>}
       </button>
       {activity > 0 && (
         <div className="undo-toast mobile-undo">
@@ -192,7 +208,7 @@ export function Workbench(
           modal={false}
           close={() => toggle(false)}
         >
-          <div className="workbench">
+          <div className="workbench command-library">
             <input
               type="search"
               aria-label="Filtrar comandos"
@@ -200,22 +216,20 @@ export function Workbench(
               value={query}
               onChange={(e) => search(e.target.value)}
             />
-            <div className="action-grid">
-              {Object.entries(actions).filter(([k]) =>
-                k.toLowerCase().includes(query.toLowerCase())
-              ).map(([k, fn]) => (
-                <button
-                  type="button"
-                  key={k}
-                  onClick={() => {
-                    toggle(false);
-                    requestAnimationFrame(fn);
-                  }}
-                >
-                  {k}
-                </button>
-              ))}
-            </div>
+            {groups.map(({ title, entries }) => (
+              <section key={title} aria-label={title} className="command-group">
+                <h3>{title}</h3>
+                <div className="action-grid">
+                  {entries.map(([label, run]) => (
+                    <button type="button" key={label} onClick={() => {
+                      toggle(false);
+                      requestAnimationFrame(run);
+                    }}>{label}</button>
+                  ))}
+                </div>
+              </section>
+            ))}
+            {!groups.length && <p role="status">Nenhum comando encontrado.</p>}
             <small>
               Ctrl ou ⌘ + K · Comandos / Z · Desfazer / Shift + Z · Refazer / S
               · Salvar cena / Esc · Fechar

@@ -177,6 +177,7 @@ export function Session(
         aria-live="polite"
         className={"session-open" + (pending.length ? " active" : "")}
         aria-expanded={open}
+        aria-controls="session-panel"
         title="Testes coletivos e episódios"
         onClick={() => toggle(!open)}
       >
@@ -189,6 +190,7 @@ export function Session(
       <aside
         hidden={!open}
         className="session-panel"
+        id="session-panel"
         aria-label="Testes coletivos e episódios"
       >
         <div className="sc-row">
