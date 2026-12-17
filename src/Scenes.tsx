@@ -1,3 +1,4 @@
+import { usePending } from "./useAppLifecycle";
 import { instance, Models } from "./Models";
 import { Upload } from "./Icons";
 import { download, persist, read, tabId } from "./local";
@@ -1358,6 +1359,7 @@ export default function Scenes(
   const [mode, tab] = useState<"live" | "library" | "edit" | "preview">("live"),
     [busy, lock] = useState(false),
     [dirty, mark] = useState(false);
+  usePending(sheets,"Operação de cena", !!addition || !!models || !!networkCopy || busy);
   const [issue, warn] = useState(""),
     [notice, tell] = useState(""),
     [error, fail] = useState("");
@@ -1509,17 +1511,11 @@ export default function Scenes(
     const id = setInterval(() => {
       if (!document.hidden) update();
     }, 15000);
-    window.addEventListener("focus", update);
     window.addEventListener("mn-sync", update);
-    document.addEventListener("visibilitychange", update);
-    window.addEventListener("online", update);
     return () => {
       mounted = false;
       clearInterval(id);
-      window.removeEventListener("focus", update);
       window.removeEventListener("mn-sync", update);
-      document.removeEventListener("visibilitychange", update);
-      window.removeEventListener("online", update);
       void db!.removeChannel(channel);
     };
   }, [active, refresh, reload, director]);

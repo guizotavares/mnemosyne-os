@@ -1,3 +1,4 @@
+import { usePending } from "./useAppLifecycle";
 import { type Packet, pendingRoll } from "./rollRequests";
 import { useLayerBack } from "./useLayerBack";
 import { combination, Picker, type PickRoll, useFilters } from "./RollTools";
@@ -443,6 +444,7 @@ function Spin(
       d.close();
     };
   }, []);
+
   if (row.result.kind !== "roulette") return null;
   return (
     <dialog
@@ -722,6 +724,7 @@ export function Roller(
     [retry, setRetry] = useState<Packet | null>(() =>
       pendingRoll(requestKey, uid)
     );
+  usePending(sheets, "Rolagem sem confirmação", busy || !!retry);
   function complete(packet: Packet) {
     persist(requestKey + packet.request, undefined);
     setRetry(pendingRoll(requestKey, uid));
@@ -865,21 +868,16 @@ export function Roller(
     const disconnected = () => setOffline(true);
     const connected = () => {
       setOffline(false);
-      refresh();
     };
     window.addEventListener("offline", disconnected);
     window.addEventListener("online", connected);
-    window.addEventListener("focus", refresh);
     window.addEventListener("mn-sync", refresh);
-    document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(tick);
       void db!.removeChannel(ch);
       window.removeEventListener("offline", disconnected);
       window.removeEventListener("online", connected);
-      window.removeEventListener("focus", refresh);
       window.removeEventListener("mn-sync", refresh);
-      document.removeEventListener("visibilitychange", refresh);
     };
   }, [load, uid]);
   const search = useRollSearch(history, events, filters);
@@ -917,7 +915,7 @@ export function Roller(
         const check = await db!.rpc("my_roll_receipt", {
           p_request: packet.request,
           p_params: packet.params,
-        });
+        }).abortSignal(AbortSignal.timeout(12000));
         if (check.error) throw check.error;
         confirmed = check.data;
       }
@@ -926,7 +924,7 @@ export function Roller(
           p_action: "plan",
           p_id: packet.request,
           p_data: packet.context,
-        });
+        }).abortSignal(AbortSignal.timeout(12000));
         if (error) {
           if (["22023", "42501"].includes(error.code)) {
             complete(packet);
@@ -1246,6 +1244,11 @@ export function Roller(
                     dialog.current?.showModal();
                   }
                   inspect(alertRow);
+                  window.dispatchEvent(
+                    new CustomEvent("mn-show-roll", {
+                      detail: alertRow.roll_id,
+                    }),
+                  );
                   toggleHistory(true);
                   notify(null);
                 }}

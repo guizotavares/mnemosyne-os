@@ -446,3 +446,43 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     width: 100%;
   }
 }
+
+/* The visual viewport can shrink independently of the layout viewport on iOS. */
+@media (max-width:900px), (pointer:coarse) {
+  .workspace .drawer {
+    padding-bottom: max(24px,env(safe-area-inset-bottom));
+    padding-inline: max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));
+  }
+  .workspace :is(.drawer,.roller,.session-panel) :is(input,textarea,select) {
+    scroll-margin-block: 70px 22px;
+    font-size: max(16px,1rem);
+    max-width: 100%;
+  }
+  .workspace :is(.session-open,.work-toggle,.drawer .panelhead button,.recent summary) {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  :root[data-keyboard] .workspace :is(.drawer,.roller[open],.session-panel:not([hidden])) {
+    top: var(--visible-top);
+    bottom: auto;
+    margin-block: 0;
+    max-height: var(--visible-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :root[data-keyboard] .workspace .roller.expanded .feed {
+    max-height: none;
+  }
+  :root[data-keyboard] .rollnotices .notice-row {
+    display: none;
+  }
+}
+.workspace .diagnostics {
+  margin: 12px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.workspace .diagnostics ul {
+  padding-inline-start: 1.2rem;
+  overflow-wrap: anywhere;
+}

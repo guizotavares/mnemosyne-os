@@ -41,6 +41,7 @@ function sameValue(a: Value, b: Value) {
 class Sheets {
   saved = new Map<string, Row>();
   edits = new Map<string, Draft>();
+  inProgress = new Map<symbol, string>();
   online = false;
   failed = false;
   private refreshId = 0;
@@ -494,33 +495,22 @@ export function useSheets(uid: string, own: string | null) {
         if (!e.newValue) refresh();
       }
     };
-    const resume = () => {
-      if (!document.hidden) refresh();
-    };
     window.addEventListener("storage", storage);
-    document.addEventListener("visibilitychange", resume);
-    window.addEventListener("pageshow", resume);
     window.addEventListener("mn-sync", refresh);
     const warn = (e: BeforeUnloadEvent) => {
-      if (store.edits.size) {
+      if (store.edits.size || store.inProgress.size) {
         e.preventDefault();
         e.returnValue = true;
       }
     };
     window.addEventListener("beforeunload", warn);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("online", refresh);
     return () => {
       clearTimeout(tick);
       window.removeEventListener("storage", storage);
-      document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("pageshow", resume);
       window.removeEventListener("mn-sync", refresh);
       store.disposed = true;
       store.render = () => {};
       window.removeEventListener("beforeunload", warn);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("online", refresh);
       void db!.removeChannel(channel);
     };
   }, [store]);

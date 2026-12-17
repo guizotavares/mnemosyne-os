@@ -1,12 +1,14 @@
+import type { Store } from "./useSheets";
+import { usePending } from "./useAppLifecycle";
 import { useEffect, useState } from "react";
 import { db } from "./api";
 import { persist, read, tabId } from "./local";
 
 type Draft = { before: string; body: string };
 export function EpisodeNotes(
-  { id, saved, scope }: { id: string; saved: string; scope: string },
+  { id, saved, sheets }: { id: string; saved: string; sheets: Store },
 ) {
-  const prefix = "mn.episode." + scope + "." + id + ".";
+  const prefix = "mn.episode." + sheets.scope + "." + id + ".";
   const key = prefix + tabId;
   const [draft, edit] = useState<Draft | undefined>(() => {
     const local = read<Draft | null>(key, null);
@@ -15,6 +17,7 @@ export function EpisodeNotes(
     }
   });
   const [busy, lock] = useState(false);
+  usePending(sheets, "Anotações de episódio", !!draft || busy);
   const [error, fail] = useState("");
   const [copies, list] = useState<string[]>([]);
   useEffect(() => {

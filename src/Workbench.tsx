@@ -1,3 +1,4 @@
+import { InstallApp } from "./InstallApp";
 import { useEffect, useState } from "react";
 import type { Store } from "./useSheets";
 import { Panel } from "./Panel";
@@ -90,6 +91,7 @@ export function Workbench(
       } catch { /* Offline */ }
     }
     const timer = setInterval(check, 300000);
+    window.addEventListener("mn-sync", check);
     window.addEventListener("focus", check);
     const keys = (e: KeyboardEvent) => {
       if (
@@ -122,6 +124,7 @@ export function Workbench(
     window.addEventListener("keydown", keys);
     return () => {
       clearInterval(timer);
+      window.removeEventListener("mn-sync", check);
       window.removeEventListener("focus", check);
       window.removeEventListener("mn-audio", audio);
       window.removeEventListener("keydown", keys);
@@ -230,6 +233,7 @@ export function Workbench(
                   onChange={(e) => set({ ...prefs, volume: +e.target.value })}
                 />
               </label>
+              <InstallApp />
             </details>
             <h3>{director ? "Manutenção" : "Conexão"} · {version}</h3>
             <div>
@@ -237,26 +241,62 @@ export function Workbench(
                 ? new Date(store.lastSync).toLocaleTimeString()
                 : "pendente"}
             </div>
+            {store.inProgress.size > 0 && (
+              <p role="status">
+                {Array.from(new Set(store.inProgress.values())).join(" · ")}
+              </p>
+            )}
             {update && (
               <button
                 type="button"
-                disabled={blocked()}
+                disabled={blocked() || !navigator.onLine}
                 onClick={() => {
-                  if (!blocked()) location.reload();
+                  if (!blocked() && navigator.onLine) location.reload();
                 }}
               >
-                Atualização disponível ·{" "}
-                {blocked() ? "Resolva as pendências" : "Recarregar"}
+                Atualização disponível · {blocked()
+                  ? "Resolva as pendências"
+                  : !navigator.onLine
+                  ? "Aguardando conexão"
+                  : "Recarregar"}
               </button>
             )}
             {director && (
               <>
-                <p>
-                  {store.edits.size} alterações pendentes · {store.corrupt.size}
-                  {" "}
-                  registros ilegíveis{" "}
-                  {store.cacheFailed && "· Verifique o espaço local"}
-                </p>
+                <details className="diagnostics">
+                  <summary>Diagnóstico da mesa</summary>
+                  <ul>
+                    <li>
+                      Rede · {navigator.onLine ? "disponível" : "offline"}
+                    </li>
+                    <li>
+                      Fichas · {store.failed
+                        ? "falha na sincronização"
+                        : store.online
+                        ? "sincronizadas"
+                        : "aguardando dados"}
+                    </li>
+                    <li>{store.edits.size} alterações pendentes</li>
+                    <li>{store.corrupt.size} registros locais ilegíveis</li>
+                    {store.cacheFailed && (
+                      <li>
+                        Falha ao gravar no navegador. Exporte a versão local
+                        antes de sair.
+                      </li>
+                    )}
+                    <li>
+                      Rolador offline · {navigator.serviceWorker?.controller
+                        ? "ativo"
+                        : "aguardando instalação"}
+                    </li>
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new Event("mn-sync"))}
+                  >
+                    Sincronizar novamente
+                  </button>
+                </details>
                 <button
                   type="button"
                   onClick={() => {
@@ -277,7 +317,7 @@ export function Workbench(
                 >
                   Abrir rolador de emergência
                 </button>
-                <GameBackup blocked={blocked} />
+                <GameBackup blocked={blocked} store={store} />
               </>
             )}
           </div>

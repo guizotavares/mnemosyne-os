@@ -1,5 +1,5 @@
 // Only immutable Vite files and the stand-alone emergency roller. Never cache the app shell, config, invitations or API.
-const name = "mn-static-v2-1";
+const name = "mn-static-v2-2";
 self.addEventListener(
   "install",
   (event) =>
@@ -29,7 +29,10 @@ self.addEventListener("fetch", (event) => {
     r.headers.has("Authorization") || u.search
   ) return;
   if (r.mode === "navigate" && u.pathname === "/") {
-    event.respondWith(fetch(r).catch(() => caches.match("/offline.html")));
+    event.respondWith(fetch(r).then(async (res) => {
+      if (res.status < 500) return res;
+      return await caches.match("/offline.html") || res;
+    }).catch(() => caches.match("/offline.html")));
     return;
   }
   if (

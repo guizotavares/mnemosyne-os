@@ -1,3 +1,4 @@
+import { usePending } from "./useAppLifecycle";
 import { EpisodeNotes } from "./EpisodeNotes";
 import { useLayerBack } from "./useLayerBack";
 import { useEffect, useRef, useState } from "react";
@@ -51,6 +52,7 @@ export function Session(
     [busy, lock] = useState(false);
   const [form, set] = useState(""),
     [request, renew] = useState(crypto.randomUUID());
+  usePending(sheets, "Teste ou episódio em edição", !!form || busy);
   useLayerBack(open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const pending = tests.filter((t) => !t.ended);
@@ -86,13 +88,11 @@ export function Session(
     }, load).subscribe((s) => {
       if (s === "SUBSCRIBED") void load();
     });
-    document.addEventListener("visibilitychange", load);
     const timer = setInterval(load, 30000);
-    const events = ["mn-sync", "mn-tests", "pageshow", "focus", "online"];
+    const events = ["mn-sync", "mn-tests"];
     events.forEach((k) => window.addEventListener(k, load));
     void load();
     return () => {
-      document.removeEventListener("visibilitychange", load);
       mounted = false;
       clearInterval(timer);
       events.forEach((k) => window.removeEventListener(k, load));
@@ -196,7 +196,7 @@ export function Session(
           <h2>Testes coletivos</h2>
           <button type="button" onClick={() => toggle(false)}>Recolher</button>
         </div>
-        {director && (
+        {director && !form && (
           <div className="action-grid">
             <button
               type="button"
@@ -450,7 +450,7 @@ export function Session(
               <>
                 <EpisodeNotes
                   id={e.id}
-                  scope={sheets.scope}
+                  sheets={sheets}
                   saved={e.notes ?? ""}
                 />
                 <button

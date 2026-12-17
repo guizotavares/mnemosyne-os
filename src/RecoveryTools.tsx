@@ -1,3 +1,5 @@
+import { usePending } from "./useAppLifecycle";
+import type { Store } from "./useSheets";
 import { useState } from "react";
 import { db } from "./api";
 import { download } from "./local";
@@ -17,10 +19,13 @@ export async function exportGame() {
   );
   return data as Copy;
 }
-export function GameBackup({ blocked }: { blocked: () => boolean }) {
+export function GameBackup(
+  { blocked, store }: { blocked: () => boolean; store: Store },
+) {
   const [busy, lock] = useState(false),
     [issue, set] = useState(""),
     [preview, show] = useState<{ copy: Copy; stats: Record<string, number> }>();
+  usePending(store, "Cópia de campanha em andamento", busy);
   async function act(mode: "download" | "check" | "restore", file?: File) {
     if (busy) return;
     set("");

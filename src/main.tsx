@@ -1,3 +1,4 @@
+import {useAppLifecycle, useKeyboardViewport} from "./useAppLifecycle";
 import { Session } from "./Session";
 import { persist, read } from "./local";
 import { Workbench } from "./Workbench";
@@ -458,6 +459,7 @@ function Table({ access, onRevoke, pending, uid }: {
   onRevoke: () => void;
   pending: RefObject<() => boolean>;
 }) {
+  useAppLifecycle();
   const sheets = useSheets(uid, access.character_id);
   const sceneDirty = useRef(false);
   const nameDirty = useRef(false);
@@ -471,7 +473,7 @@ function Table({ access, onRevoke, pending, uid }: {
   }, []);
   useEffect(() => {
     pending.current = () =>
-      sceneDirty.current || nameDirty.current || sheets.edits.size > 0;
+      sceneDirty.current || nameDirty.current || sheets.edits.size > 0 || sheets.inProgress.size > 0;
     return () => {
       pending.current = () => false;
     };
@@ -542,23 +544,17 @@ function Table({ access, onRevoke, pending, uid }: {
       setSync("Offline");
     };
     const resume = () => {
-      void refresh();
+      if (!document.hidden && navigator.onLine) void refresh();
     };
     void refresh();
     const timer = setInterval(resume, 15000);
-    window.addEventListener("online", resume);
     window.addEventListener("offline", offline);
-    window.addEventListener("focus", resume);
     window.addEventListener("mn-sync", resume);
-    document.addEventListener("visibilitychange", resume);
     return () => {
       seq.current++;
       clearInterval(timer);
-      window.removeEventListener("online", resume);
       window.removeEventListener("offline", offline);
-      window.removeEventListener("focus", resume);
       window.removeEventListener("mn-sync", resume);
-      document.removeEventListener("visibilitychange", resume);
       void db!.removeChannel(channel);
     };
   }, [refresh]);
@@ -624,7 +620,7 @@ function Table({ access, onRevoke, pending, uid }: {
         <span>
           Mnemosyne / <b>{where}</b>
         </span>
-        {sheets.confirmed && !sheets.edits.size && !sheets.failed && !sync && (
+        {sheets.confirmed && !sheets.edits.size && !sheets.inProgress.size && !sheets.failed && !sync && (
           <small>✓ Salvo</small>
         )}
       </div>
@@ -824,6 +820,7 @@ function Table({ access, onRevoke, pending, uid }: {
   );
 }
 function App() {
+  useKeyboardViewport();
   const [inviting, setInviting] = useState(invite !== undefined),
     [access, setAccess] = useState<Access | null>(null),
     [user, setUser] = useState<string | null>(null),

@@ -10,3 +10,15 @@
 
 /config.js
   Cache-Control: no-cache
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+/offline.html
+  Cache-Control: no-cache
+
+/emergency.js
+  Cache-Control: no-cache
