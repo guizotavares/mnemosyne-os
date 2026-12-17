@@ -15,9 +15,14 @@ type Model = {
   archived: boolean;
   item: Module;
 };
+// Older drafts and templates can still contain the retired module-level note.
+export function moduleContent({ notes: _legacy, ...content }: Module & { notes?: string }): Module {
+  return content;
+}
+
 export function instance(m: Module) {
   const copy: Module = {
-    ...structuredClone(m),
+    ...structuredClone(moduleContent(m)),
     id: crypto.randomUUID(),
     allow: {},
     owner: undefined,
@@ -26,207 +31,256 @@ export function instance(m: Module) {
   };
   return copy;
 }
-export function Models(
-  { insert, close, titles, source, target }: {
-    target?: "enemy" | "net";
-    insert: (m: Module) => void;
-    close: () => void;
-    titles: Record<string, string>;
-    source?: Module;
-  },
-) {
-  const [items, list] = useState<Model[]>([]),
-    [filter, type] = useState(""),
-    [search, query] = useState(""),
-    [archive, show] = useState(false),
-    [order, sort] = useState("");
-  const [busy, lock] = useState(false), [error, warn] = useState("");
-  async function run(action = "list", data: Partial<Model> = {}) {
+type Catalog = { folders: string[]; tags: string[] };
+type Metadata = Pick<Model, "name" | "folder" | "tags">;
+const keyOf = (value: string | null | undefined) => (value ?? "").trim().toLowerCase();
+function unique(values: string[]) {
+  const names = new Map<string, string>();
+  for (const value of values) {
+    const key = keyOf(value);
+    if (key && !names.has(key)) names.set(key, value.trim());
+  }
+  return [...names.values()];
+}
+const tagList = (tags: string) => unique((tags || "").split(","));
+const alpha = (a: string, b: string) => a.localeCompare(b, "pt-BR");
+
+function ModelForm({ initial, catalog, busy, save }: {
+  initial: Metadata;
+  catalog: Catalog;
+  busy: boolean;
+  save: (values: Metadata) => void;
+}) {
+  const [folder, setFolder] = useState(initial.folder || "");
+  const [tags, setTags] = useState(() => tagList(initial.tags));
+  const [input, setInput] = useState("");
+  const [error, setError] = useState("");
+  const matches = (value: string, term: string) => keyOf(value).includes(keyOf(term));
+  function addTags(values: string[]) {
+    setTags((current) => unique([...current, ...values]));
+    setInput("");
+  }
+  return (
+    <form className="model-form" onSubmit={(e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const name = String(new FormData(e.currentTarget).get("name") || "").trim();
+      const allTags = unique([...tags, ...tagList(input)]).join(",");
+      if (!name) return setError("Preencha o nome do modelo.");
+      if (allTags.length > 500) return setError("Use até 500 caracteres nas etiquetas.");
+      setError("");
+      save({ name, folder: folder.trim(), tags: allTags });
+    }}>
+      <label>Nome<input name="name" maxLength={160} required defaultValue={initial.name} /></label>
+      <label>Pasta<input maxLength={100} value={folder} placeholder="Sem pasta"
+        onChange={(e) => setFolder(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            setFolder(folder.trim());
+          }
+        }} /></label>
+      <div className="model-chips" role="group" aria-label="Pastas sugeridas">
+        {catalog.folders.filter((f) => matches(f, folder) || keyOf(folder) === keyOf(initial.folder)).map((f) => (
+          <button key={f} type="button" aria-pressed={keyOf(f) === keyOf(folder)}
+            onClick={() => setFolder(f)}>{f}</button>
+        ))}
+      </div>
+      <label>Etiquetas<input value={input} placeholder="Adicionar etiqueta"
+        onChange={(e) => {
+          const parts = e.target.value.split(",");
+          const last = parts.pop()!;
+          if (parts.length) addTags(parts);
+          setInput(last);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            addTags(tagList(input));
+          }
+        }} /></label>
+      <div className="model-chips selected-tags">
+        {tags.map((tag) => <button key={tag} type="button" aria-label={"Remover etiqueta " + tag}
+          onClick={() => setTags(tags.filter((t) => t !== tag))}>{tag} ×</button>)}
+      </div>
+      <div className="model-chips" role="group" aria-label="Etiquetas sugeridas">
+        {catalog.tags.filter((tag) => matches(tag, input) && !tags.some((t) => keyOf(t) === keyOf(tag)))
+          .map((tag) => <button key={tag} type="button" onClick={() => addTags([tag])}>{tag}</button>)}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" className="accent" disabled={busy}>Salvar modelo</button>
+    </form>
+  );
+}
+
+function Organize({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="organize-model" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Organizar</summary>
+      {open && children}
+    </details>
+  );
+}
+
+export function Models({ insert, close, titles, source, target }: {
+  target?: "enemy" | "net";
+  insert: (m: Module) => void;
+  close: () => void;
+  titles: Record<string, string>;
+  source?: Module;
+}) {
+  const [items, list] = useState<Model[]>([]);
+  const [catalog, setCatalog] = useState<Catalog>({ folders: [], tags: [] });
+  const [filter, type] = useState(""), [search, query] = useState("");
+  const [archive, show] = useState(false), [order, sort] = useState("");
+  const [tag, setTag] = useState("");
+  const [busy, lock] = useState(true), [error, warn] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    lock(true);
+    warn("");
+    async function load() {
+      const [terms, models] = await Promise.all([
+        db!.rpc("model_catalog"),
+        source ? null : db!.rpc("models"),
+      ]);
+      if (!active) return;
+      if (terms.error || models?.error) warn("Não foi possível carregar a biblioteca.");
+      if (terms.data) setCatalog(terms.data);
+      if (models?.data) list(models.data);
+      lock(false);
+    }
+    void load();
+    return () => { active = false; };
+  }, [source, attempt]);
+
+  async function run(action: "use" | "edit" | "add", data: Partial<Model>) {
     lock(true);
     warn("");
     const result = await db!.rpc("models", { p_action: action, p_data: data });
-    if (result.error) {
-      warn(
-        result.error.code === "40001"
-          ? "Modelo alterado. Reabra a biblioteca."
-          : "Confira o nome e os campos do modelo.",
-      );
-    } else {
-      list(result.data);
-      if (source && action === "add") close();
-    }
     lock(false);
+    if (result.error) {
+      warn(result.error.code === "40001"
+        ? "Modelo alterado em outra janela. Atualize a biblioteca."
+        : "Não foi possível concluir a ação. Confira os campos do modelo.");
+      return false;
+    }
+    list(result.data);
+    if (data.folder || data.tags) {
+      setCatalog((previous) => ({
+        folders: unique([...previous.folders, data.folder || ""]),
+        tags: unique([...previous.tags, ...tagList(data.tags || "")]),
+      }));
+    }
+    return true;
   }
-  useEffect(() => {
-    if (!source) void run();
-  }, []);
-  function form(m?: Model) {
-    return (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const f = new FormData(e.currentTarget);
-          const values = {
-            name: String(f.get("name")),
-            folder: String(f.get("folder")),
-            tags: String(f.get("tags")),
-          };
-          void run(
-            m ? "edit" : "add",
-            m
-              ? { ...m, ...values }
-              : { id: crypto.randomUUID(), item: instance(source!), ...values },
-          );
-        }}
-      >
-        <label>
-          Nome<input
-            name="name"
-            maxLength={160}
-            required
-            defaultValue={m?.name ?? source?.name}
-          />
-        </label>
-        <label>
-          Pasta<input name="folder" maxLength={100} defaultValue={m?.folder} />
-        </label>
-        <label>
-          Etiquetas<input name="tags" maxLength={500} defaultValue={m?.tags} />
-        </label>
-        <button type="submit" className="accent" disabled={busy}>
-          Salvar modelo
-        </button>
-      </form>
-    );
+  function edit(m: Model, changes: Partial<Model>) {
+    const { id, version, name, folder, tags, favorite, archived } = m;
+    return run("edit", { id, version, name, folder, tags, favorite, archived, ...changes });
   }
+  const folders = unique([...catalog.folders, ...items.map((m) => m.folder || "")]).sort(alpha);
+  const tags = unique([...catalog.tags, ...items.flatMap((m) => tagList(m.tags))]).sort(alpha);
   const selected = items.filter((m) =>
     archive === m.archived &&
-    (!target || m.item.kind === target && (target === "enemy"
-          ? m.item.abilities?.length
-          : m.item.nodes?.some((n) =>
-            n.type === "ice"
-          ))) &&
+    (!target || (m.item.kind === target && (target === "enemy"
+      ? m.item.abilities?.length
+      : m.item.nodes?.some((n) => n.type === "ice")))) &&
     (!filter || filter === (m.item.fragment ?? m.item.kind)) &&
-    [m.name, m.folder, m.tags].join(" ").toLowerCase().includes(
-      search.toLowerCase(),
-    )
+    (!tag || tagList(m.tags).some((t) => keyOf(t) === tag)) &&
+    keyOf([m.name, m.folder, m.tags].join(" ")).includes(keyOf(search))
   );
-  if (order === "name") selected.sort((a, b) => a.name.localeCompare(b.name));
-  if (order === "used") {
-    selected.sort((a, b) => (b.used ?? "").localeCompare(a.used ?? ""));
+  if (order === "name") selected.sort((a, b) => alpha(a.name, b.name));
+  if (order === "used") selected.sort((a, b) => (b.used ?? "").localeCompare(a.used ?? ""));
+  const groups = new Map<string, Model[]>();
+  for (const m of selected) {
+    const key = keyOf(m.folder || "");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(m);
   }
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   return (
-    <Panel
-      title={source ? "Salvar modelo" : "Biblioteca de modelos"}
-      close={close}
-    >
-      <div className="workbench">
-        {error && <p role="status">{error}</p>}
-        {source ? form() : (
+    <Panel title={source ? "Salvar modelo" : "Biblioteca de modelos"} close={close}>
+      <div className="workbench model-library">
+        {error && <p role="alert">{error} <button type="button" disabled={busy}
+          onClick={() => retry(attempt + 1)}>Atualizar biblioteca</button></p>}
+        {source ? (
+          <ModelForm initial={{ name: source.name, folder: "", tags: "" }} catalog={{ folders, tags }}
+            busy={busy} save={async (values) => {
+              if (await run("add", { id: crypto.randomUUID(), item: instance(source), ...values })) close();
+            }} />
+        ) : (
           <>
-            <input
-              type="search"
-              placeholder="Nome, pasta ou etiqueta"
-              aria-label="Buscar modelos"
-              value={search}
-              onChange={(e) => query(e.target.value)}
-            />
-            <div className="action-grid">
-              <select
-                aria-label="Tipo de modelo"
-                value={filter}
-                onChange={(e) => type(e.target.value)}
-              >
+            <input type="search" placeholder="Nome, pasta ou etiqueta" aria-label="Buscar modelos"
+              value={search} onChange={(e) => query(e.target.value)} />
+            <div className="model-filters">
+              <select aria-label="Tipo de modelo" value={filter} onChange={(e) => type(e.target.value)}>
                 <option value="">Todos os tipos</option>
                 <option value="ability">Capacidades e vantagens</option>
                 <option value="ice">Black ICE</option>
-                {Object.entries(titles).map(([k, n]) => (
-                  <option key={k} value={k}>{n}</option>
-                ))}
+                {Object.entries(titles).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
               </select>
-              <select
-                aria-label="Ordenar"
-                value={order}
-                onChange={(e) => sort(e.target.value)}
-              >
+              <select aria-label="Ordenar" value={order} onChange={(e) => sort(e.target.value)}>
                 <option value="">Favoritos primeiro</option>
                 <option value="used">Últimos utilizados</option>
                 <option value="name">Nome</option>
               </select>
+              <button type="button" className="archive-toggle" aria-pressed={archive}
+                onClick={() => show(!archive)}>Arquivados</button>
             </div>
-            <label>
-              <input
-                type="checkbox"
-                checked={archive}
-                onChange={(e) => show(e.target.checked)}
-              />Arquivados
-            </label>
-            {!busy && !selected.length && <p>Nenhum modelo encontrado.</p>}
-            {selected.map((m) => (
-              <section className="record" key={m.id}>
-                <strong>{m.name}</strong>
-                <small>
-                  {[
-                    m.item.fragment === "ice"
-                      ? "Black ICE"
-                      : m.item.fragment === "ability"
-                      ? "Capacidade"
-                      : titles[m.item.kind],
-                    m.folder,
-                    m.tags,
-                  ].filter(Boolean).join(
-                    " · ",
-                  )}
-                </small>
-                <div className="sc-row">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      void run("use", { id: m.id });
-                      insert(instance(m.item));
-                      close();
-                    }}
-                  >
-                    Usar modelo
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-label="Favorito"
-                    aria-pressed={m.favorite}
-                    onClick={() => run("edit", { ...m, favorite: !m.favorite })}
-                  >
-                    {m.favorite ? "★" : "☆"}
-                  </button>
-                </div>
-                <details>
-                  <summary>Organizar</summary>
-                  {form(m)}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      run("add", {
-                        ...m,
-                        id: crypto.randomUUID(),
-                        name: (m.name + " · Cópia").slice(0, 160),
-                        item: instance(m.item),
-                      })}
-                  >
-                    Duplicar
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => run("edit", { ...m, archived: !archive })}
-                  >
-                    {archive ? "Restaurar" : "Arquivar"}
-                  </button>
-                </details>
-              </section>
-            ))}
+            <div className="model-chips" role="group" aria-label="Filtrar por etiqueta">
+              {tags.map((t) => <button key={t} type="button" aria-pressed={tag === keyOf(t)}
+                onClick={() => setTag(tag === keyOf(t) ? "" : keyOf(t))}>{t}</button>)}
+            </div>
+            {!busy && !error && !selected.length && <p>Nenhum modelo encontrado.</p>}
+            {[...folders, ""].map((folder) => {
+              const key = keyOf(folder), models = groups.get(key);
+              if (!models) return null;
+              return (
+                <section key={key} className="model-folder">
+                  <h3><button type="button" aria-expanded={!collapsed.has(key)} onClick={() => {
+                    const next = new Set(collapsed);
+                    if (next.has(key)) next.delete(key);
+                    else next.add(key);
+                    setCollapsed(next);
+                  }}>
+                    <span aria-hidden="true">📁</span>{folder || "Sem pasta"}
+                    <small>{models.length}</small><span aria-hidden="true">{collapsed.has(key) ? "▶" : "▼"}</span>
+                  </button></h3>
+                  {!collapsed.has(key) && models.map((m) => (
+                    <article className="record model-card" key={m.id}>
+                      <div className="model-card-heading"><strong>{m.name}</strong>
+                        <button type="button" disabled={busy} aria-label={"Favorito · " + m.name}
+                          aria-pressed={m.favorite} onClick={() => edit(m, { favorite: !m.favorite })}>
+                          {m.favorite ? "★" : "☆"}
+                        </button>
+                      </div>
+                      <small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability"
+                        ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small>
+                      <button type="button" className="accent use-model" disabled={busy} onClick={() => {
+                        void run("use", { id: m.id });
+                        insert(instance(m.item));
+                        close();
+                      }}>Usar modelo</button>
+                      <Organize>
+                        <ModelForm key={m.version} initial={m} catalog={{ folders, tags }} busy={busy}
+                          save={(values) => void edit(m, values)} />
+                        <div className="sc-row">
+                          <button type="button" disabled={busy} onClick={() => run("add", {
+                            id: crypto.randomUUID(), folder: m.folder, tags: m.tags,
+                            name: (m.name + " · Cópia").slice(0, 160), item: instance(m.item),
+                          })}>Duplicar</button>
+                          <button type="button" disabled={busy} onClick={() => edit(m, { archived: !archive })}>
+                            {archive ? "Restaurar" : "Arquivar"}
+                          </button>
+                        </div>
+                      </Organize>
+                    </article>
+                  ))}
+                </section>
+              );
+            })}
           </>
         )}
       </div>

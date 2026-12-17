@@ -121,20 +121,26 @@ assert.equal(published.modules[0].states.count.value, 3);
 assert.ok(!/reservado|segredo|Privado/.test(JSON.stringify(published)));
 assert.ok((await player.rpc("models")).error);
 const id = randomUUID();
+const oldFolder = "Distrito " + id, oldTag = "Cena " + id;
 let models = await ok(
   director.rpc("models", {
     p_action: "add",
-    p_data: { id, name: "Contador", item: meter },
+    p_data: { id, name: "Contador", item: meter, folder: oldFolder, tags: oldTag },
   }),
 );
 const item = models.find((m) => m.id === id);
 models = await ok(
   director.rpc("models", {
     p_action: "edit",
-    p_data: { ...item, favorite: true, tags: "perigo" },
+    p_data: { ...item, favorite: true, folder: "", tags: "perigo, pista" },
   }),
 );
 assert.equal(models.find((m) => m.id === id).favorite, true);
+const catalog = await ok(director.rpc("model_catalog"));
+assert.ok(catalog.folders.includes(oldFolder));
+assert.ok(catalog.tags.includes(oldTag));
+assert.ok(["perigo", "pista"].every((tag) => catalog.tags.some((t) => t.toLowerCase() === tag)));
+assert.ok((await player.rpc("model_catalog")).error);
 assert.ok(
   (await director.rpc("models", { p_action: "edit", p_data: item })).error,
 );

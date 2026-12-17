@@ -1051,9 +1051,13 @@ body:has(.drawer[open]) {
   color: var(--muted);
   padding-left: 8px;
 }
-.sheetbox:is(.weapon-group,.contact-group,.companion-group) h3 {
-  flex-wrap: wrap;
-  gap: 6px;
+.sheetbox .sheet-list-heading {
+  justify-content: flex-start;
+  text-align: left;
+  text-transform: uppercase;
+}
+.sheet-list-heading > span {
+  margin-right: auto;
 }
 .sheetbox:is(.weapon-group,.contact-group,.companion-group) h3 button {
   width: auto;
@@ -1062,9 +1066,6 @@ body:has(.drawer[open]) {
   letter-spacing: 0;
   color: var(--section,var(--violet));
   border: 1px solid color-mix(in srgb,currentColor 38%,transparent);
-}
-.weapon-group h3 button:first-of-type {
-  margin-left: auto;
 }
 .contact-group,
 .scene-card.companion,
@@ -1141,11 +1142,8 @@ body:has(.drawer[open]) {
   .sheet nav button {
     padding: 9px 4px;
   }
-  .weapon-group h3 button:first-of-type {
-    margin-left: 0;
-  }
   .weapon-group h3 button {
-    flex: 1 0 auto;
+    padding-inline: 4px;
   }
 }
 

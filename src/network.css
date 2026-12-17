@@ -228,10 +228,6 @@
   justify-content: space-between;
   position: relative;
 }
-.station.focus {
-  outline: 2px solid #eae2ff;
-  outline-offset: 4px;
-}
 .station.origin {
   outline: 3px dashed #d0bbfa;
 }

@@ -170,8 +170,7 @@
   letter-spacing: -.02em;
 }
 .module-name small,
-.sc-fact small,
-.sc-note small {
+.sc-fact small {
   font: 600 .77rem/1.5 ui-monospace,monospace;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -191,14 +190,6 @@
 }
 .sc-fact p {
   color: #e6e0ed;
-}
-.sc-note {
-  padding: 14px;
-  background: #100e17;
-  border-radius: 9px;
-}
-.sc-note small {
-  color: #dcc5a2;
 }
 .scene-form {
   display: block;
@@ -283,8 +274,7 @@
     grid-template-columns: repeat(2,minmax(0,1fr));
     gap: 18px 32px;
   }
-  .scene-grid .chase .module-name,
-  .scene-grid .chase .sc-note {
+  .scene-grid .chase .module-name {
     grid-column: 1/-1;
   }
   .scene-grid .chase > div:has(.live-control .track button:nth-child(11)) {
@@ -496,9 +486,6 @@
     padding: 0;
     border: 0;
   }
-  .scene-grid .hack .sc-note {
-    grid-column: 1/-1;
-  }
   .module-edit:not([hidden]) {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
@@ -650,8 +637,7 @@
 }
 .scene-basics label,
 .module-identity label,
-.scene-link label,
-.private-notes label {
+.scene-link label {
   font: 600 12px/1.4 monospace;
   color: var(--muted);
   min-width: 0;
@@ -837,13 +823,10 @@
   padding: 12px;
   background: #13111c;
 }
-.module-edit :is(.advanced,.private-notes) > summary {
+.module-edit .advanced > summary {
   font-size: 14px;
   color: #d8cbfa;
   border-color: var(--line);
-}
-.module-edit .private-notes[open] label {
-  margin-top: 10px;
 }
 .visibility-grid {
   display: flex;

@@ -111,7 +111,14 @@ with sync_playwright() as pw:
     button(d,"Prévia dos jogadores").click()
     button(d,"Publicar cena").click()
     expect(d.get_by_text("Cena publicada.",exact=True)).to_be_visible()
-    d.locator(".projection .model-menu summary").filter(has_text="Reforços").click()
+    card=d.locator(".projection .scene-card.counter").first
+    gear=card.get_by_label("Opções de Reforços",exact=True)
+    gear.scroll_into_view_if_needed()
+    before=gear.bounding_box()
+    title=card.locator(".module-name h3").bounding_box()
+    gear.click()
+    expect(button(d,"Duplicar com valores atuais")).to_be_visible()
+    assert gear.bounding_box()==before and card.locator(".module-name h3").bounding_box()==title
     button(d,"Duplicar com valores atuais").click()
     expect(d.get_by_label("Nome do contador",exact=True)).to_have_value("Reforços · Cópia")
     button(d,"Adicionar à cena").click()

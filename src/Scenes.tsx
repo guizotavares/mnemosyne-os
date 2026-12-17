@@ -1,5 +1,5 @@
 import { usePending } from "./useAppLifecycle";
-import { instance, Models } from "./Models";
+import { instance, Models, moduleContent } from "./Models";
 import { Upload } from "./Icons";
 import { download, persist, read, tabId } from "./local";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
@@ -91,7 +91,6 @@ type Base = Partial<Graph> & {
   id: string;
   name: string;
   kind: Kind;
-  notes?: string;
   hidden?: string[];
   visible?: boolean;
 } & Partial<Record<TextKey, string>>;
@@ -507,6 +506,46 @@ function Linked(
     </div>
   );
 }
+function ModuleMenu({ name, children }: { name: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const menu = ref.current!;
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  return (
+    <details
+      className="model-menu"
+      ref={ref}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && e.currentTarget.open) {
+          e.stopPropagation();
+          e.currentTarget.open = false;
+          e.currentTarget.querySelector("summary")?.focus({ preventScroll: true });
+        }
+      }}
+    >
+      <summary aria-label={"Opções de " + name} title={"Opções de " + name}>⚙</summary>
+      <div className="module-actions" onClick={(e) => {
+        if (e.target instanceof Element && e.target.closest("button")) {
+          ref.current!.open = false;
+          ref.current!.querySelector("summary")?.focus({ preventScroll: true });
+        }
+      }}>
+        {children}
+      </div>
+    </details>
+  );
+}
 function Configure(
   {
     m,
@@ -551,14 +590,14 @@ function Configure(
         {toggle && (
           <button
             type="button"
-            className="module-edit-gear"
+            className="module-edit-toggle"
             aria-label={(expanded ? "Recolher " : "Editar ") +
               (m.name || titles[m.kind])}
             aria-expanded={expanded}
             onClick={toggle}
             aria-controls={"edit-" + m.id}
           >
-            ⚙
+            ✎
           </button>
         )}
         <label
@@ -876,17 +915,6 @@ function Configure(
             })}
           </details>
         )}
-        <details className="private-notes">
-          <summary>
-            Notas privadas do módulo{m.notes?.trim() ? " · preenchidas" : ""}
-          </summary>
-          <Text
-            title="Notas privadas do módulo"
-            value={m.notes}
-            set={(notes) => patch({ notes })}
-            long
-          />
-        </details>
         <button type="button" className="sc-remove" onClick={remove}>
           {liveAdd ? "Cancelar" : "Remover módulo"}
         </button>
@@ -1207,13 +1235,7 @@ function Projection(
                   >
                     <div className="module-name">
                       {duplicate && m.kind !== "companion" && (
-                        <details className="model-menu">
-                          <summary
-                            aria-label={"Opções de " + m.name}
-                            title={"Opções de " + m.name}
-                          >
-                            ⚙
-                          </summary>
+                        <ModuleMenu name={m.name}>
                           <button
                             type="button"
                             onClick={() => duplicate(m, "initial")}
@@ -1237,7 +1259,7 @@ function Projection(
                           >
                             Salvar modelo
                           </button>
-                        </details>
+                        </ModuleMenu>
                       )}
                       {director && (
                         <button
@@ -1373,7 +1395,7 @@ function Projection(
                     ))}
                     {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
-                        <div key={k}>
+                        <div key={scene.revision + "/" + k}>
                           {m.hidden?.includes(k) && <small>Privado</small>}
                           {k === "speed" && m.owner
                             ? (
@@ -1395,12 +1417,6 @@ function Projection(
                             )}
                         </div>
                       )
-                    )}
-                    {m.notes && (
-                      <div className="sc-note">
-                        <small>Notas do Diretor</small>
-                        <p>{m.notes}</p>
-                      </div>
                     )}
                   </section>
                 ))}
@@ -1603,7 +1619,7 @@ export default function Scenes(
     }, ({ new: signal }) => {
       if (signal.seq > seen.current) {
         seen.current = signal.seq;
-        if (signal.revision !== sceneRef.current) show(undefined);
+        if (!director && signal.revision !== sceneRef.current) show(undefined);
         update();
       }
     }).subscribe((s) => {
@@ -1752,7 +1768,8 @@ export default function Scenes(
       window.removeEventListener("mn-draft-undo", mobile);
     };
   }, [active, mode, draft, busy]);
-  function edit(d: Draft, copy = false) {
+  function edit(saved: Draft, copy = false) {
+    const d = { ...saved, modules: saved.modules.map(moduleContent) };
     if (dirty && !confirm("Descartar as alterações não salvas?")) return;
     if (dirty && draft) persist(localKey(draft), undefined);
     past.current = [];
@@ -2248,7 +2265,7 @@ export default function Scenes(
               reveal={director ? reveal : undefined}
               duplicate={director && !onlyNet ? duplicateLive : undefined}
               link={director && !dirty ? linkVehicle : undefined}
-              key={scene.revision}
+              key={scene.source ?? scene.revision}
               scene={onlyNet
                 ? {
                   ...scene,
@@ -2655,14 +2672,7 @@ export default function Scenes(
                         <div key={m.id}>
                           <Configure
                             menu={m.kind !== "companion" && (
-                              <details className="model-menu">
-                                <summary
-                                  aria-label={"Opções de " +
-                                    (m.name || titles[m.kind])}
-                                  title="Opções do módulo"
-                                >
-                                  •••
-                                </summary>
+                              <ModuleMenu name={m.name || titles[m.kind]}>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -2730,13 +2740,13 @@ export default function Scenes(
                                     </button>
                                   ),
                                 )}
-                              </details>
+                              </ModuleMenu>
                             )}
                             expanded={selectedModule === m.id}
                             toggle={() =>
                               selectedModule === m.id
                                 ? selectModule(undefined)
-                                : focusModule(m.id)}
+                                : selectModule(m.id)}
                             roster={roster}
                             key={m.id}
                             m={m}

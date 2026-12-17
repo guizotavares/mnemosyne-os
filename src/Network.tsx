@@ -269,17 +269,16 @@ function Glyph({ kind }: { kind: Category }) {
   );
 }
 type MapNode = Node<
-  { p: Point; highlight: boolean; origin: boolean },
+  { p: Point; origin: boolean },
   "station"
 >;
-type MapEdge = Edge<{ e: Link; highlight: boolean; pick?: () => void }, "wire">;
+type MapEdge = Edge<{ e: Link; pick?: () => void }, "wire">;
 const Station = memo(
   function Station({ data, isConnectable }: NodeProps<MapNode>) {
-    const { p, highlight, origin } = data;
+    const { p, origin } = data;
     return (
       <div
         className={"station " + (p.type === "ice" ? "black-ice " : "") +
-          (highlight ? "focus " : "") +
           (origin ? "origin " : "") + (p.visible ? "" : "private")}
         style={{
           "--node": p.visible && p.access === "locked" ? "#a0a1ac" : p.color,
@@ -342,7 +341,7 @@ const Station = memo(
   },
 );
 function Wire(props: EdgeProps<MapEdge>) {
-  const { e, highlight } = props.data!;
+  const { e } = props.data!;
   const [path, x, y] = getStraightPath(props);
   return (
     <>
@@ -351,10 +350,7 @@ function Wire(props: EdgeProps<MapEdge>) {
         interactionWidth={22}
         style={{
           stroke: e.color,
-          strokeWidth: highlight ? 4 : 2.4,
-          filter: highlight
-            ? "drop-shadow(0 0 4px " + e.color + ")"
-            : undefined,
+          strokeWidth: 2.4,
         }}
       />
       {e.label && (
@@ -563,37 +559,20 @@ function Board(
     pick(e?.source ?? next[0]?.id ?? "");
     link("");
   }
-  const nearby = useMemo(
-    () =>
-      new Set(
-        edges.filter((e) => !modify && [e.source, e.target].includes(chosen))
-          .flatMap(
-            (e) => [e.source, e.target],
-          ),
-      ),
-    [chosen, edges, modify],
-  );
   const mapNodes: MapNode[] = useMemo(() =>
     nodes.map((n) => ({
       id: n.id,
       type: "station",
-      className: n.id === chosen
-        ? "focused"
-        : nearby.has(n.id)
-        ? "neighbor"
-        : nearby.size
-        ? "dimmer"
-        : "",
       position: moving?.id === n.id
         ? { x: moving.x, y: moving.y }
         : { x: n.x, y: n.y },
       width: width(n),
       height: n.height,
-      data: { p: n, highlight: n.id === chosen, origin: n.id === source },
+      data: { p: n, origin: n.id === source },
+      selected: n.id === chosen,
       ariaLabel: (n.name.trim() || "Sem título") +
         (n.access ? ", " + captions[n.access] : ""),
-      selected: n.id === chosen,
-    })), [nodes, chosen, source, moving, nearby]);
+    })), [nodes, chosen, source, moving]);
   const mapEdges: MapEdge[] = useMemo(() =>
     edges.map((edge) => {
       const a = byId.get(edge.source)!, b = byId.get(edge.target)!;
@@ -608,14 +587,8 @@ function Board(
         sourceHandle: dirs[0],
         targetHandle: dirs[1],
         type: "wire",
-        className: (a.access === "locked" || b.access === "locked"
-          ? "wire-blocked "
-          : "") +
-          (![a.id, b.id].includes(chosen) && nearby.size ? "dimmer" : ""),
         data: {
           e: edge,
-          highlight: edge.id === chosen ||
-            (!modify && [a.id, b.id].includes(chosen)),
           pick: () => {
             if (!canLeaveNode()) return;
             pick(edge.id);
@@ -625,7 +598,7 @@ function Board(
         },
         ariaLabel: edge.label || a.name + " — " + b.name,
       };
-    }), [byId, edges, chosen, nearby]);
+    }), [byId, edges]);
   const connected = p
     ? edges.filter((l) => l.source === p.id || l.target === p.id)
     : [];
@@ -749,6 +722,7 @@ function Board(
                   nodeTypes={nodeTypes}
                   edgeTypes={edgeTypes}
                   elevateEdgesOnSelect={false}
+                  elevateNodesOnSelect={false}
                   nodesDraggable={editing}
                   nodesConnectable={editing}
                   connectionMode={ConnectionMode.Loose}
@@ -817,7 +791,7 @@ function Board(
                   <button
                     key={n.id}
                     type="button"
-                    aria-pressed={n.id === chosen}
+                    aria-current={n.id === chosen}
                     onClick={() => select(n.id)}
                   >
                     <span style={{ color: n.color }}>

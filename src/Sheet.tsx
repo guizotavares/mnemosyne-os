@@ -173,15 +173,6 @@ export function Sheet(
     const n = read<number>(position, 0);
     return [0, 1, 2, 3].includes(n) ? n : 0;
   });
-  const [folded, fold] = useState(() =>
-    read<Record<string, boolean>>(position + ".folded", {}) || {}
-  );
-  function collapse(group: string, value: boolean) {
-    const next = { ...folded, [group]: value };
-    persist(position + ".folded", next);
-    fold(next);
-  }
-
   const id = person.id, f = store.rows(id);
   const num = (k: string, base = 0) => Number(f[k] ?? defaults[k] ?? base);
   const put = (k: string, v: Value, delay = 0) => {
@@ -496,7 +487,6 @@ export function Sheet(
     deck: "Cyberdeck",
   };
   function add(type: string) {
-    collapse(type === "melee" ? "weapon" : type, false);
     if (type === "implant") filter("");
     const k = type + ":" + crypto.randomUUID();
     put(k, type === "condition" ? { active: true } : initial[type] ?? {});
@@ -548,14 +538,10 @@ export function Sheet(
           {type === "implant" && (
             <small>{data.category} · Carga {data.charge || 0}</small>
           )}
-          <button
-            type="button"
-            className="record-settings"
-            aria-label={(editable ? "Editar " : "Consultar ") + name}
-            onClick={() => show(k)}
-          >
-            ⚙
-          </button>
+          <Pencil
+            label={(editable ? "Editar " : "Consultar ") + name}
+            edit={() => show(k)}
+          />
         </div>
         {[
           data.factory,
@@ -608,16 +594,8 @@ export function Sheet(
     if (!editable && !entries.length) return null;
     return (
       <section className={"sheetbox " + type + "-group"}>
-        <h3>
-          <button
-            type="button"
-            className="fold-section"
-            aria-expanded={!folded[type]}
-            onClick={() => collapse(type, !folded[type])}
-          >
-            {titles[type]}{" "}
-            <span aria-hidden="true">{folded[type] ? "▸" : "▾"}</span>
-          </button>
+        <h3 className="sheet-list-heading">
+          <span>{titles[type]}</span>
           {editable && type === "weapon" && (
             <button
               type="button"
@@ -642,41 +620,37 @@ export function Sheet(
             </button>
           )}
         </h3>
-        {!folded[type] && (
-          <>
-            {!entries.length && (type === "contact" || type === "companion") &&
-              (
-                <p className="ally-empty">
-                  {type === "contact"
-                    ? "Pessoas de Night City que podem oferecer ajuda."
-                    : "Quem acompanha o mercenário de perto."}
-                </p>
-              )}
-            {type === "implant" && !!entries.length && (
-              <select
-                aria-label="Filtrar implantes"
-                value={category}
-                onChange={(e) => filter(e.target.value)}
-              >
-                <option value="">Todas as categorias</option>
-                {categories.map((v) => <option key={v}>{v}</option>)}
-              </select>
-            )}
-            {type === "item"
-              ? [false, true].map((stored) => (
-                <div className="itemset" key={String(stored)}>
-                  <strong>{stored ? "Guardados" : "Carregados"}</strong>
-                  {entries.filter((k) =>
-                    !!(f[k] as Card).stored === stored
-                  ).map(line)}
-                </div>
-              ))
-              : entries.filter((k) =>
-                type !== "implant" || !category ||
-                (f[k] as Card).category === category
-              ).map(line)}
-          </>
+        {!entries.length && (type === "contact" || type === "companion") &&
+          (
+            <p className="ally-empty">
+              {type === "contact"
+                ? "Pessoas de Night City que podem oferecer ajuda."
+                : "Quem acompanha o mercenário de perto."}
+            </p>
+          )}
+        {type === "implant" && !!entries.length && (
+          <select
+            aria-label="Filtrar implantes"
+            value={category}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">Todas as categorias</option>
+            {categories.map((v) => <option key={v}>{v}</option>)}
+          </select>
         )}
+        {type === "item"
+          ? [false, true].map((stored) => (
+            <div className="itemset" key={String(stored)}>
+              <strong>{stored ? "Guardados" : "Carregados"}</strong>
+              {entries.filter((k) =>
+                !!(f[k] as Card).stored === stored
+              ).map(line)}
+            </div>
+          ))
+          : entries.filter((k) =>
+            type !== "implant" || !category ||
+            (f[k] as Card).category === category
+          ).map(line)}
       </section>
     );
   }
