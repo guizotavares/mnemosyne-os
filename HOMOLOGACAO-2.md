@@ -1,4 +1,14 @@
-# Mnemosyne OS 2.0.0-beta.1 · homologação
+# Mnemosyne OS 2.0 · homologação
+
+## Beta 2 · continuação
+
+O build `npm run build` foi concluído com TypeScript, Vite e o rolador de emergência. O bundle da aplicação foi dividido em arquivos da interface, React e Supabase. O maior arquivo JavaScript é o de Netrunning, com aproximadamente 275 kB minificado. A transferência inicial total depende do cache.
+
+As migrações 028, 029 e 030 foram instaladas somente na base privada de homologação. Após falha do serviço de dados da prévia, a página da beta 2, a autenticação do Diretor fictício e a consulta de acesso voltaram a responder com HTTP 200.
+
+Sem nova rodada local das suítes de navegador e integração. A persistência da comparação de recursos, a cópia de rede com progresso, as novas consultas paginadas, a retomada de uma PWA instalada e o teclado virtual permanecem sem homologação funcional específica desta versão. A matriz e as capturas abaixo correspondem à primeira beta.
+
+## Beta 1 · referência anterior
 
 **Aguardando revisão da prévia.** Base 1.3.0 em `14ea2fe`, [branch de homologação](https://github.com/guizotavares/mnemosyne-os/tree/feat/mnemosyne-2.0), [PR #1](https://github.com/guizotavares/mnemosyne-os/pull/1). As execuções com escrita ocorreram exclusivamente em uma instalação local descartável, com dados fictícios. O acesso privado à prévia é entregue fora deste repositório.
 

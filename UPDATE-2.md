@@ -1,6 +1,6 @@
 # MNEMOSYNE 2.0 · acompanhamento
 
-**2.0.0-beta.1 em homologação** · [Branch](https://github.com/guizotavares/mnemosyne-os/tree/feat/mnemosyne-2.0) · [PR #1 em rascunho](https://github.com/guizotavares/mnemosyne-os/pull/1)
+**2.0.0-beta.2 em homologação** · [Branch](https://github.com/guizotavares/mnemosyne-os/tree/feat/mnemosyne-2.0) · [PR #1 em rascunho](https://github.com/guizotavares/mnemosyne-os/pull/1)
 
 Base 1.3.0 em `14ea2fe`. A campanha publicada continua na versão anterior. Nenhum merge ou alteração na mesa real nesta rodada.
 
@@ -15,14 +15,22 @@ Base 1.3.0 em `14ea2fe`. A campanha publicada continua na versão anterior. Nenh
 - [x] F · Enquadramento e seleção em rede, modo de leitura e histórico filtrado, atalhos, retorno móvel, preferências e PWA com rolador local. O alerta do Black ICE registra ativação e desativação. A duplicação remapeia também os controles de cada nó.
 - [x] G · Integração em base descartável, migrações 018 a 027 e instalação repetida, verificações de navegador, comparação visual e documentação. [Resultados por cenário e limites](HOMOLOGACAO-2.md) · [Instalação e rollback](INSTALL-2.md).
 
+## Continuação · beta 2
+
+- [x] A e B · O servidor mantém a última variação de Fôlego, Adrenalina, Instabilidade, Protagonismo, Evoluções, EGO, balas, velocidades e blindagem. Mantém somente o número anterior e o horário, com a mesma visibilidade da ficha.
+- [x] C · Busca paginada por rolagem, com todas as versões do mesmo roll_id. Personagem, episódio, tipo e aposta são filtrados na base. A classificação de sucesso continua no motor existente. Abrir uma notificação leva ao respectivo grupo.
+- [x] E e F · A cópia ao vivo da rede conserva Rastreio, acessos manuais, nós hackeados, alertas, Fôlego do ICE e controles. Os identificadores são novos e os jogadores precisam ser autorizados de novo. O histórico de invasão pode ser percorrido além das 60 entradas mais recentes.
+- [x] F · Instalação pelo navegador, altura dos painéis com teclado virtual, retomada de sincronização, proteção contra recarga com operações em curso e diagnóstico da mesa. Dependências estáveis em arquivos próprios.
+- [x] G · Incrementos 028 a 030 instalados na base privada, instalador consolidado e build gerado. Servidor local da prévia recuperado após suspensão. Página, login fictício e consulta do acesso responderam HTTP 200. As suítes de integração da beta 1 não foram repetidas.
+
 ## Limites a observar
 
-- A comparação de recursos mostra a alteração mais recente observada pela aba. O histórico de desfazer não atravessa recargas nem altera dados oficiais, acessos ou resultados aleatórios.
+- Valores anteriores à migração 028 passam a mostrar comparação após uma nova alteração. O histórico de desfazer não atravessa recargas nem altera dados oficiais, acessos ou resultados aleatórios.
 - A cópia do jogo restaura registros correspondentes e a cena ativa. Preserva históricos, episódios encerrados e registros adicionais. Uma reconstrução integral da infraestrutura requer cópia administrativa.
-- O modo de cópia de rede com valor atual traz o Rastreio. O progresso interno dos nós começa pela configuração inicial. Companheiros permanecem referências pessoais e precisam ser selecionados na ficha de origem.
+- A cópia com progresso reproduz a rede na cena atual. A configuração inicial continua separada para uma nova publicação. Companheiros permanecem referências pessoais e precisam ser selecionados na ficha de origem.
 - A aplicação continua usando o motor oficial e a regra original de rerrolagem da última jogada elegível. Uma jogada individual posterior não substitui o resultado do teste.
-- O histórico de invasão exibe os últimos 60 eventos visíveis. O carregamento completo dos filtros de histórico pode levar tempo em campanhas longas. O pacote principal ultrapassa o aviso de 500 kB do Vite.
-- A prévia depende do ambiente Cloud e da base temporária local. Credenciais de teste foram mantidas fora do repositório. Uma página inicial com erro 503 indica que o serviço local da prévia precisa ser reativado.
+- Os históricos usam páginas de 30 rolagens e 60 eventos de invasão. Buscar um nível de sucesso raro ainda pode exigir várias páginas. O maior arquivo JavaScript do build ficou em cerca de 275 kB minificado.
+- A prévia depende do ambiente Cloud e da base temporária local. Credenciais de teste foram mantidas fora do repositório. As credenciais temporárias podem expirar. A retomada automática após uma suspensão longa ainda precisa de validação.
 
 ## Próxima etapa
 

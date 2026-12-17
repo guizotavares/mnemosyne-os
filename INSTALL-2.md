@@ -6,7 +6,7 @@ O [site público](https://mnemosyne-os.pages.dev/) usa a versão anterior. O arq
 
 ### Instalação nova e homologação
 
-1. Use Node 24 e o lockfile com `npm ci`. Configure um Supabase descartável conforme as seções 1 e 2. Execute **setup.sql** completo, que reúne o esquema até 027. Em uma base local vazia execute `tests/foundation.sql` antes do cadastro do Diretor. Crie somente contas fictícias para homologação.
+1. Use Node 24 e o lockfile com `npm ci`. Configure um Supabase descartável conforme as seções 1 e 2. Execute **setup.sql** completo, que reúne o esquema até 030. Em uma base local vazia execute `tests/foundation.sql` antes do cadastro do Diretor. Crie somente contas fictícias para homologação.
 2. Em `public/config.js`, configure `window.MNEMOSYNE_CONFIG` com `url` e `publishableKey` do projeto de teste. Confira também **dist/config.js** após o build. Nunca coloque chave de serviço no site nem envie dados de acesso ao Git. Habilite Realtime também para os sinais de cena e sessão. Mantenha apenas os esquemas públicos necessários na Data API.
 3. Execute `npm run check`. Sirva **todo** o conteúdo de `dist/` na raiz do domínio, incluindo manifesto, ícones, página de emergência, service worker e cabeçalhos. HTTPS ou localhost são necessários para o modo instalável. Confira a URL de retorno de autenticação e o destino da API antes do primeiro login.
 4. Execute as suítes locais descritas no [relatório 2.0](HOMOLOGACAO-2.md). Não aponte testes para o domínio da mesa. Faça a validação manual pendente em homologação.
@@ -28,10 +28,21 @@ O [site público](https://mnemosyne-os.pages.dev/) usa a versão anterior. O arq
 | 025_restore_card.sql | Recuperação de registro apagado com a chave original |
 | 026_ice_log.sql | Registro de ativação e desativação do alerta de Black ICE |
 | 027_module_source.sql | Leitura restrita ao Diretor para cópias independentes da cena ao vivo |
+| 028_recent_resources.sql | Última variação numérica e horário de confirmação sob a política da ficha |
+| 029_network_snapshot.sql | Duplicação transacional da rede publicada com progresso e novos IDs |
+| 030_history_pages.sql | Índices de consulta, paginação das jogadas completas e histórico de invasão |
+
+Para atualizar um ambiente que já recebeu a primeira beta até 027, aplique somente 028 a 030. A comparação de recursos passa a ser registrada na próxima alteração de cada valor. Os registros antigos permanecem sem um horário inventado.
 
 3. Atualize o cache de esquema da Data API se necessário. Confirme o funcionamento de Auth, da função **mesa**, da publicação Realtime e das políticas de acesso. A função continua responsável pelas rolagens oficiais. A alteração do comando transacional fica no banco.
 4. Só depois da aprovação da prévia e das verificações, integre o PR à `main`. O workflow Pages executa a verificação e envia o build ao Cloudflare no push da `main`. O PR executa as verificações sem publicar. Guarde o identificador do último deploy válido.
 5. Verifique o identificador de versão, autenticação, sincronização e leitura de dados existentes. Não crie personagens de teste em produção. Oriente a atualização das abas quando estiverem sem pendências. Confira se uma instalação antiga recebe o aviso de versão.
+
+### Instalação no dispositivo e atualização
+
+Em **Comandos e preferências → Preferências**, escolha a instalação quando o navegador permitir. No Safari para iOS, use **Compartilhar → Adicionar à Tela de Início**. Abra a mesa online ao menos uma vez e aguarde o registro do serviço de emergência. Mantenha a página inicial, a configuração e o service worker com revalidação de cache.
+
+Ao receber o aviso de atualização, salve rascunhos, confira as operações em andamento e resolva pedidos de rolagem pela opção **Verificar jogada**. Use **Recarregar** com conexão disponível. Feche as demais abas da versão antiga quando estiverem sem pendências para que o novo serviço de emergência possa assumir.
 
 ### Recuperação durante a sessão
 
