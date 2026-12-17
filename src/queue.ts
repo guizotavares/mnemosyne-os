@@ -5,6 +5,8 @@ export type Row = {
   value: Value;
   version: number;
   created_at: string;
+  previous_amount?: number | null;
+  amount_changed_at?: string | null;
   revive?: boolean;
   tab?: string;
   time?: number;

@@ -17,6 +17,7 @@ import type { Card, Scalar, Store, Value } from "./useSheets";
 import {
   activeConditions,
   Chambers,
+  RecentChange,
   conditions,
   Counter,
   Meter,
@@ -860,6 +861,7 @@ export function Sheet(
   };
   const type = panel.split(":")[0], active = activeConditions(f);
   const vehicle = hasVehicle(f);
+  const latest = (field: string) => store.recent.get(id + "/" + field);
   const res = (k: string, t: string, tint = "", note?: string) => (
     <Meter
       title={t}
@@ -868,7 +870,7 @@ export function Sheet(
       limit={k === "instability" ? limit : undefined}
       setLimit={k === "instability" ? change("limit") : undefined}
       change={change(k)}
-      recent={store.recent.get(id+"/"+k)}
+      recent={latest(k)}
       note={k === "breath" && num(k) >= num("breathMax")
         ? "Último Gás"
         : k === "breath" && num(k) >= 8
@@ -943,9 +945,10 @@ export function Sheet(
               : (12 - limit) + " riscados · Limite neural",
           )}
           {res("hero", "Protagonismo")}
-          <Chambers value={num("bullets")} change={change("bullets")} />
+          <Chambers recent={latest("bullets")} value={num("bullets")} change={change("bullets")} />
           <div className="ego flex">
             EGO{!num("ego") && <small>Sem doses</small>}{" "}
+            <RecentChange title="EGO" recent={latest("ego")} />
             <Counter title="EGO" value={num("ego")} change={change("ego")} />
             {field("egoUsed", "EGO neste episódio", "check")}
             {field("rupture", "Ruptura", "check")}
@@ -1116,12 +1119,13 @@ export function Sheet(
                   </p>
                   <Meter
                     title="Velocidade inicial"
+                    recent={latest("speed")}
                     value={num("speed")}
                     max={3}
                     min={1}
                     change={change("speed")}
                   />
-                  <VehicleStatus data={f} change={editable ? put : undefined} />
+                  <VehicleStatus data={f} recent={latest} change={editable ? put : undefined} />
                 </section>
               )
               : editable && (

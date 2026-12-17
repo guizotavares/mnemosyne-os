@@ -1,4 +1,5 @@
 import { initialValue } from "./stats";
+export type ResourceChange = { before: number; after: number; time: number };
 type Op = {
   id: string;
   field: string;
@@ -183,26 +184,26 @@ class Sheets {
     this.render();
   }
   render = () => {};
-  recent = new Map<string, { before: Value; after: Value; time: number }>();
+  recent = new Map<string, ResourceChange>();
   merge = (r: Row) => {
     const k = key(r.character_id, r.field);
     const prev = this.saved.get(k);
     if ((prev?.version ?? 0) >= r.version) return;
-    if (
-      this.online &&
-      [
-        "breath",
-        "adrenaline",
-        "instability",
-        "hero",
-        "evolution",
-        "ego",
-        "bullets",
-        "vehicleSpeed",
-      ].includes(r.field)
-    ) {
+    if (r.amount_changed_at !== undefined) {
+      const after = r.field === "shield"
+        ? Number((r.value as Card | null)?.loss ?? 0)
+        : r.value;
+      if (typeof r.previous_amount === "number" && typeof after === "number" && r.amount_changed_at) {
+        this.recent.set(k, {
+          before: r.previous_amount,
+          after,
+          time: Date.parse(r.amount_changed_at),
+        });
+      } else this.recent.delete(k);
+    } else if (this.online && typeof r.value === "number") {
+      // Compatibility during a rolling update from the first beta.
       const before = prev?.value ?? initialValue(r.field, r.value);
-      if (!sameValue(before, r.value)) {
+      if (typeof before === "number" && before !== r.value) {
         this.recent.set(k, { before, after: r.value, time: Date.now() });
       }
     }

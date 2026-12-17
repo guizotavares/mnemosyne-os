@@ -1,5 +1,5 @@
 import { Meter } from "./Resources";
-import type { Card, Value } from "./useSheets";
+import type { Card, Value, ResourceChange } from "./useSheets";
 
 export const traits = ["Físico", "Reflexos", "Presença", "Foco", "Instinto"];
 export const baseTraits: Card = {
@@ -110,7 +110,8 @@ export function Ally(
 }
 
 export function VehicleStatus(
-  { data, change, hideSpeed }: {
+  { data, change, hideSpeed, recent }: {
+    recent?: (field:string) => ResourceChange | undefined;
     hideSpeed?: boolean;
     data: Record<string, Value>;
     change?: (k: string, v: Value) => void;
@@ -122,6 +123,7 @@ export function VehicleStatus(
       {!hideSpeed && (
         <Meter
           title="Velocidade atual"
+          recent={recent?.("vehicleSpeed")}
           max={6}
           tint="mint"
           value={typeof data.vehicleSpeed === "number"
@@ -132,6 +134,7 @@ export function VehicleStatus(
       )}
       <Meter
         title="Blindagem perdida"
+        recent={recent?.("shield")}
         max={Number(shield.maximum ?? (shield.armored ? 6 : 3))}
         value={Number(shield.loss ?? 0)}
         tint="red"

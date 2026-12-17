@@ -1,4 +1,4 @@
-import type { Card, Value } from "./useSheets";
+import type { Card, Value, ResourceChange } from "./useSheets";
 
 export const capacities = {
   breathMax: 12,
@@ -61,6 +61,19 @@ export function Counter(
     </span>
   );
 }
+export function RecentChange({title, recent}: {title:string; recent?: ResourceChange}) {
+  if (!recent) return null;
+  const at = new Date(recent.time);
+  return <details className="recent">
+    <summary aria-label={"Última alteração de " + title} title={"Última alteração de " + title}>↶</summary>
+    <small>
+      {recent.before} → {recent.after}
+      <time dateTime={at.toISOString()}>
+        {at.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+      </time>
+    </small>
+  </details>;
+}
 export function Meter(
   {
     title,
@@ -86,7 +99,7 @@ export function Meter(
     limit?: number;
     compact?: boolean;
     roll?: () => void;
-    recent?: { before: Value; after: Value; time: number };
+    recent?: ResourceChange;
     setLimit?: Setter;
     min?: number;
     unbounded?: boolean;
@@ -108,15 +121,7 @@ export function Meter(
             </button>
           )
           : <b>{title}</b>}
-        {recent && (
-          <details className="recent">
-            <summary aria-label={"Última alteração de " + title}>↶</summary>
-            <small>
-              {String(recent.before)} → {String(recent.after)} ·{" "}
-              {new Date(recent.time).toLocaleTimeString()}
-            </small>
-          </details>
-        )}
+        <RecentChange title={title} recent={recent} />
         <output>{value}{!compact && <span>/ {limit}</span>}</output>
       </div>
       <div
@@ -189,12 +194,13 @@ export function Meter(
   );
 }
 export function Chambers(
-  { value, change }: { value: number; change?: Setter },
+  { value, change, recent }: { value: number; change?: Setter; recent?: ResourceChange },
 ) {
   return (
     <div className="meter red chambers">
       <div>
         <b>Balas Letais</b>
+        <RecentChange title="Balas Letais" recent={recent} />
         <output>
           {value}
           <span>/ 6</span>
