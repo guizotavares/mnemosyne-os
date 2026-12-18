@@ -521,7 +521,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .net-detail-toggle { display: none; }
 @container (min-width: 761px) {
   .net-map .net-detail-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; }
-  .net-map .net-body { grid-template-columns: minmax(0,1fr) clamp(255px,30%,416px); transition: grid-template-columns 220ms ease; }
+  .net-map .net-body { grid-template-columns: minmax(0,1fr) clamp(255px,30%,416px); transition: grid-template-columns 180ms ease; }
   .net-map.net-full .net-body { grid-template-columns: minmax(0,1fr) clamp(300px,27vw,416px); }
   .net-map .net-body > .net-detail { transition: opacity 150ms ease, visibility 150ms; }
   .net-map .net-body.net-detail-collapsed { grid-template-columns: minmax(0,1fr) 0px; }
@@ -661,7 +661,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .node-access-buttons svg { width: 19px; height: 19px; flex: none; }
 .net-map .node-access-buttons > button[data-access=hacked] { --state: #65cdb5; }
 .net-map .node-access-buttons > button[data-access=available] { --state: #b49dfa; }
-.net-map .node-access-buttons > button[data-access=locked] { --state: #ef969e; }
+.net-map .node-access-buttons > button[data-access=locked] { --state: #b9b7c5; }
 .net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); border-color: var(--state); background: color-mix(in srgb,var(--state) 15%,var(--net-bg)); font-weight: 700; opacity: 1; }
 .net-map .node-access-buttons > button:focus-visible { outline: 2px solid var(--net-accent); outline-offset: 2px; }
 .net-map .node-access-buttons > button:disabled:not([aria-pressed=true]) { opacity: .55; }
@@ -756,4 +756,30 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   body:has(.net-workspace) .workspace .topline .work-toggle { min-width: 34px; }
   body:has(.net-workspace) :is(header,.workspace .topline) button svg { width: 16px; height: 16px; }
   .net-workspace-head .net-workspace-tabs > button { min-height: 34px; padding-block: 3px; }
+}
+
+/* Phase 5 — interaction polish, without changing graph geometry or layout. */
+.net-map .net-detail .node-access-buttons > button:focus-visible { outline-offset: -3px; }
+.net-map .net-list button[aria-pressed=true] { border-color: var(--net-accent); }
+.net-map .net-list-name { line-height: 1.35; }
+.net-map .net-description { line-height: 1.5; }
+.net-map .net-list input::placeholder { color: var(--net-muted); opacity: 1; }
+.net-map .net-detail .net-sheet-close:focus-visible { outline-offset: -3px; }
+.net-workspace-trace .track button:focus-visible { outline: 2px solid #eae2ff; outline-offset: -3px; }
+.net-workspace-tabs > button:disabled { opacity: .55; }
+@media (hover: hover) and (pointer: fine) {
+  .net-map .net-zoom button:hover:not(:disabled),
+  .net-map .net-toolbar .net-icon-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--net-accent) 12%, var(--net-bg));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .net-workspace-tabs > button, .net-workspace-trace .track button {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .net-map :is(button,select), .net-workspace-tabs > button, .net-workspace-trace .track button {
+    transition: none;
+  }
 }
