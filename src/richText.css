@@ -18,3 +18,8 @@
 .rich-text-editor .tiptap, .rich-text-editor .tiptap * { cursor: text !important; user-select: text; -webkit-user-select: text; }
 .rich-text-editor .tiptap { touch-action: auto; }
 .rich-text-editor .rich-text-toolbar button { cursor: pointer; }
+
+.rich-text-editor .tiptap { font-weight: 400; text-transform: none; letter-spacing: normal; }
+.rich-text-editor .tiptap p { font-weight: 400; }
+.rich-text-editor .tiptap strong { font-weight: 700; }
+.rich-text-editor .rich-text-toolbar [data-mark="italic"] { font-family: Georgia, serif; font-style: italic; font-weight: 700; }
