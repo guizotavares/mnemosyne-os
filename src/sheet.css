@@ -92,7 +92,7 @@
 }
 .identity small,
 .mesa-nav small {
-  font: 700 11px/1.6 monospace;
+  font: 700 11px/1.6 "IBM Plex Mono", monospace;
   text-transform: uppercase;
   letter-spacing: .08em;
   color: var(--muted);
@@ -188,16 +188,16 @@
   flex-wrap: wrap;
 }
 .meter output {
-  font: 700 16px/1.3 monospace;
+  font: 700 16px/1.3 "IBM Plex Mono", monospace;
 }
 .meter output span,
 .meter small {
   color: var(--muted);
-  font: 12px monospace;
+  font: 12px "IBM Plex Mono", monospace;
 }
 .meter small {
   margin-top: 5px;
-  font: 11px/1.4 system-ui;
+  font: 11px/1.4 "Barlow", system-ui, sans-serif;
   flex-wrap: wrap;
 }
 .track {
@@ -217,7 +217,7 @@
   background: #2a2538;
   border: 1px solid #665977;
   color: var(--tone);
-  font: 700 11px monospace;
+  font: 700 11px "IBM Plex Mono", monospace;
   border-radius: 0;
   opacity: 1;
 }
@@ -244,7 +244,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font: 14px monospace;
+  font: 14px "IBM Plex Mono", monospace;
 }
 .stepper button,
 .sheet .stepper button {
@@ -303,7 +303,7 @@
   background: #282132;
   border: 1px solid #827389;
   pointer-events: auto;
-  font: 14px monospace;
+  font: 14px "IBM Plex Mono", monospace;
 }
 .sheet .dial [aria-pressed=true] {
   color: #fff;
@@ -496,7 +496,7 @@
   background: #181520;
   padding: 5px;
   text-align: center;
-  font: 13px monospace;
+  font: 13px "IBM Plex Mono", monospace;
   color: var(--muted);
 }
 .ranges b {
@@ -732,7 +732,7 @@ body:has(.drawer[open]) {
   display: inline-block;
   min-width: 16px;
   color: #ff8799;
-  font: 700 16px monospace;
+  font: 700 16px "IBM Plex Mono", monospace;
   animation: condition-beat 6s ease-in-out infinite;
 }
 .nervous .signal {
@@ -874,7 +874,7 @@ body:has(.drawer[open]) {
 .cash {
   display: block;
   color: var(--cyan);
-  font: 700 28px monospace;
+  font: 700 28px "IBM Plex Mono", monospace;
   margin-top: 15px;
 }
 .palette,
@@ -911,12 +911,12 @@ body:has(.drawer[open]) {
 }
 .sheet .ranges label {
   text-align: center;
-  font: 12px monospace;
+  font: 12px "IBM Plex Mono", monospace;
   color: var(--muted);
 }
 .sheet .ranges select {
   padding: 4px 0;
-  font: bold 14px monospace;
+  font: bold 14px "IBM Plex Mono", monospace;
   text-align: center;
   min-height: 36px;
   color: #eee;
@@ -947,7 +947,7 @@ body:has(.drawer[open]) {
 .modlines strong,
 .itemset > strong {
   color: var(--muted);
-  font: 600 12px monospace;
+  font: 600 12px "IBM Plex Mono", monospace;
   text-transform: uppercase;
 }
 .modlines p {
@@ -1062,7 +1062,7 @@ body:has(.drawer[open]) {
 .sheetbox:is(.weapon-group,.contact-group,.companion-group) h3 button {
   width: auto;
   padding: 5px 9px;
-  font: 600 12px system-ui;
+  font: 600 12px "Barlow", system-ui, sans-serif;
   letter-spacing: 0;
   color: var(--section,var(--violet));
   border: 1px solid color-mix(in srgb,currentColor 38%,transparent);
@@ -1157,7 +1157,7 @@ body:has(.drawer[open]) {
   justify-content: space-between;
 }
 .ally-score output {
-  font: bold 18px monospace;
+  font: bold 18px "IBM Plex Mono", monospace;
   color: var(--violet);
 }
 .ally-score span {
@@ -1406,7 +1406,7 @@ body:has(.drawer[open]) {
   padding: 0; background: transparent; border: 0;
   border-radius: 0;
 }
-.sheet .record-form > label > input[type=number] { font: 600 22px/1.2 monospace; color: var(--violet); }
+.sheet .record-form > label > input[type=number] { font: 600 22px/1.2 "IBM Plex Mono", monospace; color: var(--violet); }
 .sheet .record-form > label > textarea { min-height: 72px; background: var(--ui-surface-raised); }
 .sheet .record-form .palette { border: 0; padding: 0; }
 .sheet .record-form .ally-traits { margin: 0; }
@@ -1457,7 +1457,7 @@ body:has(.drawer[open]) {
 /* Item inventory: one column, consistent control heights. */
 .sheet .record-form-inventory { display: grid; gap: 8px; }
 .sheet .record-form-inventory > label { min-width: 0; }
-.sheet .record-form-inventory > label > input[type=number] { height: 44px; font: 600 18px/1.2 monospace; }
+.sheet .record-form-inventory > label > input[type=number] { height: 44px; font: 600 18px/1.2 "IBM Plex Mono", monospace; }
 .sheet .record-form-inventory > .check { width: 100%; height: 44px; }
 
 /* Ally editor only: compact narrative fields and unified stat panel. */
