@@ -1232,10 +1232,10 @@ function Projection(
                         )
                         : <Emblem kind={m.kind} />}
                       <div>
-                        <small>
-                          {m.kind !== "hack" && titles[m.kind]}
-                          {m.visible === false ? (m.kind === "hack" ? "Só Diretor" : " · Só Diretor") : ""}
-                        </small>
+                        {(m.kind !== "enemy" && m.kind !== "hack" || m.visible === false) && <small>
+                          {m.kind !== "enemy" && m.kind !== "hack" && titles[m.kind]}
+                          {m.visible === false ? (m.kind === "hack" || m.kind === "enemy" ? "Só Diretor" : " · Só Diretor") : ""}
+                        </small>}
                         <h3>
                           {m.kind === "companion" && m.owner &&
                               m.ref?.startsWith("companion:")
