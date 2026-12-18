@@ -1209,6 +1209,7 @@ function Projection(
             <UiIcon name="settings" /> Organizar cena
           </Button>}
         </div>
+        {organizing && layout && <Button variant="ghost" onClick={() => adjust(current => { const id = "divider:" + crypto.randomUUID(); return { ...current, dividers: { ...current.dividers, [id]: "Nova seção" }, blockRows: [...(current.blockRows ?? []), [id]] }; })}>+ Divisor</Button>}
         {organizing && layout && <LayoutToolbar columns={layout.columns}
           setColumns={columns => adjust(current => ({ ...current, columns }))}
           apply={() => { onLayoutChange?.(layout); editLayout(undefined); }}
@@ -1253,7 +1254,7 @@ function Projection(
           const span = layout && family ? familySpan(layout, family) : undefined;
           const visibleIds = items.map(m => m.id);
           const blockIds = groups.flatMap(g => g.items.map(m => m.id));
-          const blockRows = reconcileRows(blockIds, layout?.blockRows);
+          const blockRows = reconcileRows([...blockIds, ...Object.keys(layout?.dividers ?? {})], layout?.blockRows);
           const rows = reconcileRows(visibleIds, layout?.groups[kind]?.rows);
           const familyRows = reconcileRows(groups.map(g => g.kind), layout?.rows);
           const position = (rows: string[][], id: string) => {
@@ -1510,7 +1511,22 @@ function Projection(
           );
           };
           if (!director) return groups.map(g => renderGroup(g.kind, g.items));
-          if (layout) return groups.flatMap(g => g.items.map(item => renderGroup(g.kind, [item], false, true)));
+          if (layout) {
+            const dividers = layout.dividers ?? {};
+            const rows = reconcileRows([...groups.flatMap(g => g.items.map(item => item.id)), ...Object.keys(dividers)], layout.blockRows);
+            return <>
+              {groups.flatMap(g => g.items.map(item => renderGroup(g.kind, [item], false, true)))}
+              {Object.entries(dividers).map(([id, label]) => <section key={id} data-layout-card={id}
+                className="scene-flat-divider" style={{gridColumn:"1/-1", gridRow:rows.findIndex(row => row.includes(id))+1, display:"flex", alignItems:"center", gap:8}}>
+                {organizing ? <>
+                  <LayoutGrip id={id} label={label} scope="card" order={rows.flat()} move={(target, side) => adjust(current => moveBlock(current,id,target,side))}/>
+                  <input aria-label="Título do divisor" value={label} onChange={e => { const value = e.currentTarget.value; adjust(current => ({...current, dividers:{...current.dividers,[id]:value}})); }}/>
+                  <Button variant="ghost" onClick={() => adjust(current => ({...current, dividers:Object.fromEntries(Object.entries(current.dividers ?? {}).filter(([key])=>key!==id)), blockRows:(current.blockRows ?? []).map(row=>row.filter(key=>key!==id)).filter(row=>row.length)}))}>Remover</Button>
+                </> : <h3>{label}</h3>}
+                <span aria-hidden="true" style={{flex:1,borderBottom:"1px solid var(--ui-border)"}}/>
+              </section>)}
+            </>;
+          }
           const wide = groups.filter(g => g.kind === "hack" || (g.kind === "net" && !openNet)).map(g => renderGroup(g.kind, g.items));
           const compact = groups.filter(g => g.kind !== "hack" && !(g.kind === "net" && !openNet));
           const blocks: import("react").ReactNode[] = [];
