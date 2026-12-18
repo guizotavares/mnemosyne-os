@@ -49,11 +49,12 @@ function unique(values: string[]) {
 const tagList = (tags: string) => unique((tags || "").split(","));
 const alpha = (a: string, b: string) => a.localeCompare(b, "pt-BR");
 
-function ModelForm({ initial, catalog, busy, save }: {
+function ModelForm({ initial, catalog, busy, save, actions }: {
   initial: Metadata;
   catalog: Catalog;
   busy: boolean;
   save: (values: Metadata) => void;
+  actions?: React.ReactNode;
 }) {
   const [folder, setFolder] = useState(initial.folder || "");
   const [tags, setTags] = useState(() => tagList(initial.tags));
@@ -84,7 +85,7 @@ function ModelForm({ initial, catalog, busy, save }: {
             setFolder(folder.trim());
           }
         }} /></label>
-      <div className="model-chips" role="group" aria-label="Pastas sugeridas">
+      <div className="model-chips model-suggestions" role="group" aria-label="Pastas sugeridas">
         {catalog.folders.filter((f) => matches(f, folder) || keyOf(folder) === keyOf(initial.folder)).map((f) => (
           <button key={f} type="button" aria-pressed={keyOf(f) === keyOf(folder)}
             onClick={() => setFolder(f)}>{f}</button>
@@ -107,12 +108,12 @@ function ModelForm({ initial, catalog, busy, save }: {
         {tags.map((tag) => <button key={tag} type="button" aria-label={"Remover etiqueta " + tag}
           onClick={() => setTags(tags.filter((t) => t !== tag))}>{tag} ×</button>)}
       </div>
-      <div className="model-chips" role="group" aria-label="Etiquetas sugeridas">
+      <div className="model-chips model-suggestions" role="group" aria-label="Etiquetas sugeridas">
         {catalog.tags.filter((tag) => matches(tag, input) && !tags.some((t) => keyOf(t) === keyOf(tag)))
           .map((tag) => <button key={tag} type="button" onClick={() => addTags([tag])}>{tag}</button>)}
       </div>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" className="accent" disabled={busy}>Salvar modelo</button>
+      <div className="model-form-actions">{actions}<button type="submit" className="accent" disabled={busy}>Salvar modelo</button></div>
     </form>
   );
 }
@@ -121,7 +122,7 @@ function Organize({ children, name }: { children: React.ReactNode; name: string 
   const [open, setOpen] = useState(false);
   return (
     <details className="organize-model" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary aria-label={"Organizar · " + name} title="Organizar">⋯</summary>
+      <summary aria-label={"Organizar · " + name} title="Organizar">{open ? "×" : "⋯"}</summary>
       {open && children}
     </details>
   );
@@ -280,8 +281,7 @@ export function Models({ insert, close, titles, source, target }: {
                       }} aria-label={"Usar modelo · " + m.name}>Usar</button>
                       <Organize name={m.name}>
                         <ModelForm key={m.version} initial={m} catalog={{ folders, tags }} busy={busy}
-                          save={(values) => void edit(m, values)} />
-                        <div className="sc-row">
+                          save={(values) => void edit(m, values)} actions={<>
                           <button type="button" disabled={busy} onClick={() => run("add", {
                             id: crypto.randomUUID(), folder: m.folder, tags: m.tags,
                             name: (m.name + " · Cópia").slice(0, 160), item: instance(m.item),
@@ -289,7 +289,7 @@ export function Models({ insert, close, titles, source, target }: {
                           <button type="button" disabled={busy} onClick={() => edit(m, { archived: !archive })}>
                             {archive ? "Restaurar" : "Arquivar"}
                           </button>
-                        </div>
+                        </>} />
                       </Organize>
                     </article>
                   ))}
