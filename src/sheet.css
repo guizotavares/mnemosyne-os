@@ -1516,3 +1516,12 @@ body:has(.drawer[open]) {
 .identity-drawer .formgrid textarea { resize: vertical; }
 .identity-drawer .panelhead button { border: 0; }
 @media (max-width: 480px) { .identity-drawer .identity-name { padding: 8px; } .identity-drawer .identity-name form { grid-template-columns: minmax(0,1fr) auto; } .identity-drawer .identity-name form button { padding-inline: 6px; } .identity-drawer .formgrid :is(input,select,textarea) { min-height: 44px; } }
+
+.sheet .neural-options { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
+.sheet .neural-options .check { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 4px 0; min-height: 28px; }
+.sheet .neural-options .check:last-child { color: var(--ui-danger); }
+.sheet .resources > .chambers { grid-column: 1/-1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 4px 12px; }
+.sheet .resources > .chambers > div:first-child { grid-column: 1/-1; }
+.sheet .resources > .chambers .call { justify-self: center; margin: 0; }
+.sheet .ego-inventory { margin-bottom: 12px; }
+@media (pointer: coarse) { .sheet .neural-options .check { min-height: 44px; } }
