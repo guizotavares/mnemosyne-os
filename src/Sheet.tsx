@@ -1004,9 +1004,26 @@ export function Sheet(
                   </button>
                 )}
             </section>
+          <section className="sheetbox inventory-deck">
+            <h3>Cyberdeck</h3>
+            {f.deck && Object.keys(f.deck as Card).length > 0 && !f.deckHidden
+              ? line("deck")
+              : editable && (
+                <button
+                  className="optional"
+                  type="button"
+                  onClick={() => {
+                    if (f.deckHidden) put("deckHidden", false);
+                    show("deck");
+                  }}
+                >
+                  + Adicionar cyberdeck
+                </button>
+              )}
+          </section>
           </div>
           <div>
-            <section className="sheetbox teal">
+            <section className="sheetbox inventory-cash">
               <h3>
                 Eurodólares {editable && (
                   <Pencil
@@ -1024,25 +1041,7 @@ export function Sheet(
               <small>{num("ego") ? "Doses disponíveis" : "Sem doses"}</small>
             </section>
             {list("item")}
-          </div>
-          <section className="sheetbox teal">
-            <h3>Cyberdeck</h3>
-            {f.deck && Object.keys(f.deck as Card).length > 0 && !f.deckHidden
-              ? line("deck")
-              : editable && (
-                <button
-                  className="optional"
-                  type="button"
-                  onClick={() => {
-                    if (f.deckHidden) put("deckHidden", false);
-                    show("deck");
-                  }}
-                >
-                  + Adicionar cyberdeck
-                </button>
-              )}
-          </section>
-          <div className="teal">
+          <div className="inventory-vehicle">
             {vehicle
               ? (
                 <section className="sheetbox">
@@ -1094,6 +1093,7 @@ export function Sheet(
                   </button>
                 </section>
               )}
+          </div>
           </div>
         </div>
       )}
