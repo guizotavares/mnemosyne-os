@@ -90,7 +90,7 @@ button.launch {
   bottom: calc(18px + env(safe-area-inset-bottom));
   background: #bba6ff;
   color: #171125;
-  border-radius: 28px;
+  border-radius: var(--ui-radius-control);
   box-shadow: 0 5px 22px #08071288;
   z-index: 2;
   padding: 13px 22px;
@@ -113,7 +113,7 @@ dialog.theater {
   color: #eae7f0;
   background: #131119;
   border: 1px solid #514360;
-  border-radius: 16px;
+  border-radius: var(--ui-radius-control);
   padding: 0;
   width: min(980px,96vw);
   max-width: 100%;
@@ -219,7 +219,7 @@ body:has(dialog[open]) {
 .outcome,
 .idle {
   border: 1px solid #352d45;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-control);
   min-height: 242px;
   background: radial-gradient(ellipse at top,#231b33,#0e0d14 75%);
   padding: 22px 10px;
@@ -251,7 +251,7 @@ body:has(dialog[open]) {
   height: 52px;
   background: linear-gradient(145deg,#393446,#17151f);
   border: 1px solid #696178;
-  border-radius: 13px;
+  border-radius: var(--ui-radius-control);
   box-shadow: 0 3px 0 #07060a;
   font-size: 1.4rem;
   font-weight: 700;
@@ -285,7 +285,7 @@ body:has(dialog[open]) {
   min-width: 16px;
   background: #17151f;
   border: 1px solid #786399;
-  border-radius: 5px;
+  border-radius: var(--ui-radius-control);
   font-size: 12px;
   line-height: 16px;
 }
@@ -673,7 +673,7 @@ dialog.roller.expanded {
   background: #191722;
   border: 1px solid #443b54;
   border-left: 3px solid #b79aff;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-control);
   padding: 4px 10px;
   margin: 8px 0;
   gap: 4px;
@@ -698,7 +698,7 @@ dialog.roller.expanded {
   width: 21px;
   background: #426cab;
   color: white;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-control);
   box-shadow: inset 0 -2px #0003;
 }
 .breakdown {
@@ -724,7 +724,7 @@ dialog.roller.expanded {
 .entry .record-steps button {
   padding: 7px 10px;
   margin: 8px 6px 0 0;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-control);
   background: #276352;
   color: white;
 }
@@ -791,7 +791,7 @@ dialog.roller.expanded {
 .rollalert {
   text-align: left;
   overflow-wrap: anywhere;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-control);
 }
 .rollalert .dice-line {
   font-size: 12px;
@@ -845,7 +845,7 @@ dialog.roller.expanded {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 3px;
+  border-radius: var(--ui-radius-control);
 }
 .actions button svg.icon {
   width: 16px;
@@ -1028,7 +1028,7 @@ dialog.roller.expanded {
   .roller .die {
     width: 40px;
     height: 40px;
-    border-radius: 9px;
+    border-radius: var(--ui-radius-control);
   }
   .roller .actions {
     margin: 9px 0 0;
@@ -1080,9 +1080,9 @@ dialog.roller.expanded {
 .roller .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; margin-bottom: 12px; }
 .roller .history-heading h3 { margin: 0; }
 .roller .history-filter { position: relative; flex: none; margin: 0; padding: 0; border: 0; background: transparent; }
-.roller .history-filter > summary { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 8px; list-style: none; border: 1px solid var(--ui-border,#443b54); border-radius: 6px; cursor: pointer; }
+.roller .history-filter > summary { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 8px; list-style: none; border: 1px solid var(--ui-border,#443b54); border-radius: var(--ui-radius-control); cursor: pointer; }
 .roller .history-filter > summary::-webkit-details-marker { display: none; }
-.roller .history-filter-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: min(300px,calc(100vw - 56px)); padding: 12px; display: grid; gap: 8px; background: var(--ui-surface-raised,#201c2a); border: 1px solid var(--ui-border,#51435f); border-radius: 8px; box-shadow: 0 8px 20px #0005; }
+.roller .history-filter-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: min(300px,calc(100vw - 56px)); padding: 12px; display: grid; gap: 8px; background: var(--ui-surface-raised,#201c2a); border: 1px solid var(--ui-border,#51435f); border-radius: var(--ui-radius-control); box-shadow: 0 8px 20px #0005; }
 .roller .history-filter-panel label { display: grid; gap: 4px; font-size: 12px; }
 .roller .history-filter-panel select { width: 100%; min-height: 36px; font-size: 14px; }
 .roller .history-filter-panel button { min-height: 36px; }
