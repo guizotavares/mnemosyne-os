@@ -1428,10 +1428,12 @@ function Projection(
                       </>
                     ) : m.kind === "hack" ? (
                       m.defense ? <div className="hack-defense"><SceneFact m={m} field="defense" /></div> : null
+                    ) : m.kind === "chase" ? (
+                      info.chase.some(k => m[k]) && <div className="chase-facts">{info.chase.map(k => <SceneFact key={k} m={m} field={k} />)}</div>
                     ) : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
                     {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
-                        <div key={scene.revision + "/" + k}>
+                        <div key={scene.revision + "/" + k} data-state-field={k}>
                           {m.hidden?.includes(k) && <small>Privado</small>}
                           {k === "speed" && m.owner
                             ? (
