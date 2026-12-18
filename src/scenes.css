@@ -1448,3 +1448,67 @@
   }
   .quickhack-targets .scene-card.hack .hack-defense { grid-column: 2; grid-row: 1; }
 }
+
+/* Enemy dossier: restrained crimson accents, distinct tactical surfaces. */
+.scene-grid .module-section .ui-scene-card.enemy {
+  --enemy-accent: #ff617e;
+  border-color: color-mix(in srgb, var(--enemy-accent) 38%, var(--ui-border));
+}
+.ui-scene-card.enemy .module-name > div > small,
+.ui-scene-card.enemy .enemy-advantages h4,
+.ui-scene-card.enemy .enemy-advantage strong { color: #ff8198; }
+.ui-scene-card.enemy .module-name :is(.emblem,.hack-icon) {
+  color: #ff8198;
+  background: color-mix(in srgb, #ff617e 12%, var(--ui-surface));
+}
+.ui-scene-card.enemy .enemy-combat .sc-fact {
+  background: var(--ui-surface-raised);
+}
+.ui-scene-card.enemy .enemy-combat .fact-defense small { color: #ff8198; }
+.ui-scene-card.enemy .enemy-combat .fact-attack {
+  background: color-mix(in srgb, #ff617e 7%, var(--ui-surface-raised));
+}
+.ui-scene-card.enemy .enemy-combat .fact-attack p { color: #ff8198; }
+.ui-scene-card.enemy .meter:not(.compact) {
+  border-color: color-mix(in srgb, #ff617e 42%, var(--ui-border));
+}
+.ui-scene-card.enemy .meter:not(.compact) > div:first-child,
+.ui-scene-card.enemy .meter output { color: #ff8198; }
+.ui-scene-card.enemy .enemy-advantage {
+  padding: 9px 10px;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised);
+}
+.ui-scene-card.enemy .advantage-icon {
+  color: #ff8198;
+  background: color-mix(in srgb, #ff617e 10%, var(--ui-surface-raised));
+}
+.ui-scene-card.enemy .enemy-advantage p,
+.ui-scene-card.enemy .enemy-special p { color: var(--ui-text); margin: 4px 0 0; }
+.ui-scene-card.enemy .enemy-special h4 { color: var(--ui-warning); }
+
+/* Quickhack rows: compact without shrinking interactive hit areas. */
+.scene-grid .module-section .quickhack-targets .scene-card.hack {
+  padding: 9px 12px;
+  gap: 8px;
+}
+.quickhack-targets .hack-description { font-size: 13px; margin-top: 2px; line-height: 1.4; }
+.quickhack-targets .hack-defense .fact-defense small {
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .045em;
+}
+.quickhack-targets .hack-defense .fact-defense p {
+  color: #a5c4ff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1000px) {
+  .scene-grid .module-section .quickhack-targets .scene-card.hack {
+    grid-template-columns: minmax(0,1fr) minmax(105px,auto) minmax(110px,.35fr);
+  }
+}
