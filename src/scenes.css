@@ -134,7 +134,7 @@
 }
 .scene-card {
   display: grid;
-  gap: 12px;
+  gap: var(--ui-space-3);
   --color: #b798ff;
   background: var(--ui-surface);
 }
@@ -269,7 +269,7 @@
 /* Chase tracks share one full-width column regardless of lane width. */
 .scene-grid .scene-card.chase { grid-template-columns: minmax(0,1fr); gap: 10px; }
 .scene-grid .scene-card.chase > * { min-width: 0; }
-.scene-card.chase .linked-car { display: grid; gap: 8px; }
+.scene-card.chase .linked-car { display: grid; gap: var(--ui-space-2); }
 .scene-card.chase .linked-car-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .scene-card.chase .linked-car-heading > strong { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-text); }
 .scene-card.chase .chase-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 12px; }
@@ -1289,7 +1289,7 @@
 .module-edit .module-custom-color input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
 .module-edit .module-custom-color input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
 
-.ui-scene-card.enemy { gap: 12px; }
+.ui-scene-card.enemy { gap: var(--ui-space-3); }
 .enemy-combat,
 .ui-scene-card.enemy .config-grid {
   display: grid;
@@ -1475,8 +1475,8 @@
 .ui-scene-card.enemy .meter:not(.compact) > div:first-child,
 .ui-scene-card.enemy .meter output { color: #ff8198; }
 .ui-scene-card.enemy .enemy-advantage {
-  padding: 9px 10px;
-  border-radius: var(--ui-radius-control);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-card);
   background: var(--ui-surface-raised);
 }
 .ui-scene-card.enemy .advantage-icon {
