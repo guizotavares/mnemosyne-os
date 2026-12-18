@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirmAction";
 import {useAppLifecycle, useKeyboardViewport} from "./useAppLifecycle";
 import { Session } from "./Session";
 import { persist, read } from "./local";
@@ -842,14 +843,14 @@ function App() {
   async function leave() {
     if (
       anonymous && access &&
-      !confirm(
+      !await confirmAction(
         "Acesso sem e-mail. Ao sair, será necessário outro convite do Diretor. Sair mesmo assim?",
       )
     ) return;
     if (
       leaving ||
       (pending.current() &&
-        !confirm("Há alterações pendentes. Sair sem salvar?"))
+        !await confirmAction("Há alterações pendentes. Sair sem salvar?"))
     ) return;
     setLeaving(true);
     setExitFailure(false);
