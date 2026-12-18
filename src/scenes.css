@@ -1360,7 +1360,7 @@
   }
   .quickhack-targets .scene-card.hack .module-name { grid-column: 1; grid-row: 1; }
   .quickhack-targets .scene-card.hack .hack-facts { grid-column: 2; grid-row: 1; }
-  .quickhack-targets .scene-card.hack > div:has(> .live-control) { grid-column: 3; grid-row: 1; }
+  .quickhack-targets .scene-card.hack > div:has(> .live-control) { grid-column: 1/-1; grid-row: auto; }
 }
 
 /* Keep the controls beside the title and the segmented resource readable at a glance. */
@@ -1519,6 +1519,31 @@
 .module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 700 18px/1.2 Oswald, sans-serif; }
 .quickhack-targets .hack-description { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
 .quickhack-targets .hack-defense .fact-defense { padding: 4px 8px; }
+
+/* Tactical status: independent of module identity colors. */
+.hack-status { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.hack-status > :is(button,span) {
+  --status-tone: var(--ui-text-muted);
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 26px; max-width: 100%; padding: 3px 7px;
+  font: 600 11px/1.3 system-ui,sans-serif; overflow-wrap: anywhere;
+  color: var(--ui-text-muted); background: var(--ui-bg);
+  border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control);
+}
+.hack-status > [data-tone="0"] { --status-tone: #7dcb99; }
+.hack-status > [data-tone="1"] { --status-tone: #e5be68; }
+.hack-status > [data-tone="2"] { --status-tone: #df8198; }
+.hack-status > [data-tone="3"] { --status-tone: #d88c78; }
+.hack-status > [data-tone="4"] { --status-tone: #a5c4ff; }
+.hack-status > [data-tone="5"] { --status-tone: #5dcbc9; }
+.hack-status > :is(button[aria-pressed="true"],span) {
+  color: var(--status-tone); border-color: var(--status-tone);
+  background: color-mix(in srgb,var(--status-tone) 12%,var(--ui-bg));
+}
+.hack-status > button[aria-pressed="true"]::before { content: "✓"; margin-right: 4px; }
+.hack-status > button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.hack-status > button:disabled { opacity: .65; }
+@media (pointer: coarse) { .hack-status > button { min-height: 44px; } }
 
 /* Quickhack rows follow the actual available width for both roles. */
 @container quickhack-list (max-width: 620px) {
