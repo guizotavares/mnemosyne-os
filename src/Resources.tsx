@@ -100,7 +100,7 @@ export function Meter(
     note?: string;
     limit?: number;
     compact?: boolean;
-    variant?: "default" | "shield";
+    variant?: "default" | "shield" | "speed";
     roll?: () => void;
     recent?: ResourceChange;
     setLimit?: Setter;
@@ -112,7 +112,7 @@ export function Meter(
   const breath = title === "Fôlego perdido" && tint.includes("breath");
   const segments = unbounded ? Math.max(max, value + (change ? 1 : 0)) : max;
   return (
-    <div className={"meter " + tint + (compact ? " compact" : "") + (variant === "shield" ? " meter-shield" : "")}>
+    <div className={"meter " + tint + (compact ? " compact" : "") + (variant !== "default" ? " meter-" + variant : "")}>
       <div>
         {roll
           ? (
@@ -144,6 +144,7 @@ export function Meter(
             <button
               type="button"
               key={n}
+              style={variant === "speed" ? { "--speed-height": `${12 + n * 4}px`, "--speed-color": ["#70c77c","#a9ce66","#e4cf59","#f0a34e","#ef7754","#ef5266"][i] } as import("react").CSSProperties : undefined}
               disabled={!change}
               aria-label={title + " " + n}
               aria-pressed={n === value}
@@ -172,7 +173,7 @@ export function Meter(
                 : undefined}
               onClick={() => change?.(n <= value ? Math.max(min, n - 1) : n)}
             >
-              {variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 5v7c0 5-5 8-9 10-4-2-9-5-9-10V5z"/>{n <= value && <path d="m8 7 6 5-4 2 5 5" />}</svg> : marks || (cut ? "×" : "")}
+              {variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 6v6c0 5-5 8-9 10-4-2-9-5-9-10V6z"/>{n <= value && <path d="M3 3 21 21" strokeWidth="2" />}</svg> : variant === "speed" ? <span aria-hidden="true" /> : marks || (cut ? "×" : "")}
             </button>
           );
         })}
