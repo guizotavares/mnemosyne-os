@@ -114,7 +114,7 @@ type Base = Partial<Graph> & {
   ref?: string;
   traits?: RecordData;
   icon?: string;
-  abilities?: { name: string; effect: string }[];
+  abilities?: { name: string; effect: string; color?: string }[];
   control?: boolean;
   runners?: string[];
   id: string;
@@ -838,12 +838,13 @@ function Configure(
               }}><UiIcon name="plus" /> Vantagem</Button>
             </div>
             {abilities.map((a, i) => (
-              <div key={i} className="ability ability-compact">
+              <div key={i} className="ability ability-compact ability-accent" style={abilityColor(a.color, m.color)}>
                 <div className="ability-heading">
                   <Button variant="ghost" className="ability-toggle" aria-expanded={activeAbility === i}
                     onClick={() => setActiveAbility(activeAbility === i ? null : i)}>
                     <UiIcon name="shield" /><span>{a.name || "Nova vantagem"}</span><UiIcon name="chevron" />
                   </Button>
+                  <ModulePalette value={a.color ?? m.color} defaultColor={m.color ?? "#ff8198"} onChange={(color) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color } : v))} onReset={() => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color: undefined } : v))} />
                   <Button variant="ghost" className="ui-icon-button" aria-label="Duplicar capacidade" title="Duplicar vantagem"
                     onClick={() => {
                       setActiveAbility(abilities.length);
@@ -1135,6 +1136,10 @@ const headings = {
   chase: "Perseguições",
   net: "Netrunning",
 };
+function abilityColor(color?: string, parent?: string): React.CSSProperties {
+  const accent = [color, parent].find((value) => value && /^#[0-9a-f]{6}$/i.test(value));
+  return { "--ability-accent": accent ?? "#ff8198" } as React.CSSProperties;
+}
 function moduleColor(m: Base): React.CSSProperties {
   if (!m.color || !/^#[0-9a-f]{6}$/i.test(m.color)) return {};
   return { ...paletteStyle(m.color), ...(m.kind === "counter" ? { "--counter": m.color } : {}) } as React.CSSProperties;
@@ -1507,7 +1512,7 @@ function Projection(
                     {m.kind === "enemy" && !!m.abilities?.length && (
                       <div className="enemy-advantages">
                         <h4>Vantagens {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
-                        {m.abilities.map((a, i) => <div key={i} className="enemy-advantage">
+                        {m.abilities.map((a, i) => <div key={i} className="enemy-advantage ability-accent" style={abilityColor(a.color, m.color)}>
                           <span className="advantage-icon"><UiIcon name="shield" /></span>
                           <div><strong>{a.name || "Vantagem"}</strong><RichTextView value={a.effect ?? ""} /></div>
                         </div>)}
