@@ -1266,18 +1266,16 @@ function Projection(
             kind: g.kind,
             items: g.items.filter(m => !(director && stowed.includes(m.id))),
           })).filter(group => group.items.length);
-          const renderGroup = (kind: Kind, items: (typeof groups)[number]["items"]) => {
-          if (!items.length) return null;
-          const flat = true;
+          const renderModule = (m: (typeof groups)[number]["items"][number]) => {
+          const kind = m.kind;
           return (
-            <section key={items[0].id} className={"scene-flat-block module-section " + kind + "-section"}
-              hidden={hidden.has(items[0].id)} data-recursive-block={items[0].id} data-layout-row={rowOf.get(items[0].id)}>
+            <section key={m.id} className={"scene-flat-block module-section " + kind + "-section"}
+              hidden={hidden.has(m.id)} data-recursive-block={m.id} data-layout-row={rowOf.get(m.id)}>
                 <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"}>
-                {items.map((m) => (
-                  <section
+                                  <section
                     style={moduleColor(m)}
                     data-hack-status={m.kind === "hack" ? m.states.status?.value : undefined}
-                    data-layout-card={flat ? m.id : undefined}
+                    data-layout-card={m.id}
                     className={"scene-card ui-scene-card " + m.kind + (m.color ? " module-colored" : "") +
                       (m.visible === false ? " secret" : "")}
                     key={m.id}
@@ -1464,12 +1462,11 @@ function Projection(
                         <p>{m.ability}</p>
                       </div>
                     )}
-                    {organizing && flat && <div className="scene-layout-card-controls">
+                    {organizing && <div className="scene-layout-card-controls">
                       <LayoutGrip id={m.id} label={m.name || titles[kind]} order={blockOrder}
                         move={(target, side, scope) => adjust(current => moveBlock(current, m.id, target, side, scope))} />
                     </div>}
                   </section>
-                ))}
                 </div>
             </section>
           );
@@ -1479,7 +1476,7 @@ function Projection(
             const members = sectionMembers(layout);
             return ids(layout.tree).map(id => {
               const item = modules.get(id);
-              if (item) return renderGroup(item.kind, [item]);
+              if (item) return renderModule(item);
               if (!Object.hasOwn(layout.dividers, id)) return null;
               const label = layout.dividers[id];
               const collapsed = layout.collapsed.includes(id);
