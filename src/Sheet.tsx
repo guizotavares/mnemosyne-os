@@ -795,7 +795,7 @@ export function Sheet(
           Math.max(1, loss),
         )}
         <h3 className="record-form-section wide">Descrição</h3>
-        {field("vehicleMods", "Descrição do veículo", "rich")}
+        {field("vehicleDescription", "Descrição do veículo", "rich")}
         {num("speed") > 3 && (
           <p>
             Velocidade anterior preservada até você escolher um valor de 1 a 3.
@@ -1045,7 +1045,7 @@ export function Sheet(
                     <div className="vehicle-initial"><b>Vel. inicial</b><div className="vehicle-gauge"><svg viewBox="0 0 80 72" aria-hidden="true"><path d="M13 61 A34 34 0 1 1 67 61" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="4 3"/></svg><strong>{num("speed") || 1}</strong></div><Counter title="Velocidade inicial" value={num("speed") || 1} min={1} max={3} change={change("speed")}/></div>
                     <VehicleStatus data={f} recent={latest} change={editable ? put : undefined}/>
                   </div>
-                  {str("vehicleMods") && <div className="vehicle-description"><h4>Descrição</h4><RichTextView value={str("vehicleMods")}/></div>}
+                  {str("vehicleDescription") && <div className="vehicle-description"><h4>Descrição</h4><RichTextView value={str("vehicleDescription")}/></div>}
                 </section>
               )
               : editable && (
@@ -1138,7 +1138,7 @@ export function Sheet(
                           "vehicle",
                           "vehicleColor",
                           "vehicleType",
-                          "vehicleMods",
+                          "vehicleDescription",
                         ]
                       ) if (f[k]) put(k, "");
                       put("speed", 0);
