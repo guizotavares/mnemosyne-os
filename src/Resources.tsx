@@ -84,6 +84,7 @@ export function Meter(
     note,
     limit = max,
     compact = false,
+    variant = "default",
     roll,
     recent,
     setLimit,
@@ -99,6 +100,7 @@ export function Meter(
     note?: string;
     limit?: number;
     compact?: boolean;
+    variant?: "default" | "shield";
     roll?: () => void;
     recent?: ResourceChange;
     setLimit?: Setter;
@@ -110,7 +112,7 @@ export function Meter(
   const breath = title === "Fôlego perdido" && tint.includes("breath");
   const segments = unbounded ? Math.max(max, value + (change ? 1 : 0)) : max;
   return (
-    <div className={"meter " + tint + (compact ? " compact" : "")}>
+    <div className={"meter " + tint + (compact ? " compact" : "") + (variant === "shield" ? " meter-shield" : "")}>
       <div>
         {roll
           ? (
@@ -170,7 +172,7 @@ export function Meter(
                 : undefined}
               onClick={() => change?.(n <= value ? Math.max(min, n - 1) : n)}
             >
-              {marks || (cut ? "×" : "")}
+              {variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 5v7c0 5-5 8-9 10-4-2-9-5-9-10V5z"/>{n <= value && <path d="m8 7 6 5-4 2 5 5" />}</svg> : marks || (cut ? "×" : "")}
             </button>
           );
         })}
