@@ -15,7 +15,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -153,6 +152,7 @@ type Scene = {
   revision: number;
   seq: number;
   source?: string;
+  sceneKey?: string;
   draftVersion?: number;
   unpublished?: boolean;
   modules?: Card[];
@@ -1617,7 +1617,7 @@ export default function Scenes(
     [preview, project] = useState<Scene>();
   // Shared layout comes from the authorized scene snapshot; local storage is only a
   // legacy import fallback and personal divider-collapse preference.
-  const layoutKey = scene?.source ? "source:" + scene.source : "revision:" + scene?.revision;
+  const layoutKey = scene?.source ? "source:" + scene.source : "scene:" + (scene?.sceneKey ?? "live");
   const storageKey = "mnemosyne:scene-layout:v1:" + JSON.stringify([campaign(), sheets.scope, own, layoutKey]);
   const collapseKey = "mnemosyne:scene-fold:v1:" + JSON.stringify([campaign(), sheets.scope, own, layoutKey]);
   const [collapsedByScene, setCollapsedByScene] = useState(() => new Map<string, string[]>());
@@ -1779,20 +1779,7 @@ export default function Scenes(
     window.addEventListener("keydown", save);
     return () => window.removeEventListener("keydown", save);
   }, [active, mode]);
-  const seen = useRef(-1), sceneRef = useRef<Scene | undefined>(undefined);
-  const sceneScroll = useRef<{ source: string; page: string; x: number; y: number; containers: { element: Element; top: number; left: number }[] }>();
-  const pageRef = useRef(destination.page);
-  pageRef.current = destination.page;
-  useLayoutEffect(() => {
-    if (!scene || !sceneScroll.current) return;
-    const saved = sceneScroll.current;
-    sceneScroll.current = undefined;
-    if (saved.source !== scene.source || saved.page !== destination.page) return;
-    window.scrollTo({ left: saved.x, top: saved.y, behavior: "instant" });
-    for (const { element, top, left } of saved.containers) {
-      if (element.isConnected) element.scrollTo({ top, left, behavior: "instant" });
-    }
-  }, [scene, destination.page]);
+  const seen = useRef(-1);
   const refresh = useCallback(async () => {
     try {
       const s = await rpc<Scene>("scene_snapshot");
@@ -1802,6 +1789,8 @@ export default function Scenes(
         warn("");
       }
     } catch (e) {
+      // Never retain a projection after an authorization or snapshot failure.
+      show(undefined);
       warn(message(e));
       throw e;
     }
@@ -1831,19 +1820,6 @@ export default function Scenes(
     }, ({ new: signal }) => {
       if (signal.seq > seen.current) {
         seen.current = signal.seq;
-        if (!director && signal.revision !== sceneRef.current?.revision) {
-          // Clear the old projection immediately: its permissions may have changed.
-          // Restore scroll only after an authorized snapshot of the same scene arrives.
-          const source = sceneRef.current?.source;
-          if (source && !sceneScroll.current) {
-            const containers: { element: Element; top: number; left: number }[] = [];
-            for (let el = document.querySelector(".scenes"); el; el = el.parentElement) {
-              if (el.scrollTop || el.scrollLeft) containers.push({ element: el, top: el.scrollTop, left: el.scrollLeft });
-            }
-            sceneScroll.current = { source, page: pageRef.current, x: window.scrollX, y: window.scrollY, containers };
-          }
-          show(undefined);
-        }
         update();
       }
     }).subscribe((s) => {
@@ -1863,7 +1839,6 @@ export default function Scenes(
     };
   }, [active, refresh, reload, director]);
 
-  sceneRef.current = scene;
   useEffect(() => {
     if (!dirty) return;
     const before = (e: BeforeUnloadEvent) => {
@@ -2516,7 +2491,7 @@ export default function Scenes(
               duplicate={director && !onlyNet ? duplicateLive : undefined}
               editLive={director && !dirty ? openLiveEdit : undefined}
               link={director && !dirty ? linkVehicle : undefined}
-              key={scene.source ?? scene.revision}
+              key={scene.sceneKey ?? scene.source ?? "live"}
               scene={onlyNet
                 ? {
                   ...scene,
