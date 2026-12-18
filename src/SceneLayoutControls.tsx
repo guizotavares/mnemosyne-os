@@ -50,8 +50,8 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
   function targetAt(e: PointerEvent<HTMLButtonElement>) {
     const selector = scope === "family" ? "[data-layout-family]" : "[data-layout-card]";
     const source = e.currentTarget.closest(selector);
-    const zone = zones.current.find(z => e.clientX >= z.rect.left && e.clientX <= z.rect.right && e.clientY >= z.rect.top && e.clientY <= z.rect.bottom);
-    const target = zone?.target ?? document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(selector);
+    const zone = zones.current.filter(z => e.clientX >= z.rect.left - 24 && e.clientX <= z.rect.right + 24 && e.clientY >= z.rect.top - 18 && e.clientY <= z.rect.bottom + 18).sort((a,b) => { const distance = (r:DOMRect) => Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom)); return distance(a.rect)-distance(b.rect); })[0];
+    const target = zone?.target;
     const group = ".scene-grid-custom";
     if (!source || !target || source === target ||
         source.closest(group) !== target.closest(group)) return null;
@@ -59,7 +59,9 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
     const rect = zone?.rect ?? target.getBoundingClientRect();
     const x = (e.clientX - rect.left) / Math.max(1, rect.width);
     const y = (e.clientY - rect.top) / Math.max(1, rect.height);
-    const side: DropSide = y < .22 ? "above" : y > .78 ? "below" : x < .5 ? "left" : "right";
+    const previous = candidate.current?.key === key ? candidate.current.side : undefined;
+    const edge = Math.min(0.18, 28 / Math.max(1, rect.height));
+    const side: DropSide = x < .28 ? "left" : x > .72 ? "right" : y < edge ? "above" : y > 1-edge ? "below" : previous ?? (x < .5 ? "left" : "right");
     return key && order.includes(key) ? { target, key, side } : null;
   }
   return <button type="button" className="scene-layout-grip" aria-label={"Mover " + label}
