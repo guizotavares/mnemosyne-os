@@ -674,3 +674,29 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 @media (pointer: coarse) {
   .net-map .net-toolbar .net-icon-button { width: 44px; min-width: 44px; height: 40px; min-height: 40px; }
 }
+
+/* NET phase 1: compact workspace chrome; editor toolbars remain in flow. */
+.net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-toolbar {
+  position: absolute; inset: 0 0 auto; z-index: 6;
+  background: transparent; border: 0; pointer-events: none;
+  padding: 6px 8px;
+}
+.net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-toolbar :is(.net-switch,.net-toolbar-actions) {
+  pointer-events: auto; background: var(--net-panel); border: 1px solid var(--net-line); border-radius: 6px; padding: 2px;
+}
+.net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-detail { padding-top: 52px; }
+.net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-list { padding-top: 52px; }
+.net-workspace-trace .meter { display: grid; grid-template-columns: minmax(100px,auto) minmax(0,1fr) auto; align-items: center; gap: 8px; }
+.net-workspace-trace .meter > div:first-child { gap: 8px; }
+.net-workspace-trace .meter > small { margin: 0; white-space: nowrap; }
+.net-workspace-trace .meter > .track { margin: 0; }
+.net-workspace-trace .meter > .precision { grid-column: 1 / -1; }
+@container (max-width: 760px) {
+  .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-toolbar { position: relative; inset: auto; background: var(--net-panel); pointer-events: auto; }
+  .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) :is(.net-detail,.net-list) { padding-top: 8px; }
+}
+@media (max-width: 760px) {
+  .net-workspace-trace .meter { grid-template-columns: 1fr auto; gap: 4px 8px; }
+  .net-workspace-trace .meter > .track { grid-column: 1 / -1; grid-row: 2; }
+  .net-workspace-trace .meter > small { grid-column: 2; grid-row: 1; }
+}
