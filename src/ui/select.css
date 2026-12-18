@@ -11,3 +11,8 @@
 .ui-select-menu [aria-disabled=true] { opacity: .45; cursor: default; }
 .ui-select-wrap.scene-improvise > .ui-select-trigger { background: var(--ui-accent,#b49aef); color: #171321; border-color: transparent; font-weight: 600; }
 @media (pointer:coarse) { .ui-select-wrap > .ui-select-trigger { min-height: 44px; font-size: 16px; } .ui-select-menu [role=option] { min-height: 44px; } }
+
+.ui-select-menu [role=option].positive { color: #72d6a3; }
+.ui-select-menu [role=option].negative { color: #ff6580; }
+.ui-select-menu [role=option].bet { color: #fbd044; }
+.ui-select-menu [role=option].blocked { color: #d3ccde; }
