@@ -39,7 +39,7 @@
 
 /* Custom section headers share the typography and accent rail of family titles. */
 .scene-flat-divider {
-  --section: var(--ui-accent);
+  --section: var(--ui-text-muted);
   display: flex; align-items: center; gap: 8px; min-width: 0;
   padding: 6px 0 6px 10px;
   border-left: 3px solid var(--section);
@@ -58,7 +58,9 @@
   font: 700 18px/1.45 Oswald, sans-serif; color: var(--section);
   text-transform: uppercase;
 }
-.scene-flat-divider:focus-within { border-left-color: var(--ui-accent); }
+.scene-flat-divider:focus-within { border-left-color: var(--section); }
+.scene-flat-divider .mn-palette-trigger { flex: none; }
+.scene-flat-divider .mn-palette-trigger:focus-visible { outline-color: var(--section); }
 .scene-flat-divider .scene-fold:hover { color: var(--ui-text); }
 @media (max-width: 480px) {
   .scene-flat-divider input { font-size: 16px; }
