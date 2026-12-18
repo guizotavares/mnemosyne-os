@@ -534,26 +534,3 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   .net-map .net-body, .net-map .net-body > .net-detail { transition: none; }
 }
 
-/* Fit the canvas and inspector to the visible viewport; keep content below
-   the embedded network accessible through normal page scrolling. */
-.net-map:not(.net-full) {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  height: var(--net-available, calc(100dvh - 180px));
-  min-height: 180px;
-}
-.net-map.net-full { height: 100dvh; box-sizing: border-box; overflow: hidden; }
-.net-map > :not(.net-body) { flex-shrink: 0; }
-.net-map .net-body { flex: 1 1 0; height: auto; min-height: 0; }
-.net-map .net-toolbar { padding: 4px 8px; gap: 4px 8px; }
-.net-map .net-detail { gap: 8px; padding: 0 10px 10px; overflow-y: auto; }
-.net-map .net-focus { padding: 8px 0; gap: 8px; }
-.net-map :is(.net-section-group,.net-links) { gap: 6px; padding-bottom: 8px; }
-.net-map .net-description { line-height: 1.4; }
-.scene-card.net:has(.net-map) { gap: 8px; }
-.scene-card.net:has(.net-map) .module-name { margin-bottom: 0; }
-@container (max-width: 760px) {
-  .net-map .net-body { height: auto; min-height: 0; }
-  .net-map .net-detail { padding: 0 10px 10px; }
-}
