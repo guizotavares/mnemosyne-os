@@ -17,6 +17,7 @@ type Model = {
   favorite: boolean;
   archived: boolean;
   item: Module;
+  identity?: { icon?: string; color?: string };
 };
 // Older drafts and templates can still contain the retired module-level note.
 export function moduleContent({ notes: _legacy, ...content }: Module & { notes?: string }): Module {
@@ -36,7 +37,7 @@ export function instance(m: Module) {
 }
 type FolderStyle = { icon?: string; color?: string };
 type Catalog = { folders: string[]; tags: string[]; folderStyles?: Record<string, FolderStyle> };
-type Metadata = Pick<Model, "name" | "folder" | "tags">;
+type Metadata = Pick<Model, "name" | "folder" | "tags" | "identity">;
 const keyOf = (value: string | null | undefined) => (value ?? "").trim().toLowerCase();
 function unique(values: string[]) {
   const names = new Map<string, string>();
@@ -49,13 +50,16 @@ function unique(values: string[]) {
 const tagList = (tags: string) => unique((tags || "").split(","));
 const alpha = (a: string, b: string) => a.localeCompare(b, "pt-BR");
 
-function ModelForm({ initial, catalog, busy, save, actions }: {
+function ModelForm({ initial, catalog, busy, save, actions, item }: {
   initial: Metadata;
   catalog: Catalog;
   busy: boolean;
   save: (values: Metadata) => void;
   actions?: React.ReactNode;
+  item?: Module;
 }) {
+  const [icon, setIcon] = useState(item?.icon || "");
+  const [color, setColor] = useState(item?.color || "");
   const [folder, setFolder] = useState(initial.folder || "");
   const [tags, setTags] = useState(() => tagList(initial.tags));
   const [input, setInput] = useState("");
@@ -74,8 +78,9 @@ function ModelForm({ initial, catalog, busy, save, actions }: {
       if (!name) return setError("Preencha o nome do modelo.");
       if (allTags.length > 500) return setError("Use até 500 caracteres nas etiquetas.");
       setError("");
-      save({ name, folder: folder.trim(), tags: allTags });
+      save({ name, folder: folder.trim(), tags: allTags, ...(item ? { identity: { icon, color } } : {}) });
     }}>
+      {item && <div className="model-identity-tools"><span>Identidade visual</span><Picker value={icon} set={setIcon} /><ModulePalette value={color} defaultColor="#b49aef" onChange={setColor} onReset={() => setColor("")} /></div>}
       <label>Nome<input name="name" maxLength={160} required defaultValue={initial.name} /></label>
       <label>Pasta<input maxLength={100} value={folder} placeholder="Sem pasta"
         onChange={(e) => setFolder(e.target.value)}
@@ -268,7 +273,7 @@ export function Models({ insert, close, titles, source, target }: {
                   </button></h3>{folder && <button type="button" className="model-folder-settings" aria-label={"Personalizar pasta · " + folder} title="Personalizar pasta" onClick={() => setEditingFolder(folder)}>⋯</button>}</div>
                   {!collapsed.has(key) && models.map((m) => (
                     <article className="model-card" key={m.id}>
-                      <div className="model-card-heading"><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
+                      <div className="model-card-heading"><span className="model-item-icon" style={paletteStyle(m.item.color)}>{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
                         <button type="button" disabled={busy} aria-label={"Favorito · " + m.name}
                           aria-pressed={m.favorite} onClick={() => edit(m, { favorite: !m.favorite })}>
                           {m.favorite ? "★" : "☆"}
@@ -280,7 +285,7 @@ export function Models({ insert, close, titles, source, target }: {
                         close();
                       }} aria-label={"Usar modelo · " + m.name}>Usar</button>
                       <Organize name={m.name}>
-                        <ModelForm key={m.version} initial={m} catalog={{ folders, tags }} busy={busy}
+                        <ModelForm key={m.version} initial={m} item={m.item} catalog={{ folders, tags }} busy={busy}
                           save={(values) => void edit(m, values)} actions={<>
                           <button type="button" disabled={busy} onClick={() => run("add", {
                             id: crypto.randomUUID(), folder: m.folder, tags: m.tags,
