@@ -1117,7 +1117,7 @@ body:has(.drawer[open]) {
   overflow-wrap: anywhere;
 }
 .ally-content small {
-  color: var(--cyan);
+  color: var(--accent, var(--cyan));
   font-weight: 600;
 }
 .ally-content p {
@@ -1134,13 +1134,13 @@ body:has(.drawer[open]) {
 }
 .ally-score {
   margin: 0;
-  padding: 8px;
-  background: #201c2c;
-  border: 1px solid #423653;
+  padding: var(--ui-space-2);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   min-width: 0;
 }
 .ally-score strong {
-  font-size: 13px;
+  font-size: var(--ui-font-secondary-size);
 }
 .scene-link label {
   display: grid;
@@ -1610,7 +1610,7 @@ body:has(.drawer[open]) {
   --edge: color-mix(in srgb, var(--section) 38%, var(--line));
 }
 .sheet .sheetbox h3:before { border-left-color: var(--section, var(--sheet-accent, var(--violet))); }
-.sheet .record .ally-relations > div > small { color: var(--accent); }
+
 
 /* Vehicle dashboard: static specification beside live resources. */
 .vehicle-dashboard { display:grid; grid-template-columns: 90px minmax(0,1fr); gap:8px; align-items:stretch; margin-top:8px; }
