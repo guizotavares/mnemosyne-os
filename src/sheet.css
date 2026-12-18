@@ -902,11 +902,11 @@ body:has(.drawer[open]) {
   border: 1px solid color-mix(in srgb,var(--accent) 55%,transparent);
   background: color-mix(in srgb,var(--accent) 10%,transparent);
 }
-.record:is(.advantage,.experience) {
+.record:is(.advantage,.experience,.implant) {
   border-left: 3px solid var(--accent);
   background: color-mix(in srgb,var(--accent) 7%,var(--surface));
 }
-.record:is(.advantage,.experience) .recordhead small {
+.record:is(.advantage,.experience,.implant) .recordhead small {
   color: var(--accent);
 }
 .sheet .ranges label {
@@ -1276,7 +1276,7 @@ body:has(.drawer[open]) {
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-raised);
 }
-.sheet .record:is(.advantage,.experience) {
+.sheet .record:is(.advantage,.experience,.implant) {
   border-left-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface));
 }
@@ -1442,21 +1442,14 @@ body:has(.drawer[open]) {
   grid-column: 1 / -1; grid-row: 1;
 }
 
-/* Implant cards: compact header, readable details and consistent status row. */
-.sheet .record.implant { display: grid; gap: 8px; padding: 12px; min-width: 0; }
-.sheet .record.implant .recordhead { display: grid; grid-template-columns: 32px minmax(0,1fr) auto auto; align-items: center; gap: 8px; }
+/* Chrome uses the same card anatomy as advantages. */
 .sheet .record.implant .recordhead > strong { min-width: 0; overflow-wrap: anywhere; }
-.sheet .record.implant .recordhead > .implant-meta { margin: 0; white-space: normal; text-align: right; }
-.sheet .record.implant .implant-body { display: grid; gap: 8px; padding-left: 40px; min-width: 0; }
-.sheet .record.implant .implant-body p { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sheet .record.implant .implant-mods { border-left: 2px solid var(--ui-border); padding-left: 8px; }
-.sheet .record.implant .implant-mods > small { display: block; color: var(--violet); font-size: 11px; margin-bottom: 3px; }
-.sheet .record.implant .implant-status { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.sheet .record.implant .implant-status > .check { width: auto; min-height: 30px; margin: 0; padding: 4px 8px; }
-.sheet .record.implant .implant-jailbreak { color: var(--violet); font-size: 12px; margin-right: auto; }
-@media (max-width: 480px) {
-  .sheet .record.implant .recordhead { grid-template-columns: 32px minmax(0,1fr) auto; }
-  .sheet .record.implant .recordhead > .implant-meta { grid-column: 2; grid-row: 2; text-align: left; justify-self: start; }
-  .sheet .record.implant .recordhead > .pencil { grid-column: 3; grid-row: 1; }
-  .sheet .record.implant .implant-body { padding-left: 0; }
-}
+.sheet .record.implant .implant-meta { white-space: normal; }
+.sheet .record.implant .implant-body { min-width: 0; }
+.sheet .record.implant .implant-body p { overflow-wrap: anywhere; }
+.sheet .record.implant .implant-mods > small { color: var(--accent); font-size: 11px; }
+.sheet .record.implant .implant-mods { margin-top: 8px; }
+.sheet .record.implant .implant-mods p { margin-top: 2px; }
+.sheet .record.implant .implant-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sheet .record.implant .implant-status > .check { width: auto; margin: 0; }
+.sheet .record.implant .implant-jailbreak { color: var(--accent); font-size: 12px; }
