@@ -23,7 +23,6 @@ const values = [
   "+1",
   "+2",
   "+3",
-  "A",
   "-3A",
   "-2A",
   "-1A",
@@ -50,7 +49,7 @@ export function Ranges(
     <div className="ranges wide">
       {["CC", "C", "M", "L"].map((label) => {
         const key = label.toLowerCase(), raw = String(card[key] ?? "").trim();
-        const v = !raw || raw === "—" || raw === "–" || raw === "-" ? "0" : raw;
+        const v = !raw || raw === "A" || raw === "—" || raw === "–" || raw === "-" ? "0" : raw;
         return (
           <label key={key}>
             {label}
