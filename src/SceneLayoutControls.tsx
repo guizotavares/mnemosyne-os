@@ -191,7 +191,7 @@ export function LayoutToolbar({ apply, cancel, reset, add, undo, redo, canUndo, 
       <Button variant="ghost" onClick={redo} disabled={busy || !canRedo} title="Ctrl+Shift+Z">Refazer</Button>
     </div>
     <div className="scene-layout-actions">
-      <Button variant="ghost" onClick={reset} disabled={busy}>Restaurar automático</Button>
+      <Button variant="ghost" onClick={reset} disabled={busy}>Organizar automaticamente</Button>
       <Button variant="secondary" onClick={cancel} disabled={busy}>Cancelar</Button>
       <Button variant="primary" onClick={apply} disabled={busy}>{busy ? "Salvando…" : "Concluir"}</Button>
     </div>
