@@ -9,7 +9,7 @@ export function LayoutWidth({ label, value, max, onChange }: {
   return <select className="scene-layout-width" aria-label={label} title={label}
     value={value} onChange={e => onChange(Number(e.currentTarget.value) as Columns)}>
     {Array.from({ length: max }, (_, i) => i + 1).map(n =>
-      <option key={n} value={n}>{n} {n === 1 ? "coluna" : "colunas"}</option>)}
+      <option key={n} value={n}>{n === max ? "Largura total" : max === 2 ? "Metade" : n === 1 ? "1/3 da largura" : "2/3 da largura"}</option>)}
   </select>;
 }
 
@@ -20,11 +20,30 @@ export function LayoutGrip({ id, label, scope, order, move }: {
   move: (target: string) => void;
 }) {
   const highlighted = useRef<HTMLElement | null>(null);
+  const preview = useRef<HTMLElement | null>(null);
+  const origin = useRef<HTMLElement | null>(null);
+  const clearPreview = () => {
+    preview.current?.remove();
+    preview.current = null;
+    origin.current?.removeAttribute("data-layout-dragging");
+    origin.current = null;
+  };
+  const positionPreview = (x: number, y: number) => {
+    if (preview.current) {
+      preview.current.style.left = Math.max(0, Math.min(x + 14, window.innerWidth - preview.current.offsetWidth - 8)) + "px";
+      preview.current.style.top = Math.max(0, Math.min(y + 14, window.innerHeight - preview.current.offsetHeight - 8)) + "px";
+    }
+  };
   const clearTarget = () => {
     highlighted.current?.removeAttribute("data-layout-drop");
     highlighted.current = null;
   };
-  useEffect(() => () => highlighted.current?.removeAttribute("data-layout-drop"), []);
+  useEffect(() => () => {
+    highlighted.current?.removeAttribute("data-layout-drop");
+    preview.current?.remove();
+    origin.current?.removeAttribute("data-layout-dragging");
+  }, []);
+  const finish = () => { clearTarget(); clearPreview(); };
   function targetAt(e: PointerEvent<HTMLButtonElement>) {
     const selector = scope === "family" ? "[data-layout-family]" : "[data-layout-card]";
     const source = e.currentTarget.closest(selector);
@@ -39,11 +58,27 @@ export function LayoutGrip({ id, label, scope, order, move }: {
     title="Arraste ou use as setas para mover"
     onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0) return;
-      clearTarget();
+      finish();
       e.currentTarget.setPointerCapture(e.pointerId);
+      const source = e.currentTarget.closest<HTMLElement>(scope === "family" ? "[data-layout-family]" : "[data-layout-card]");
+      if (!source) return;
+      origin.current = source;
+      source.setAttribute("data-layout-dragging", "true");
+      const ghost = document.createElement("div");
+      ghost.className = "scene-layout-preview";
+      ghost.setAttribute("aria-hidden", "true");
+      const caption = document.createElement("small");
+      caption.textContent = scope === "family" ? "Movendo grupo" : "Movendo cartão";
+      const name = document.createElement("strong");
+      name.textContent = label;
+      ghost.append(caption, name);
+      document.body.append(ghost);
+      preview.current = ghost;
+      positionPreview(e.clientX, e.clientY);
     }}
     onPointerMove={e => {
       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+      positionPreview(e.clientX, e.clientY);
       const match = targetAt(e);
       if (highlighted.current === match?.target) return;
       clearTarget();
@@ -55,11 +90,11 @@ export function LayoutGrip({ id, label, scope, order, move }: {
     onPointerUp={e => {
       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
       const match = targetAt(e);
-      clearTarget();
+      finish();
       e.currentTarget.releasePointerCapture(e.pointerId);
       if (match) move(match.key);
     }}
-    onPointerCancel={clearTarget} onLostPointerCapture={clearTarget}
+    onPointerCancel={finish} onLostPointerCapture={finish}
     onKeyDown={e => {
       const delta = ["ArrowUp", "ArrowLeft"].includes(e.key) ? -1
         : ["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : 0;
@@ -80,10 +115,10 @@ export function LayoutToolbar({ columns, setColumns, apply, cancel, reset }: {
 }) {
   return <div className="scene-layout-toolbar" role="group" aria-label="Organização da cena">
     <div className="scene-layout-settings">
-      <label>Colunas da cena <select value={columns} onChange={e => setColumns(Number(e.currentTarget.value) as Columns)}>
+      <label>Grade da cena <select value={columns} onChange={e => setColumns(Number(e.currentTarget.value) as Columns)}>
         {[1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}
       </select></label>
-      <small>Arraste as alças ou use as setas do teclado.</small>
+      <small>Arraste os grupos ou cartões. Ajuste a largura de cada elemento.</small>
     </div>
     <div className="scene-layout-actions">
       <Button variant="ghost" onClick={reset}>Restaurar automático</Button>
