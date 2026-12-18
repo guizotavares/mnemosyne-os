@@ -623,45 +623,42 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 }
 .model-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .model-chips:empty { display: none; }
-.model-library .model-folder { gap: .55rem; }
-.model-folder h3 { margin: 0; }
-.model-folder h3 button svg { flex: none; }
-.model-folder h3 button > span { min-width: 0; }
-.model-library .model-card { margin: 0; }
-.model-library .model-card-heading strong { font: 700 1.05rem Oswald,sans-serif; text-transform: uppercase; }
-.model-library .model-card-heading button[aria-pressed=true] { color: var(--yellow); }
-
-.model-folder h3 button, .model-card-heading {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  width: 100%;
-  text-align: left;
-}
+.model-library .model-folder { display: grid; gap: 2px; padding: 0; border: 0; background: transparent; }
+.model-results { color: var(--muted); font-size: .78rem; }
+.model-folder h3 { margin: 0 0 3px; }
 .model-folder h3 button {
-  padding: .4rem .65rem;
-  font: inherit;
-  text-transform: inherit;
-  color: var(--violet);
-  background: var(--surface);
-  border: 0;
-  border-inline-start: 3px solid currentColor;
-  border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
+  display: flex; align-items: center; gap: .5rem; width: 100%;
+  text-align: left; padding: .4rem .55rem; min-height: 36px;
+  font: inherit; color: var(--violet); background: var(--surface);
+  border: 0; border-bottom: 1px solid var(--line);
 }
-.model-folder h3 small, .model-card-heading button { margin-left: auto; }
-.model-card { display: grid; justify-items: start; gap: .45rem; min-width: 0; overflow-wrap: anywhere; }
-.model-card-heading button, .model-card .organize-model > summary {
-  color: var(--muted);
+.model-folder h3 button svg { flex: none; }
+.model-folder h3 button > span { min-width: 0; overflow-wrap: anywhere; }
+.model-folder h3 small { margin-left: auto; color: var(--muted); }
+.model-library .model-card {
+  display: grid; grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: center; gap: 4px; min-width: 0; margin: 0;
+  padding: 3px 6px 3px 12px; border-bottom: 1px solid var(--line);
   background: transparent;
-  border: 0;
-  padding: .3rem;
-  width: auto;
 }
-.model-card-heading button { font-size: 1.2rem; min-width: 36px; min-height: 36px; }
-.model-card small { color: var(--muted); }
-.model-card .organize-model { width: 100%; border: 0; padding: 0; background: transparent; }
-.model-card .organize-model > summary { width: fit-content; font-size: .85rem; }
+.model-library .model-card:hover { background: var(--surface); }
+.model-card-heading { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.model-card-label { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.model-card-label :is(strong,small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-card-label strong { font: 600 1rem Oswald,sans-serif; }
+.model-card-label small { color: var(--muted); font-size: .75rem; }
+.model-card-heading button, .model-card .organize-model > summary {
+  color: var(--muted); background: transparent; border: 0;
+  padding: 0; width: 32px; min-width: 32px; min-height: 32px;
+  display: grid; place-items: center; font-size: 1.1rem; cursor: pointer;
+}
+.model-library .model-card-heading button[aria-pressed=true] { color: var(--yellow); }
+.model-library .model-card .use-model { width: auto; min-height: 32px; padding: 4px 10px; font-size: .8rem; }
+.model-card .organize-model { width: auto; border: 0; padding: 0; background: transparent; }
+.model-card .organize-model > summary { list-style: none; }
+.model-card .organize-model > summary::-webkit-details-marker { display: none; }
+.model-card .organize-model[open] { grid-column: 1 / -1; border-top: 1px solid var(--line); padding: 6px; }
+.model-card .organize-model[open] > summary { margin-left: auto; color: var(--violet); }
 .model-form { display: grid; gap: .5rem; margin: 0; max-width: none; padding-block: .5rem; }
 .model-library .organize-model > summary, .model-library .archive-toggle { min-height: 32px; }
 .model-library .model-form label { display: grid; gap: .25rem; margin: 0; }
