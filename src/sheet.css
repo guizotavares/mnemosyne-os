@@ -255,7 +255,7 @@
   filter: brightness(1.25);
 }
 /* Shared vehicle meters: compact shields and ascending tachometer segments. */
-.vehicle-status { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; container-type: inline-size; }
+.vehicle-status { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; container-type: inline-size; }
 .vehicle-status > .meter:only-child { grid-column: 1/-1; }
 .meter.meter-shield .track { justify-content: center; gap: 4px; flex-wrap: wrap; }
 .meter.meter-shield .track button { display: grid; place-items: center; flex: 0 1 40px; min-width: 24px; min-height: 40px; background: transparent; border-color: transparent; color: var(--muted); }
@@ -263,8 +263,9 @@
 .meter.meter-shield .shield-body { fill: #2a2538; }
 .meter.meter-shield .track button.lit { color: var(--tone); }
 .meter.meter-shield .track button.lit .shield-body { fill: color-mix(in srgb,var(--tone) 24%,#291f36); }
-.meter.meter-speed .track { align-items: end; gap: 3px; flex-wrap: nowrap; }
-.meter.meter-speed .track button { display: flex; align-items: end; flex: 1 1 0; min-width: 0; min-height: 40px; background: transparent; border: 0; }
+.meter.meter-speed { display:flex; flex-direction:column; }
+.meter.meter-speed .track { flex:1; align-items: end; gap: 3px; flex-wrap: nowrap; }
+.meter.meter-speed .track button { display: flex; align-items: end; flex: 1 1 0; min-width: 0; min-height: 40px; height:100%; background: transparent; border: 0; }
 .meter.meter-speed .track button span { display: block; width: 100%; height: var(--speed-height); transform: skewX(-10deg); background: #302b3b; border: 1px solid #665977; }
 .meter.meter-speed .track button.lit span { background: color-mix(in srgb,var(--speed-color) 65%,#211e2b); border-color: var(--speed-color); }
 .meter:is(.meter-shield,.meter-speed) .track button:enabled:hover { border-color: transparent; filter: brightness(1.3); }
