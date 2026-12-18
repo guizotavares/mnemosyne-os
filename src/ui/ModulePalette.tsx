@@ -4,10 +4,10 @@ import type { CSSProperties } from "react";
 import "./modulePalette.css";
 
 export const modulePalette = [
-  ["Lavanda", "#b49aef"], ["Violeta", "#a78bfa"], ["Roxo", "#c084fc"], ["Magenta", "#e879c5"],
-  ["Rosa", "#f472b6"], ["Carmesim", "#fb7185"], ["Coral", "#fb927f"], ["Laranja", "#fbac70"],
-  ["Âmbar", "#e8bc65"], ["Lima", "#b7d875"], ["Verde", "#72d69c"], ["Esmeralda", "#5dd3ad"],
-  ["Turquesa", "#5dd5d1"], ["Ciano", "#67cbea"], ["Azul", "#82a9f5"], ["Prata", "#adb5ca"],
+  ["Lavanda", "#b49aef"], ["Ametista", "#986edb"], ["Orquídea", "#d77dbb"], ["Rubi", "#df6578"],
+  ["Terracota", "#d88c78"], ["Cobre", "#dca16c"], ["Âmbar", "#e5be68"], ["Oliva", "#a4b778"],
+  ["Jade", "#7dcb99"], ["Esmeralda", "#45b99a"], ["Turquesa", "#5dcbc9"], ["Glacial", "#8acddf"],
+  ["Safira", "#729de5"], ["Índigo", "#8584cf"], ["Titânio", "#8996aa"], ["Prata", "#c1c5d2"],
 ] as const;
 
 
