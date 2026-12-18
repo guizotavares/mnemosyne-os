@@ -110,7 +110,7 @@ export function Meter(
   },
 ) {
   const breath = title === "Fôlego perdido" && tint.includes("breath");
-  const segments = unbounded ? Math.max(max, value + (change ? 1 : 0)) : max;
+  const segments = unbounded ? Math.max(max, value) : max;
   return (
     <div className={"meter " + tint + (compact ? " compact" : "") + (variant !== "default" ? " meter-" + variant : "")}>
       <div>
@@ -139,7 +139,7 @@ export function Meter(
           const marks = breath
             ? [n === 8 ? "L" : "", n === max ? "G" : ""].join("")
             : "";
-          const cut = n > limit;
+          const cut = n > limit && variant !== "sparkle";
           return (
             <button
               type="button"
