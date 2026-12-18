@@ -1,3 +1,5 @@
+import { RichTextEditor } from "./RichTextEditor";
+import { RichTextView } from "./RichTextView";
 import { usePending } from "./useAppLifecycle";
 import { instance, Models, moduleContent } from "./Models";
 import { Upload } from "./Icons";
@@ -284,6 +286,7 @@ function Text(
     value,
     set,
     long = false,
+    rich = false,
     required = false,
     limit = 20000,
     readOnly,
@@ -293,6 +296,7 @@ function Text(
     value?: string;
     set: (s: string) => void;
     long?: boolean;
+    rich?: boolean;
     required?: boolean;
     limit?: number;
   },
@@ -307,7 +311,7 @@ function Text(
   return (
     <label className="ui-field">
       {title}
-      {long
+      {rich ? <RichTextEditor label={title} value={value ?? ""} disabled={readOnly} onChange={set} onBlur={() => {}} /> : long
         ? (
           <textarea
             className="ui-input"
@@ -830,7 +834,7 @@ function Configure(
                 {activeAbility === i && <div className="ability-fields">
                   <Text title="Nome da capacidade" limit={160} value={a.name}
                     set={(name) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, name } : v))} />
-                  <Text title="Efeito da capacidade" long value={a.effect}
+                  <Text title="Efeito da capacidade" rich value={a.effect}
                     set={(effect) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, effect } : v))} />
                 </div>}
               </div>
@@ -1399,7 +1403,7 @@ function Projection(
                         <h4>Vantagens {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
                         {m.abilities.map((a, i) => <div key={i} className="enemy-advantage">
                           <span className="advantage-icon"><UiIcon name="shield" /></span>
-                          <div><strong>{a.name || "Vantagem"}</strong><p>{a.effect}</p></div>
+                          <div><strong>{a.name || "Vantagem"}</strong><RichTextView value={a.effect ?? ""} /></div>
                         </div>)}
                       </div>
                     )}
