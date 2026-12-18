@@ -914,11 +914,11 @@ body:has(.drawer[open]) {
   border: 1px solid color-mix(in srgb,var(--accent) 55%,transparent);
   background: color-mix(in srgb,var(--accent) 10%,transparent);
 }
-.record:is(.advantage,.experience,.implant) {
+.record:is(.advantage,.experience,.implant,.record-colored) {
   border-left: 3px solid var(--accent);
   background: color-mix(in srgb,var(--accent) 7%,var(--surface));
 }
-.record:is(.advantage,.experience,.implant) .recordhead small {
+.record:is(.advantage,.experience,.implant,.record-colored) .recordhead small {
   color: var(--accent);
 }
 .sheet .ranges label {
@@ -1292,7 +1292,7 @@ body:has(.drawer[open]) {
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-raised);
 }
-.sheet .record:is(.advantage,.experience,.implant) {
+.sheet .record:is(.advantage,.experience,.implant,.record-colored) {
   border-left-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface));
 }
@@ -1570,3 +1570,14 @@ body:has(.drawer[open]) {
 .inventory-vehicle { --edge: #a66b3d; --section: #f5a66b; }
 
 .inventory-armor { --edge: #498b65; --section: #83d6a0; }
+
+/* Shared palette accents; mechanical indicators retain their own colors. */
+.sheet .record-color-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; flex: none; }
+.sheet .record-color-actions .mn-palette-trigger { width: 30px; min-height: 28px; padding: 0; border: 0; background: transparent; }
+.sheet .inventory-vehicle .vehicle-colored { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface)); }
+.sheet .inventory-vehicle .vehicle-colored h3 { color: color-mix(in srgb, var(--accent) 82%, var(--ui-text)); }
+@media (max-width: 560px) {
+  .sheet .recordhead:has(.record-color-actions) { padding-right: 0; }
+  .sheet .record:not(.item) .recordhead > .record-color-actions { grid-column: 2; justify-self: end; }
+  .sheet .record-color-actions .mn-palette-trigger { width: 44px; min-height: 44px; }
+}
