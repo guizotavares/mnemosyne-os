@@ -343,8 +343,10 @@ export function Sheet(
           <>
             {identity("Condição")}
             <h3 className="record-form-section wide">Efeito</h3>
-            {c("effect", "Penalidade / Efeito")}
-            {c("active", "Ativa", "check")}
+            <div className="record-form-condition wide">
+              {c("effect", "Penalidade / Efeito")}
+              {c("active", "Ativa", "check")}
+            </div>
           </>
         );
       case "advantage":
