@@ -229,8 +229,8 @@
   min-width: 0;
   min-height: 30px;
   padding: 0;
-  background: #2a2538;
-  border: 1px solid #665977;
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border-control);
   color: var(--tone);
   font: 700 11px "IBM Plex Mono", monospace;
   border-radius: 0;
@@ -238,8 +238,8 @@
 }
 .meter .track button.lit {
   border-color: var(--tone);
-  background: color-mix(in srgb,var(--tone) 48%,#291f36);
-  color: #fff;
+  background: var(--tone);
+  color: var(--ui-bg);
 }
 .meter .track button.boundary {
   border-color: var(--tone);
