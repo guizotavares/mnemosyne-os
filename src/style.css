@@ -468,6 +468,9 @@ html {
   .mesa-nav .prepare-link {
     display: none;
   }
+  .mesa-nav .hub-director-link {
+    display: flex;
+  }
   .workspace button.launch {
     top: 8px;
     height: 36px;
