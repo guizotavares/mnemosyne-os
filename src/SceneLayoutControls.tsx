@@ -1,182 +1,165 @@
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { Button } from "./ui/Button";
-import type { DropSide } from "./sceneLayout";
+import { markerBox, sceneDragTarget, type Match, type SceneDrop } from "./sceneDragTargets";
 
-type Target = { key: string; side: DropSide; insertionScope: "local" | "row" };
-type Zone = { key: string; rect: DOMRect; row: string };
+type Session = {
+  pointer: number; x: number; y: number; root: HTMLElement; source: HTMLElement;
+  active: boolean; preview?: HTMLElement; marker?: HTMLElement; match?: Match;
+  clientX: number; clientY: number; frame?: number;
+};
 
-// Only the grip captures pointers. The board stays still during targeting.
-export function LayoutGrip({ id, label, order, move }: {
-  id: string; label: string; order: string[];
-  move: (target: string, side: DropSide, scope?: "local" | "row") => void;
-}) {
-  const startRoot = useRef({x:0,y:0});
-  const candidate = useRef<Target | null>(null);
-  const zones = useRef<Zone[]>([]);
-  const rowMarker = useRef<HTMLElement | null>(null);
-  const preview = useRef<HTMLElement | null>(null);
-  const origin = useRef<HTMLElement | null>(null);
-  const clearPreview = () => {
-    preview.current?.remove();
-    preview.current = null;
-    const root = origin.current?.closest<HTMLElement>(".scene-grid-custom");
-    if (root) root.style.minHeight = "";
-    origin.current?.removeAttribute("data-layout-dragging");
-    origin.current = null;
-  };
-  const positionPreview = (x: number, y: number, snap?: {rect:DOMRect;side:DropSide}) => {
-    if (snap) {
-      const r = snap.rect;
-      const horizontal = snap.side === "left" || snap.side === "right";
-      const edge = snap.side === "left" ? r.left : snap.side === "right" ? r.right : snap.side === "above" ? r.top : r.bottom;
-      const delta = edge - (horizontal ? x : y);
-      const attraction = Math.max(-24, Math.min(24, delta * .07));
-      if (horizontal) x += attraction; else y += attraction;
-    }
-    if (preview.current) {
-      preview.current.style.left = Math.max(0, Math.min(x + 14, window.innerWidth - preview.current.offsetWidth - 8)) + "px";
-      preview.current.style.top = Math.max(0, Math.min(y + 14, window.innerHeight - preview.current.offsetHeight - 8)) + "px";
-    }
-  };
-  const clearTarget = () => {
-    rowMarker.current?.remove(); rowMarker.current = null;
-  };
-  useEffect(() => () => {
-    rowMarker.current?.remove();
-    preview.current?.remove();
-    const root = origin.current?.closest<HTMLElement>(".scene-grid-custom");
-    if (root) root.style.minHeight = "";
-    origin.current?.removeAttribute("data-layout-dragging");
-  }, []);
-  const finish = () => { clearTarget(); clearPreview(); candidate.current=null; zones.current=[]; };
-  function targetAt(e: PointerEvent<HTMLButtonElement>) {
-    const source = e.currentTarget.closest("[data-layout-card]");
-    const root = source?.closest(".scene-grid-custom");
-    if (!root) return null;
-    const rootRect = root.getBoundingClientRect();
-    const dx = startRoot.current.x - rootRect.left, dy = startRoot.current.y - rootRect.top;
-    const adjusted = zones.current.map(z => ({...z,rect:new DOMRect(z.rect.x-dx,z.rect.y-dy,z.rect.width,z.rect.height)}));
-    const bounds = root.getBoundingClientRect();
-    const x = e.clientX, y = e.clientY;
-    const options: (Zone & Target & { score: number })[] = [];
-    for (const z of adjusted) {
-      if (!order.includes(z.key)) continue;
-      const r = z.rect;
-      const add = (side:DropSide, insertionScope:"local"|"row", score:number) => {
-        if (Number.isFinite(score)) options.push({...z,side,insertionScope,score});
-      };
-      const inY = y >= r.top-12 && y <= r.bottom+12;
-      const inX = x >= r.left-12 && x <= r.right+12;
-      const horizontalReach = Math.max(32, Math.min(160,r.width*.45));
-      if (inY && !id.startsWith("divider:") && !z.key.startsWith("divider:")) {
-        if (x >= bounds.left-32 && x <= r.left+Math.min(56,r.width*.30)) add("left","local",Math.abs(x-r.left)+(x<r.left-horizontalReach?35:0));
-        if (x <= bounds.right+32 && x >= r.right-Math.min(56,r.width*.30)) add("right","local",Math.abs(x-r.right)+(x>r.right+horizontalReach?35:0));
-      }
-      if (inX) {
-        if (Math.abs(y-r.top)<=32) add("above","local",Math.abs(y-r.top));
-        if (Math.abs(y-r.bottom)<=32) add("below","local",Math.abs(y-r.bottom));
-      }
-      const peers=adjusted.filter(p=>p.row === z.row);
-      const bottom=Math.max(r.bottom,...peers.map(p=>p.rect.bottom));
-      if (x>=bounds.left && x<=bounds.right) {
-        if (y<r.top-8 && y>=r.top-28) add("above","row",Math.abs(y-r.top)-8);
-        if (y>bottom+8 && y<=bottom+28) add("below","row",Math.abs(y-bottom)-8);
-      }
-    }
-    options.sort((a,b)=>a.score-b.score);
-    const outer = options.filter(o => (o.side === "right" && x >= bounds.right-36 && Math.abs(o.rect.right-bounds.right)<24) || (o.side === "left" && x <= bounds.left+36 && Math.abs(o.rect.left-bounds.left)<24));
-    if (outer.length) return outer[0];
-    const best = options[0];
-    const prior = candidate.current;
-    const retained = prior && options.find(o=>o.key===prior.key && o.side===prior.side && o.insertionScope===prior.insertionScope);
-    // A competing destination must be meaningfully closer before replacing the current one.
-    return retained && (!best || retained.score <= best.score + 8) ? retained : best ?? null;
+// Scroll the closest eligible container first, then the document if it is
+// already at its boundary. Marker geometry is refreshed on every scroll step.
+function scrollAtEdge(root: HTMLElement, y: number) {
+  for (let el: HTMLElement | null = root; el; el = el.parentElement) {
+    const documentRoot = el === document.scrollingElement;
+    if (!documentRoot && !/(auto|scroll|overlay)/.test(getComputedStyle(el).overflowY)) continue;
+    if (el.scrollHeight <= el.clientHeight) continue;
+    const r = el.getBoundingClientRect();
+    const top = documentRoot ? 0 : Math.max(0, r.top);
+    const bottom = documentRoot ? window.innerHeight : Math.min(window.innerHeight, r.bottom);
+    if (y < top - 8 || y > bottom + 8 || bottom <= top) continue;
+    const edge = Math.min(48, (bottom - top) / 3);
+    const speed = y < top + edge ? -Math.ceil((top + edge - y) / 4)
+      : y > bottom - edge ? Math.ceil((y - bottom + edge) / 4) : 0;
+    if (!speed) continue;
+    const before = el.scrollTop;
+    el.scrollTop += speed;
+    if (el.scrollTop !== before) return true;
   }
-  return <button type="button" className="scene-layout-grip" aria-label={"Mover " + label}
-    title="Arraste ou use as setas para mover"
+  return false;
+}
+
+// One pointer interaction for cards, dividers and dock entries. No native HTML drag.
+export function LayoutGrip({ id, label, order, drop, fromDock = false, disabled = false,
+  className = "scene-layout-grip", click, children }: {
+  id: string; label: string; order: string[];
+  drop: (target: SceneDrop) => void;
+  fromDock?: boolean; disabled?: boolean; className?: string; click?: () => void; children?: ReactNode;
+}) {
+  const session = useRef<Session | null>(null);
+  const suppressClick = useRef(false);
+  function finish() {
+    const s = session.current;
+    if (!s) return;
+    if (s.frame !== undefined) cancelAnimationFrame(s.frame);
+    s.marker?.remove();
+    s.preview?.remove();
+    s.source.removeAttribute("data-layout-dragging");
+    session.current = null;
+  }
+  useEffect(() => {
+    if (disabled) finish();
+    return finish;
+  }, [disabled]);
+
+  function targetAt(s: Session) {
+    const board = s.root.querySelector<HTMLElement>(".scene-grid-custom");
+    if (!board) return;
+    const zones = Array.from(board.querySelectorAll<HTMLElement>("[data-recursive-block]"))
+      .filter(el => !el.hidden && el.getClientRects().length && order.includes(el.dataset.recursiveBlock ?? ""))
+      .map(el => ({ key: el.dataset.recursiveBlock!, row: el.dataset.layoutRow ?? "", rect: el.getBoundingClientRect() }));
+    return sceneDragTarget({ id, fromDock, x: s.clientX, y: s.clientY,
+      board: board.getBoundingClientRect(), dock: s.root.querySelector("[data-layout-dock]")?.getBoundingClientRect(),
+      zones, previous: s.match?.drop });
+  }
+
+  function activate(e: PointerEvent<HTMLButtonElement>, s: Session) {
+    s.active = true;
+    suppressClick.current = true;
+    s.source.setAttribute("data-layout-dragging", "true");
+    const ghost = document.createElement("div");
+    ghost.className = "scene-layout-preview";
+    ghost.setAttribute("aria-hidden", "true");
+    const icon = (s.source.querySelector("[data-drag-icon]") ?? s.source.querySelector(".module-name .emblem") ?? e.currentTarget.querySelector("svg"))?.cloneNode(true);
+    if (icon) ghost.append(icon);
+    const name = document.createElement("strong");
+    name.textContent = label;
+    ghost.append(name);
+    document.body.append(ghost);
+    s.preview = ghost;
+    // A long scene can be traversed without releasing the pointer. Only scroll
+    // existing containers; never preview by mutating the layout tree.
+    const tick = () => {
+      if (session.current !== s) return;
+      if (scrollAtEdge(s.root, s.clientY)) paint(s);
+      s.frame = requestAnimationFrame(tick);
+    };
+    s.frame = requestAnimationFrame(tick);
+  }
+  function paint(s: Session) {
+    s.match = targetAt(s);
+    const ghost = s.preview!;
+    ghost.style.left = Math.max(0, Math.min(s.clientX + 14, window.innerWidth - ghost.offsetWidth - 8)) + "px";
+    ghost.style.top = Math.max(0, Math.min(s.clientY + 14, window.innerHeight - ghost.offsetHeight - 8)) + "px";
+    if (!s.match) { s.marker?.remove(); s.marker = undefined; return; }
+    const r = markerBox(s.match);
+    const marker = s.marker ?? document.createElement("div");
+    marker.className = "scene-layout-marker" + (s.match.drop.kind === "insert" ? "" : " scene-layout-zone-marker");
+    marker.setAttribute("aria-hidden", "true");
+    Object.assign(marker.style, { left: r.left + "px", top: r.top + "px", width: (r.right - r.left) + "px", height: (r.bottom - r.top) + "px" });
+    if (!s.marker) { document.body.append(marker); s.marker = marker; }
+  }
+  function update(e: PointerEvent<HTMLButtonElement>, s: Session) {
+    s.clientX = e.clientX;
+    s.clientY = e.clientY;
+    if (!s.active) {
+      if (Math.hypot(s.clientX - s.x, s.clientY - s.y) < 5) return;
+      activate(e, s);
+    }
+    paint(s);
+  }
+  const action = fromDock ? "Restaurar " : click ? "Guardar " : "Mover ";
+  return <button type="button" className={className} data-scene-drag-handle disabled={disabled}
+    aria-label={action + label}
+    title={fromDock ? "Clique para restaurar ou arraste para posicionar" : click ? "Clique para guardar ou arraste para mover" : "Arraste ou use as setas para mover"}
+    onClick={e => {
+      if (suppressClick.current && e.detail !== 0) { suppressClick.current = false; e.preventDefault(); return; }
+      click?.();
+    }}
     onPointerDown={e => {
-      if (!e.isPrimary || e.button !== 0) return;
-      e.preventDefault();
+      if (disabled || !e.isPrimary || e.button !== 0) return;
+      const root = e.currentTarget.closest<HTMLElement>(".projection");
+      const source = fromDock ? e.currentTarget : e.currentTarget.closest<HTMLElement>("[data-layout-card]");
+      if (!root || !source) return;
       finish();
+      suppressClick.current = false;
+      e.currentTarget.focus({ preventScroll: true });
       e.currentTarget.setPointerCapture(e.pointerId);
-      const source = e.currentTarget.closest<HTMLElement>("[data-layout-card]");
-      if (!source) return;
-      origin.current = source;
-      const root = source.closest(".scene-grid-custom");
-      const bounds = root?.getBoundingClientRect();
-      startRoot.current = {x:bounds?.left ?? 0,y:bounds?.top ?? 0};
-      if (root instanceof HTMLElement) root.style.minHeight = root.clientHeight + "px";
-      zones.current = Array.from(root?.querySelectorAll<HTMLElement>("[data-layout-card]") ?? [])
-        .filter(el => el !== source && el.getClientRects().length > 0)
-        .map(target => {
-          const block = target.closest<HTMLElement>("[data-recursive-block]") ?? target;
-          return { key: target.dataset.layoutCard ?? "", row: block.dataset.layoutRow ?? "", rect: block.getBoundingClientRect() };
-        });
-      source.setAttribute("data-layout-dragging", "true");
-      const ghost = document.createElement("div");
-      ghost.className = "scene-layout-preview";
-      ghost.setAttribute("aria-hidden", "true");
-      const gripIcon = e.currentTarget.querySelector("svg")?.cloneNode(true);
-      const name = document.createElement("strong");
-      name.textContent = label;
-      if (gripIcon) ghost.append(gripIcon);
-      ghost.append(name);
-      document.body.append(ghost);
-      preview.current = ghost;
-      positionPreview(e.clientX, e.clientY);
+      session.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, root, source, active: false, clientX: e.clientX, clientY: e.clientY };
     }}
     onPointerMove={e => {
-      if (!e.currentTarget.hasPointerCapture(e.pointerId) || !origin.current) return;
-      const match = targetAt(e);
-      positionPreview(e.clientX, e.clientY, match ?? undefined);
-      candidate.current = match ? {key:match.key,side:match.side,insertionScope:match.insertionScope} : null;
-      if (!match) { clearTarget(); return; }
-      const root = origin.current.closest(".scene-grid-custom");
-      if (root) {
-        const bounds = root.getBoundingClientRect();
-        const r = match.rect;
-        const lateral = match.side === "left" || match.side === "right";
-        const dy = startRoot.current.y - bounds.top;
-        const peers = zones.current.filter(z => match.insertionScope === "row"
-          ? z.row === match.row : Math.abs(z.rect.top-dy-r.top)<12)
-          .map(z => ({top:z.rect.top-dy,bottom:z.rect.bottom-dy}));
-        const full = match.insertionScope === "row" && !lateral;
-        const edge = match.side === "above" ? Math.min(r.top,...peers.map(z=>z.top)) : Math.max(r.bottom,...peers.map(z=>z.bottom));
-        // Reuse one marker throughout the gesture rather than replacing it per event.
-        const marker = rowMarker.current ?? document.createElement("div");
-        marker.className = "scene-layout-marker";
-        marker.setAttribute("aria-hidden","true");
-        Object.assign(marker.style,{
-          left:(lateral ? (match.side==="left"?r.left:r.right)-2 : full?bounds.left:r.left)+"px",
-          top:(lateral?r.top:full?edge:match.side==="above"?r.top:r.bottom)+"px",
-          width:(lateral?4:full?bounds.width:r.width)+"px",
-          height:(lateral?r.height:4)+"px",
-        });
-        if (!rowMarker.current) { document.body.append(marker); rowMarker.current = marker; }
-      }
-      // Keep the board stationary while choosing an insertion; the marker is the preview.
-      // Apply the exact selected insertion only on release.
+      const s = session.current;
+      if (s?.pointer === e.pointerId) update(e, s);
     }}
     onPointerUp={e => {
-      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-      const match = candidate.current;
+      const s = session.current;
+      if (!s || s.pointer !== e.pointerId) return;
+      if (s.active) update(e, s);
+      const match = s.match;
       finish();
-      e.currentTarget.releasePointerCapture(e.pointerId);
-      if (match) move(match.key, match.side, match.insertionScope);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (match && !disabled) drop(match.drop);
     }}
-    onPointerCancel={finish} onLostPointerCapture={finish}
+    onPointerCancel={finish} onLostPointerCapture={finish} onBlur={finish}
     onKeyDown={e => {
-      if (e.key === "Escape") { e.preventDefault(); finish(); return; }
-      const delta = ["ArrowUp", "ArrowLeft"].includes(e.key) ? -1
-        : ["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : 0;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        const pointer = session.current?.pointer;
+        finish();
+        if (pointer !== undefined && e.currentTarget.hasPointerCapture(pointer)) e.currentTarget.releasePointerCapture(pointer);
+        return;
+      }
+      if (fromDock || click || disabled) return;
+      const delta = ["ArrowUp", "ArrowLeft"].includes(e.key) ? -1 : ["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : 0;
       if (!delta) return;
       e.preventDefault();
-      const target = order[order.indexOf(id) + delta];
-      if (target) move(target, e.key === "ArrowUp" ? "above" : e.key === "ArrowDown" ? "below" : e.key === "ArrowLeft" ? "left" : "right");
+      const key = order[order.indexOf(id) + delta];
+      if (key) drop({ kind: "insert", key, scope: "local", side: e.key === "ArrowUp" ? "above" : e.key === "ArrowDown" ? "below" : e.key === "ArrowLeft" ? "left" : "right" });
     }}>
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+    {children ?? <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
       {[4, 9, 14].flatMap(y => [6, 12].map(x => <circle key={x + "/" + y} cx={x} cy={y} r="1.4" />))}
-    </svg>
+    </svg>}
   </button>;
 }
 

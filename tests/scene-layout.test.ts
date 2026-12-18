@@ -13,9 +13,9 @@ test("automatic starting tree preserves the original two-card rows", () => {
 
 test("section membership follows root rows, preserving nested columns", () => {
   let layout = addDivider(initial, "divider:one", "Combat");
-  layout = moveBlock(layout, "divider:one", "a", "above");
+  layout = moveBlock(layout, "divider:one", "a", "above", "row");
   layout = addDivider(layout, "divider:two", "Investigation");
-  layout = moveBlock(layout, "divider:two", "d", "above");
+  layout = moveBlock(layout, "divider:two", "d", "above", "row");
   layout = moveBlock(layout, "c", "a", "below");
   assert.deepEqual([...sectionMembers(layout)], [
     ["divider:one", ["a", "c", "b"]],
@@ -29,7 +29,7 @@ test("section membership follows root rows, preserving nested columns", () => {
 
 test("moving and deleting boundaries never deletes cards", () => {
   let layout = addDivider(initial, "divider:x");
-  layout = moveBlock(layout, "divider:x", "d", "above");
+  layout = moveBlock(layout, "divider:x", "d", "above", "row");
   layout = toggleDivider(layout, "divider:x");
   assert.deepEqual([...collapsedMembers(layout)], ["d", "e"]);
   layout = moveBlock(layout, "a", "divider:x", "below");
@@ -75,4 +75,14 @@ test("individual divider colors survive moves and undo/redo, and are removed wit
  assert.deepEqual(undoLayout(history).present.dividerColors,{});
  assert.deepEqual(redoLayout(undoLayout(history)).present.dividerColors,{[id]:"#5dcbc9"});
  assert.deepEqual(removeDivider(moved,id).dividerColors,{});
+});
+
+test("nested divider only owns the remainder of its column", () => {
+  let layout = resolveLayout([{ids:["enemy","net","hack","goal"]}]);
+  layout = moveBlock(layout, "hack", "net", "below");
+  layout = moveBlock(layout, "goal", "hack", "below");
+  layout = addDivider(layout, "divider:net");
+  layout = moveBlock(layout, "divider:net", "hack", "above");
+  assert.deepEqual(sectionMembers(layout).get("divider:net"), ["hack", "goal"]);
+  assert.deepEqual([...collapsedMembers(toggleDivider(layout, "divider:net"))], ["hack","goal"]);
 });

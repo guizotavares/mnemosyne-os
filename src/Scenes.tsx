@@ -29,6 +29,7 @@ import { decodeLayout } from "./sceneLayoutStorage";
 import { ids, reconcile, type LayoutTree } from "./recursiveSceneLayout";
 import { useRecursiveSceneGeometry } from "./useRecursiveSceneGeometry";
 import { LayoutGrip, LayoutToolbar } from "./SceneLayoutControls";
+import type { SceneDrop } from "./sceneDragTargets";
 import { addDivider, beginLayout, collapsedMembers, moveBlock, recordLayout, redoLayout, removeDivider, resolveLayout, sectionMembers, toggleDivider, undoLayout, type LayoutHistory, type SceneLayout } from "./sceneLayout";
 import { Accordion } from "./ui/Accordion";
 import { Button } from "./ui/Button";
@@ -1173,11 +1174,13 @@ function Projection(
   function redo() { if (!layoutSavingRef.current) editLayout(current => current && redoLayout(current)); }
   async function commitLayout(value?: SceneLayout) {
     // A synchronous guard covers double clicks before React disables the toolbar.
-    if (layoutSavingRef.current || !onLayoutChange) return;
+    if (layoutSavingRef.current || !onLayoutChange) return false;
     layoutSavingRef.current = true;
     setSavingLayout(true);
     try {
-      if (await onLayoutChange(value)) editLayout(undefined);
+      const ok = await onLayoutChange(value);
+      if (ok) editLayout(undefined);
+      return ok;
     } finally {
       layoutSavingRef.current = false;
       setSavingLayout(false);
@@ -1200,27 +1203,36 @@ function Projection(
   const saved = director
     ? scene.modules?.filter((m) => stowed.includes(m.id)) ?? []
     : [];
-  const dragType = "application/x-mnemosyne-module";
+  function archive(id: string) {
+    if (!director || layoutSavingRef.current || !scene.modules?.some(m => m.id === id)) return;
+    stow(list => list.includes(id) ? list : [...list, id]);
+  }
   function restore(id: string) {
-    const module = saved.find((m) => m.id === id);
-    if (!module) return;
-    stow((list) => list.filter((v) => v !== id));
+    if (!director || layoutSavingRef.current || !saved.some(m => m.id === id)) return;
+    stow(list => list.filter(v => v !== id));
+  }
+  async function dropModule(id: string, target: SceneDrop) {
+    if (!canOrganize || layoutSavingRef.current) return;
+    if (target.kind === "dock") { archive(id); return; }
+    if (target.kind === "restore") { restore(id); return; }
+    if (!blockOrder.includes(target.key) || !ids(layout.tree).includes(id)) return;
+    const transform = (current: SceneLayout) => moveBlock(current, id, target.key, target.side, target.scope);
+    if (organizing) {
+      adjust(transform);
+      restore(id);
+    } else {
+      // Outside arrangement mode, commit the exact same move through the shared layout RPC.
+      // Keep the dock entry until the database acknowledges the new position.
+      const next = transform(layout);
+      if (next === layout || JSON.stringify(next.tree) === JSON.stringify(layout.tree) || await commitLayout(next)) {
+        stow(list => list.filter(v => v !== id));
+      }
+    }
   }
   return (
     <div
       className={"projection" + (layout ? " has-scene-layout" : "") + (savingLayout ? " scene-layout-saving" : "")}
       aria-busy={savingLayout}
-      onDragOver={(e) => {
-        if (saved.length && e.dataTransfer.types.includes(dragType)) {
-          e
-            .preventDefault();
-        }
-      }}
-      onDrop={(e) => {
-        if (!saved.length || !e.dataTransfer.types.includes(dragType)) return;
-        e.preventDefault();
-        restore(e.dataTransfer.getData(dragType));
-      }}
     >
       {canOrganize && (allGroups.length > 0 || !!layout && Object.keys(layout.dividers).length > 0) ? <>
         <div className="scene-projection-heading">
@@ -1246,27 +1258,15 @@ function Projection(
             }), root.clientWidth, label => Object.keys(current.dividers).find(id => current.dividers[id] === label) ?? "divider:" + crypto.randomUUID()));
           }} />}
       </> : <h2>{scene.name}</h2>}
-      {saved.length > 0 && (
-        <div
-          className="module-dock"
-          role="group"
-          aria-label="Módulos guardados"
-        >
-          {saved.map((m) => (
-            <button
-              type="button"
-              key={m.id}
-              draggable
-              title={m.name || titles[m.kind]}
-              aria-label={"Restaurar " + (m.name || titles[m.kind])}
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData(dragType, m.id);
-              }}
-              onClick={() => restore(m.id)}
-            >
-              {m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}
-            </button>
+      {canOrganize && !!scene.modules?.length && (
+        <div className="module-dock" data-layout-dock role="group" aria-label="Módulos guardados">
+          {saved.length === 0 && <span className="module-dock-empty">Arraste módulos para guardar</span>}
+          {saved.map(m => (
+            <LayoutGrip key={m.id} id={m.id} label={m.name || titles[m.kind]} order={blockOrder}
+              fromDock disabled={savingLayout} className="module-dock-entry" click={() => restore(m.id)}
+              drop={target => void dropModule(m.id, target)}>
+              <span data-drag-icon>{m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}</span>
+            </LayoutGrip>
           ))}
         </div>
       )}
@@ -1293,7 +1293,7 @@ function Projection(
                     <div className="module-name">
                       {m.icon
                         ? (
-                          <span className="hack-icon">
+                          <span className="hack-icon" data-drag-icon>
                             <Icon value={m.icon} />
                           </span>
                         )
@@ -1351,25 +1351,13 @@ function Projection(
                         </ModuleMenu>
                       )}
                       {director && (
-                        <button
-                          type="button"
-                          className="store-module"
-                          title="Guardar módulo"
-                          aria-label={"Guardar " + m.name}
-                          onClick={() => stow((list) => [...list, m.id])}
-                        >
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            aria-hidden="true"
-                          >
+                        <LayoutGrip id={m.id} label={m.name || titles[kind]} order={blockOrder}
+                          className="store-module" disabled={savingLayout} click={() => archive(m.id)}
+                          drop={target => void dropModule(m.id, target)}>
+                          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                             <path d="M2 3h16v4H2zM4 7v10h12V7M8 10h4" />
                           </svg>
-                        </button>
+                        </LayoutGrip>
                       )}
                     </div>
                     {m.kind === "counter" && (
@@ -1379,7 +1367,7 @@ function Projection(
                     )}
                     {m.kind === "image" &&
                       m.image?.startsWith("data:image/jpeg;base64,") && (
-                      <SceneReference name={m.name} src={m.image} compact={director} />
+                      <SceneReference name={m.name} src={m.image} compact={!!director} />
                     )}
                     {link && m.kind === "chase" && !m.owner && <Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} />}
                     {m.kind === "npc" && (
@@ -1478,7 +1466,7 @@ function Projection(
                     )}
                     {organizing && <div className="scene-layout-card-controls">
                       <LayoutGrip id={m.id} label={m.name || titles[kind]} order={blockOrder}
-                        move={(target, side, scope) => adjust(current => moveBlock(current, m.id, target, side, scope))} />
+                        disabled={savingLayout} drop={target => void dropModule(m.id, target)} />
                     </div>}
                   </section>
                 </div>
@@ -1497,7 +1485,7 @@ function Projection(
               const count = members.get(id)?.filter(key => modules.has(key)).length ?? 0;
               return <section key={id} data-layout-card={id} data-recursive-block={id} data-layout-row={rowOf.get(id)} className="scene-flat-divider" style={layout.dividerColors[id] ? ({ "--section": layout.dividerColors[id] } as React.CSSProperties) : undefined}>
                 {organizing ? <>
-                  <LayoutGrip id={id} label={label || "Seção"} order={blockOrder} move={(target, side, scope) => adjust(current => moveBlock(current, id, target, side, scope))}/>
+                  <LayoutGrip id={id} label={label || "Seção"} order={blockOrder} disabled={savingLayout} drop={target => void dropModule(id, target)}/>
                   <input aria-label="Título do divisor" value={label} disabled={savingLayout} placeholder="Título da seção" onChange={e => {
                     const value = e.currentTarget.value;
                     adjust(current => ({ ...current, dividers: { ...current.dividers, [id]: value } }));

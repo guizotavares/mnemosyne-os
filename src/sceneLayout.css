@@ -70,22 +70,34 @@
 /* Pointer feedback is outside the projection: no clipping or hit interference. */
 .scene-layout-preview {
   position: fixed; z-index: 2147483647; pointer-events: none;
-  display: flex; align-items: center; gap: 10px;
-  width: max-content; max-width: min(280px, calc(100vw - 16px));
-  box-sizing: border-box; padding: 12px 16px;
+  display: flex; align-items: center; gap: 8px;
+  width: max-content; max-width: min(220px, calc(100vw - 16px));
+  box-sizing: border-box; padding: 8px 12px;
   background: var(--ui-surface-raised, #25232e);
   color: var(--ui-text, #eee); border: 1px solid var(--ui-accent, #a58be8);
   border-radius: var(--ui-radius-card, 8px);
   box-shadow: 0 8px 24px #0006; opacity: .92;
   overflow-wrap: anywhere;
 }
-.scene-layout-preview svg { flex: none; color: var(--ui-accent); }
-.scene-layout-preview strong { font-size: 16px; min-width: 0; }
+.scene-layout-preview :is(svg,[data-drag-icon]) { flex: none; color: var(--ui-accent); width: 18px; height: 18px; }
+.scene-layout-preview strong { font-size: 13px; min-width: 0; }
 .scene-layout-marker {
   position: fixed; pointer-events: none; z-index: 2147483646;
   border-radius: 2px; background: var(--ui-accent,#a58be8);
 }
-.scene-grid-custom [data-layout-dragging] { opacity: .45; }
+.projection [data-layout-dragging] { opacity: .45; }
 
 /* Keep the board stationary while a confirmed layout is being written. */
-.scene-layout-saving .scene-layout-grip { pointer-events: none; }
+.scene-layout-saving [data-scene-drag-handle] { pointer-events: none; }
+
+/* The existing dock and store controls share the same pointer gesture. */
+[data-scene-drag-handle] { touch-action: none; cursor: grab; user-select: none; }
+.module-name .store-module[data-scene-drag-handle] { cursor: grab; }
+[data-scene-drag-handle]:active, .module-name .store-module[data-scene-drag-handle]:active { cursor: grabbing; }
+[data-scene-drag-handle]:disabled { cursor: default; }
+.module-dock { min-height: 48px; align-items: center; }
+.module-dock-empty { color: var(--ui-text-muted); font-size: 12px; padding: 0 8px; }
+.scene-layout-zone-marker {
+  border: 2px solid var(--ui-accent, #a58be8); background: transparent; box-sizing: border-box;
+}
+.projection:has([data-layout-dock]) .scene-grid-custom { min-height: 100px; }

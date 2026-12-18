@@ -12,8 +12,10 @@ test("invalid versions and duplicate IDs are rejected",()=>{
  assert.equal(decodeLayout({version:2,tree:null,dividers:{}}),undefined);
  assert.equal(decodeLayout({version:1,tree:{kind:"vertical",children:[leaf("a"),leaf("a")]},dividers:{}}),undefined);
 });
-test("nested dividers are rejected",()=>{
- assert.equal(decodeLayout({version:1,tree:fromRows([["a","divider:x"]]),dividers:{"divider:x":"X"}}),undefined);
+test("nested vertical dividers are preserved",()=>{
+ const tree=move(fromRows([["a","b"],["divider:x"]]),"divider:x","b","above","local",new Set(["divider:x"]));
+ const value={version:1,tree,dividers:{"divider:x":"X"},dividerColors:{},collapsed:[]};
+ assert.deepEqual(decodeLayout(value),value);
 });
 test("old v1 layouts default to expanded sections and preserve the original tree", () => {
  const tree=fromRows([["divider:x"],["b","a"],["c"]]);
