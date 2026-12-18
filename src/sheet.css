@@ -1335,3 +1335,41 @@ body:has(.drawer[open]) {
   .sheet .ego-heading { align-items: flex-start; }
   .sheet .ego-options .check { min-height: 44px; padding: 6px; }
 }
+
+/* Record editors: shared hierarchy, scoped to character card drawers. */
+.sheet .sheet-drawer .record-form {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: end; gap: 16px 12px;
+}
+.sheet .record-form > :is(.wide,.ranges,.modlines,.ally-traits) { grid-column: 1/-1; }
+.sheet .record-form > *, .sheet .record-form-identity > * { min-width: 0; }
+.sheet .record-form-identity {
+  display: grid; grid-template-columns: minmax(0,1fr) auto;
+  align-items: end; gap: 10px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--ui-border);
+}
+.sheet .record-form-identity > label { grid-column: auto; }
+.sheet .record-form label:not(.check) { display: grid; gap: 6px; font-size: 13px; }
+.sheet .record-form :is(input:not([type=checkbox]):not([type=file]),select) {
+  width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box;
+}
+.sheet .record-form textarea { width: 100%; min-height: 92px; line-height: 1.5; box-sizing: border-box; }
+.sheet .record-form-identity button { min-height: 44px; }
+.sheet .record-form .check {
+  min-height: 44px; margin: 0; box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+}
+.sheet .record-form-flags { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.sheet .record-form-flags > small { grid-column: 1/-1; grid-row: 2; color: var(--muted); }
+.sheet .record-form .palette { gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--ui-border); }
+.sheet .record-form .palette button { width: 34px; height: 34px; min-height: 34px; }
+.sheet .record-form .modlines { margin: 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control); }
+.sheet .sheet-drawer:has(.record-form) .panelactions {
+  border-top: 1px solid var(--ui-border); padding-top: 16px; margin-top: 24px;
+}
+.sheet .sheet-drawer:has(.record-form) .panelactions .remove { margin-right: auto; }
+.sheet .record-form :is(button,input,select,textarea):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (max-width: 420px) {
+  .sheet .sheet-drawer .record-form { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .sheet .record-form .palette button { width: 44px; height: 44px; }
+}
