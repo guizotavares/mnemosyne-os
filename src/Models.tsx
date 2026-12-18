@@ -1,3 +1,5 @@
+import { Icon, Picker } from "./Icons";
+import { ModulePalette, paletteStyle } from "./ui/ModulePalette";
 import { Select } from "./ui/Select";
 import { useEffect, useState } from "react";
 import { db } from "./api";
@@ -32,7 +34,8 @@ export function instance(m: Module) {
   };
   return copy;
 }
-type Catalog = { folders: string[]; tags: string[] };
+type FolderStyle = { icon?: string; color?: string };
+type Catalog = { folders: string[]; tags: string[]; folderStyles?: Record<string, FolderStyle> };
 type Metadata = Pick<Model, "name" | "folder" | "tags">;
 const keyOf = (value: string | null | undefined) => (value ?? "").trim().toLowerCase();
 function unique(values: string[]) {
@@ -171,11 +174,18 @@ export function Models({ insert, close, titles, source, target }: {
     list(result.data);
     if (data.folder || data.tags) {
       setCatalog((previous) => ({
+        ...previous,
         folders: unique([...previous.folders, data.folder || ""]),
         tags: unique([...previous.tags, ...tagList(data.tags || "")]),
       }));
     }
     return true;
+  }
+  async function styleFolder(folder: string, field: "icon" | "color", value: string | null) {
+    warn("");
+    const result = await db!.rpc("set_model_folder_style", { p_name: folder, p_field: field, p_value: value });
+    if (result.error) warn("Não foi possível personalizar a pasta.");
+    else setCatalog(result.data);
   }
   function edit(m: Model, changes: Partial<Model>) {
     const { id, version, name, folder, tags, favorite, archived } = m;
@@ -239,20 +249,21 @@ export function Models({ insert, close, titles, source, target }: {
             {[...folders, ""].map((folder) => {
               const key = keyOf(folder), models = groups.get(key);
               if (!models) return null;
+              const style = catalog.folderStyles?.[key];
               return (
                 <section key={key} className="model-folder">
-                  <h3><button type="button" aria-expanded={!collapsed.has(key)} onClick={() => {
+                  <div className="model-folder-head" style={paletteStyle(style?.color)}><h3><button type="button" aria-expanded={!collapsed.has(key)} onClick={() => {
                     const next = new Set(collapsed);
                     if (next.has(key)) next.delete(key);
                     else next.add(key);
                     setCollapsed(next);
                   }}>
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                    {style?.icon ? <Icon value={style.icon} /> : <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
                       fill="none" stroke="currentColor" strokeWidth="1.6">
                       <path d="M3 6h7l2 3h9v11H3z" />
-                    </svg><span>{folder || "Sem pasta"}</span>
+                    </svg>}<span>{folder || "Sem pasta"}</span>
                     <small>{models.length}</small><span aria-hidden="true">{collapsed.has(key) ? "▶" : "▼"}</span>
-                  </button></h3>
+                  </button></h3>{folder && <div className="model-folder-tools"><Picker value={style?.icon} set={v => void styleFolder(folder, "icon", v || null)} /><ModulePalette value={style?.color} defaultColor="#b49aef" onChange={v => void styleFolder(folder, "color", v)} onReset={() => void styleFolder(folder, "color", null)} /></div>}</div>
                   {!collapsed.has(key) && models.map((m) => (
                     <article className="model-card" key={m.id}>
                       <div className="model-card-heading"><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
