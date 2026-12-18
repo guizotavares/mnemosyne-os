@@ -106,6 +106,7 @@ export function Meter(
   },
 ) {
   const breath = title === "Fôlego perdido" && tint.includes("breath");
+  const segments = unbounded ? Math.max(max, value + (change ? 1 : 0)) : max;
   return (
     <div className={"meter " + tint + (compact ? " compact" : "")}>
       <div>
@@ -127,9 +128,9 @@ export function Meter(
       <div
         role="group"
         aria-label={title}
-        className={"track" + (max > 15 ? " long" : "")}
+        className={"track" + (segments > 15 ? " long" : "")}
       >
-        {Array.from({ length: max }, (_, i) => {
+        {Array.from({ length: segments }, (_, i) => {
           const n = i + 1;
           const marks = breath
             ? [n === 8 ? "L" : "", n === max ? "G" : ""].join("")
@@ -179,17 +180,6 @@ export function Meter(
         </small>
       )}
       {note && <small>{note}</small>}
-      {change && !compact && (
-        <div className={"precision" + (unbounded ? " always" : "")}>
-          <Counter
-            title={title}
-            value={value}
-            min={min}
-            change={change}
-            max={unbounded ? undefined : max}
-          />
-        </div>
-      )}
     </div>
   );
 }
