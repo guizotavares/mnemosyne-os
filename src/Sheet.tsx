@@ -324,8 +324,10 @@ export function Sheet(
           <>
             {identity("Item")}
             <h3 className="record-form-section wide">Inventário</h3>
-            {c("quantity", "Quantidade", "num")}
-            {c("stored", "Guardado", "check")}
+            <div className="record-form-inventory wide">
+              {c("quantity", "Quantidade", "num")}
+              {c("stored", "Guardado", "check")}
+            </div>
             {c("effect", "Efeito / Melhorias / Capacidade", "long")}
           </>
         );
