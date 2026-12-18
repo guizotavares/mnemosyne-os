@@ -253,8 +253,8 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-bar button, .net-node-actions button { flex: 1 1 auto; }
 .net-map .net-danger { color: #ff9ca6; border-color: #774155; }
 .net-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: .9rem; }
-.net-links > div { display: flex; align-items: stretch; gap: 6px; }
-.net-links button:first-child { text-align: left; flex: 1; overflow-wrap: anywhere; }
+.net-links > div { display: flex; align-items: center; gap: 6px; }
+.net-links button:first-child { display: flex; align-items: center; gap: 10px; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .net-links i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 5px; }
 .net-links button small { display: block; }
 
@@ -655,12 +655,12 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 
 /* Compact, mutually exclusive node states. */
 .net-map .node-access.node-access-buttons { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
-.net-map .net-detail .node-access-buttons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 52px; padding: 5px 2px; font-size: 11px; line-height: 1.2; background: var(--net-bg); color: var(--net-muted); border: 1px solid var(--net-line); }
+.net-map .net-detail .node-access-buttons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 52px; padding: 6px 2px; font-size: 12px; line-height: 1.2; background: transparent; color: var(--net-muted); border: 0; border-bottom: 2px solid transparent; }
 .net-map .node-access-buttons svg { width: 19px; height: 19px; flex: none; }
 .net-map .node-access-buttons > button[data-access=hacked] { --state: #65cdb5; }
 .net-map .node-access-buttons > button[data-access=available] { --state: #b49dfa; }
 .net-map .node-access-buttons > button[data-access=locked] { --state: #b9b7c5; }
-.net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); border-color: var(--state); background: color-mix(in srgb,var(--state) 15%,var(--net-bg)); font-weight: 700; opacity: 1; }
+.net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); border-bottom-color: var(--state); background: color-mix(in srgb,var(--state) 10%,transparent); font-weight: 700; opacity: 1; }
 .net-map .node-access-buttons > button:focus-visible { outline: 2px solid var(--net-accent); outline-offset: 2px; }
 .net-map .node-access-buttons > button:disabled:not([aria-pressed=true]) { opacity: .55; }
 
@@ -864,3 +864,11 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 
 .net-map .net-links .net-connected-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; width: 22px; height: 22px; border: 0; background: transparent; }
 .net-map .net-links .net-connected-icon :is(svg,img,.gi) { width: 18px; height: 18px; object-fit: contain; }
+
+.net-map .net-detail .net-links { gap: 3px; }
+.net-map .net-detail .net-links h4 { margin-bottom: 5px; }
+.net-map .net-detail .net-links button:first-child { min-height: 38px; padding: 6px 4px; font-size: 13px; font-weight: 500; }
+.net-map .net-detail .net-links button:first-child::after { content: "›"; margin-left: auto; color: var(--net-muted); font-size: 18px; font-weight: 400; }
+.net-map .net-detail .net-focus-title strong { font-size: 1.4rem; }
+.net-map .net-detail .node-facts > div { border: 0; border-left: 2px solid var(--net-line); padding: 6px 10px; }
+@media (pointer: coarse) { .net-map .net-detail .net-links button:first-child { min-height: 44px; } }
