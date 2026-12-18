@@ -398,7 +398,7 @@ function Visibility(
               ? m.hidden.filter((x) => x !== k)
               : [...m.hidden, k],
           })}
-      />Mostrar {k in labels ? labels[k as Key] : label(m.kind, k as TextKey)}
+      />Mostrar {k === "image" ? "Retrato" : k in labels ? labels[k as Key] : label(m.kind, k as TextKey)}
     </label>
   );
 }
@@ -680,9 +680,9 @@ function Configure(
           )}
           <Picker value={m.icon} set={(icon) => patch({ icon })} />
         </div>
-        {m.kind === "image" && (
+        {(["image", "npc", "enemy"].includes(m.kind)) && (
           <Upload
-            caption="Imagem de referência"
+            caption={m.kind === "image" ? "Imagem de referência" : "Retrato"}
             value={m.image ?? ""}
             set={(image) => patch({ image })}
           />
@@ -862,7 +862,7 @@ function Configure(
                 ? " · " + m.hidden.length + " oculto(s)"
                 : "")}>
             <div className="visibility-grid">
-              {[...info[m.kind], ...fields[m.kind]].map((k) => (
+              {[...info[m.kind], ...fields[m.kind], ...(["npc", "enemy"].includes(m.kind) ? ["image"] : [])].map((k) => (
                 <Visibility key={k} m={m} k={k} patch={patch} />
               ))}
             </div>
@@ -1107,6 +1107,15 @@ function moduleColor(m: Base): React.CSSProperties {
   if (!m.color || !/^#[0-9a-f]{6}$/i.test(m.color)) return {};
   return { ...paletteStyle(m.color), ...(m.kind === "counter" ? { "--counter": m.color } : {}) } as React.CSSProperties;
 }
+function CharacterProfile({ m, children }: { m: Card; children: React.ReactNode }) {
+  const portrait = m.image?.startsWith("data:image/jpeg;base64,") ? m.image : undefined;
+  if (!portrait && !m.description && !(m.kind === "npc" && m.ability)) return null;
+  return <div className={"ally-profile scene-character-profile" + (portrait ? " has-portrait" : "")}>
+    {portrait && <div className="seal"><img src={portrait} alt={m.name} /></div>}
+    <div className="scene-character-details">{children}</div>
+  </div>;
+}
+
 function SceneFact({ m, field }: { m: Card; field: TextKey }) {
   if (!m[field]) return null;
   return <div className={"sc-fact fact-" + field}>
@@ -1373,7 +1382,7 @@ function Projection(
                     )}
                     {link && m.kind === "chase" && !m.owner && <Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} />}
                     {m.kind === "npc" && (
-                      <Traits data={m.traits ?? baseTraits} />
+                      <><CharacterProfile m={m}>{info.npc.map(k => <SceneFact key={k} m={m} field={k} />)}</CharacterProfile><Traits data={m.traits ?? baseTraits} /></>
                     )}
                     {m.kind === "companion" && (
                       <Linked roster={roster} m={m} live={!!change} />
@@ -1413,13 +1422,13 @@ function Projection(
                           <SceneFact m={m} field="defense" />
                           <SceneFact m={m} field="attack" />
                         </div>}
-                        <SceneFact m={m} field="description" />
+                        <CharacterProfile m={m}><SceneFact m={m} field="description" /></CharacterProfile>
                       </>
                     ) : m.kind === "hack" ? (
                       m.defense ? <div className="hack-defense"><SceneFact m={m} field="defense" /></div> : null
                     ) : m.kind === "chase" ? (
                       info.chase.some(k => m[k]) && <div className="chase-facts">{info.chase.map(k => <SceneFact key={k} m={m} field={k} />)}</div>
-                    ) : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
+                    ) : m.kind === "npc" ? null : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
                     {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
                         <div key={k} data-state-field={k}>
