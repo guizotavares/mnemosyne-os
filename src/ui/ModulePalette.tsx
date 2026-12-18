@@ -37,12 +37,12 @@ export function ModulePalette({ value, defaultColor, onChange, onReset, label = 
       if (!panel.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpen(false);
     };
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setOpen(false); trigger.current?.focus(); } };
-    const dismiss = (event: Event) => { if (!panel.current?.contains(event.target as Node)) setOpen(false); };
+    const dismiss = (event: Event) => { if (!(event.target instanceof Node) || !panel.current?.contains(event.target)) setOpen(false); };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", key, true);
     window.addEventListener("resize", dismiss);
     window.addEventListener("scroll", dismiss, true);
-    panel.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    panel.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", key, true);
