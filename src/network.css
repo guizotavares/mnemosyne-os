@@ -535,29 +535,22 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 
 
-/* Dedicated NET destination, not the embedded scene preview or draft editor. */
-html:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
+
+/* Dedicated NET destination. Explicit canvas slot prevents size containment
+   from collapsing the React Flow root. */
+html:has(.net-page:not([hidden] *) .net-workspace),
 body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-page > .title, .net-page > .sc-pending { display: none; }
-.net-workspace { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 6px; min-height: 0; box-sizing: border-box; height: calc(100dvh - 160px); }
+.net-workspace { display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; height: calc(100dvh - 160px); min-height: 240px; }
 .net-workspace-head { display: flex; align-items: center; gap: 8px; flex: none; }
 .net-workspace-head strong { font-family: var(--ui-font-heading); font-size: 16px; margin-right: auto; }
 .net-workspace-head select { flex: 1; min-width: 0; }
-.net-workspace:has(> .net-workspace-info) { grid-template-rows: auto auto minmax(0,1fr) auto; }
 .net-workspace-info { flex: none; max-height: 20dvh; overflow: auto; padding: 8px; }
-.net-workspace > .net-map:not(.net-full) { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; }
-.net-workspace > .net-map:not(.net-full) > .net-body { flex: 1 1 auto; height: 0; min-height: 0; }
-.net-workspace .net-body { grid-template-rows: minmax(0,1fr); }
-.net-workspace .net-view { height: 100%; }
-.net-workspace .flow-frame { height: 100%; }
-.net-workspace .net-map > :not(.net-body) { flex-shrink: 0; }
-.net-workspace .net-map .net-body { flex: 1 1 0; height: auto; min-height: 0; }
-.net-workspace .net-toolbar { padding: 4px 8px; gap: 4px; }
-.net-workspace .net-detail { gap: 8px; padding: 0 10px 10px; }
-.net-workspace .net-focus { padding-block: 8px; }
-.net-workspace :is(.net-section-group,.net-links) { gap: 6px; padding-bottom: 8px; }
+.net-workspace-canvas { position: relative; flex: 1 1 0px; min-height: 120px; min-width: 0; }
+.net-workspace-canvas > .net-map:not(.net-full) { position: absolute; inset: 0; display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; }
+.net-workspace-canvas > .net-map:not(.net-full) > .net-body { flex: 1 1 0px; height: 0; min-height: 0; }
+.net-workspace-canvas .net-map > :not(.net-body) { flex-shrink: 0; }
+.net-workspace-canvas .net-toolbar { padding: 4px 8px; gap: 4px; }
+.net-workspace-canvas .net-detail { gap: 8px; padding: 0 10px 10px; }
 .net-workspace-trace { flex: none; min-width: 0; }
 .net-workspace-trace .meter { margin: 0; padding: 6px 8px; }
-@container (max-width: 760px) {
-  .net-workspace .net-map .net-body { grid-template-rows: auto minmax(0,1fr); min-height: 0; }
-}
