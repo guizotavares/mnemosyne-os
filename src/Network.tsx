@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select";
 import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
@@ -786,9 +787,9 @@ function Board(
         </div>
         {editing && (
           <div className="net-tools">
-            <select aria-label="Modelo de nó" value={category} onChange={(ev) => template(ev.target.value as Category)}>
+            <Select aria-label="Modelo de nó" value={category} onChange={(ev) => template(ev.target.value as Category)}>
               {Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </Select>
             <button className="accent" type="button" onClick={() => add()}>+ Nó</button>
             <button type="button" aria-pressed={!!source} disabled={!p && !source} onClick={() => {
               link(source ? "" : chosen);
@@ -972,7 +973,7 @@ function Board(
                           />
                         </label>
                         <label>
-                          Tipo<select
+                          Tipo<Select
                             aria-label="Tipo de nó"
                             value={p.type}
                             onChange={(ev) =>
@@ -983,7 +984,7 @@ function Board(
                             {Object.entries(types).map(([k, v]) => (
                               <option key={k} value={k}>{v}</option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                         <label className="sc-check">
                           <input
