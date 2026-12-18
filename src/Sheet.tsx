@@ -32,6 +32,12 @@ import { UiIcon } from "./ui/UiIcon";
 import "./sheet.css";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
+const vehicleTypes = ["Motocicleta", "Automóvel", "Embarcação", "Aeronave", "Veículo pesado"];
+function VehicleTypeIcon({type}: {type:string}) {
+  const t = type.toLowerCase();
+  const path = /moto/.test(t) ? <><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 5-9 5 9H5m10 0 4-9h-4M8 8h4"/></> : /barco|embarca/.test(t) ? <path d="M2 15h20l-4 5H6zM7 15V9h9l3 6M10 9V5h5"/> : /aero|helic|avião/.test(t) ? <path d="M2 5h20M12 5v5m-7 7h13l3-5-7-2H9l-4 7Zm-3-4 3 4m3 0-2 4m10-4 2 4M4 21h16"/> : /pesado|caminh|tanque/.test(t) ? <><path d="M2 5h13v12H2zM15 10h4l3 4v3h-7"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/></> : <><path d="m3 12 3-6h12l3 6v6H3zM3 12h18M6 18v3m12-3v3M6 15h2m8 0h2"/></>;
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{path}</svg>;
+}
 function ConditionIcon({ id, custom }: { id: string; custom?: Scalar }) {
   if (typeof custom === "string" && custom) return <Icon value={custom} />;
   const paths: Record<string, ReactNode> = {
@@ -780,8 +786,10 @@ export function Sheet(
         )}
         {field("vehicle", "Nome do veículo")}</div>
         <h3 className="record-form-section wide">Especificações</h3>
-        {field("vehicleType", "Tipo(s)")}
-        {field("vehicleCapacity", "Capacidade")}
+        <div className="wide vehicle-type-picker" role="group" aria-label="Tipo de veículo">
+          {vehicleTypes.map(type => <button type="button" key={type} disabled={!editable} aria-pressed={str("vehicleType") === type} onClick={() => put("vehicleType", type)}><VehicleTypeIcon type={type}/><span>{type}</span></button>)}
+          {str("vehicleType") && !vehicleTypes.includes(str("vehicleType")) && <small>Tipo anterior: {str("vehicleType")}</small>}
+        </div>
         {cap(
           "speed",
           "Velocidade inicial",
@@ -1031,7 +1039,7 @@ export function Sheet(
               ? (
                 <section className={"sheetbox" + (str("vehicleColor") ? " vehicle-colored" : "")} style={{ "--accent": /^#[0-9a-f]{6}$/i.test(str("vehicleColor")) ? str("vehicleColor") : sheetAccent } as React.CSSProperties}>
                   <h3>
-                    <Icon value={f.vehicleIcon} />
+                    {str("vehicleType") ? <span className="vehicle-type-icon"><VehicleTypeIcon type={str("vehicleType")}/></span> : <Icon value={f.vehicleIcon} />}
                     <span className="vehicle-name">{str("vehicle") || "Veículo"}</span>
                     <div className="record-color-actions">
                     {editable && <ModulePalette value={str("vehicleColor")} defaultColor={sheetAccent} onChange={color => put("vehicleColor", color)} onReset={() => put("vehicleColor", "")} />}
@@ -1046,23 +1054,13 @@ export function Sheet(
                   <p>
                     {[
                       str("vehicleType"),
-                      str("vehicleCapacity"),
                       str("vehicleMods"),
                     ].filter(Boolean).join(" · ")}
                   </p>
-                  <Meter
-                    title="Velocidade inicial"
-                    recent={latest("speed")}
-                    value={num("speed")}
-                    max={3}
-                    min={1}
-                    change={change("speed")}
-                  />
-                  <VehicleStatus
-                    data={f}
-                    recent={latest}
-                    change={editable ? put : undefined}
-                  />
+                  <div className="vehicle-dashboard">
+                    <div className="vehicle-initial"><b>Vel. inicial</b><div className="vehicle-gauge"><svg viewBox="0 0 80 72" aria-hidden="true"><path d="M13 61 A34 34 0 1 1 67 61" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="4 3"/></svg><strong>{num("speed") || 1}</strong></div><Counter title="Velocidade inicial" value={num("speed") || 1} min={1} max={3} change={change("speed")}/></div>
+                    <VehicleStatus data={f} recent={latest} change={editable ? put : undefined}/>
+                  </div>
                 </section>
               )
               : editable && (
