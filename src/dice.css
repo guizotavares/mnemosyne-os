@@ -185,7 +185,7 @@ body:has(dialog[open]) {
 .theater small {
   display: block;
   color: #c5b2f3;
-  font: 600 12px/1.7 monospace;
+  font: 600 12px/1.7 "IBM Plex Mono", monospace;
   text-align: center;
   letter-spacing: .07em;
   text-transform: uppercase;
@@ -693,7 +693,7 @@ dialog.roller.expanded {
   color: #d9d3e8;
 }
 .dice-line i {
-  font: 700 14px/22px monospace;
+  font: 700 14px/22px "IBM Plex Mono", monospace;
   text-align: center;
   width: 21px;
   background: #426cab;
