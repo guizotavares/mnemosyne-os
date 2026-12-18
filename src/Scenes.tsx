@@ -1230,7 +1230,7 @@ function Projection(
             adjust(current => autoSceneLayout((scene.modules ?? []).map(m => {
               const rect = measured.get(m.id);
               return { id: m.id, kind: m.kind, label: headings[m.kind], height: rect?.height || 180, width: rect?.width || root.clientWidth, minWidth: m.kind === "net" ? root.clientWidth : m.kind === "hack" || m.kind === "enemy" || m.kind === "chase" ? 320 : 240 };
-            }), root.clientWidth, kind => Object.keys(current.dividers).find(id => current.dividers[id] === headings[kind as Kind]) ?? "divider:" + crypto.randomUUID()));
+            }), root.clientWidth, label => Object.keys(current.dividers).find(id => current.dividers[id] === label) ?? "divider:" + crypto.randomUUID()));
           }} />}
       </> : <h2>{scene.name}</h2>}
       {saved.length > 0 && (
