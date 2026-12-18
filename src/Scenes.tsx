@@ -906,11 +906,11 @@ function Configure(
   );
 }
 const hackStatuses = ["Hackeado", "Interferido", "Sabotado", "Bloqueado", "Protegido", "Acessível"] as const;
+const hackIcons = ["check", "activity", "zap", "lock", "shield", "unlock"] as const;
 function HackStatus({ value, change, disabled = false }: { value: string; change?: (value: string) => void; disabled?: boolean }) {
-  return <div className="hack-status" role="group" aria-label="Estado do alvo">
-    {change ? hackStatuses.map((status, index) => <button key={status} type="button" data-tone={index} aria-pressed={value === status} disabled={disabled} onClick={() => change(status)}>{status}</button>)
-      : <span data-tone={hackStatuses.findIndex(status => status === value)}>{value || "—"}</span>}
-  </div>;
+  return <div className="hack-status-panel"><div className="hack-status-current" data-tone={hackStatuses.findIndex(status => status === value)}><small>ESTADO</small><strong>{hackStatuses.includes(value as typeof hackStatuses[number]) && <UiIcon name={hackIcons[hackStatuses.findIndex(status => status === value)]!} />}{value || "—"}</strong></div>{change && <div className="hack-status" role="group" aria-label="Alterar estado do alvo">
+    {hackStatuses.map((status, index) => <button key={status} type="button" data-tone={index} aria-pressed={value === status} disabled={disabled} onClick={() => change(status)}><UiIcon name={hackIcons[index]!} />{status}</button>)}
+  </div>}</div>;
 }
 function LiveState(
   { field, state, send }: { field: Key; state: State; send?: Send },
@@ -1254,6 +1254,7 @@ function Projection(
                 {items.map((m) => (
                   <section
                     style={moduleColor(m)}
+                    data-hack-status={m.kind === "hack" ? m.states.status?.value : undefined}
                     data-layout-card={flat ? m.id : undefined}
                     className={"scene-card ui-scene-card " + m.kind + (m.color ? " module-colored" : "") +
                       (m.visible === false ? " secret" : "")}
