@@ -532,7 +532,7 @@ export function Sheet(
       >
         <div className="recordhead">
           <span aria-hidden="true">
-            {(type === "contact" || type === "companion") && data.portrait ? <Portrait value={data.portrait} fallback={name.charAt(0)} /> : data.icon ? <Icon value={data.icon} /> : ({
+            {data.icon ? <Icon value={data.icon} /> : ({
               implant: "⬡",
               experience: "✦",
               weapon: "◎",
