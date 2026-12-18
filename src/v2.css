@@ -640,8 +640,8 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .folder-style-body .accent { width: 100%; }
 .model-folder h3 button {
   display: flex; align-items: center; gap: .5rem; width: 100%;
-  text-align: left; padding: .4rem .55rem; min-height: 36px;
-  font: 600 .78rem/1.3 system-ui,sans-serif; letter-spacing: .04em; text-transform: uppercase; color: inherit; background: transparent;
+  text-align: left; padding: .45rem .55rem; min-height: 40px;
+  font: 600 1rem/1.3 Oswald,sans-serif; letter-spacing: .035em; text-transform: uppercase; color: inherit; background: transparent;
   border: 0;
 }
 .model-folder h3 button svg { flex: none; }
@@ -655,6 +655,11 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 }
 .model-library .model-card:hover { background: var(--surface); }
 .model-card-heading { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.model-item-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--mnemosyne-accent, var(--muted)); }
+.model-item-icon .gi { width: 18px; height: 18px; }
+.model-identity-tools { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 6px; color: var(--muted); font-size: .75rem; }
+.model-identity-tools .gi-picker { display: contents; }
+.model-identity-tools .gi-panel { position: static; grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .model-card-label { display: grid; gap: 1px; flex: 1; min-width: 0; }
 .model-card-label :is(strong,small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .model-card-label strong { font: 500 .95rem/1.3 Oswald,sans-serif; }
