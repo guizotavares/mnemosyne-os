@@ -65,113 +65,173 @@ with sync_playwright() as pw:
     toolbar = page.get_by_role("group", name="Organização da cena")
     expect(toolbar).to_be_visible()
     grid = page.locator(".scene-grid-custom")
-    family = grid.locator('[data-layout-family="enemy"]')
-    cards = family.locator("[data-layout-card]")
+    def block(id, view=page):
+        return view.locator(f'[data-recursive-block="{id}"]')
 
-    def order():
-        return cards.evaluate_all("(els) => els.map(el => el.dataset.layoutCard)")
+    def order(view=page):
+        return view.locator(".scene-grid-recursive > [data-recursive-block]").evaluate_all(
+            "(els) => els.map(el => el.dataset.recursiveBlock)")
 
-    def groups():
-        return grid.locator(":scope > [data-layout-family]").evaluate_all("(els) => els.map(el => el.dataset.layoutFamily)")
+    def visible_order():
+        return grid.locator(":scope > [data-recursive-block]:visible").evaluate_all(
+            "(els) => els.map(el => el.dataset.recursiveBlock)")
 
-    toolbar.get_by_label("Colunas da cena").select_option("3")
-    page.get_by_label("Largura de Inimigos").select_option("3")
-    assert grid.evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ').length") == 3
-    assert family.locator(".scene-section-items").evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ').length") == 3
-    page.get_by_label("Largura de Sentinela").select_option("2")
-    if os.environ.get("MN_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["MN_SHOTS"], "scene-layout-edit.png"), full_page=True)
-    assert cards.first.evaluate("el => getComputedStyle(el).gridColumnStart") == "span 2"
+    def drag(source, target, edge):
+        grip = block(source).locator(".scene-layout-grip")
+        grip.scroll_into_view_if_needed()
+        origin = grip.bounding_box()
+        dest = block(target).bounding_box()
+        x, y = origin["x"] + origin["width"]/2, origin["y"] + origin["height"]/2
+        tx, ty = dest["x"] + dest["width"]/2, dest["y"] + dest["height"]/2
+        if edge == "right": tx = dest["x"] + dest["width"] - 2
+        if edge == "left": tx = dest["x"] + 2
+        if edge == "above": ty = dest["y"] + 2
+        if edge == "below": ty = dest["y"] + dest["height"] - 2
+        assert 0 < ty < page.viewport_size["height"], (source, target, dest, page.viewport_size)
+        before = order()
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(tx, ty, steps=12)
+        expect(page.locator(".scene-layout-marker")).to_have_count(1)
+        expect(page.locator(".scene-layout-preview")).to_have_count(1)
+        if source.startswith("divider:") or target.startswith("divider:"):
+            marker = page.locator(".scene-layout-marker").bounding_box()
+            assert abs(marker["width"] - grid.bounding_box()["width"]) < 2
+        assert order() == before, "Board moved before release"
+        page.mouse.up()
+        expect(page.locator(".scene-layout-marker")).to_have_count(0)
+        expect(page.locator(".scene-layout-preview")).to_have_count(0)
 
-    # Keyboard and pointer reordering preserve exactly one family header.
-    page.get_by_label("Mover Sentinela", exact=True).press("ArrowRight")
-    assert order() == ["enemy-b", "enemy-a", "enemy-c"]
-    grip = page.get_by_label("Mover Guardião", exact=True)
-    grip.scroll_into_view_if_needed()
-    origin = grip.bounding_box()
-    target = family.locator('[data-layout-card="enemy-a"]').bounding_box()
-    page.mouse.move(origin["x"] + origin["width"] / 2, origin["y"] + origin["height"] / 2)
-    page.mouse.down()
-    page.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2, steps=12)
-    page.mouse.up()
-    assert order() == ["enemy-a", "enemy-b", "enemy-c"]
-    page.get_by_label("Mover Inimigos", exact=True).press("ArrowUp")
-    assert groups()[0] == "enemy"
-    assert not writes
-
+    # The old automatic family's title is not duplicated in custom mode.
+    expect(page.get_by_role("button", name="Inimigos", exact=True)).to_have_count(0)
+    expect(grid.locator(".scene-card")).to_have_count(len(snapshot["modules"]))
+    original = order()
+    drag("enemy-b", "enemy-a", "left")
+    assert order().index("enemy-b") < order().index("enemy-a")
+    toolbar.get_by_role("button", name="Desfazer").click()
+    assert order() == original
+    page.keyboard.press("Control+Shift+z")
+    assert order().index("enemy-b") < order().index("enemy-a")
+    page.keyboard.press("Control+z")
+    assert order() == original
     toolbar.get_by_role("button", name="Cancelar").click()
     expect(grid).to_have_count(0)
+
+    # Create two sections. Move the first boundary to the start using keyboard.
     organize.click()
-    page.get_by_label("Mover Inimigos", exact=True).press("ArrowUp")
-    page.get_by_label("Mover Sentinela", exact=True).press("ArrowRight")
+    toolbar.get_by_role("button", name="+ Divisor").click()
+    divider = grid.locator(".scene-flat-divider").first
+    first_id = divider.get_attribute("data-recursive-block")
+    divider.get_by_label("Título do divisor").fill("Combate")
+    for _ in range(len(snapshot["modules"])):
+        divider.get_by_role("button", name="Mover Combate").press("ArrowUp")
+    assert order()[0] == first_id
+    toolbar.get_by_role("button", name="+ Divisor").click()
+    second = grid.locator(".scene-flat-divider").last
+    second_id = second.get_attribute("data-recursive-block")
+    second.get_by_label("Título do divisor").fill("Investigação")
+    # Move to a root-row boundary before the last card.
+    drag(second_id, order()[-2], "above")
+    assert order().index(second_id) < len(order()) - 1
+    expected = order()
+    first_members = expected[1:expected.index(second_id)]
+    assert len(first_members) > 0
     toolbar.get_by_role("button", name="Concluir").click()
     expect(toolbar).to_have_count(0)
-    expect(page.locator(".scene-layout-grip")).to_have_count(0)
-    assert order() == ["enemy-b", "enemy-a", "enemy-c"]
-    assert groups()[0] == "enemy"
+    expect(grid.locator(".scene-layout-grip")).to_have_count(0)
+    assert order() == expected
     assert not writes
-    if os.environ.get("MN_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["MN_SHOTS"], "scene-layout-play.png"), full_page=True)
 
-    # Canonical resource update does not move or duplicate cards.
-    before = order()
-    sentinela = family.locator('[data-layout-card="enemy-a"]')
+    # Collapse without changing order, rendering or resource state of another section.
+    section = grid.get_by_role("button", name="Combate", exact=False)
+    # Collapsing must preserve the mounted module element, not merely restore its data.
+    block(first_members[0]).evaluate("el => el.dataset.testIdentity = 'still-mounted'")
+    section.click()
+    expect(section).to_have_attribute("aria-expanded", "false")
+    expect(block(first_members[0])).to_have_attribute("data-test-identity", "still-mounted")
+    assert visible_order() == [id for id in expected if id not in first_members]
+    assert order() == expected
+    expect(grid.get_by_role("button", name="Investigação", exact=True)).to_have_attribute("aria-expanded", "true")
+    page.reload()
+    expect(grid).to_be_visible()
+    section = grid.get_by_role("button", name="Combate", exact=False)
+    expect(section).to_have_attribute("aria-expanded", "false")
+    assert order() == expected
+    assert visible_order() == [id for id in expected if id not in first_members]
+    organize.click()
+    expect(grid.locator(".scene-card:visible")).to_have_count(len(snapshot["modules"]))
+    toolbar.get_by_role("button", name="Cancelar").click()
+    expect(section).to_have_attribute("aria-expanded", "false")
+    section.click()
+    expect(section).to_have_attribute("aria-expanded", "true")
+    assert visible_order() == expected
+
+    # Existing live mechanics, dock and NET still work on the saved layout.
+    sentinela = block("enemy-a")
     sentinela.get_by_role("button", name="Fôlego perdido 4", exact=True).click()
     expect(sentinela.get_by_role("button", name="Fôlego perdido 4", exact=True)).to_have_attribute("aria-pressed", "true")
     assert len(writes) == 1 and writes[0]["p_module"] == "enemy-a"
-    assert order() == before
+    assert order() == expected
     page.get_by_role("button", name="Abrir Netrunning", exact=True).click()
     expect(grid).to_have_count(0)
     expect(page.locator(".net-workspace .net-map")).to_be_visible()
     page.get_by_test_id("fixture-toggle-net").click()
     expect(grid).to_be_visible()
-    assert order() == before
-    assert groups()[0] == "enemy"
+    assert order() == expected
     sentinela.get_by_role("button", name="Guardar Sentinela").click()
-    assert order() == ["enemy-b", "enemy-c"]
+    expect(sentinela).to_have_count(0)
     page.get_by_role("button", name="Restaurar Sentinela").click()
-    assert order() == before
+    assert order() == expected
     snapshot["modules"].append(enemy("enemy-d", "Novo"))
     snapshot["seq"] += 1
     page.evaluate("window.dispatchEvent(new Event('mn-sync'))")
-    expect(cards).to_have_count(4)
-    assert order() == before + ["enemy-d"]
+    expect(block("enemy-d")).to_be_visible()
+    assert order() == expected + ["enemy-d"]
     snapshot["modules"] = [m for m in snapshot["modules"] if m["id"] != "enemy-b"]
     snapshot["seq"] += 1
     page.evaluate("window.dispatchEvent(new Event('mn-sync'))")
-    expect(cards).to_have_count(3)
-    assert order() == ["enemy-a", "enemy-c", "enemy-d"]
+    expect(block("enemy-b")).to_have_count(0)
+    expected = [id for id in expected if id != "enemy-b"] + ["enemy-d"]
 
-    # Check layout in normal and edit mode across desktop, tablet and phone.
+    # Geometry and controls fit desktop, tablet and phone: no overlapping blocks.
     for width in (1920, 1440, 1024, 768, 390, 320):
         page.set_viewport_size({"width": width, "height": 1000})
         for editing in (False, True):
             if editing:
                 organize.click()
-            expect(page.get_by_role("button", name="Inimigos", exact=True)).to_have_count(1)
             expect(grid.locator(".scene-card.companion .ally-score")).to_have_count(5)
+            page.wait_for_timeout(100)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (width, editing)
-            assert grid.evaluate("""el => [...el.querySelectorAll('.scene-card')].every(card => {
-                const r = card.getBoundingClientRect(), root = el.getBoundingClientRect();
-                return r.left >= root.left - 1 && r.right <= root.right + 1 && card.scrollWidth <= card.clientWidth + 1;
-            })"""), (width, editing)
+            assert grid.evaluate("""el => {
+                const rects = [...el.querySelectorAll(':scope > [data-recursive-block]:not([hidden])')].map(card => card.getBoundingClientRect());
+                const root = el.getBoundingClientRect();
+                return rects.every((r, i) => r.left >= root.left - 1 && r.right <= root.right + 1 &&
+                  rects.slice(i+1).every(s => r.right <= s.left+1 || s.right <= r.left+1 || r.bottom <= s.top+1 || s.bottom <= r.top+1));
+            }"""), (width, editing)
             if editing:
                 toolbar.get_by_role("button", name="Cancelar").click()
     page.set_viewport_size({"width": 1440, "height": 1000})
+    if os.environ.get("MN_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["MN_SHOTS"], "scene-layout-play.png"), full_page=True)
     organize.click()
+    grid.get_by_role("button", name="Remover divisor Combate").click()
+    expect(block(first_id)).to_have_count(0)
+    assert order() == [id for id in expected if id != first_id]
+    toolbar.get_by_role("button", name="Desfazer").click()
+    assert order() == expected
     toolbar.get_by_role("button", name="Restaurar automático").click()
     expect(grid).to_have_count(0)
     expect(page.get_by_role("button", name="Inimigos", exact=True)).to_have_count(1)
     assert len(writes) == 1
 
-    # Player projection keeps the existing UI. No layout controls or state.
+    # Player view retains existing fixed UI.
     page.goto(base + "/tests/fixtures/scenes.html?live&player")
     expect(page.get_by_role("heading", name="Operação Vermelha")).to_be_visible()
     expect(organize).to_have_count(0)
     expect(grid).to_have_count(0)
     assert not errors, errors
 
-    # Real touch pointer capture on a narrow screen; not synthetic DOM events.
+    # Real touch pointer capture on a narrow screen, not synthetic DOM events.
     phone = browser.new_context(viewport={"width": 390, "height": 900}, has_touch=True, reduced_motion="reduce")
     touch = phone.new_page()
     touch.route("**/*", rpc)
@@ -181,17 +241,17 @@ with sync_playwright() as pw:
     first = touch.get_by_label("Mover Câmera", exact=True)
     first.scroll_into_view_if_needed()
     a = first.bounding_box()
-    b = touch.locator('[data-layout-card="hack-b"]').bounding_box()
+    b = block("hack-b", touch).bounding_box()
     cdp = phone.new_cdp_session(touch)
     x, y = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2
-    tx, ty = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-    assert 0 < ty < 900
+    tx, ty = b["x"] + b["width"] / 2, b["y"] + b["height"] - 2
+    assert 0 < ty < 900, b
     cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
     for i in range(1, 9):
         cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + (tx-x)*i/8, "y": y + (ty-y)*i/8}]})
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-    expect(touch.locator('[data-layout-family="hack"] [data-layout-card]').first).to_have_attribute("data-layout-card", "hack-b")
+    assert order(touch).index("hack-b") < order(touch).index("hack-a")
     assert len(writes) == 1
     phone.close()
     browser.close()
-    print("PASS scene layout: mouse, touch, keyboard, widths, cancel/reset, live edits, NET, dock, module changes, 6 widths and player isolation")
+    print("PASS recursive scene layout: mouse, touch, keyboard, undo/redo, sections, reload, live edits, NET, dock, module changes, 6 widths and player isolation")

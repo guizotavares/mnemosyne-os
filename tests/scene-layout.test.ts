@@ -1,45 +1,66 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardSpan, familySpan, moveId, orderedIds, resolveLayout, updateGroup } from "../src/sceneLayout.ts";
+import { fromRows, ids } from "../src/recursiveSceneLayout.ts";
+import { addDivider, beginLayout, collapsedMembers, moveBlock, recordLayout, redoLayout, removeDivider, resolveLayout, sectionMembers, toggleDivider, undoLayout } from "../src/sceneLayout.ts";
 
-const groups = [
-  { kind: "enemy", ids: ["a", "b", "c"], wide: false },
-  { kind: "counter", ids: ["d"], wide: false },
-  { kind: "hack", ids: ["e", "f"], wide: true },
-];
+const groups = [{ ids: ["a", "b", "c"] }, { ids: ["d", "e"] }];
+const initial = resolveLayout(groups);
 
-test("layout order is stable, deduplicated and reconciles only available identifiers", () => {
-  assert.deepEqual(orderedIds(["a", "b", "c", "d"], ["b", "b", "gone", "a"]), ["b", "a", "c", "d"]);
-  assert.deepEqual(moveId(["a", "b", "c"], "a", "c"), ["b", "c", "a"]);
-  assert.deepEqual(moveId(["a", "b", "c"], "c", "a"), ["c", "a", "b"]);
-  assert.deepEqual(moveId(["a", "b"], "a", "other"), ["a", "b"]);
+test("automatic starting tree preserves the original two-card rows", () => {
+  assert.deepEqual(initial.tree, fromRows([["a", "b"], ["c"], ["d", "e"]]));
+  assert.deepEqual(resolveLayout(groups, initial), initial);
 });
 
-test("reorder is immutable; added and removed cards reconcile without disturbing existing order", () => {
-  const initial = resolveLayout(groups);
-  const customized = updateGroup(initial, "enemy", { order: ["c", "b", "a"], widths: { a: 1, b: 2, c: 1 } });
-  const next = resolveLayout([{ ...groups[0], ids: ["a", "c", "new"] }, groups[1], groups[2]], customized);
-  assert.deepEqual(initial.groups.enemy.order, ["a", "b", "c"]);
-  assert.deepEqual(next.groups.enemy.order, ["c", "a", "new"]);
-  assert.deepEqual(next.groups.enemy.widths, { a: 1, c: 1, new: 1 });
-  assert.deepEqual(next.order, initial.order);
+test("section membership follows root rows, preserving nested columns", () => {
+  let layout = addDivider(initial, "divider:one", "Combat");
+  layout = moveBlock(layout, "divider:one", "a", "above");
+  layout = addDivider(layout, "divider:two", "Investigation");
+  layout = moveBlock(layout, "divider:two", "d", "above");
+  layout = moveBlock(layout, "c", "a", "below");
+  assert.deepEqual([...sectionMembers(layout)], [
+    ["divider:one", ["a", "c", "b"]],
+    ["divider:two", ["d", "e"]],
+  ]);
+  const collapsed = toggleDivider(layout, "divider:one");
+  assert.deepEqual([...collapsedMembers(collapsed)], ["a", "c", "b"]);
+  assert.equal(collapsed.tree, layout.tree);
+  assert.deepEqual(toggleDivider(collapsed, "divider:one"), layout);
 });
 
-test("column changes clamp displayed spans without losing preferred widths", () => {
-  const initial = resolveLayout(groups);
-  const wide = { ...updateGroup(initial, "enemy", { span: 3, widths: { a: 3, b: 1, c: 1 } }), columns: 3 as const };
-  assert.equal(familySpan(wide, groups[0]), 3);
-  assert.equal(cardSpan(wide, groups[0], "a"), 3);
-  const narrow = { ...wide, columns: 1 as const };
-  assert.equal(familySpan(narrow, groups[0]), 1);
-  assert.equal(cardSpan(narrow, groups[0], "a"), 1);
-  assert.equal(cardSpan({ ...narrow, columns: 3 }, groups[0], "a"), 3);
-  assert.equal(familySpan(wide, groups[2]), 3);
-  assert.equal(cardSpan(wide, groups[2], "e"), 1);
+test("moving and deleting boundaries never deletes cards", () => {
+  let layout = addDivider(initial, "divider:x");
+  layout = moveBlock(layout, "divider:x", "d", "above");
+  layout = toggleDivider(layout, "divider:x");
+  assert.deepEqual([...collapsedMembers(layout)], ["d", "e"]);
+  layout = moveBlock(layout, "a", "divider:x", "below");
+  assert.deepEqual([...collapsedMembers(layout)], ["a", "d", "e"]);
+  const removed = removeDivider(layout, "divider:x");
+  assert.deepEqual(ids(removed.tree).sort(), ["a", "b", "c", "d", "e"]);
+  assert.deepEqual(removed.collapsed, []);
+  assert.deepEqual(removed.dividers, {});
 });
 
-test("single cards fill the width of their family", () => {
-  const initial = resolveLayout(groups);
-  const wide = updateGroup(initial, "counter", { span: 2 });
-  assert.equal(cardSpan(wide, groups[1], "d"), 2);
+test("empty and consecutive sections are independently collapsible", () => {
+  const layout = addDivider(addDivider(initial, "divider:a"), "divider:b");
+  assert.deepEqual([...sectionMembers(layout)], [["divider:a", []], ["divider:b", []]]);
+  assert.deepEqual([...collapsedMembers(toggleDivider(layout, "divider:a"))], []);
+});
+
+test("module reconciliation retains the layout and appends new modules", () => {
+  const layout = moveBlock(addDivider(initial, "divider:x"), "divider:x", "a", "above");
+  const next = resolveLayout([{ ids: ["a", "c", "d", "e", "new"] }], toggleDivider(layout, "divider:x"));
+  assert.deepEqual(ids(next.tree), ["divider:x", "a", "c", "d", "e", "new"]);
+  assert.deepEqual([...collapsedMembers(next)], ["a", "c", "d", "e", "new"]);
+});
+
+test("undo/redo stores immutable snapshots, ignores no-ops and invalidates redo", () => {
+  const history = beginLayout(initial);
+  assert.equal(recordLayout(history, resolveLayout(groups, initial)), history);
+  const changed = recordLayout(history, addDivider(initial, "divider:x"));
+  const undone = undoLayout(changed);
+  assert.equal(undone.present, initial);
+  assert.deepEqual(redoLayout(undone), changed);
+  assert.deepEqual(recordLayout(undone, addDivider(initial, "divider:y")).future, []);
+  assert.equal(undoLayout(history), history);
+  assert.equal(redoLayout(history), history);
 });

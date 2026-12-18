@@ -1,0 +1,26 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { decodeLayout } from "../src/sceneLayoutStorage.ts";
+import { fromRows, leaf, move, ids } from "../src/recursiveSceneLayout.ts";
+import { resolveLayout } from "../src/sceneLayout.ts";
+test("valid recursive layout survives serialization",()=>{
+ const tree=move(fromRows([["a","b"],["c"]]),"c","a","below");
+ const value={version:1,tree,dividers:{},collapsed:[]};
+ assert.deepEqual(decodeLayout(JSON.parse(JSON.stringify(value))),value);
+});
+test("invalid versions and duplicate IDs are rejected",()=>{
+ assert.equal(decodeLayout({version:2,tree:null,dividers:{}}),undefined);
+ assert.equal(decodeLayout({version:1,tree:{kind:"vertical",children:[leaf("a"),leaf("a")]},dividers:{}}),undefined);
+});
+test("nested dividers are rejected",()=>{
+ assert.equal(decodeLayout({version:1,tree:fromRows([["a","divider:x"]]),dividers:{"divider:x":"X"}}),undefined);
+});
+test("old v1 layouts default to expanded sections and preserve the original tree", () => {
+ const tree=fromRows([["divider:x"],["b","a"],["c"]]);
+ const previous={version:1,tree,dividers:{"divider:x":"X"}};
+ const restored=decodeLayout(previous)!;
+ assert.deepEqual(restored,{...previous,collapsed:[]});
+ assert.deepEqual(resolveLayout([{ids:["a","b","c"]}],restored).tree,tree);
+ assert.deepEqual(decodeLayout({...previous, collapsed:["divider:x"]})?.collapsed,["divider:x"]);
+ assert.equal(decodeLayout({...previous,collapsed:["a"]}),undefined);
+});
