@@ -519,3 +519,17 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M10.6 10.7a2 2 0 002.7 2.7M9.9 5.2A11 11 0 0112 5c6 0 10 7 10 7a18 18 0 01-3 3.7M6.2 6.2C3.5 8.2 2 12 2 12s4 7 10 7a10 10 0 004-.8'/%3E%3C/svg%3E") center/contain no-repeat;
 }
+
+/* Desktop inspector collapses without unmounting the network or its selection. */
+.net-map .net-detail-toggle { display: none; }
+@container (min-width: 761px) {
+  .net-map .net-detail-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; }
+  .net-map .net-body { grid-template-columns: minmax(0,1fr) clamp(255px,30%,416px); transition: grid-template-columns 220ms ease; }
+  .net-map.net-full .net-body { grid-template-columns: minmax(0,1fr) clamp(300px,27vw,416px); }
+  .net-map .net-body > .net-detail { transition: opacity 150ms ease, visibility 150ms; }
+  .net-map .net-body.net-detail-collapsed { grid-template-columns: minmax(0,1fr) 0px; }
+  .net-map .net-detail-collapsed > .net-detail { opacity: 0; visibility: hidden; padding-inline: 0; border-left-width: 0; overflow: hidden; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .net-map .net-body, .net-map .net-body > .net-detail { transition: none; }
+}
