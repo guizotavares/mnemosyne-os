@@ -1599,3 +1599,12 @@
 .scene-grid .module-section .ui-scene-card.enemy.module-colored { border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border)); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack.module-colored,
 .module-stack .quickhack-edit .scene-card.hack.module-colored { background: color-mix(in srgb, var(--color) 7%, var(--ui-surface)); }
+
+/* Ability accents inherit the module unless explicitly customized. */
+.ui-scene-card.enemy .enemy-advantage.ability-accent,
+.ui-scene-card .module-edit .ability.ability-accent {
+  border-inline-start: 2px solid var(--ability-accent);
+  background: color-mix(in srgb, var(--ability-accent) 6%, var(--ui-surface-raised));
+}
+.ui-scene-card.enemy .enemy-advantage.ability-accent :is(strong,.advantage-icon),
+.ui-scene-card .ability-accent .ability-toggle { color: color-mix(in srgb, var(--ability-accent) 82%, var(--ui-text)); }
