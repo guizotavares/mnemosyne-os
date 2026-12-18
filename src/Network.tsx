@@ -1,3 +1,6 @@
+import { RichTextEditor } from "./RichTextEditor";
+import { RichTextView } from "./RichTextView";
+import { plainRichText } from "./richText";
 import { useLayerBack } from "./useLayerBack";
 import { persist, read } from "./local";
 import { Icon, Picker } from "./Icons";
@@ -55,7 +58,7 @@ function width(n: Point) {
   return n.width ??
     Math.max(
       n.type === "ice" ? 300 : W,
-      Math.min(440, 180 + Math.max(n.name.length * 7, notes(n).length * 1.4)),
+      Math.min(440, 180 + Math.max(n.name.length * 7, plainRichText(notes(n)).length * 1.4)),
     );
 }
 function health(n: Point) {
@@ -114,12 +117,7 @@ function NodeOptions(
       <div className="net-section-group">
         <h4>Descrição</h4>
         <label>
-          Anotações<textarea
-            value={notes(p)}
-            rows={4}
-            maxLength={8100}
-            onChange={(e) => patch({ annotations: e.target.value })}
-          />
+          Anotações<RichTextEditor label="Anotações do nó" value={notes(p)} onChange={v => patch({ annotations: v })} onBlur={() => {}} />
         </label>
       </div>
       <div className="net-section-group">
@@ -309,7 +307,7 @@ const Station = memo(
         style={{
           "--node": p.visible && p.access === "locked" ? "#a0a1ac" : p.color,
         } as CSSProperties}
-        title={[p.name, p.defense, notes(p)].filter(
+        title={[p.name, p.defense, plainRichText(notes(p))].filter(
           Boolean,
         ).join(" · ")}
       >
@@ -321,7 +319,7 @@ const Station = memo(
           </div>
         </div>
         <div className="node-info nowheel nodrag">
-          {notes(p) && <div className="node-notes">{notes(p)}</div>}
+          {notes(p) && <div className="node-notes"><RichTextView value={notes(p)} /></div>}
           <NodeFacts p={p} />
           <NodeMeters p={p} />
         </div>
@@ -1154,7 +1152,7 @@ function NodeDetail(
           </label>
         )}
       </div>
-      {notes(p) && <div className="net-section-group"><h4>Descrição</h4><p className="net-description">{notes(p)}</p></div>}
+      {notes(p) && <div className="net-section-group"><h4>Descrição</h4><div className="net-description"><RichTextView value={notes(p)} /></div></div>}
       {(p.defense || (p.type === "ice" && p.attack) || p.type === "ice" || !!p.controls?.length) && (
         <div className="net-section-group">
           <h4>Mecânica</h4>
