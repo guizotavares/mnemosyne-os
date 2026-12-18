@@ -928,11 +928,14 @@ body:has(.drawer[open]) {
 }
 .sheet .ranges .ui-select-trigger {
   padding: 4px 0;
+  justify-content: center;
   font: bold 14px "IBM Plex Mono", monospace;
   text-align: center;
   min-height: 36px;
   color: #eee;
 }
+.sheet .ranges .ui-select-trigger > svg { display: none; }
+.sheet .ranges .ui-select-value { text-align: center; }
 .sheet .ranges .positive > .ui-select-trigger {
   color: #72d6a3;
   background: #203632;
