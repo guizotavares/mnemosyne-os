@@ -49,7 +49,8 @@ export function Ranges(
   return (
     <div className="ranges wide">
       {["CC", "C", "M", "L"].map((label) => {
-        const key = label.toLowerCase(), v = String(card[key] ?? "");
+        const key = label.toLowerCase(), raw = String(card[key] ?? "").trim();
+        const v = !raw || raw === "—" || raw === "–" || raw === "-" ? "0" : raw;
         return (
           <label key={key}>
             {label}
@@ -60,7 +61,6 @@ export function Ranges(
               value={v}
               onChange={(e) => change?.(key, e.target.value)}
             >
-              <option value="">—</option>
               {(v && !values.includes(v) ? [...values, v] : values).map((x) => (
                 <option className={tone(x)} key={x}>{x}</option>
               ))}
