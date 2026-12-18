@@ -464,7 +464,8 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .session-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
 .session-panel .session-tabs { border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
 .session-tabs [aria-pressed=true] { border-color: var(--violet); color: var(--violet); }
-.session-panel :is(input:not([type=checkbox]), textarea, select) { color: inherit; background: var(--input); border: 1px solid var(--line); padding: .6rem; width: 100%; }
+.session-panel :is(input:not([type=checkbox]), textarea, select) { color: var(--ui-text); background: var(--ui-surface-raised); border: 1px solid var(--ui-border-control); border-radius: var(--ui-radius-control); padding: var(--ui-space-2) var(--ui-space-3); min-height: var(--ui-control-height); width: 100%; box-sizing: border-box; }
+.session-panel :is(input,textarea,select,button,summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .session-panel form { display: grid; gap: .65rem; }
 .session-panel form details > :is(select,textarea) { margin-top: .35rem; }
 .feed .filter-toggle { width: fit-content; padding: .45rem .7rem; list-style: none; }
@@ -662,7 +663,7 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .model-card-label small { color: var(--muted); font-size: .75rem; }
 .model-card-heading button, .model-card .organize-model > summary {
   color: var(--muted); background: transparent; border: 0;
-  padding: 0; width: 32px; min-width: 32px; min-height: 32px;
+  padding: 0; width: var(--ui-control-height); min-width: var(--ui-control-height); min-height: var(--ui-control-height);
   display: grid; place-items: center; font-size: 1.1rem; cursor: pointer;
 }
 .model-library .model-card-heading button[aria-pressed=true] { color: var(--yellow); }
