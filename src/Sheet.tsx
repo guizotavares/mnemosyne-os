@@ -252,13 +252,13 @@ export function Sheet(
         set={(v) => put(k, { ...store.rows(id)[k] as Card, icon: v })}
       />
     );
+    const identity = (name: string) => <div className="record-form-identity wide">{c("name", name)}{icon}</div>;
     switch (type) {
       case "contact":
       case "companion":
         return (
           <>
-            {c("name", "Nome")}
-            {icon}
+            {identity("Nome")}
             {c("bond", "Vínculo", "longWide")}
             {c("aid", "Auxílio", "longWide")}
             {c("flaw", "Defeito", "longWide")}
@@ -287,8 +287,7 @@ export function Sheet(
       case "melee":
         return (
           <>
-            {c("name", "Arma branca")}
-            {icon}
+            {identity("Arma branca")}
             {c("effect", "Descrição", "longWide")}
             <Mods
               value={String(record?.mods ?? "")}
@@ -301,8 +300,7 @@ export function Sheet(
       case "weapon":
         return (
           <>
-            {c("name", "Arma")}
-            {icon}
+            {identity("Arma")}
             {ranges(k)}
             {c("factory", "Anotações", "long")}
             <Mods
@@ -319,18 +317,16 @@ export function Sheet(
       case "item":
         return (
           <>
-            {c("name", "Item")}
-            {icon}
-            {c("stored", "Guardado", "check")}
+            {identity("Item")}
             {c("quantity", "Quantidade", "num")}
+            {c("stored", "Guardado", "check")}
             {c("effect", "Efeito / Melhorias / Capacidade", "long")}
           </>
         );
       case "condition":
         return (
           <>
-            {c("name", "Condição")}
-            {icon}
+            {identity("Condição")}
             {c("effect", "Penalidade / Efeito")}
             {c("active", "Ativa", "check")}
           </>
@@ -338,8 +334,7 @@ export function Sheet(
       case "advantage":
         return (
           <>
-            {c("name", "Vantagem")}
-            {icon}
+            {identity("Vantagem")}
             <div className="wide palette">
               Cor da vantagem{" "}
               {Object.entries(colors).map(([name, color]) => (
@@ -363,8 +358,7 @@ export function Sheet(
       case "experience":
         return (
           <>
-            {c("name", "Experiência")}
-            {icon}
+            {identity("Experiência")}
             {c("type", "Tipo", [
               "Conquista",
               "Cicatriz",
@@ -378,11 +372,10 @@ export function Sheet(
       case "implant":
         return (
           <>
+            {identity("Implante")}
             {c("category", "Categoria", categories)}
-            {c("name", "Implante")}
-            {icon}
             {c("charge", "Carga resultante", "num")}
-            <label className="check">
+            <div className="record-form-flags wide"><label className="check">
               <input
                 type="checkbox"
                 disabled={!editable}
@@ -404,7 +397,7 @@ export function Sheet(
             {record?.variant === "Update" && (
               <small>Versão anterior · Update</small>
             )}
-            {c("damaged", "Avaria", "check")}
+            {c("damaged", "Avaria", "check")}</div>
 
             {c("effect", "Efeito original / Frequência", "long")}
 
@@ -414,8 +407,7 @@ export function Sheet(
       case "armor":
         return (
           <>
-            {c("name", "Nome")}
-            {icon}
+            {identity("Nome")}
             {c("effect", "Observações", "long")}
             {c("mods", "Modificações", "long")}
           </>
@@ -423,8 +415,7 @@ export function Sheet(
       default:
         return (
           <>
-            {c("name", "Modelo")}
-            {icon}
+            {identity("Modelo")}
 
             {c("effect", "Efeito", "long")}
             {c("mods", "Modificações", "long")}
@@ -1120,7 +1111,7 @@ export function Sheet(
       </div>
       {panel && (
         <Panel title={panels[panel]?.[0] ?? labels[type]} close={close} className="sheet-drawer">
-          <div className="formgrid">
+          <div className={"formgrid" + (panel.includes(":") ? " record-form" : "")}>
             {panels[panel]?.[1] ?? card(panel)}
           </div>
           {store.edits.size > 0 && (
