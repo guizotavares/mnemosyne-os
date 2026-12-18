@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
 import { usePending } from "./useAppLifecycle";
@@ -826,7 +827,7 @@ function Configure(
                     }}><UiIcon name="copy" /></Button>
                   <Button variant="danger" className="ui-icon-button" aria-label="Remover capacidade" title="Remover vantagem"
                     onClick={() => {
-                      if (confirm("Remover capacidade?")) {
+                      if (await confirmAction("Remover capacidade?")) {
                         setActiveAbility(null);
                         updateAbilities(abilities.filter((_, j) => i !== j));
                       }
@@ -1741,7 +1742,7 @@ export default function Scenes(
     const question = live
       ? "Encerrar “" + d.name + "” para todos e excluir a cena e o rascunho?"
       : "Excluir a cena “" + d.name + "” e todos os seus módulos?";
-    if (!confirm(question + " Esta ação não pode ser desfeita.")) return;
+    if (!await confirmAction(question + " Esta ação não pode ser desfeita.")) return;
     lock(true);
     fail("");
     tell("");
@@ -1817,9 +1818,9 @@ export default function Scenes(
       window.removeEventListener("mn-draft-undo", mobile);
     };
   }, [active, mode, draft, busy]);
-  function edit(saved: Draft, copy = false) {
+  async function edit(saved: Draft, copy = false) {
     const d = { ...saved, modules: saved.modules.map(moduleContent) };
-    if (dirty && !confirm("Descartar as alterações não salvas?")) return;
+    if (dirty && !await confirmAction("Descartar as alterações não salvas?")) return;
     if (dirty && draft) persist(localKey(draft), undefined);
     past.current = [];
     future.current = [];
@@ -1967,7 +1968,7 @@ export default function Scenes(
           );
         }
         if (operation === "publish-now") {
-          if (confirm("Publicar “" + d.name + "” na mesa?")) {
+          if (await confirmAction("Publicar “" + d.name + "” na mesa?")) {
             await rpc("publish_scene", {
               p_id: d.id,
               p_version: d.version,
@@ -1995,7 +1996,7 @@ export default function Scenes(
     }
   }
   async function publishDraft(d: Draft) {
-    if (busy || dirty || !confirm("Publicar “" + d.name + "” na mesa?")) return;
+    if (busy || dirty || !await confirmAction("Publicar “" + d.name + "” na mesa?")) return;
     lock(true);
     fail("");
     try {
@@ -2494,9 +2495,9 @@ export default function Scenes(
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      confirm("Descartar esta cópia local?") &&
+                      await confirmAction("Descartar esta cópia local?") &&
                       persist(key, undefined)
                     ) records((v) => v.filter((k) => k !== key));
                   }}
@@ -2621,9 +2622,9 @@ export default function Scenes(
                 <button
                   aria-label="Rascunhos"
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      !dirty || confirm("Descartar as alterações não salvas?")
+                      !dirty || await confirmAction("Descartar as alterações não salvas?")
                     ) {
                       persist(localKey(draft), undefined);
                       mark(false);
@@ -2825,8 +2826,8 @@ export default function Scenes(
                                   x.id === m.id ? { ...x, ...v } : x
                                 ),
                               })}
-                            remove={() => {
-                              if (confirm("Remover este módulo do rascunho?")) {
+                            remove={async () => {
+                              if (await confirmAction("Remover este módulo do rascunho?")) {
                                 patch({
                                   modules: draft.modules.filter((x) =>
                                     x.id !== m.id
