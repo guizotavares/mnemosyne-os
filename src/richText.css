@@ -22,4 +22,6 @@
 .rich-text-editor .tiptap { font-weight: 400; text-transform: none; letter-spacing: normal; }
 .rich-text-editor .tiptap p { font-weight: 400; }
 .rich-text-editor .tiptap strong { font-weight: 700; }
-.rich-text-editor .rich-text-toolbar [data-mark="italic"] { font-family: Georgia, serif; font-style: italic; font-weight: 700; }
+.rich-text-editor .rich-text-toolbar [data-mark="italic"] { font-family: inherit; font-style: italic; font-weight: 400; }
+
+.rich-text-toolbar button { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
