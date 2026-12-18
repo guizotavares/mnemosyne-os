@@ -67,11 +67,14 @@ export function LayoutGrip({ id, label, scope, order, move }: {
       const ghost = document.createElement("div");
       ghost.className = "scene-layout-preview";
       ghost.setAttribute("aria-hidden", "true");
-      const caption = document.createElement("small");
-      caption.textContent = scope === "family" ? "Movendo grupo" : "Movendo cartão";
+      const gripIcon = e.currentTarget.querySelector("svg")?.cloneNode(true);
+      ghost.style.display = "flex";
+      ghost.style.alignItems = "center";
+      ghost.style.gap = "10px";
       const name = document.createElement("strong");
       name.textContent = label;
-      ghost.append(caption, name);
+      if (gripIcon) ghost.append(gripIcon);
+      ghost.append(name);
       document.body.append(ghost);
       preview.current = ghost;
       positionPreview(e.clientX, e.clientY);
