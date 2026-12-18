@@ -1647,7 +1647,7 @@ body:has(.drawer[open]) {
 .sheet .resources > .chambers > div:first-child { margin-bottom: auto; }
 .sheet .resources > .chambers > .call { margin-bottom: auto; }
 
-.breath-reminders { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(86px,100%),1fr)); gap: 8px; margin-top: 8px; }
-.breath-reminders > div { display: flex; flex-direction: column; gap: 2px; border-left: 2px solid var(--tone); padding-left: 6px; min-width: 0; }
-.breath-reminders b { font: 600 11px/1.3 var(--ui-font); color: var(--ui-text); }
-.breath-reminders span { font: 600 12px/1.3 var(--ui-font); color: var(--tone); }
+.breath-reminders { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(86px,100%),1fr)); gap: 12px; margin-top: 10px; }
+.breath-reminders > div { display: flex; flex-direction: column; gap: 3px; border-left: 2px solid var(--tone); padding-left: 6px; min-width: 0; }
+.breath-reminders b { font: 600 13px/1.3 var(--ui-font); color: var(--ui-text); }
+.breath-reminders span { font: 600 13px/1.3 var(--ui-font); color: var(--tone); }
