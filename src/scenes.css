@@ -1145,22 +1145,7 @@
   font: 500 13px/1.4 var(--ui-font);
   color: var(--ui-text-muted);
 }
-.ui-scene-card .module-edit .ui-input,
-.scene-basics .ui-input {
-  border-radius: var(--ui-radius-control);
-  border: 1px solid var(--ui-border-control);
-  background: var(--ui-surface-raised);
-  color: var(--ui-text);
-  font: 400 14px/1.45 var(--ui-font);
-  min-height: var(--ui-control-height);
-}
 .ui-scene-card .module-edit textarea.ui-input { min-height: 80px; }
-.ui-scene-card .module-edit .ui-select {
-  background-color: var(--ui-surface-raised);
-  border-radius: var(--ui-radius-control);
-  border-color: var(--ui-border-control);
-  padding-right: 30px;
-}
 .ui-scene-card .module-edit .ui-accordion {
   border: 0;
   border-top: 1px solid var(--ui-border);
