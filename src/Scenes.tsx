@@ -154,6 +154,8 @@ type Scene = {
   draftVersion?: number;
   unpublished?: boolean;
   modules?: Card[];
+  layout?: { tree: LayoutTree; dividers: Record<string, string> };
+  layoutVersion?: number;
 };
 type Send = (v: number | string, version: number) => Promise<void>;
 const uid = () => crypto.randomUUID();
@@ -1145,10 +1147,11 @@ function SceneFact({ m, field }: { m: Card; field: TextKey }) {
 }
 
 function Projection(
-  { scene, change, write, openNet, director, roster, link, reveal, duplicate, appliedLayout, onLayoutChange }:
+  { scene, change, write, openNet, director, roster, link, reveal, duplicate, appliedLayout, onLayoutChange, onCollapse }:
     {
       appliedLayout?: SceneLayout;
-      onLayoutChange?: (layout?: SceneLayout) => boolean;
+      onLayoutChange?: (layout?: SceneLayout) => Promise<boolean>;
+      onCollapse?: (id: string) => void;
       duplicate?: (m: Card, mode: "initial" | "current" | "model") => void;
       reveal?: (m: Card) => void;
       link?: (id: string, owner?: string) => void;
@@ -1171,7 +1174,7 @@ function Projection(
   const layoutGroups = allGroups.map(g => ({ ids: g.items.map(m => m.id) }));
   const canOrganize = !!director && !!onLayoutChange;
   const organizing = canOrganize && !!draftLayout;
-  const layout = canOrganize && (draftLayout || appliedLayout)
+  const layout = draftLayout || appliedLayout
     ? resolveLayout(layoutGroups, draftLayout || appliedLayout)
     : undefined;
   // Editing always exposes the entire tree, including collapsed sections.
@@ -1238,9 +1241,9 @@ function Projection(
         {organizing && layout && <LayoutToolbar
           add={() => { const id = "divider:" + crypto.randomUUID(); adjust(current => addDivider(current, id)); }}
           undo={undo} redo={redo} canUndo={!!history?.past.length} canRedo={!!history?.future.length}
-          apply={() => { if (!draftLayout || !onLayoutChange?.(resolveLayout(layoutGroups, draftLayout))) return; editLayout(undefined); }}
+          apply={async () => { if (!draftLayout || !await onLayoutChange?.(resolveLayout(layoutGroups, draftLayout))) return; editLayout(undefined); }}
           cancel={() => editLayout(undefined)}
-          reset={() => { if (!onLayoutChange?.(undefined)) return; editLayout(undefined); }} />}
+          reset={async () => { if (!await onLayoutChange?.(undefined)) return; editLayout(undefined); }} />}
       </> : <h2>{scene.name}</h2>}
       {saved.length > 0 && (
         <div
@@ -1509,7 +1512,7 @@ function Projection(
             </section>
           );
           };
-          if (!director) return groups.map(g => renderGroup(g.kind, g.items));
+          if (!layout && !director) return groups.map(g => renderGroup(g.kind, g.items));
           if (layout) {
             const modules = new Map(groups.flatMap(g => g.items.map(item => [item.id, item] as const)));
             const members = sectionMembers(layout);
@@ -1529,7 +1532,7 @@ function Projection(
                   }}/>
                   <Button variant="ghost" aria-label={"Remover divisor " + (label || "Seção")} onClick={() => adjust(current => removeDivider(current, id))}>Remover</Button>
                 </> : <h3>
-                  <button type="button" className="scene-fold" aria-expanded={!collapsed} onClick={() => onLayoutChange?.(toggleDivider(layout, id))}>
+                  <button type="button" className="scene-fold" aria-expanded={!collapsed} onClick={() => onCollapse?.(id)}>
                     <span>{label.trim() || "Seção"}</span>
                     <span className="scene-divider-meta">
                       {collapsed && <small>{count} {count === 1 ? "cartão" : "cartões"}</small>}
@@ -1665,26 +1668,48 @@ export default function Scenes(
     [library, list] = useState<Draft[]>([]),
     [draft, choose] = useState<Draft>(),
     [preview, project] = useState<Scene>();
-  // Local presentation preferences only; never publish to the shared scene.
-  const [sceneLayouts, setSceneLayouts] = useState(() => new Map<string, SceneLayout>());
+  // Shared layout comes from the authorized scene snapshot; local storage is only a
+  // legacy import fallback and personal divider-collapse preference.
   const layoutKey = scene?.source ? "source:" + scene.source : "revision:" + scene?.revision;
   const storageKey = "mnemosyne:scene-layout:v1:" + JSON.stringify([campaign(), sheets.scope, own, layoutKey]);
-  const storedLayout = director && scene ? decodeLayout(read<unknown>(storageKey, null)) : undefined;
-  const localLayout = sceneLayouts.has(storageKey) ? sceneLayouts.get(storageKey) : storedLayout;
-  function setSceneLayout(value?: SceneLayout) {
+  const collapseKey = "mnemosyne:scene-fold:v1:" + JSON.stringify([campaign(), sheets.scope, own, layoutKey]);
+  const [collapsedByScene, setCollapsedByScene] = useState(() => new Map<string, string[]>());
+  const collapsed = collapsedByScene.get(collapseKey) ?? read<string[]>(collapseKey, []);
+  const legacyLayout = director && scene ? decodeLayout(read<unknown>(storageKey, null)) : undefined;
+  const sharedLayout = scene?.layout ? decodeLayout({ version: 1, ...scene.layout }) : undefined;
+  const layoutData = sharedLayout ?? (scene && scene.layoutVersion === 0 ? legacyLayout : undefined);
+  const appliedLayout: SceneLayout | undefined = layoutData
+    ? { tree: layoutData.tree, dividers: layoutData.dividers, collapsed }
+    : undefined;
+  function toggleLocalCollapse(id: string) {
+    if (!appliedLayout || !Object.hasOwn(appliedLayout.dividers, id)) return;
+    const next = appliedLayout.collapsed.includes(id)
+      ? appliedLayout.collapsed.filter(key => key !== id)
+      : [...appliedLayout.collapsed, id];
+    if (!persist(collapseKey, next)) { fail("Não foi possível salvar o recolhimento neste navegador."); return; }
+    setCollapsedByScene(previous => new Map(previous).set(collapseKey, next));
+  }
+  async function setSceneLayout(value?: SceneLayout): Promise<boolean> {
     if (!director || !scene) return false;
     const resolved = value ? resolveLayout([{ ids: (scene.modules ?? []).map(m => m.id) }], value) : undefined;
     const payload = resolved ? decodeLayout({ version: 1, ...resolved }) : undefined;
     if (value && !payload) { fail("Organização inválida. O rascunho foi preservado."); return false; }
-    if (!persist(storageKey, payload)) { fail("Não foi possível salvar a organização neste navegador."); return false; }
-    fail("");
-    setSceneLayouts(previous => {
-      const next = new Map(previous);
-      if (resolved) next.set(storageKey, resolved);
-      else next.delete(storageKey);
-      return next;
-    });
-    return true;
+    try {
+      await rpc<number>("set_scene_layout", {
+        p_revision: scene.revision,
+        p_version: scene.layoutVersion ?? 0,
+        p_layout: payload ? { tree: payload.tree, dividers: payload.dividers } : null,
+      });
+      // Once uploaded, never fall back to the old local draft after a reset.
+      persist(storageKey, undefined);
+      fail("");
+      await refresh();
+      return true;
+    } catch (e) {
+      fail(message(e));
+      await refresh().catch(() => {});
+      return false;
+    }
   }
   const [mode, tab] = useState<"live" | "library" | "edit" | "preview">("live"),
     [busy, lock] = useState(false),
@@ -2492,7 +2517,8 @@ export default function Scenes(
 </section>)}
             {onlyNet ? (scene.modules?.some(m => m.kind === "net") && <NetWorkspace scene={scene} roster={roster} director={director} change={change} write={write} reveal={director ? reveal : undefined}/>) : <Projection
               roster={roster}
-              appliedLayout={director ? localLayout : undefined}
+              appliedLayout={appliedLayout}
+              onCollapse={toggleLocalCollapse}
               onLayoutChange={director ? setSceneLayout : undefined}
               reveal={director ? reveal : undefined}
               duplicate={director && !onlyNet ? duplicateLive : undefined}

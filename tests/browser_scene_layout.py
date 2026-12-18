@@ -1,5 +1,6 @@
 """Director layout browser tests, mocked RPCs; never writes to a real table."""
 import os
+import copy
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 
@@ -11,7 +12,7 @@ def enemy(id, name):
             "abilities": [{"name": "Blindagem", "effect": "Reduz dano."}],
             "states": {"breath": {"max": 6, "value": 2, "version": 1, "edit": True}}}
 
-snapshot = {"seq": 1, "revision": 1, "source": "scene-layout", "name": "Operação Vermelha", "modules": [
+snapshot = {"seq": 1, "revision": 1, "layoutVersion": 0, "source": "scene-layout", "name": "Operação Vermelha", "modules": [
     enemy("enemy-a", "Sentinela"), enemy("enemy-b", "Guardião"), enemy("enemy-c", "Reforço"),
     {"id": "companion-a", "kind": "companion", "name": "Kestrel", "owner": "fixture-owner", "ref": "companion:fixture", "visible": True, "states": {}},
     {"id": "net-a", "kind": "net", "name": "Rede", "visible": True, "states": {},
@@ -30,7 +31,7 @@ with sync_playwright() as pw:
     context = browser.new_context(viewport={"width": 1920, "height": 1300}, reduced_motion="reduce")
     page = context.new_page()
     page.set_default_timeout(7000)
-    writes, errors = [], []
+    writes, layout_writes, errors = [], [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def rpc(route):
@@ -38,7 +39,29 @@ with sync_playwright() as pw:
         if u.hostname not in {"localhost", "127.0.0.1"}:
             return route.abort()
         if u.path.endswith("/rpc/scene_snapshot"):
-            return route.fulfill(json=snapshot)
+            view = copy.deepcopy(snapshot)
+            if "?live&player" in route.request.frame.url:
+                view["modules"] = [m for m in view["modules"] if m.get("visible", True)]
+                if view.get("layout"):
+                    allowed = {m["id"] for m in view["modules"]} | set(view["layout"]["dividers"])
+                    def visible(node):
+                        if node is None: return None
+                        if node["kind"] == "leaf": return node if node["id"] in allowed else None
+                        children = [child for item in node["children"] if (child := visible(item))]
+                        if not children: return None
+                        if len(children) == 1: return children[0]
+                        return {"kind": node["kind"], "children": children}
+                    view["layout"]["tree"] = visible(view["layout"]["tree"])
+            return route.fulfill(json=view)
+        if u.path.endswith("/rpc/set_scene_layout"):
+            data = route.request.post_data_json
+            if data["p_revision"] != snapshot["revision"] or data["p_version"] != snapshot["layoutVersion"]:
+                return route.fulfill(status=409, json={"message": "Layout conflict"})
+            snapshot["layout"] = data["p_layout"]
+            snapshot["layoutVersion"] += 1
+            snapshot["seq"] += 1
+            layout_writes.append(data)
+            return route.fulfill(json=snapshot["layoutVersion"])
         if u.path.endswith("/rpc/scene_library"):
             return route.fulfill(json=[])
         if u.path.endswith("/rpc/change_scene_state"):
@@ -138,6 +161,7 @@ with sync_playwright() as pw:
     assert len(first_members) > 0
     toolbar.get_by_role("button", name="Concluir").click()
     expect(toolbar).to_have_count(0)
+    assert len(layout_writes) == 1 and snapshot["layout"] is not None
     expect(grid.locator(".scene-layout-grip")).to_have_count(0)
     assert order() == expected
     assert not writes
@@ -224,11 +248,25 @@ with sync_playwright() as pw:
     expect(page.get_by_role("button", name="Inimigos", exact=True)).to_have_count(1)
     assert len(writes) == 1
 
-    # Player view retains existing fixed UI.
+    # The player gets the same shared ordering, but never layout controls.
+    # Recreate a saved section after the reset above for the player projection.
+    snapshot["layout"] = layout_writes[0]["p_layout"]
+    snapshot["layoutVersion"] += 1
+    snapshot["seq"] += 1
+    snapshot["modules"][0]["visible"] = False
     page.goto(base + "/tests/fixtures/scenes.html?live&player")
     expect(page.get_by_role("heading", name="Operação Vermelha")).to_be_visible()
     expect(organize).to_have_count(0)
-    expect(grid).to_have_count(0)
+    expect(grid).to_be_visible()
+    expect(block("enemy-a")).to_have_count(0)
+    assert "enemy-a" not in order()
+    assert all(id in order() for id in [first_id, second_id, "enemy-c", "hack-a"])
+    assert len(layout_writes) == 2  # save and automatic reset; player does not write
+    section = grid.get_by_role("button", name="Combate", exact=False)
+    section.click()
+    expect(section).to_have_attribute("aria-expanded", "false")
+    page.reload()
+    expect(grid.get_by_role("button", name="Combate", exact=False)).to_have_attribute("aria-expanded", "false")
     assert not errors, errors
 
     # Real touch pointer capture on a narrow screen, not synthetic DOM events.
