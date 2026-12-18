@@ -616,15 +616,15 @@ function Configure(
       id={"module-" + m.id}
       data-module={m.id}
       style={moduleColor(m)}
-      className={"scene-card setup ui-scene-card " + m.kind + (expanded ? " editing" : "")}
+      className={"scene-card setup ui-scene-card " + m.kind + (m.color ? " module-colored" : "") + (expanded ? " editing" : "")}
     >
       <div className="sc-row module-heading">
         <h3>
           <span className="module-symbol">{m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}</span>
           <span>{m.name || titles[m.kind]}</span>
         </h3>
-        {(menu || toggle || m.kind === "counter") && <div className="module-controls">
-          {m.kind === "counter" && <ModulePalette value={m.color} defaultColor="#55dbc9" onChange={(color) => patch({ color })} />}
+        {<div className="module-controls">
+          <ModulePalette value={m.color} defaultColor={m.kind === "counter" ? "#55dbc9" : "#b798ff"} onChange={(color) => patch({ color })} onReset={() => patch({ color: m.kind === "counter" ? "#55dbc9" : undefined })} />
           {menu}
           {toggle && (
             <Button
@@ -1136,8 +1136,8 @@ const headings = {
   net: "Netrunning",
 };
 function moduleColor(m: Base): React.CSSProperties {
-  if (m.kind !== "counter" || !m.color || !/^#[0-9a-f]{6}$/i.test(m.color)) return {};
-  return { ...paletteStyle(m.color), "--counter": m.color } as React.CSSProperties;
+  if (!m.color || !/^#[0-9a-f]{6}$/i.test(m.color)) return {};
+  return { ...paletteStyle(m.color), ...(m.kind === "counter" ? { "--counter": m.color } : {}) } as React.CSSProperties;
 }
 function SceneFact({ m, field }: { m: Card; field: TextKey }) {
   if (!m[field]) return null;
@@ -1324,7 +1324,7 @@ function Projection(
                   <section
                     style={moduleColor(m)}
                     data-layout-card={flat ? m.id : undefined}
-                    className={"scene-card ui-scene-card " + m.kind +
+                    className={"scene-card ui-scene-card " + m.kind + (m.color ? " module-colored" : "") +
                       (m.visible === false ? " secret" : "")}
                     key={m.id}
                   >
