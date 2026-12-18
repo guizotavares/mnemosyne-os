@@ -2256,9 +2256,18 @@ export default function Scenes(
       {mode === "live" && (scene?.name
         ? (
           <>
-            {onlyNet && !scene.modules?.some((m) => m.kind === "net") && (
-              <p>Nenhuma rede disponível nesta cena.</p>
-            )}
+            {onlyNet && !scene.modules?.some((m) => m.kind === "net") && (<section className="sc-empty net-idle" style={{display:"grid",justifyItems:"center",gap:12,padding:"32px 16px",textAlign:"center"}}>
+  <svg viewBox="0 0 120 90" width="120" height="90" aria-hidden="true">
+    <g stroke="#65547f" strokeWidth="1.5" fill="none" strokeDasharray="4 5"><path d="M20 18 H60 V45 H100 M20 72 H60 V45"/></g>
+    <g fill="#211b30" stroke="#65547f"><rect x="10" y="8" width="20" height="20" rx="3"/><rect x="10" y="62" width="20" height="20" rx="3"/><rect x="90" y="35" width="20" height="20" rx="3"/></g>
+    <rect x="45" y="30" width="30" height="30" rx="4" fill="#30243f" stroke="#b49aef" strokeWidth="1.5"/>
+    <path d="M54 39 L66 51 M66 39 L54 51" stroke="#b49aef" strokeWidth="2"/>
+  </svg>
+  <span style={{color:"#b49aef",fontSize:11,letterSpacing:2}}>● NET // DESCONECTADO</span>
+  <h2 style={{margin:0}}>Nenhuma rede disponível</h2>
+  <p style={{margin:0}}>Aguardando uma arquitetura NET.</p>
+  <small style={{borderTop:"1px solid #42364f",paddingTop:12,letterSpacing:1,color:"#a59bb7"}}>INTERFACE NEURAL EM ESPERA</small>
+</section>)}
             <Projection
               roster={roster}
               reveal={director ? reveal : undefined}
@@ -2278,7 +2287,18 @@ export default function Scenes(
             />
           </>
         )
-        : scene && (
+        : scene && (onlyNet ? (<section className="sc-empty net-idle" style={{display:"grid",justifyItems:"center",gap:12,padding:"32px 16px",textAlign:"center"}}>
+  <svg viewBox="0 0 120 90" width="120" height="90" aria-hidden="true">
+    <g stroke="#65547f" strokeWidth="1.5" fill="none" strokeDasharray="4 5"><path d="M20 18 H60 V45 H100 M20 72 H60 V45"/></g>
+    <g fill="#211b30" stroke="#65547f"><rect x="10" y="8" width="20" height="20" rx="3"/><rect x="10" y="62" width="20" height="20" rx="3"/><rect x="90" y="35" width="20" height="20" rx="3"/></g>
+    <rect x="45" y="30" width="30" height="30" rx="4" fill="#30243f" stroke="#b49aef" strokeWidth="1.5"/>
+    <path d="M54 39 L66 51 M66 39 L54 51" stroke="#b49aef" strokeWidth="2"/>
+  </svg>
+  <span style={{color:"#b49aef",fontSize:11,letterSpacing:2}}>● NET // DESCONECTADO</span>
+  <h2 style={{margin:0}}>Nenhuma rede disponível</h2>
+  <p style={{margin:0}}>Aguardando uma arquitetura NET.</p>
+  <small style={{borderTop:"1px solid #42364f",paddingTop:12,letterSpacing:1,color:"#a59bb7"}}>INTERFACE NEURAL EM ESPERA</small>
+</section>) : (
           <section className="sc-empty">
             <h2>
               {onlyNet ? "Nenhuma rede publicada" : "Nenhuma cena publicada"}
@@ -2295,7 +2315,7 @@ export default function Scenes(
               )
               : <p>A cena aparecerá aqui quando o Diretor publicar.</p>}
           </section>
-        ))}
+        )))}
       {director && networkCopy && active && (
         <Panel
           title="Duplicar rede"
