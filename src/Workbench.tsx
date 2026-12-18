@@ -26,6 +26,17 @@ export function Workbench(
   const [message, say] = useState("");
   const [activity, setActivity] = useState(0);
   const [highlight, setHighlight] = useState<"undo" | "redo" | null>(null);
+  const [draftHistory, setDraftHistory] = useState({ undo: false, redo: false });
+  useEffect(() => {
+    const draftChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ undo: boolean; redo: boolean; highlight: "undo" | "redo" }>).detail;
+      setDraftHistory(detail);
+      setHighlight(detail.highlight);
+      setActivity(n => n + 1);
+    };
+    window.addEventListener("mn-draft-history", draftChange);
+    return () => window.removeEventListener("mn-draft-history", draftChange);
+  }, []);
   useEffect(() => {
     const announce = () => {
       say("");
@@ -202,7 +213,7 @@ export function Workbench(
       <div className="header-undo" role="group" aria-label="Histórico de edição">
         {([false, true] as const).map(redo => {
           const label = redo ? "Refazer" : "Desfazer";
-          const available = (redo ? store.future : store.history).length > 0;
+          const available = document.querySelector(".composer")?.getClientRects().length ? (redo ? draftHistory.redo : draftHistory.undo) : (redo ? store.future : store.history).length > 0;
           return <button key={label} type="button" aria-label={label}
             title={label + (redo ? " (Ctrl + Shift + Z)" : " (Ctrl + Z)")}
             data-available={available} data-highlight={available && highlight === (redo ? "redo" : "undo")}
