@@ -453,10 +453,12 @@ function NavIcon({ name }: { name: keyof typeof paths }) {
     </>
   );
 }
-function Table({ access, onRevoke, pending, uid }: {
+function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
   uid: string;
   access: Access;
   onRevoke: () => void;
+  onLeave: () => Promise<void>;
+  leaving: boolean;
   pending: RefObject<() => boolean>;
 }) {
   useAppLifecycle();
@@ -622,6 +624,8 @@ function Table({ access, onRevoke, pending, uid }: {
           director={director}
           sync={sync}
           blocked={() => pending.current()}
+          onLeave={onLeave}
+          leaving={leaving}
         />
       </div>
       <div>
@@ -921,7 +925,7 @@ function App() {
             {access.role === "director" ? "Diretor" : "Jogador"}
           </span>
         )}
-        {user && !inviting && (
+        {user && !inviting && (!access || loading || recovering || !!error) && (
           <button type="button" onClick={leave} disabled={leaving}>
             Sair
           </button>
@@ -975,6 +979,8 @@ function App() {
               pending={pending}
               access={access}
               onRevoke={revoke}
+              onLeave={leave}
+              leaving={leaving}
             />
           )
           : user
