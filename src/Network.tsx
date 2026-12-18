@@ -1109,28 +1109,22 @@ function NodeDetail(
     <>
       <div className="net-section-group">
         <h4>Estado</h4>
-        <span className={"access net-" + p.access}>
-          {!p.visible ? "Só Diretor" : p.access ? captions[p.access] : "Visível"}
-          {p.override ? " · Manual" : ""}
-        </span>
+        {(p.access === "entry" || !p.visible || p.override) && <span className={"access net-" + p.access}>
+          {!p.visible ? "Só Diretor" : p.access === "entry" ? captions.entry : "Manual"}
+        </span>}
         {p.access !== "entry" && (
-          <div className="node-access">
+          <div className="node-access node-access-buttons" role="group" aria-label="Estado do nó">
             {(["hacked", "available", "locked"] as const).map((a) => (
-              <label className="sc-check" key={a}>
-                <input
-                  type="checkbox"
-                  checked={p.access === a}
-                  disabled={!write || busy ||
-                    (!director && (a !== "hacked" || p.access === "locked"))}
-                  onChange={(e) =>
-                    save(e.target.checked ? a : "auto")}
-                />
-                {captions[a]}
-              </label>
+              <button type="button" key={a} data-access={a} aria-pressed={p.access === a}
+                disabled={!write || busy || (!director && (a !== "hacked" || p.access === "locked"))}
+                title={p.access === a && director ? "Voltar ao acesso automático" : captions[a]}
+                onClick={() => save(p.access === a ? "auto" : a)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {a === "available" ? <><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-3-3 3-3m-6 0 3-3"/></> : <><rect x="5" y="11" width="14" height="10" rx="2"/>{a === "locked" ? <path d="M8 11V7a4 4 0 0 1 8 0v4"/> : <path d="M8 11V7a4 4 0 0 1 8 0"/>}<path d="M12 15v2"/></>}
+                </svg>
+                <span>{captions[a]}</span>
+              </button>
             ))}
-            {director && (
-              <small>Desmarque para voltar ao acesso automático.</small>
-            )}
           </div>
         )}
         {p.type === "ice" && (
