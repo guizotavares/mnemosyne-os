@@ -137,8 +137,8 @@ export function organizeGraph(g: Graph, size: (n: Point) => { width: number; hei
     return [n.id, { width: Math.max(1, d.width), height: Math.max(1, d.height) }] as const;
   }));
   const gap = 96;
-  let top = Math.min(...g.nodes.map(n => n.y));
-  const left = Math.min(...g.nodes.map(n => n.x));
+  const top = Math.min(...g.nodes.map(n => n.y));
+  let left = Math.min(...g.nodes.map(n => n.x));
   const roots = [...g.nodes.filter(n => n.type === "entry"), ...g.nodes.filter(n => n.type !== "entry")];
   for (const root of roots) {
     if (!remaining.delete(root.id)) continue;
@@ -150,20 +150,20 @@ export function organizeGraph(g: Graph, size: (n: Point) => { width: number; hei
       }
       if (next.length) layers.push(next);
     }
-    const heights = layers.map(layer => layer.reduce((sum, id) => sum + dimensions.get(id)!.height, 0) + gap * (layer.length - 1));
-    const height = Math.max(...heights);
-    let x = left;
+    const widths = layers.map(layer => layer.reduce((sum, id) => sum + dimensions.get(id)!.width, 0) + gap * (layer.length - 1));
+    const span = Math.max(...widths);
+    let y = top;
     layers.forEach((layer, i) => {
-      const w = Math.max(...layer.map(id => dimensions.get(id)!.width));
-      let y = top + (height - heights[i]) / 2;
+      const h = Math.max(...layer.map(id => dimensions.get(id)!.height));
+      let x = left + (span - widths[i]) / 2;
       for (const id of layer) {
         const d = dimensions.get(id)!;
-        positions.set(id, { x: Math.round(x + (w - d.width) / 2), y: Math.round(y) });
-        y += d.height + gap;
+        positions.set(id, { x: Math.round(x), y: Math.round(y + (h - d.height) / 2) });
+        x += d.width + gap;
       }
-      x += w + gap;
+      y += h + gap;
     });
-    top += height + gap * 2;
+    left += span + gap * 2;
   }
   return { ...g, nodes: g.nodes.map(n => ({ ...n, ...positions.get(n.id)! })) };
 }
