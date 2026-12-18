@@ -1454,7 +1454,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
       {networks.length > 1 ? <>
         <div className="net-workspace-tabs" role="group" aria-label="Redes disponíveis" data-many={networks.length > 3} data-overflow={networks.length > 7}>
           {networks.map(n => <button type="button" key={n.id} aria-pressed={n.id === m.id} title={n.name} onClick={() => select(n.id)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M8 12h4V5h4M12 12v7h4"/></svg>
+            <span className="net-tab-icon" aria-hidden="true">{n.icon ? <Icon value={n.icon} /> : <Emblem kind={n.kind} />}</span>
             <span>{n.name}</span>
           </button>)}
         </div>
