@@ -1,4 +1,4 @@
-/* Opt-in UI tokens. Legacy variables keep their current values until migration. */
+/* Mnemosyne shared visual foundation. Semantic resource colors remain independent. */
 :root {
   --ui-bg: #14121c;
   --ui-surface: #1d1a27;
@@ -15,6 +15,15 @@
   --ui-info: #74cfc7;
   --ui-focus: #c6a6ff;
   --ui-font: "Inter", system-ui, sans-serif;
+  --ui-font-heading: Oswald, sans-serif;
+  --ui-font-body-size: 14px;
+  --ui-font-label-size: 12px;
+  --ui-font-module-size: 18px;
+  --ui-font-section-size: clamp(18px, 1.5vw, 21px);
+  --ui-line-body: 1.5;
+  --ui-line-heading: 1.25;
+  --ui-surface-input: #171520;
+  --ui-radius-modal: 10px;
   --ui-radius-control: 6px;
   --ui-radius-card: 8px;
   --ui-space-1: 4px;
@@ -24,6 +33,11 @@
   --ui-space-6: 24px;
   --ui-space-8: 32px;
   --ui-control-height: 36px;
+  --surface: var(--ui-surface);
+  --line: var(--ui-border);
+  --input: var(--ui-surface-input);
+  --muted: var(--ui-text-muted);
+  --violet: var(--ui-accent);
   --ui-duration-fast: 120ms;
   --ui-duration-normal: 180ms;
 }
