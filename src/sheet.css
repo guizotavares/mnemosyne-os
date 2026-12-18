@@ -1626,3 +1626,6 @@ body:has(.drawer[open]) {
 .vehicle-type-picker button[aria-pressed="true"] { color:var(--accent,var(--violet)); border-color:currentColor; }
 .meter.meter-speed .track button span { border-radius: 5px 2px 0 0; }
 @media(max-width:600px) { .vehicle-dashboard { grid-template-columns: 78px minmax(0,1fr); } }
+
+.vehicle-description { margin-top:12px; padding-top:8px; border-top:1px solid var(--line); }
+.vehicle-description h4 { margin:0 0 6px; font:700 13px Oswald,sans-serif; text-transform:uppercase; color:var(--accent,var(--violet)); }
