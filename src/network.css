@@ -494,3 +494,16 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .net-map :is(button, select) { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
 }
+
+/* Keep toolbar controls at their intrinsic width; wrap groups before clipping. */
+.net-map .net-toolbar { width: 100%; box-sizing: border-box; }
+.net-map .net-toolbar-main { flex: 1 1 390px; flex-wrap: wrap; }
+.net-map .net-switch, .net-map .net-toolbar-actions { flex: 0 0 auto; max-width: 100%; }
+.net-map .net-toolbar button { width: auto; flex: 0 0 auto; white-space: nowrap; min-width: max-content; }
+.net-map .net-tools { flex: 1 1 330px; flex-wrap: wrap; max-width: 100%; }
+.net-map .net-tools select { flex: 1 1 110px; width: auto; min-width: 90px; }
+.net-map .net-tools button { padding-inline: 12px; }
+@container (max-width: 760px) {
+  .net-map .net-toolbar-main, .net-map .net-tools { flex-basis: 100%; }
+  .net-map .net-toolbar-actions { flex-wrap: wrap; }
+}
