@@ -140,6 +140,7 @@ export function Models({ insert, close, titles, source, target }: {
   const [archive, show] = useState(false), [order, sort] = useState("");
   const [tag, setTag] = useState("");
   const [busy, lock] = useState(true), [error, warn] = useState("");
+  const [editingFolder, setEditingFolder] = useState<string | null>(null);
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let active = true;
@@ -263,7 +264,7 @@ export function Models({ insert, close, titles, source, target }: {
                       <path d="M3 6h7l2 3h9v11H3z" />
                     </svg>}<span>{folder || "Sem pasta"}</span>
                     <small>{models.length}</small><span aria-hidden="true">{collapsed.has(key) ? "▶" : "▼"}</span>
-                  </button></h3>{folder && <div className="model-folder-tools"><Picker value={style?.icon} set={v => void styleFolder(folder, "icon", v || null)} /><ModulePalette value={style?.color} defaultColor="#b49aef" onChange={v => void styleFolder(folder, "color", v)} onReset={() => void styleFolder(folder, "color", null)} /></div>}</div>
+                  </button></h3>{folder && <button type="button" className="model-folder-settings" aria-label={"Personalizar pasta · " + folder} title="Personalizar pasta" onClick={() => setEditingFolder(folder)}>⋯</button>}</div>
                   {!collapsed.has(key) && models.map((m) => (
                     <article className="model-card" key={m.id}>
                       <div className="model-card-heading"><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
@@ -298,6 +299,15 @@ export function Models({ insert, close, titles, source, target }: {
           </>
         )}
       </div>
+      {editingFolder !== null && <Panel title="Personalizar pasta" className="folder-style-dialog" close={() => setEditingFolder(null)}>
+        <div className="folder-style-body">
+          <h3 style={paletteStyle(catalog.folderStyles?.[keyOf(editingFolder)]?.color)}>{editingFolder}</h3>
+          <div className="folder-style-color"><span>Cor da pasta</span><ModulePalette value={catalog.folderStyles?.[keyOf(editingFolder)]?.color} defaultColor="#b49aef" onChange={v => void styleFolder(editingFolder, "color", v)} onReset={() => void styleFolder(editingFolder, "color", null)} /></div>
+          <div className="folder-style-icon"><span>Ícone da pasta</span><Picker value={catalog.folderStyles?.[keyOf(editingFolder)]?.icon} set={v => void styleFolder(editingFolder, "icon", v || null)} /></div>
+          {error && <p role="alert">{error}</p>}
+          <button type="button" className="accent" onClick={() => setEditingFolder(null)}>Concluir</button>
+        </div>
+      </Panel>}
     </Panel>
   );
 }
