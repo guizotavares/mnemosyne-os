@@ -3,12 +3,18 @@ import type { SceneLayout } from "./sceneLayout.ts";
 
 export type AutoCard = { id: string; kind: string; label: string; height: number; width: number; minWidth: number };
 const GAP = 14;
+const affinity = [
+  { label: "Netrunning", kinds: ["net", "hack"] },
+  { label: "Informações e objetivos", kinds: ["image", "objective", "text", "counter"] },
+  { label: "Personagens", kinds: ["enemy", "npc", "companion"] },
+  { label: "Perseguições", kinds: ["chase"] },
+];
 const stack = (children: LayoutNode[]): LayoutNode => children.length === 1 ? children[0] : { kind: "vertical", children };
 
 /** Largest-first balanced columns, evaluated at each feasible column count.
  * Dividers remain root leaves so section membership and collapse work unchanged.
  */
-export function autoSceneLayout(cards: readonly AutoCard[], width: number, dividerId: (kind: string) => string): SceneLayout {
+export function autoSceneLayout(cards: readonly AutoCard[], width: number, dividerId: (label: string) => string): SceneLayout {
   const dividers: Record<string,string> = {};
   const rows: LayoutNode[] = [];
   const groups = new Map<string, AutoCard[]>();
@@ -51,14 +57,44 @@ export function autoSceneLayout(cards: readonly AutoCard[], width: number, divid
     }
     flush();
   }
-  // Ungrouped cards must precede sections, otherwise the last divider owns them.
-  pack([...groups.values()].filter(g=>g.length===1).flat());
-  for (const [kind, group] of groups) {
-    if (group.length < 2) continue;
-    const id = dividerId(kind);
-    dividers[id] = group[0].label;
+  // Exact types retain priority. Related types share a section when present.
+  const sections: { label: string; items: AutoCard[] }[] = [];
+  const singles: AutoCard[] = [];
+  const remaining = new Map(groups);
+  for (const family of affinity) {
+    const related = family.kinds.flatMap(kind => {
+      const items = remaining.get(kind) ?? [];
+      remaining.delete(kind);
+      return items;
+    });
+    if (related.length === 1) singles.push(related[0]);
+    else if (related.length > 1) sections.push({
+      label: new Set(related.map(c=>c.kind)).size === 1 ? related[0].label : family.label,
+      items: related,
+    });
+  }
+  for (const items of remaining.values()) {
+    if (items.length === 1) singles.push(items[0]);
+    else sections.push({label:items[0].label,items});
+  }
+  pack(singles);
+  for (const section of sections) {
+    const id = dividerId(section.label);
+    dividers[id] = section.label;
     rows.push(leaf(id));
-    pack(group);
+    // Preserve same-kind clusters before mixing the remaining singletons.
+    const byKind = new Map<string,AutoCard[]>();
+    for (const card of section.items) {
+      const items = byKind.get(card.kind) ?? [];
+      items.push(card);
+      byKind.set(card.kind,items);
+    }
+    const leftovers: AutoCard[] = [];
+    for (const items of byKind.values()) {
+      if (items.length > 1) pack(items);
+      else leftovers.push(items[0]);
+    }
+    pack(leftovers);
   }
   return {tree: rows.length ? stack(rows) : null, dividers, dividerColors:{}, collapsed:[]};
 }
