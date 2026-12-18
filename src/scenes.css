@@ -361,7 +361,7 @@
 }
 .hack-icon {
   font-size: 26px;
-  color: var(--cyan);
+  color: var(--mnemosyne-accent, var(--cyan));
 }
 .live-control,
 .live-control label {
@@ -1416,7 +1416,7 @@
 .module-section > h3 .scene-fold { text-transform: inherit; }
 .module-section .ui-scene-card .module-name h3 {
   font: 700 20px/1.25 Oswald, sans-serif;
-  color: var(--section);
+  color: var(--mnemosyne-title, var(--section));
   text-transform: uppercase;
   letter-spacing: .02em;
 }
@@ -1581,3 +1581,9 @@
 .scene-grid-compact .scene-family > h3 { margin: 0; }
 .scene-grid-compact .scene-family .ui-scene-card { min-width: 0; }
 @media (max-width: 840px) { .scene-grid-compact > .scene-family > .scene-section-items { grid-template-columns: minmax(0,1fr); } }
+
+/* A cor personalizada acompanha a identidade do contador, sem alterar os controles de estado. */
+.ui-scene-card.counter {
+  --mnemosyne-title: color-mix(in srgb, var(--color) 82%, var(--ui-text));
+}
+.ui-scene-card.counter .module-heading h3 { color: var(--mnemosyne-title); }
