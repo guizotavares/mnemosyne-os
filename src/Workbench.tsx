@@ -185,15 +185,14 @@ export function Workbench(
       >
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
           fill="none" stroke="currentColor" strokeWidth="1.6">
-          <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
-          <circle cx="12" cy="7" r="2" /><circle cx="16" cy="17" r="2" />
+          <path d="M12 2.5l2 3.2 3.7-.2 1.8 3.1-2 3.4 2 3.4-1.8 3.1-3.7-.2-2 3.2-2-3.2-3.7.2-1.8-3.1 2-3.4-2-3.4 1.8-3.1 3.7.2z" /><circle cx="12" cy="12" r="3" />
         </svg>
-        <span className={update ? undefined : "command-caption"}>{update ? "Atualizar" : "Configurações"}</span>
+        {update && <span>Atualizar</span>}
         {(sync || store.failed) && <span aria-hidden="true" className="sync-indicator">!</span>}
       </button>
       <div className="header-undo" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-        <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl + Z)" onClick={() => moveMobile(false)}>↶</button>
-        <button type="button" aria-label="Refazer" title="Refazer (Ctrl + Shift + Z)" onClick={() => moveMobile(true)}>↷</button>
+        <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl + Z)" onClick={() => moveMobile(false)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 16, color: "var(--text, #eae2ff)", pointerEvents: "auto" }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, pointerEvents: "none" }}><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button>
+        <button type="button" aria-label="Refazer" title="Refazer (Ctrl + Shift + Z)" onClick={() => moveMobile(true)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 16, color: "var(--text, #eae2ff)", pointerEvents: "auto" }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, pointerEvents: "none" }}><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></svg></button>
         {message && <small role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>{message}</small>}
       </div>
       {open && (
