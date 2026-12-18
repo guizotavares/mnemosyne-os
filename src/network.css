@@ -743,3 +743,17 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-workspace-trace .meter > .track { margin: 0; gap: 3px; }
   .net-workspace-trace .meter > .track button { height: 24px; min-height: 24px; padding: 0; }
 }
+
+/* Compact mobile NET application header; leave other tabs and desktop unchanged. */
+@media (max-width: 760px) {
+  body:has(.net-workspace) { --bar: 44px; }
+  body:has(.net-workspace) main:has(.workspace) { --bar: 44px; padding-top: calc(var(--bar) + 5px); }
+  body:has(.net-workspace) :is(header,.workspace .topline) { --bar: 44px; height: var(--bar); }
+  body:has(.net-workspace) .workspace .topline { gap: 3px; padding-left: 5px; }
+  body:has(.net-workspace) :is(header,.workspace .topline) button {
+    min-height: 34px; height: 34px; padding-block: 2px; padding-inline: 6px; font-size: 12px;
+  }
+  body:has(.net-workspace) .workspace .topline .work-toggle { min-width: 34px; }
+  body:has(.net-workspace) :is(header,.workspace .topline) button svg { width: 16px; height: 16px; }
+  .net-workspace-head .net-workspace-tabs > button { min-height: 34px; padding-block: 3px; }
+}
