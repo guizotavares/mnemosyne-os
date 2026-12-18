@@ -1629,3 +1629,13 @@ body:has(.drawer[open]) {
 
 .vehicle-description { margin-top:12px; padding-top:8px; border-top:1px solid var(--line); }
 .vehicle-description h4 { margin:0 0 6px; font:700 13px Oswald,sans-serif; text-transform:uppercase; color:var(--accent,var(--violet)); }
+
+/* Adrenaline uses the shared meter interactions with a distinct resource glyph. */
+.meter.meter-lightning .track button,
+.meter.meter-lightning .track button.lit {
+  display: grid; place-items: center; background: transparent; border-color: transparent;
+  color: var(--ui-border-control);
+}
+.meter.meter-lightning .track button.lit { color: var(--tone); }
+.meter.meter-lightning .track button svg { width: min(100%, 24px); height: 30px; pointer-events: none; }
+.meter.meter-lightning .track button:enabled:hover { border-color: transparent; filter: brightness(1.3); }
