@@ -700,3 +700,42 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-workspace-trace .meter > .track { grid-column: 1 / -1; grid-row: 2; }
   .net-workspace-trace .meter > small { grid-column: 2; grid-row: 1; }
 }
+
+/* Phase 1 mobile: progressive disclosure, one toolbar, touch-sized controls. */
+.net-map .net-fit svg { display: none; }
+@container (max-width: 760px) {
+  .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-toolbar {
+    padding: 2px 4px; background: var(--net-bg);
+  }
+  .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-toolbar :is(.net-switch,.net-toolbar-actions) {
+    border: 0; padding: 0; background: transparent; gap: 2px;
+  }
+  .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-mobile-inspector { display: none; }
+  .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-body { grid-template-rows: minmax(0,1fr); }
+  .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-view { grid-area: 1 / 1; }
+  .net-map .net-fit span { display: none; }
+  .net-map .net-fit svg { display: block; }
+  .net-map .net-zoom { padding: 0; gap: 0; border-radius: 6px; }
+  .net-map .net-zoom button { min-width: 44px; min-height: 44px; padding: 0 6px; }
+  .net-map .net-toolbar .net-icon-button { min-height: 44px; min-width: 44px; }
+  .net-map.net-inspecting .net-body > .net-detail {
+    transform: translateY(var(--sheet-offset, 0px)); max-height: 88%;
+    padding: 4px 10px 12px; overscroll-behavior: contain;
+  }
+  .net-map .net-detail .net-sheet-close {
+    display: flex; align-items: center; justify-content: center; width: 100%;
+    min-height: 44px; padding: 0; background: transparent; border: 0;
+    color: var(--net-muted); touch-action: none; cursor: grab;
+    position: sticky; top: 0; z-index: 2; background: var(--net-panel);
+  }
+  .net-map .net-detail .net-sheet-close:active { cursor: grabbing; }
+}
+@media (max-width: 760px) {
+  .net-workspace { gap: 4px; }
+  .net-workspace-head { gap: 4px; }
+  .net-workspace-tabs > button { min-height: 44px; padding: 4px 6px; font-size: 12px; }
+  .net-workspace-trace .meter { padding: 4px 6px; gap: 2px 6px; }
+  .net-workspace-trace .meter > div:first-child b { font-size: 13px; }
+  .net-workspace-trace .meter > small { font-size: 11px; }
+  .net-workspace-trace .meter > .track button { min-height: 44px; }
+}
