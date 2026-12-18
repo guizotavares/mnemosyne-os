@@ -1314,6 +1314,14 @@ function Projection(
                         </h3>
                         {m.kind === "hack" && m.description && <div className="hack-description"><RichTextView value={m.description} />{m.hidden?.includes("description") && <small> · Privado</small>}</div>}
                       </div>
+                      {link && m.kind === "chase" && (
+                        <details className="chase-link-menu">
+                          <summary title="Gerenciar veículo" aria-label="Gerenciar veículo"><UiIcon name="settings" /></summary>
+                          <div className="chase-link-panel">
+                            <Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} />
+                          </div>
+                        </details>
+                      )}
                       {reveal && (
                         <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
                           aria-label={(m.visible ? "Ocultar " : "Revelar ") + m.name}
@@ -1379,21 +1387,6 @@ function Projection(
                     {m.kind === "image" &&
                       m.image?.startsWith("data:image/jpeg;base64,") && (
                       director ? <SceneReference name={m.name} src={m.image} /> : <img className="scene-image" alt={m.name} src={m.image} />
-                    )}
-                    {link && m.kind === "chase" && (
-                      <details className="grant">
-                        <summary>
-                          {m.owner
-                            ? "Trocar ou desvincular veículo"
-                            : "Vincular veículo"}
-                        </summary>
-                        <Links
-                          m={m}
-                          roster={roster}
-                          live
-                          patch={(v) => link(m.id, v.owner)}
-                        />
-                      </details>
                     )}
                     {m.kind === "npc" && (
                       <Traits data={m.traits ?? baseTraits} />
