@@ -572,7 +572,7 @@ function Board(
   }
   function connect(a: string, b: string) {
     link("");
-    if (!editing || a === b || !byId.has(a) || !byId.has(b)) return;
+    if (!update || a === b || !byId.has(a) || !byId.has(b)) return;
     const found = edges.find((e) =>
       e.source === a && e.target === b || e.source === b && e.target === a
     );
@@ -588,7 +588,7 @@ function Board(
       label: "",
       id: crypto.randomUUID(),
     };
-    update!({ nodes, edges: [...edges, edge] });
+    update({ nodes, edges: [...edges, edge] });
     pick(edge.id);
     say("");
   }
@@ -603,6 +603,7 @@ function Board(
     return true;
   }
   function add(copy = false) {
+    if (!update) return;
     const from = copy && p ? p : undefined;
     const anchor = p ?? byId.get(e?.target ?? "") ?? nodes.at(-1);
     const x = anchor ? anchor.x + width(anchor) + 80 : 0;
@@ -617,7 +618,7 @@ function Board(
         name: (from.name + " · Cópia").slice(0, 160),
       }
       : point(category, x, y);
-    update!({ nodes: [...nodes, n], edges });
+    update({ nodes: [...nodes, n], edges });
     pick(n.id);
     link("");
     say("");
@@ -681,7 +682,7 @@ function Board(
     });
   }, [modelNodes, setMapNodes]);
   const mapEdges: MapEdge[] = useMemo(() =>
-    edges.map((edge) => {
+    edges.filter((edge) => byId.has(edge.source) && byId.has(edge.target)).map((edge) => {
       const a = byId.get(edge.source)!, b = byId.get(edge.target)!;
       const dx = b.x - a.x, dy = b.y - a.y;
       const dirs = Math.abs(dx) > Math.abs(dy) * 1.4
@@ -825,7 +826,7 @@ function Board(
                     setGuide(null);
                     changeNode(n.id, { x: Math.round(x), y: Math.round(y) });
                   }}
-                  onNodeDoubleClick={(_, n) => center(byId.get(n.id)!)}
+                  onNodeDoubleClick={(_, n) => { const node = byId.get(n.id); if (node) center(node); }}
                   zoomOnDoubleClick={false}
                   snapToGrid
                   snapGrid={[16, 16]}
