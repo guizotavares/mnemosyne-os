@@ -1316,7 +1316,7 @@
   grid-template-columns: minmax(0,1fr);
   gap: 0; padding: 4px; margin: 0; background: var(--ui-surface);
 }
-.ability-heading { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; min-width: 0; gap: 2px; }
+.ability-heading { display: grid; grid-template-columns: minmax(0,1fr) repeat(3, auto); align-items: center; min-width: 0; gap: 2px; }
 .module-edit .ability.ability-compact button { grid-column: auto; justify-self: stretch; }
 .ability-heading .ability-toggle { justify-content: start; gap: 8px; min-width: 0; text-align: left; }
 .ability-toggle span { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
