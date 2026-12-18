@@ -23,7 +23,7 @@ import { Meter } from "./Resources";
 import "./scenes.css";
 import "./sceneLayout.css";
 import { LayoutGrip, LayoutToolbar, LayoutWidth } from "./SceneLayoutControls";
-import { cardSpan, familySpan, moveId, resolveLayout, updateGroup, type LayoutGroup, type SceneLayout } from "./sceneLayout";
+import { moveBetweenRows, reconcileRows, cardSpan, familySpan, moveId, resolveLayout, updateGroup, type LayoutGroup, type SceneLayout } from "./sceneLayout";
 import { Accordion } from "./ui/Accordion";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Select";
@@ -1240,7 +1240,7 @@ function Projection(
         </div>
       )}
       <div className={"scene-grid" + (director ? " scene-grid-compact" : "") + (layout ? " scene-grid-custom" : "")}
-        style={layout ? { "--layout-columns": layout.columns } as React.CSSProperties : undefined}>
+        style={layout ? { "--layout-columns": layout.columns, gridTemplateColumns: "repeat(6,minmax(0,1fr))" } as React.CSSProperties : undefined}>
         {(() => {
           const groups = allGroups.map(g => ({
             kind: g.kind,
@@ -1252,13 +1252,21 @@ function Projection(
           const family = layout ? layoutGroups.find(g => g.kind === kind) : undefined;
           const span = layout && family ? familySpan(layout, family) : undefined;
           const visibleIds = items.map(m => m.id);
+          const rows = reconcileRows(visibleIds, layout?.groups[kind]?.rows);
+          const familyRows = reconcileRows(groups.map(g => g.kind), layout?.rows);
+          const position = (rows: string[][], id: string) => {
+            const index = rows.findIndex(row => row.includes(id));
+            const row = rows[index];
+            const width = 6 / row.length;
+            return { gridRow: index + 1, gridColumn: (row.indexOf(id) * width + 1) + " / span " + width };
+          };
           return (
             <section
               key={kind}
               className={"module-section " + kind + "-section" + (split ? " scene-family" : "")}
               data-layout-family={family?.kind}
               data-layout-wide={family?.wide || undefined}
-              style={span ? { "--family-span": span } as React.CSSProperties : undefined}
+              style={span ? { "--family-span": span, ...position(familyRows, kind) } as React.CSSProperties : undefined}
             >
               <h3>
                 <button
@@ -1277,15 +1285,15 @@ function Projection(
               {organizing && layout && family && <div className="scene-layout-family-controls">
                 <LayoutGrip id={kind} label={headings[kind]} scope="family"
                   order={layout.order.filter(id => groups.some(g => g.kind === id))}
-                  move={target => adjust(current => ({ ...current, order: moveId(current.order, kind, target) }))} />
+                  move={(target, side) => adjust(current => ({ ...current, rows: moveBetweenRows(reconcileRows(groups.map(g => g.kind), current.rows), kind, target, side) }))} />
                 {!family.wide && <LayoutWidth label={"Largura de " + headings[kind]} max={layout.columns}
                   value={span!} onChange={value => adjust(current => updateGroup(current, kind, { span: value }))} />}
               </div>}
               {!closed && (
-                <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"}>
+                <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"} style={layout && family && !family.wide ? {gridTemplateColumns:"repeat(6,minmax(0,1fr))"} : undefined}>
                 {items.map((m) => (
                   <section
-                    style={{ ...moduleColor(m), ...(layout && family ? { "--card-span": cardSpan(layout, family, m.id) } : {}) } as React.CSSProperties}
+                    style={{ ...moduleColor(m), ...(layout && family && !family.wide ? position(rows, m.id) : {}) } as React.CSSProperties}
                     data-layout-card={family ? m.id : undefined}
                     className={"scene-card ui-scene-card " + m.kind +
                       (m.visible === false ? " secret" : "")}
@@ -1484,8 +1492,8 @@ function Projection(
                     )}
                     {organizing && layout && family && items.length > 1 && <div className="scene-layout-card-controls">
                       <LayoutGrip id={m.id} label={m.name || titles[kind]} scope="card" order={visibleIds}
-                        move={target => adjust(current => updateGroup(current, kind, {
-                          order: moveId(current.groups[kind].order, m.id, target),
+                        move={(target, side) => adjust(current => updateGroup(current, kind, {
+                          rows: moveBetweenRows(reconcileRows(visibleIds, current.groups[kind].rows), m.id, target, side),
                         }))} />
                       {!family.wide && <LayoutWidth label={"Largura de " + (m.name || titles[kind])} max={span!}
                         value={cardSpan(layout, family, m.id)} onChange={value => adjust(current => updateGroup(current, kind, {
