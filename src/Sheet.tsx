@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select";
 import { confirmAction } from "./confirmAction";
 import { plainRichText } from "./richText";
 import { persist, read } from "./local";
@@ -123,7 +124,7 @@ export function Field(
       {label}
       {Array.isArray(kind)
         ? (
-          <select
+          <Select
             aria-label={label}
             disabled={disabled}
             value={text}
@@ -131,7 +132,7 @@ export function Field(
           >
             {kind[0] !== "Pentes" && <option value="">—</option>}
             {kind.map((s) => <option key={s}>{s}</option>)}
-          </select>
+          </Select>
         )
         : kind === "rich"
         ? (
@@ -646,14 +647,14 @@ export function Sheet(
             </p>
           )}
         {type === "implant" && !!entries.length && (
-          <select
+          <Select
             aria-label="Filtrar implantes"
             value={category}
             onChange={(e) => filter(e.target.value)}
           >
             <option value="">Todas as categorias</option>
             {categories.map((v) => <option key={v}>{v}</option>)}
-          </select>
+          </Select>
         )}
         {type === "item"
           ? [false, true].map((stored) => (
