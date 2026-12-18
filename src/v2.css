@@ -176,23 +176,11 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   justify-self: start;
   font-size: 12px;
 }
-.session-panel,
-.session-open {
+ .session-panel {
   pointer-events: auto;
   font-size: 13px;
 }
-.session-open.active {
-  border-color: var(--positive);
-  color: var(--positive);
-}
 .session-panel {
-  position: fixed;
-  right: 8px;
-  top: calc(var(--bar) + 6px);
-  width: min(390px,calc(100vw - 16px));
-  max-height: calc(100dvh - var(--bar) - 94px);
-  overflow: auto;
-  overscroll-behavior: contain;
   background: var(--surface);
   border: 1px solid var(--line);
   border-top: 3px solid var(--violet);
@@ -242,11 +230,6 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   .topline > small {
     display: none;
   }
-  .session-panel {
-    bottom: calc(64px + env(safe-area-inset-bottom));
-    top: auto;
-  }
-  .session-open,
   .work-toggle {
     padding: 4px 6px;
     min-height: 36px;
@@ -290,7 +273,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   }
 }
 .sync-indicator { color: var(--yellow); }
-.workspace .topline :is(.session-open,.work-toggle)[aria-expanded=true] {
+.workspace .topline .work-toggle[aria-expanded=true] {
   color: var(--violet);
   border-color: var(--violet);
 }
@@ -299,8 +282,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     gap: 8px;
     padding-right: calc(var(--gutter) + 230px);
   }
-  .workspace .topline .session-open { margin-left: 0; }
-  .workspace .topline :is(.session-open,.work-toggle) { min-height: 36px; padding-block: 5px; }
+  .workspace .topline .work-toggle { min-height: 36px; padding-block: 5px; }
 }
 @media (max-width:900px) {
   .work-toggle .command-caption { display: none; }
@@ -366,15 +348,6 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     font-size: 12px;
     padding-inline: 3px;
   }
-  .session-open {
-    max-width: 81px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .session-panel {
-    padding: 10px;
-  }
   .workspace .roller .controls {
     flex-wrap: wrap;
   }
@@ -417,16 +390,16 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     padding-bottom: max(24px,env(safe-area-inset-bottom));
     padding-inline: max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));
   }
-  .workspace :is(.drawer,.roller,.session-panel) :is(input,textarea,select) {
+  .workspace :is(.drawer,.roller) :is(input,textarea,select) {
     scroll-margin-block: 70px 22px;
     font-size: max(16px,1rem);
     max-width: 100%;
   }
-  .workspace :is(.session-open,.work-toggle,.drawer .panelhead button,.recent summary) {
+  .workspace :is(.work-toggle,.drawer .panelhead button,.recent summary) {
     min-height: 40px;
     min-width: 40px;
   }
-  :root[data-keyboard] .workspace :is(.drawer,.roller[open],.session-panel:not([hidden])) {
+  :root[data-keyboard] .workspace :is(.drawer,.roller[open]) {
     top: var(--visible-top);
     bottom: auto;
     margin-block: 0;
