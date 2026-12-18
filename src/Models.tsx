@@ -114,11 +114,11 @@ function ModelForm({ initial, catalog, busy, save }: {
   );
 }
 
-function Organize({ children }: { children: React.ReactNode }) {
+function Organize({ children, name }: { children: React.ReactNode; name: string }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="organize-model" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Organizar</summary>
+      <summary aria-label={"Organizar · " + name} title="Organizar">⋯</summary>
       {open && children}
     </details>
   );
@@ -234,6 +234,7 @@ export function Models({ insert, close, titles, source, target }: {
               {tags.map((t) => <button key={t} type="button" aria-pressed={tag === keyOf(t)}
                 onClick={() => setTag(tag === keyOf(t) ? "" : keyOf(t))}>{t}</button>)}
             </div>
+            <div className="model-results" aria-live="polite">{busy ? "Carregando…" : `${selected.length} ${selected.length === 1 ? "modelo" : "modelos"}`}</div>
             {!busy && !error && !selected.length && <p>Nenhum modelo encontrado.</p>}
             {[...folders, ""].map((folder) => {
               const key = keyOf(folder), models = groups.get(key);
@@ -253,21 +254,19 @@ export function Models({ insert, close, titles, source, target }: {
                     <small>{models.length}</small><span aria-hidden="true">{collapsed.has(key) ? "▶" : "▼"}</span>
                   </button></h3>
                   {!collapsed.has(key) && models.map((m) => (
-                    <article className="record model-card" key={m.id}>
-                      <div className="model-card-heading"><strong>{m.name}</strong>
+                    <article className="model-card" key={m.id}>
+                      <div className="model-card-heading"><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
                         <button type="button" disabled={busy} aria-label={"Favorito · " + m.name}
                           aria-pressed={m.favorite} onClick={() => edit(m, { favorite: !m.favorite })}>
                           {m.favorite ? "★" : "☆"}
                         </button>
                       </div>
-                      <small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability"
-                        ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small>
                       <button type="button" className="accent use-model" disabled={busy} onClick={() => {
                         void run("use", { id: m.id });
                         insert(instance(m.item));
                         close();
-                      }}>Usar modelo</button>
-                      <Organize>
+                      }} aria-label={"Usar modelo · " + m.name}>Usar</button>
+                      <Organize name={m.name}>
                         <ModelForm key={m.version} initial={m} catalog={{ folders, tags }} busy={busy}
                           save={(values) => void edit(m, values)} />
                         <div className="sc-row">
