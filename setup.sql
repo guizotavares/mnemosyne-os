@@ -2216,7 +2216,7 @@ begin
  elsif p_action='resume' then
   update mesa_private.episodes set ended=null where id=p_id and ended is not null;
  else raise invalid_parameter_value;end if;
- update public.session_signal set seq=seq+1;
+ update public.session_signal set seq=seq+1 where singleton=true;
 end $$;
 
 create or replace function public.session_view(p_archive boolean default false) returns jsonb
@@ -2290,7 +2290,7 @@ begin
  if action='roulette' then update public.roulette_call set expires_at=clock_timestamp() where id=p_request;end if;
  if plan.test_id is not null then
   if fresh then update mesa_private.entries set roll_id=e.roll_id where test_id=plan.test_id and character_id=m.character_id;end if;
-  update public.session_signal set seq=seq+1;
+  update public.session_signal set seq=seq+1 where singleton=true;
  end if;
  insert into mesa_private.roll_receipts values(p_actor,p_request,p_params,e.seq);
  return jsonb_build_object('event',e);
@@ -2593,7 +2593,7 @@ begin
  insert into mesa_private.invasion select * from jsonb_populate_recordset(null::mesa_private.invasion,data->'invasion') on conflict do nothing;
  insert into mesa_private.templates as t select * from jsonb_populate_recordset(null::mesa_private.templates,data->'templates')
  on conflict(id) do update set version=t.version+1,name=excluded.name,folder=excluded.folder,tags=excluded.tags,favorite=excluded.favorite,archived=excluded.archived,item=excluded.item;
- update public.session_signal set seq=seq+1;
+ update public.session_signal set seq=seq+1 where singleton=true;
  update public.scene_signal set revision=revision+1,seq=seq+1 where singleton;
  update mesa_private.game_copies set imported_at=now() where id=ref;
  return stats;
@@ -2641,7 +2641,7 @@ begin
    raise exception 'Episódio alterado. Confira as anotações salvas.' using errcode='40001';
  end if;
  update mesa_private.episodes set notes=p_notes,ended=case when p_close then now() end where id=p_id;
- update public.session_signal set seq=seq+1;
+ update public.session_signal set seq=seq+1 where singleton=true;
 end $$;
 revoke all on function public.session_sync(boolean),public.episode_notes(uuid,text,text,boolean) from public,anon;
 grant execute on function public.session_sync(boolean),public.episode_notes(uuid,text,text,boolean) to authenticated;
