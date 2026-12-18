@@ -38,12 +38,12 @@ import { ModulePalette, paletteStyle } from "./ui/ModulePalette";
 
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
-function SceneReference({ name, src }: { name: string; src: string }) {
+function SceneReference({ name, src, compact }: { name: string; src: string; compact: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return <>
-    <button type="button" className="scene-reference-preview" aria-label={"Ampliar " + name} onClick={() => dialog.current?.showModal()}>
+    <button type="button" className={compact ? "scene-reference-preview" : "scene-reference-preview scene-reference-full"} aria-label={"Ampliar " + name} onClick={() => dialog.current?.showModal()}>
       <img className="scene-image" alt={name} src={src} />
-      <span>Ampliar imagem</span>
+      {compact && <span>Ampliar imagem</span>}
     </button>
     <dialog ref={dialog} className="scene-reference-dialog" aria-label={name} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
       <header><strong>{name}</strong><button type="button" aria-label="Fechar imagem" onClick={() => dialog.current?.close()}>×</button></header>
@@ -1379,7 +1379,7 @@ function Projection(
                     )}
                     {m.kind === "image" &&
                       m.image?.startsWith("data:image/jpeg;base64,") && (
-                      director ? <SceneReference name={m.name} src={m.image} /> : <img className="scene-image" alt={m.name} src={m.image} />
+                      <SceneReference name={m.name} src={m.image} compact={director} />
                     )}
                     {link && m.kind === "chase" && !m.owner && <Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} />}
                     {m.kind === "npc" && (
