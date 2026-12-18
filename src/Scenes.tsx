@@ -1189,8 +1189,9 @@ function Projection(
           ))}
         </div>
       )}
-      <div className="scene-grid">
-        {sections.map((kind) => {
+      <div className={"scene-grid" + (director ? " scene-grid-compact" : "")}>
+        {(() => {
+          const rendered = sections.map((kind) => {
           const items = scene.modules?.filter((m) =>
             m.kind === kind && !(director && stowed.includes(m.id))
           );
@@ -1421,7 +1422,19 @@ function Projection(
               )}
             </section>
           );
-        })}
+          }).filter((section): section is NonNullable<typeof section> => section !== null);
+          if (!director) return rendered;
+          const wide = rendered.filter(section => section.key === "hack" || (section.key === "net" && !openNet));
+          const compact = rendered.filter(section => !wide.includes(section));
+          return <>
+            {wide}
+            {!!compact.length && <div className="scene-lanes" data-single={compact.length === 1}>
+              {[0, 1].map(lane => <div className="scene-lane" key={lane}>
+                {compact.filter((_, index) => index % 2 === lane)}
+              </div>)}
+            </div>}
+          </>;
+        })()}
       </div>
     </div>
   );
