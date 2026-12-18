@@ -168,7 +168,7 @@ export function Hub(
           <h1>Hub</h1>
           <p className="hub-description">Acompanhe a sessão, os testes coletivos e os episódios em um só lugar.</p>
         </div>
-        <div className="hub-live"><span aria-hidden="true" /> Sessão sincronizada</div>
+        <div className={"hub-live" + (error ? " is-error" : "")}><span aria-hidden="true" /> {error || "Sessão sincronizada"}</div>
       </div>
       <div className="hub-overview" aria-label="Resumo da sessão">
         <article><small>TESTES ATIVOS</small><strong>{pending.length}</strong><span>{pending.length === 1 ? "teste em andamento" : "testes em andamento"}</span></article>
