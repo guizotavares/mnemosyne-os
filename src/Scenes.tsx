@@ -3010,6 +3010,7 @@ export default function Scenes(
                                       browse({
                                         ...create("enemy"),
                                         fragment: "ability",
+                                        color: a.color || m.color,
                                         capacity: 1,
                                         name: a.name || m.name,
                                         abilities: [a],
@@ -3028,6 +3029,8 @@ export default function Scenes(
                                         browse({
                                           ...create("net"),
                                           fragment: "ice",
+                                          icon: n.icon,
+                                          color: n.color,
                                           name: n.name,
                                           nodes: [n],
                                           edges: [],
