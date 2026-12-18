@@ -1109,7 +1109,7 @@ function moduleColor(m: Base): React.CSSProperties {
 }
 function CharacterProfile({ m, children }: { m: Card; children: React.ReactNode }) {
   const portrait = m.image?.startsWith("data:image/jpeg;base64,") ? m.image : undefined;
-  if (!portrait && !m.description && !(m.kind === "npc" && m.ability)) return null;
+  if (!portrait && !m.description && !(m.kind === "npc" && m.ability) && !(m.kind === "enemy" && (m.attack || m.defense || m.states.breath))) return null;
   return <div className={"ally-profile scene-character-profile" + (portrait ? " has-portrait" : "")}>
     {portrait && <div className="seal"><img src={portrait} alt={m.name} /></div>}
     <div className="scene-character-details">{children}</div>
@@ -1417,19 +1417,23 @@ function Projection(
                         </Suspense>
                       )}
                     {m.kind === "enemy" ? (
-                      <>
+                      <CharacterProfile m={m}>
                         {(m.defense || m.attack) && <div className="enemy-combat">
                           <SceneFact m={m} field="defense" />
                           <SceneFact m={m} field="attack" />
                         </div>}
-                        <CharacterProfile m={m}><SceneFact m={m} field="description" /></CharacterProfile>
-                      </>
+                        {m.states.breath && <div data-state-field="breath">
+                          {m.hidden?.includes("breath") && <small>Privado</small>}
+                          <LiveState field="breath" state={m.states.breath} send={change?.(m, "breath")} />
+                        </div>}
+                        <SceneFact m={m} field="description" />
+                      </CharacterProfile>
                     ) : m.kind === "hack" ? (
                       m.defense ? <div className="hack-defense"><SceneFact m={m} field="defense" /></div> : null
                     ) : m.kind === "chase" ? (
                       info.chase.some(k => m[k]) && <div className="chase-facts">{info.chase.map(k => <SceneFact key={k} m={m} field={k} />)}</div>
                     ) : m.kind === "npc" ? null : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
-                    {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
+                    {m.kind !== "enemy" && !(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
                         <div key={k} data-state-field={k}>
                           {m.hidden?.includes(k) && <small>Privado</small>}
