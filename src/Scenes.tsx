@@ -308,8 +308,9 @@ function Text(
     readOnly,
     "aria-label": title,
   };
+  const Wrapper = rich ? "div" : "label";
   return (
-    <label className="ui-field">
+    <Wrapper className="ui-field">
       {title}
       {rich ? <RichTextEditor label={title} value={value ?? ""} disabled={readOnly} onChange={set} onBlur={() => {}} /> : long
         ? (
@@ -321,7 +322,7 @@ function Text(
           />
         )
         : <input className="ui-input" {...props} onChange={(e) => set(e.target.value)} />}
-    </label>
+    </Wrapper>
   );
 }
 function NumberBox(
