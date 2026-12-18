@@ -67,6 +67,7 @@ function NodeMeters(
 ) {
   const limit = health(p);
   const controls = p.controls ?? [];
+  if (p.type !== "ice" && !controls.length) return null;
   return (
     <div className="nodrag nowheel node-meters">
       {p.type === "ice" && !limit && <small>Fôlego não definido</small>}
@@ -110,138 +111,151 @@ function NodeOptions(
   const controls = p.controls ?? [];
   return (
     <>
-      <Picker value={p.icon} set={(icon) => patch({ icon })} />
-      <label>
-        Defesa do nó<input
-          maxLength={4000}
-          value={p.defense ?? ""}
-          onChange={(e) => patch({ defense: e.target.value })}
-        />
-      </label>
-      {p.type === "ice" && (
-        <>
-          <label>
-            Ataque do ICE<input
-              maxLength={4000}
-              value={p.attack ?? ""}
-              onChange={(e) => patch({ attack: e.target.value })}
-            />
-          </label>
-          <label>
-            Fôlego do ICE<input
-              type="number"
-              min={1}
-              max={99}
-              value={health(p) ?? ""}
-              onChange={(e) =>
-                patch({
-                  health: e.target.value
-                    ? Math.max(1, Math.min(99, Math.round(+e.target.value)))
-                    : undefined,
-                })}
-            />
-          </label>
-          {p.breath && !health(p) && (
-            <small>Fôlego anterior · {p.breath}</small>
-          )}
-        </>
-      )}
-      <label>
-        Anotações<textarea
-          value={notes(p)}
-          rows={4}
-          maxLength={8100}
-          onChange={(e) => patch({ annotations: e.target.value })}
-        />
-      </label>
-      <details>
-        <summary>Tamanho do nó</summary>
-        {(["width", "height"] as const).map((k) => (
-          <label key={k}>
-            {k === "width" ? "Largura" : "Altura"} · {p[k] ?? "Automática"}
-            <input
-              type="range"
-              min={k === "width" ? 180 : 120}
-              max={1200}
-              step={10}
-              value={p[k] ?? (k === "width" ? width(p) : H)}
-              onChange={(e) => patch({ [k]: Number(e.target.value) })}
-            />
-          </label>
-        ))}
-        <button
-          type="button"
-          onClick={() => patch({ width: undefined, height: undefined })}
-        >
-          Tamanho automático
-        </button>
-      </details>
-      {controls.map((c) => (
-        <div className="node-option" key={c.id}>
-          <label>
-            {c.max === 1 ? "Bloco" : "Barra"}
-            <input
-              maxLength={80}
-              value={c.label}
-              onChange={(e) =>
-                patch({
-                  controls: controls.map((x) =>
-                    x === c ? { ...x, label: e.target.value } : x
-                  ),
-                })}
-            />
-          </label>
-          {c.max > 1 && (
+      <div className="net-section-group">
+        <h4>Descrição</h4>
+        <label>
+          Anotações<textarea
+            value={notes(p)}
+            rows={4}
+            maxLength={8100}
+            onChange={(e) => patch({ annotations: e.target.value })}
+          />
+        </label>
+      </div>
+      <div className="net-section-group">
+        <h4>Mecânica</h4>
+        <label>
+          Defesa do nó<input
+            maxLength={4000}
+            value={p.defense ?? ""}
+            onChange={(e) => patch({ defense: e.target.value })}
+          />
+        </label>
+        {p.type === "ice" && (
+          <>
             <label>
-              Máximo<input
+              Ataque do ICE<input
+                maxLength={4000}
+                value={p.attack ?? ""}
+                onChange={(e) => patch({ attack: e.target.value })}
+              />
+            </label>
+            <label>
+              Fôlego do ICE<input
                 type="number"
-                min={2}
+                min={1}
                 max={99}
-                value={c.max}
+                value={health(p) ?? ""}
+                onChange={(e) =>
+                  patch({
+                    health: e.target.value
+                      ? Math.max(1, Math.min(99, Math.round(+e.target.value)))
+                      : undefined,
+                  })}
+              />
+            </label>
+            {p.breath && !health(p) && (
+              <small>Fôlego anterior · {p.breath}</small>
+            )}
+          </>
+        )}
+      </div>
+      <div className="net-section-group">
+        <h4>Controles</h4>
+        {controls.map((c) => (
+          <div className="node-option" key={c.id}>
+            <label>
+              {c.max === 1 ? "Bloco" : "Barra"}
+              <input
+                maxLength={80}
+                value={c.label}
                 onChange={(e) =>
                   patch({
                     controls: controls.map((x) =>
-                      x === c
-                        ? {
-                          ...x,
-                          max: Math.min(
-                            99,
-                            Math.max(2, Math.round(+e.target.value)),
-                          ),
-                        }
-                        : x
+                      x === c ? { ...x, label: e.target.value } : x
                     ),
                   })}
               />
             </label>
-          )}
-          <button
-            type="button"
-            aria-label={"Remover " + c.label}
-            onClick={() => patch({ controls: controls.filter((x) => x !== c) })}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-      <div className="net-bar">
-        {[1, 4].map((max) => (
-          <button
-            type="button"
-            key={max}
-            disabled={controls.length >= 40}
-            onClick={() =>
-              patch({
-                controls: [...controls, {
-                  id: crypto.randomUUID(),
-                  max,
-                  label: "",
-                }],
-              })}
-          >
-            {max === 1 ? "+ Bloco" : "+ Barra"}
-          </button>
+            {c.max > 1 && (
+              <label>
+                Máximo<input
+                  type="number"
+                  min={2}
+                  max={99}
+                  value={c.max}
+                  onChange={(e) =>
+                    patch({
+                      controls: controls.map((x) =>
+                        x === c
+                          ? {
+                            ...x,
+                            max: Math.min(
+                              99,
+                              Math.max(2, Math.round(+e.target.value)),
+                            ),
+                          }
+                          : x
+                      ),
+                    })}
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              aria-label={"Remover " + c.label}
+              onClick={() => patch({ controls: controls.filter((x) => x !== c) })}
+            >
+              ×
+            </button>
+          </div>
         ))}
+        <div className="net-bar">
+          {[1, 4].map((max) => (
+            <button
+              type="button"
+              key={max}
+              disabled={controls.length >= 40}
+              onClick={() =>
+                patch({
+                  controls: [...controls, {
+                    id: crypto.randomUUID(),
+                    max,
+                    label: "",
+                  }],
+                })}
+            >
+              {max === 1 ? "+ Bloco" : "+ Barra"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="net-section-group">
+        <h4>Aparência</h4>
+        <Picker value={p.icon} set={(icon) => patch({ icon })} />
+        <Color title="Cor do nó" value={p.color} set={(color) => patch({ color })} />
+        <details>
+          <summary>Tamanho do nó</summary>
+          {(["width", "height"] as const).map((k) => (
+            <label key={k}>
+              {k === "width" ? "Largura" : "Altura"} · {p[k] ?? "Automática"}
+              <input
+                type="range"
+                min={k === "width" ? 180 : 120}
+                max={1200}
+                step={10}
+                value={p[k] ?? (k === "width" ? width(p) : H)}
+                onChange={(e) => patch({ [k]: Number(e.target.value) })}
+              />
+            </label>
+          ))}
+          <button
+            type="button"
+            onClick={() => patch({ width: undefined, height: undefined })}
+          >
+            Tamanho automático
+          </button>
+        </details>
       </div>
     </>
   );
@@ -276,6 +290,15 @@ type MapNode = Node<
   "station"
 >;
 type MapEdge = Edge<{ e: Link; pick?: () => void }, "wire">;
+function NodeFacts({ p }: { p: Point }) {
+  if (!p.defense && !(p.type === "ice" && p.attack)) return null;
+  return (
+    <dl className="node-facts">
+      {p.defense && <div className="node-defense"><dt>Defesa</dt><dd>{p.defense}</dd></div>}
+      {p.type === "ice" && p.attack && <div className="node-attack"><dt>Ataque</dt><dd>{p.attack}</dd></div>}
+    </dl>
+  );
+}
 const Station = memo(
   function Station({ data, isConnectable }: NodeProps<MapNode>) {
     const { p, origin } = data;
@@ -290,24 +313,18 @@ const Station = memo(
           Boolean,
         ).join(" · ")}
       >
-        <div>
-          {p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}
-          <small>
-            {types[p.type]}
-            {p.type === "ice" && !!p.marks?.alert && " · Alerta"}
-          </small>
+        <div className="station-heading">
+          <span className="station-icon">{p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
+          <div className="station-title">
+            <small>{types[p.type]}{p.type === "ice" && !!p.marks?.alert && " · Alerta"}</small>
+            <b>{p.name.trim() || "Sem título"}</b>
+          </div>
         </div>
-        <b>{p.name.trim() || "Sem título"}</b>
-        <section className="node-info nowheel nodrag">
-          {p.defense && <div>Defesa · {p.defense}</div>}
-          {p.type === "ice" && (
-            <>
-              {p.attack && <div>Ataque · {p.attack}</div>}
-            </>
-          )}
-          <div className="node-notes">{notes(p)}</div>
+        <div className="node-info nowheel nodrag">
+          {notes(p) && <div className="node-notes">{notes(p)}</div>}
+          <NodeFacts p={p} />
           <NodeMeters p={p} />
-        </section>
+        </div>
         <span className={"access net-" + p.access}>
           {p.visible && p.access === "locked" && (
             <svg
@@ -443,8 +460,9 @@ function Board(
     [source, link] = useState(""),
     [search, filter] = useState("");
   const [mode, display] = useState<"map" | "list">("map"),
-    [expanded, expand] = useState(false);
-  useLayerBack(expanded, () => expand(false));
+    [expanded, expand] = useState(false),
+    [inspecting, inspect] = useState(false);
+  useLayerBack(expanded, () => { inspect(false); expand(false); });
   const [category, template] = useState<Category>("node");
   const [guide, setGuide] = useState<{ x?: number; y?: number; px: number; py: number } | null>(null);
   function alignDrag(n: MapNode) {
@@ -492,6 +510,7 @@ function Board(
     link("");
     say("");
     center(untitled);
+    inspect(true);
     requestAnimationFrame(() => {
       title.current?.focus();
       title.current?.select();
@@ -528,16 +547,18 @@ function Board(
     if (!expanded) return;
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
-        expand(false);
+        if (inspecting && detail.current && getComputedStyle(detail.current).gridRowStart === "2") inspect(false);
+        else { inspect(false); expand(false); }
       }
     };
     window.addEventListener("keydown", close);
     return () => {
       window.removeEventListener("keydown", close);
     };
-  }, [expanded]);
+  }, [expanded, inspecting]);
   function center(n: Point) {
     display("map");
+    inspect(false);
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
         void flow.setCenter(n.x + width(n) / 2, n.y + (n.height ?? H) / 2, {
@@ -599,6 +620,7 @@ function Board(
     link("");
     say("");
     center(n);
+    inspect(true);
   }
   function changeNode(id: string, patch: Partial<Point>) {
     update?.({
@@ -699,7 +721,7 @@ function Board(
   const selected = nodes.find((n) => n.id === source);
   return (
     <div
-      className={"net-map " + (expanded ? "net-full" : "")}
+      className={"net-map " + (expanded ? "net-full" : "") + (inspecting ? " net-inspecting" : "")}
       onKeyDown={(event) => {
         // Os campos da rede ficam dentro do formulário de cena.
         if (
@@ -708,84 +730,54 @@ function Board(
         ) {
           event.preventDefault();
           if (event.target.type === "search" && list.length === 1) {
-            select(list[0].id);
+            if (select(list[0].id) && !source) inspect(true);
           }
         }
       }}
     >
-      <div className="net-bar">
-        {modify && (
-          <button
-            type="button"
-            aria-pressed={locked}
-            onClick={() => {
-              setLock(!locked);
-              persist("mn.read." + memory, !locked);
-              link("");
-            }}
-          >
-            {locked ? "Leitura · Desbloquear" : "Modo leitura"}
-          </button>
-        )}
-        <div>
-          <button
-            type="button"
-            aria-pressed={mode === "map"}
-            onClick={() => display("map")}
-          >
-            Mapa
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "list"}
-            onClick={() => display("list")}
-          >
-            Lista · {nodes.length}
-          </button>
+      <div className="net-toolbar">
+        <div className="net-toolbar-main">
+          <div className="net-switch" role="group" aria-label="Visualização da rede">
+            <button type="button" aria-pressed={mode === "map"} onClick={() => { display("map"); inspect(false); }}>Mapa</button>
+            <button type="button" aria-pressed={mode === "list"} onClick={() => { display("list"); inspect(false); }}>Lista <span>{nodes.length}</span></button>
+          </div>
+          <div className="net-toolbar-actions">
+            {modify && (
+              <button type="button" aria-pressed={locked} title={locked ? "Desbloquear edição" : "Ativar modo leitura"} aria-label={locked ? "Desbloquear edição" : "Ativar modo leitura"} onClick={() => {
+                setLock(!locked);
+                persist("mn.read." + memory, !locked);
+                link("");
+              }}>
+                {locked ? "Leitura" : "Edição"}
+              </button>
+            )}
+            <button type="button" className="net-expand" onClick={() => { inspect(false); expand(!expanded); }}>
+              {modify ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
+            </button>
+          </div>
         </div>
-        <button type="button" onClick={() => expand(!expanded)}>
-          {modify ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
-        </button>
-      </div>
-      {editing && (
-        <div className="net-tools">
-          <select
-            aria-label="Modelo de nó"
-            value={category}
-            onChange={(ev) => template(ev.target.value as Category)}
-          >
-            {Object.entries(types).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </select>
-          <button className="accent" type="button" onClick={() => add()}>
-            + Nó
-          </button>
-          <button
-            type="button"
-            aria-pressed={!!source}
-            disabled={!p && !source}
-            onClick={() => {
+        {editing && (
+          <div className="net-tools">
+            <select aria-label="Modelo de nó" value={category} onChange={(ev) => template(ev.target.value as Category)}>
+              {Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+            <button className="accent" type="button" onClick={() => add()}>+ Nó</button>
+            <button type="button" aria-pressed={!!source} disabled={!p && !source} onClick={() => {
               link(source ? "" : chosen);
+              inspect(false);
               say("");
-            }}
-          >
-            {source ? "Cancelar" : "Conectar"}
-          </button>
-        </div>
-      )}
+            }}>{source ? "Cancelar" : "Conectar"}</button>
+          </div>
+        )}
+      </div>
       {untitled && (
         <div className="net-hint" role="alert">
           Há um nó sem título.{" "}
           <button type="button" onClick={fixTitle}>Corrigir título</button>
         </div>
       )}
-      {editing && !selected && !untitled && (
-        <p className="net-guide">
-          {nodes.some((n) => n.visible && n.type === "entry")
-            ? "A Entrada e os nós hackeados liberam os vizinhos diretos. Selecione uma linha para editar a cor e o texto."
-            : "Sem Entrada visível, a equipe não tem por onde começar."}
-        </p>
+      {editing && !selected && !untitled && !nodes.some((n) => n.visible && n.type === "entry") && (
+        <p className="net-guide">Sem Entrada visível, a equipe não tem por onde começar.</p>
       )}
       {selected && (
         <p className="net-hint">
@@ -794,6 +786,12 @@ function Board(
       )}
       {hint && <p className="net-hint">{hint}</p>}
       <div className="net-body">
+        <div className="net-mobile-inspector">
+          <button type="button" aria-expanded={inspecting} aria-controls={mapId + "-detail"} onClick={() => inspect(!inspecting)}>
+            <span>{inspecting ? "‹ Voltar à rede" : p ? p.name.trim() || "Sem título" : e ? "Conexão selecionada" : "Detalhes"}</span>
+            {!inspecting && <span className="net-inspector-action">{editing ? "Editar" : "Ver"} ›</span>}
+          </button>
+        </div>
         <div className="net-view">
           {mode === "map"
             ? (
@@ -884,14 +882,14 @@ function Board(
                     key={n.id}
                     type="button"
                     aria-current={n.id === chosen}
-                    onClick={() => select(n.id)}
+                    onClick={() => { if (select(n.id) && !source) inspect(true); }}
                   >
                     <span style={{ color: n.color }}>
                       {n.icon
                         ? <Icon value={n.icon} />
                         : <Glyph kind={n.type} />}
                     </span>
-                    <b>{n.name.trim() || "Sem título"}</b>
+                    <span className="net-list-name"><b>{n.name.trim() || "Sem título"}</b><small>{types[n.type]}</small></span>
                     <span className={"access net-" + n.access}>
                       {!n.visible
                         ? "Privado"
@@ -905,13 +903,13 @@ function Board(
               </div>
             )}
         </div>
-        <div ref={detail} className="net-detail">
+        <div ref={detail} className="net-detail" id={mapId + "-detail"} role="region" aria-label="Detalhes da rede">
           {p
             ? (
               <>
                 <div className="net-focus">
-                  {p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}
-                  <strong>{p.name.trim() || "Sem título"}</strong>
+                  <span className="net-focus-icon" style={{ "--node": p.color } as CSSProperties}>{p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
+                  <div className="net-focus-title"><small>{types[p.type]}</small><strong title={p.name}>{p.name.trim() || "Sem título"}</strong></div>
                   <button type="button" onClick={() => center(p)}>
                     Localizar
                   </button>
@@ -919,53 +917,51 @@ function Board(
                 {editing
                   ? (
                     <>
-                      <label>
-                        Título do nó<input
-                          ref={title}
-                          aria-invalid={!p.name.trim()}
-                          aria-label="Título do nó"
-                          maxLength={160}
-                          value={p.name}
-                          onChange={(ev) =>
-                            changeNode(p.id, { name: ev.target.value })}
-                        />
-                      </label>
-                      <label>
-                        Tipo<select
-                          aria-label="Tipo de nó"
-                          value={p.type}
-                          onChange={(ev) =>
-                            changeNode(p.id, {
-                              type: ev.target.value as Category,
-                            })}
-                        >
-                          {Object.entries(types).map(([k, v]) => (
-                            <option key={k} value={k}>{v}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <Color
-                        title="Cor do nó"
-                        value={p.color}
-                        set={(color) => changeNode(p.id, { color })}
-                      />
-                      <label className="sc-check">
-                        <input
-                          type="checkbox"
-                          checked={p.visible}
-                          onChange={(ev) =>
-                            changeNode(p.id, { visible: ev.target.checked })}
-                        />Revelar nó
-                      </label>
+                      <div className="net-section-group">
+                        <h4>Identidade</h4>
+                        <label>
+                          Título do nó<input
+                            ref={title}
+                            aria-invalid={!p.name.trim()}
+                            aria-label="Título do nó"
+                            maxLength={160}
+                            value={p.name}
+                            onChange={(ev) =>
+                              changeNode(p.id, { name: ev.target.value })}
+                          />
+                        </label>
+                        <label>
+                          Tipo<select
+                            aria-label="Tipo de nó"
+                            value={p.type}
+                            onChange={(ev) =>
+                              changeNode(p.id, {
+                                type: ev.target.value as Category,
+                              })}
+                          >
+                            {Object.entries(types).map(([k, v]) => (
+                              <option key={k} value={k}>{v}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="sc-check">
+                          <input
+                            type="checkbox"
+                            checked={p.visible}
+                            onChange={(ev) =>
+                              changeNode(p.id, { visible: ev.target.checked })}
+                          />Revelar nó
+                        </label>
+                      </div>
                       <NodeOptions
                         p={p}
                         patch={(patch) => changeNode(p.id, patch)}
                       />
-                      <div className="net-bar">
+                      <div className="net-node-actions">
                         <button type="button" onClick={() => add(true)}>
                           Duplicar nó
                         </button>
-                        <button type="button" onClick={remove}>
+                        <button className="net-danger" type="button" onClick={remove}>
                           Excluir nó
                         </button>
                       </div>
@@ -982,7 +978,7 @@ function Board(
                   )}
                 {connected.length > 0 && (
                   <div className="net-links">
-                    <small>Conexões</small>
+                    <h4>Conexões <span>{connected.length}</span></h4>
                     {connected.map((l) => {
                       const next = byId.get(
                         l.source === p.id ? l.target : l.source,
@@ -1018,7 +1014,7 @@ function Board(
             : e
             ? (
               <>
-                <strong>Conexão</strong>
+                <div className="net-focus"><div className="net-focus-title"><small>Vínculo</small><strong>Conexão</strong></div></div>
                 {[e.source, e.target].map((id) => (
                   <button
                     key={id}
@@ -1105,45 +1101,51 @@ function NodeDetail(
   }
   return (
     <>
-      <strong>{p.name}</strong>
-      <div>
-        {types[p.type]} · {captions[p.access!]}
-        {p.override ? " · Manual" : ""}
+      <div className="net-section-group">
+        <h4>Estado</h4>
+        <span className={"access net-" + p.access}>
+          {!p.visible ? "Só Diretor" : p.access ? captions[p.access] : "Visível"}
+          {p.override ? " · Manual" : ""}
+        </span>
+        {p.access !== "entry" && (
+          <div className="node-access">
+            {(["hacked", "available", "locked"] as const).map((a) => (
+              <label className="sc-check" key={a}>
+                <input
+                  type="checkbox"
+                  checked={p.access === a}
+                  disabled={!write || busy ||
+                    (!director && (a !== "hacked" || p.access === "locked"))}
+                  onChange={(e) =>
+                    save(e.target.checked ? a : "auto")}
+                />
+                {captions[a]}
+              </label>
+            ))}
+            {director && (
+              <small>Desmarque para voltar ao acesso automático.</small>
+            )}
+          </div>
+        )}
+        {p.type === "ice" && (
+          <label className="sc-check">
+            <input
+              type="checkbox"
+              disabled={!write || busy}
+              checked={!!p.marks?.alert}
+              onChange={(e) => save("alert", Number(e.target.checked))}
+            />Alerta
+          </label>
+        )}
       </div>
-      {p.access !== "entry" && (
-        <div className="node-access">
-          {(["hacked", "available", "locked"] as const).map((a) => (
-            <label className="sc-check" key={a}>
-              <input
-                type="checkbox"
-                checked={p.access === a}
-                disabled={!write || busy ||
-                  (!director && (a !== "hacked" || p.access === "locked"))}
-                onChange={(e) =>
-                  save(e.target.checked ? a : "auto")}
-              />
-              {captions[a]}
-            </label>
-          ))}
-          {director && (
-            <small>Desmarque para voltar ao acesso automático.</small>
-          )}
+      {notes(p) && <div className="net-section-group"><h4>Descrição</h4><p className="net-description">{notes(p)}</p></div>}
+      {(p.defense || (p.type === "ice" && p.attack) || p.type === "ice" || !!p.controls?.length) && (
+        <div className="net-section-group">
+          <h4>Mecânica</h4>
+          <NodeFacts p={p} />
+          <NodeMeters p={p} set={write && !busy ? save : undefined} />
         </div>
       )}
-      {p.type === "ice" && (
-        <label className="sc-check">
-          <input
-            type="checkbox"
-            disabled={!write || busy}
-            checked={!!p.marks?.alert}
-            onChange={(e) => save("alert", Number(e.target.checked))}
-          />Alerta
-        </label>
-      )}
-      {p.defense && <p>Defesa · {p.defense}</p>}
-      {p.type === "ice" && p.attack && <p>Ataque · {p.attack}</p>}
-      <p>{notes(p)}</p>
-      <NodeMeters p={p} set={write && !busy ? save : undefined} />
       {error && <p role="alert">{error}</p>}
     </>
   );
