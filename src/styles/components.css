@@ -212,7 +212,7 @@ body .workspace .sheet :is(.modlines,.ally-score,.record,.sheetbox) {
 body .workspace .sheet .check input[type=checkbox] {
   border-radius: var(--ui-radius-control);
 }
-body .workspace .sheet .track button { border-radius: 0; }
+body .workspace .meter:not(.meter-shield):not(.meter-speed) .track button { border-radius: 0; }
 
 /* Shared checkbox geometry: center the mark in its own fixed-size box. */
 body .workspace label:has(> input[type=checkbox]) {
