@@ -1440,11 +1440,20 @@ function Projection(
           if (!director) return rendered;
           const wide = rendered.filter(section => section.key === "hack" || (section.key === "net" && !openNet));
           const compact = rendered.filter(section => !wide.includes(section));
+          const lanes: (typeof compact)[] = [[], []];
+          const weights = [0, 0];
+          for (const section of compact) {
+            const lane = weights[0] <= weights[1] ? 0 : 1;
+            lanes[lane].push(section);
+            const count = scene.modules?.filter(m => m.kind === section.key && !stowed.includes(m.id)).length ?? 1;
+            const unit = section.key === "npc" || section.key === "companion" || section.key === "image" ? 2 : 1;
+            weights[lane] += 0.4 + count * unit;
+          }
           return <>
             {wide}
             {!!compact.length && <div className="scene-lanes" data-single={compact.length === 1}>
               {[0, 1].map(lane => <div className="scene-lane" key={lane}>
-                {compact.filter((_, index) => index % 2 === lane)}
+                {lanes[lane]}
               </div>)}
             </div>}
           </>;
