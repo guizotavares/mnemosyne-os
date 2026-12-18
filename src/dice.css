@@ -1069,3 +1069,25 @@ dialog.roller.expanded {
     font-size: 12px;
   }
 }
+
+/* History and roller: shared visual language, unchanged roller geometry. */
+.roller { border-color: var(--ui-border,#443b54); color: var(--ui-text,#eee9f6); font-family: var(--ui-font,inherit); }
+.roller .deck, .roller .feed { background: var(--ui-bg,#15131d); }
+.roller .rollerbar { border-color: var(--ui-border,#443b54); }
+.roller .feed .entry { background: var(--ui-surface,#191722); border-color: var(--ui-border,#443b54); border-radius: var(--ui-radius-control,6px); }
+.roller .feed .entry > button:first-child { width: 100%; text-align: left; }
+.roller .feed .entry > button:first-child:hover { background: var(--ui-surface-raised,#211a2e); }
+.roller .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; margin-bottom: 12px; }
+.roller .history-heading h3 { margin: 0; }
+.roller .history-filter { position: relative; flex: none; margin: 0; padding: 0; border: 0; background: transparent; }
+.roller .history-filter > summary { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 8px; list-style: none; border: 1px solid var(--ui-border,#443b54); border-radius: 6px; cursor: pointer; }
+.roller .history-filter > summary::-webkit-details-marker { display: none; }
+.roller .history-filter-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: min(300px,calc(100vw - 56px)); padding: 12px; display: grid; gap: 8px; background: var(--ui-surface-raised,#201c2a); border: 1px solid var(--ui-border,#51435f); border-radius: 8px; box-shadow: 0 8px 20px #0005; }
+.roller .history-filter-panel label { display: grid; gap: 4px; font-size: 12px; }
+.roller .history-filter-panel select { width: 100%; min-height: 36px; font-size: 14px; }
+.roller .history-filter-panel button { min-height: 36px; }
+.roller .filter-active { color: var(--ui-accent,#b49aef); }
+.roller .step-feedback { font-weight: 700; margin-left: 4px; }
+.roller .step-feedback.positive { color: #72d69c; }
+.roller .step-feedback.negative { color: #ff8198; }
+.roller .history-options { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ui-border,#443b54); color: var(--ui-text-muted,#bfb7cc); font-size: 12px; }
