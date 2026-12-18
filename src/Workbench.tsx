@@ -174,8 +174,8 @@ export function Workbench(
       <button
         type="button"
         className="work-toggle"
-        title={status + " · Comandos e preferências (Ctrl + K)"}
-        aria-label="Comandos e preferências"
+        title={status + " · Configurações (Ctrl + K)"}
+        aria-label="Configurações"
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => {
@@ -188,23 +188,17 @@ export function Workbench(
           <path d="M3 7h7m4 0h7M3 17h11m4 0h3" />
           <circle cx="12" cy="7" r="2" /><circle cx="16" cy="17" r="2" />
         </svg>
-        <span className={update ? undefined : "command-caption"}>{update ? "Atualizar" : "Comandos"}</span>
+        <span className={update ? undefined : "command-caption"}>{update ? "Atualizar" : "Configurações"}</span>
         {(sync || store.failed) && <span aria-hidden="true" className="sync-indicator">!</span>}
       </button>
-      {activity > 0 && (
-        <div className="undo-toast mobile-undo">
-          <button type="button" onClick={() => moveMobile(false)}>
-            Desfazer
-          </button>
-          <button type="button" onClick={() => moveMobile(true)}>
-            Refazer
-          </button>
-          {message && <small role="status">{message}</small>}
-        </div>
-      )}
+      <div className="header-undo" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+        <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl + Z)" onClick={() => moveMobile(false)}>↶</button>
+        <button type="button" aria-label="Refazer" title="Refazer (Ctrl + Shift + Z)" onClick={() => moveMobile(true)}>↷</button>
+        {message && <small role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>{message}</small>}
+      </div>
       {open && (
         <Panel
-          title="Comandos e preferências"
+          title="Configurações"
           modal={false}
           close={() => toggle(false)}
         >
@@ -231,7 +225,7 @@ export function Workbench(
             ))}
             {!groups.length && <p role="status">Nenhum comando encontrado.</p>}
             <small>
-              Ctrl ou ⌘ + K · Comandos / Z · Desfazer / Shift + Z · Refazer / S
+              Ctrl ou ⌘ + K · Configurações / Z · Desfazer / Shift + Z · Refazer / S
               · Salvar cena / Esc · Fechar
             </small>
             <details>
