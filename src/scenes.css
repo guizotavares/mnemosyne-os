@@ -1408,3 +1408,43 @@
 }
 .hack-facts:has(.fact-defense:only-child) { grid-template-columns: minmax(0,1fr); }
 .hack-facts .fact-defense:only-child { grid-column: 1; justify-self: start; min-width: 72px; }
+
+/* Restore the original section hierarchy and separate target defense. */
+.module-stack .module-section > h3,
+.scene-grid .module-section > h3 {
+  border-left: 3px solid var(--section);
+  padding: 0 10px;
+  margin: 6px 0;
+  color: var(--section);
+  font: 700 18px/1.45 Oswald, sans-serif;
+  text-transform: uppercase;
+}
+.module-section > h3 .scene-fold { text-transform: inherit; }
+.module-section .ui-scene-card .module-name h3 {
+  font: 700 20px/1.25 Oswald, sans-serif;
+  color: var(--section);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+.enemy-combat .fact-attack {
+  border-color: #ff617e66;
+  background: #ff617e0d;
+}
+.enemy-combat .fact-attack small,
+.enemy-combat .fact-attack p { color: #ff617e; }
+.quickhack-targets .hack-description {
+  margin: 4px 0 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ui-text-muted);
+}
+.hack-defense:empty { display: none; }
+.hack-defense .fact-defense { border: 0; padding: 0; background: transparent; }
+.hack-defense .fact-defense p { color: #82a9f5; font-weight: 650; }
+@media (min-width: 1000px) {
+  .scene-grid .module-section .quickhack-targets .scene-card.hack {
+    grid-template-columns: minmax(0, 1fr) minmax(80px, auto) minmax(110px, .35fr);
+  }
+  .quickhack-targets .scene-card.hack .hack-defense { grid-column: 2; grid-row: 1; }
+}
