@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select";
 import { RichTextView } from "./RichTextView";
 import type { Card } from "./useSheets";
 export const colors: Record<string, string> = {
@@ -52,7 +53,7 @@ export function Ranges(
         return (
           <label key={key}>
             {label}
-            <select
+            <Select
               aria-label={label}
               className={tone(v)}
               disabled={!change}
@@ -63,7 +64,7 @@ export function Ranges(
               {(v && !values.includes(v) ? [...values, v] : values).map((x) => (
                 <option className={tone(x)} key={x}>{x}</option>
               ))}
-            </select>
+            </Select>
           </label>
         );
       })}
