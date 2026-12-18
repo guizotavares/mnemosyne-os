@@ -625,7 +625,9 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .model-chips:empty { display: none; }
 .model-library .model-folder { display: grid; gap: 2px; padding: 0; border: 0; background: transparent; }
 .model-library .model-folder + .model-folder { margin-top: 8px; }
-.model-results { color: var(--muted); font-size: .78rem; }
+.model-results { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .78rem; }
+.model-results-actions { display: flex; gap: 4px; }
+.model-results-actions button { border: 0; background: transparent; color: var(--violet); font: inherit; padding: 4px 6px; min-height: 28px; }
 .model-folder-head { display: flex; align-items: center; gap: 4px; color: var(--mnemosyne-accent, var(--violet)); border-bottom: 1px solid var(--line); }
 .model-folder-head h3 { flex: 1; min-width: 0; margin: 0; }
 .model-folder-head h3 button { color: inherit; }
@@ -662,7 +664,7 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .model-identity-tools .gi-panel { position: static; grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .model-card-label { display: grid; gap: 1px; flex: 1; min-width: 0; }
 .model-card-label :is(strong,small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.model-card-label strong { font: 500 .95rem/1.3 Oswald,sans-serif; }
+.model-card-label strong { color: var(--mnemosyne-accent, inherit); font: 500 .95rem/1.3 Oswald,sans-serif; }
 .model-card-label small { color: var(--muted); font-size: .75rem; }
 .model-card-heading button, .model-card .organize-model > summary {
   color: var(--muted); background: transparent; border: 0;
