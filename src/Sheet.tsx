@@ -103,8 +103,9 @@ export function Field(
     );
   }
   const text = String(value ?? "");
+  const FieldWrapper = kind === "rich" ? "div" : "label";
   return (
-    <label className={(kind === "rich" || kind === "long" || kind === "longWide") ? "wide" : ""}>
+    <FieldWrapper className={(kind === "rich" || kind === "long" || kind === "longWide") ? "wide" : ""}>
       {label}
       {Array.isArray(kind)
         ? (
@@ -156,7 +157,7 @@ export function Field(
             onChange={(e) => set(e.target.value, 450)}
           />
         )}
-    </label>
+    </FieldWrapper>
   );
 }
 export function Sheet(
