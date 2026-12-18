@@ -2924,3 +2924,1627 @@ begin
 end $$;
 revoke all on function public.model_catalog() from public, anon;
 grant execute on function public.model_catalog() to authenticated;
+
+-- MNEMOSYNE 2.0 POST-031 MIGRATIONS (recovered from applied migration history)
+begin;
+
+-- 20261218000116 mnemosyne_032_session_signal_guard
+DO $$ DECLARE f record; BEGIN FOR f IN SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname IN ('session_action','roll_command','restore_game','episode_notes') AND p.prosrc LIKE '%update public.session_signal set seq=seq+1;%' LOOP EXECUTE replace(pg_get_functiondef(f.oid),'update public.session_signal set seq=seq+1;','update public.session_signal set seq=seq+1 where singleton=true;'); END LOOP; END $$;
+
+-- 20261218111950 shared_scene_layout
+-- Shared, versioned scene presentation. Private layout tree is never exposed raw to players.
+alter table mesa_private.active_scene
+  add column if not exists layout jsonb,
+  add column if not exists layout_version integer not null default 0;
+
+create or replace function mesa_private.scene_layout_ids(p_node jsonb, p_depth integer default 0)
+returns text[] language plpgsql immutable set search_path = '' as $func$
+declare child jsonb; found_ids text[] := '{}'::text[]; n integer; axis text;
+begin
+  if p_node is null or p_node = 'null'::jsonb then return found_ids; end if;
+  if p_depth > 48 or jsonb_typeof(p_node) <> 'object' then raise exception 'Invalid scene layout tree' using errcode='22023'; end if;
+  axis := p_node->>'kind';
+  if axis = 'leaf' then
+    if jsonb_typeof(p_node->'id') is distinct from 'string'
+      or length(p_node->>'id') not between 1 and 100 then
+      raise exception 'Invalid scene layout leaf' using errcode='22023';
+    end if;
+    return array[p_node->>'id'];
+  end if;
+  if axis not in ('horizontal','vertical') or jsonb_typeof(p_node->'children') is distinct from 'array' then
+    raise exception 'Invalid scene layout group' using errcode='22023';
+  end if;
+  n := jsonb_array_length(p_node->'children');
+  if n < 2 or n > 400 or (axis = 'horizontal' and n > 3) then
+    raise exception 'Invalid scene layout group size' using errcode='22023';
+  end if;
+  for child in select value from jsonb_array_elements(p_node->'children') loop
+    found_ids := found_ids || mesa_private.scene_layout_ids(child,p_depth+1);
+    if cardinality(found_ids) > 500 then raise exception 'Scene layout too large' using errcode='22023'; end if;
+  end loop;
+  return found_ids;
+end
+$func$;
+
+create or replace function mesa_private.scene_layout_visible(p_node jsonb, p_allowed text[])
+returns jsonb language plpgsql immutable set search_path = '' as $func$
+declare node jsonb; children jsonb := '[]'::jsonb; child jsonb;
+begin
+  if p_node is null or p_node = 'null'::jsonb then return null; end if;
+  if p_node->>'kind' = 'leaf' then
+    return case when (p_node->>'id') = any(p_allowed) then p_node else null end;
+  end if;
+  for node in select value from jsonb_array_elements(p_node->'children') loop
+    child := mesa_private.scene_layout_visible(node,p_allowed);
+    if child is not null then children := children || jsonb_build_array(child); end if;
+  end loop;
+  if jsonb_array_length(children) = 0 then return null; end if;
+  if jsonb_array_length(children) = 1 then return children->0; end if;
+  return jsonb_build_object('kind',p_node->>'kind','children',children);
+end
+$func$;
+
+create or replace function public.set_scene_layout(p_revision integer, p_version integer, p_layout jsonb)
+returns integer language plpgsql security definer set search_path = '' as $func$
+declare live mesa_private.active_scene; keys text[]; ident text; item record; modules text[]; roots text[];
+begin
+  perform 1 from mesa_private.memberships where user_id=auth.uid() and active and role='director' for share;
+  if not found then raise insufficient_privilege; end if;
+  perform 1 from public.scene_signal where singleton and revision=p_revision for update;
+  if not found then raise exception 'A cena mudou. Reabra a organização.' using errcode='40001'; end if;
+  select * into live from mesa_private.active_scene where singleton for update;
+  if not found or live.source is null or live.layout_version is distinct from p_version then
+    raise exception 'Organização alterada em outra janela. Atualize a cena.' using errcode='40001';
+  end if;
+  if p_layout is not null and p_layout <> 'null'::jsonb then
+    if jsonb_typeof(p_layout) <> 'object' or jsonb_typeof(p_layout->'dividers') is distinct from 'object'
+      or not (p_layout ? 'tree') or length(p_layout::text) > 250000 then
+      raise exception 'Organização inválida.' using errcode='22023';
+    end if;
+    keys := mesa_private.scene_layout_ids(p_layout->'tree');
+    if cardinality(keys) <> (select count(distinct x) from unnest(keys) x) then
+      raise exception 'Cartões duplicados na organização.' using errcode='22023';
+    end if;
+    select coalesce(array_agg(m->>'id'),'{}'::text[]) into modules
+      from jsonb_array_elements(live.modules) m;
+    for item in select key, value from jsonb_each(p_layout->'dividers') loop
+      if item.key !~ '^divider:[0-9a-fA-F-]{36}$'
+        or jsonb_typeof(item.value) <> 'string'
+        or length(item.value #>> '{}') > 160
+        or not (item.key = any(keys)) then
+        raise exception 'Divisor inválido.' using errcode='22023';
+      end if;
+    end loop;
+    if (select count(*) from jsonb_object_keys(p_layout->'dividers')) > 100 then
+      raise exception 'Divisores demais.' using errcode='22023';
+    end if;
+    foreach ident in array keys loop
+      if ident like 'divider:%' then
+        if not (p_layout->'dividers' ? ident) then raise exception 'Divisor não registrado.' using errcode='22023'; end if;
+      elsif not ident = any(modules) then
+        raise exception 'Cartão inexistente no layout.' using errcode='22023';
+      end if;
+    end loop;
+    -- Dividers are root-level horizontal boundaries, never embedded in columns.
+    select coalesce(array_agg(n->>'id'),'{}'::text[]) into roots from
+      jsonb_array_elements(case when p_layout->'tree'->>'kind'='vertical'
+        then p_layout->'tree'->'children'
+        else jsonb_build_array(p_layout->'tree') end) n
+      where n->>'kind'='leaf';
+    for item in select key from jsonb_object_keys(p_layout->'dividers') key loop
+      if not (item.key = any(roots)) then
+        raise exception 'Divisor deve ocupar uma linha inteira.' using errcode='22023';
+      end if;
+    end loop;
+    p_layout := jsonb_build_object('tree',p_layout->'tree','dividers',p_layout->'dividers');
+  else
+    p_layout := null;
+  end if;
+  update mesa_private.active_scene set layout=p_layout, layout_version=layout_version+1 where singleton
+    returning layout_version into p_version;
+  update public.scene_signal set seq=seq+1 where singleton;
+  return p_version;
+end
+$func$;
+
+revoke all on function mesa_private.scene_layout_ids(jsonb,integer),mesa_private.scene_layout_visible(jsonb,text[]) from public,anon,authenticated;
+revoke all on function public.set_scene_layout(integer,integer,jsonb) from public,anon,authenticated;
+grant execute on function public.set_scene_layout(integer,integer,jsonb) to authenticated;
+
+create or replace function mesa_private.reset_layout_on_scene_change()
+returns trigger language plpgsql set search_path = '' as $func$
+begin
+  if old.source is distinct from new.source then
+    new.layout := null;
+    new.layout_version := 0;
+  end if;
+  return new;
+end
+$func$;
+drop trigger if exists scene_layout_reset_source on mesa_private.active_scene;
+create trigger scene_layout_reset_source before update on mesa_private.active_scene
+for each row execute function mesa_private.reset_layout_on_scene_change();
+
+create or replace function public.scene_snapshot(p_preview uuid default null)
+returns jsonb language plpgsql stable security definer set search_path = '' as $func$
+declare a jsonb:=public.my_access(); admin boolean:=a->>'role'='director';
+  live mesa_private.active_scene; draft mesa_private.scene_drafts; result jsonb;
+  viewed jsonb; allowed text[];
+begin
+  if a is null then raise insufficient_privilege; end if;
+  select * into live from mesa_private.active_scene;
+  select jsonb_build_object('seq',seq,'revision',revision) into result from public.scene_signal;
+  if p_preview is not null then
+    if not admin then raise insufficient_privilege; end if;
+    select * into strict draft from mesa_private.scene_drafts where id=p_preview;
+    return result || jsonb_build_object('draftVersion',draft.version) ||
+      mesa_private.scene_view(draft.name,draft.modules,false,null,live.source=p_preview);
+  end if;
+  if live.source is null then return result; end if;
+  if admin then
+    select * into strict draft from mesa_private.scene_drafts where id=live.source;
+    result := result || jsonb_build_object('source',live.source,'draftVersion',draft.version,
+      'unpublished',draft.name is distinct from live.name or draft.modules is distinct from live.modules);
+  end if;
+  viewed := mesa_private.scene_view(live.name,live.modules,admin,(a->>'character_id')::uuid,true);
+  result := result || viewed || jsonb_build_object('layoutVersion',live.layout_version);
+  if live.layout is not null then
+    if admin then
+      result := result || jsonb_build_object('layout',live.layout);
+    else
+      select coalesce(array_agg(m->>'id'),'{}'::text[]) into allowed from jsonb_array_elements(viewed->'modules') m;
+      select allowed || coalesce(array_agg(k),'{}'::text[]) into allowed
+        from jsonb_object_keys(live.layout->'dividers') k;
+      result := result || jsonb_build_object('layout',
+        jsonb_build_object('tree',mesa_private.scene_layout_visible(live.layout->'tree',allowed),
+          'dividers',live.layout->'dividers'));
+    end if;
+  end if;
+  return result;
+end
+$func$;
+revoke all on function public.scene_snapshot(uuid) from public,anon,authenticated;
+grant execute on function public.scene_snapshot(uuid) to authenticated;
+
+-- 20261218113625 scene_layout_per_scene
+-- Persist an independently versioned layout per draft scene, without exposing private cards.
+-- Seed from the active layout before changing the switching trigger.
+create table if not exists mesa_private.scene_layouts (
+  scene_id uuid primary key references mesa_private.scene_drafts(id) on delete cascade,
+  layout jsonb,
+  version integer not null default 0 check (version >= 0)
+);
+alter table mesa_private.scene_layouts enable row level security;
+revoke all on mesa_private.scene_layouts from public, anon, authenticated;
+
+insert into mesa_private.scene_layouts(scene_id, layout, version)
+select source, layout, layout_version
+from mesa_private.active_scene
+where source is not null and (layout is not null or layout_version > 0)
+on conflict(scene_id) do nothing;
+
+-- Keep active_scene as the fast live snapshot, restore each source's saved
+-- layout when the director switches scenes (also covers the first INSERT).
+create or replace function mesa_private.reset_layout_on_scene_change()
+returns trigger language plpgsql set search_path = '' as $func$
+begin
+  if tg_op = 'INSERT' or old.source is distinct from new.source then
+    select stored.layout, stored.version
+    into new.layout, new.layout_version
+    from mesa_private.scene_layouts stored
+    where stored.scene_id = new.source;
+    if not found then
+      new.layout := null;
+      new.layout_version := 0;
+    end if;
+  end if;
+  return new;
+end
+$func$;
+drop trigger if exists scene_layout_reset_source on mesa_private.active_scene;
+create trigger scene_layout_reset_source
+before insert or update on mesa_private.active_scene
+for each row execute function mesa_private.reset_layout_on_scene_change();
+
+-- Preserve all existing validation and permissions; write both snapshots
+-- under the same transaction and the same revision/version lock.
+create or replace function public.set_scene_layout(
+  p_revision integer, p_version integer, p_layout jsonb
+)
+returns integer language plpgsql security definer set search_path = '' as $func$
+declare
+  live mesa_private.active_scene;
+  keys text[];
+  ident text;
+  item record;
+  modules text[];
+  roots text[];
+  saved_version integer;
+begin
+  perform 1 from mesa_private.memberships
+    where user_id = auth.uid() and active and role = 'director' for share;
+  if not found then raise insufficient_privilege; end if;
+  perform 1 from public.scene_signal
+    where singleton and revision = p_revision for update;
+  if not found then
+    raise exception 'A cena mudou. Reabra a organização.' using errcode = '40001';
+  end if;
+  select * into live from mesa_private.active_scene where singleton for update;
+  if not found or live.source is null or live.layout_version is distinct from p_version then
+    raise exception 'Organização alterada em outra janela. Atualize a cena.' using errcode = '40001';
+  end if;
+
+  if p_layout is not null and p_layout <> 'null'::jsonb then
+    if jsonb_typeof(p_layout) <> 'object'
+       or jsonb_typeof(p_layout->'dividers') is distinct from 'object'
+       or not (p_layout ? 'tree')
+       or length(p_layout::text) > 250000 then
+      raise exception 'Organização inválida.' using errcode = '22023';
+    end if;
+    keys := mesa_private.scene_layout_ids(p_layout->'tree');
+    if cardinality(keys) <> (select count(distinct x) from unnest(keys) x) then
+      raise exception 'Cartões duplicados na organização.' using errcode = '22023';
+    end if;
+    select coalesce(array_agg(m->>'id'),'{}'::text[]) into modules
+      from jsonb_array_elements(live.modules) m;
+    for item in select key, value from jsonb_each(p_layout->'dividers') loop
+      if item.key !~ '^divider:[0-9a-fA-F-]{36}$'
+         or jsonb_typeof(item.value) <> 'string'
+         or length(item.value #>> '{}') > 160
+         or not (item.key = any(keys)) then
+        raise exception 'Divisor inválido.' using errcode = '22023';
+      end if;
+    end loop;
+    if (select count(*) from jsonb_object_keys(p_layout->'dividers')) > 100 then
+      raise exception 'Divisores demais.' using errcode = '22023';
+    end if;
+    foreach ident in array keys loop
+      if ident like 'divider:%' then
+        if not (p_layout->'dividers' ? ident) then
+          raise exception 'Divisor não registrado.' using errcode = '22023';
+        end if;
+      elsif not ident = any(modules) then
+        raise exception 'Cartão inexistente no layout.' using errcode = '22023';
+      end if;
+    end loop;
+    select coalesce(array_agg(n->>'id'),'{}'::text[]) into roots
+      from jsonb_array_elements(
+        case when p_layout->'tree'->>'kind'='vertical'
+          then p_layout->'tree'->'children'
+          else jsonb_build_array(p_layout->'tree') end
+      ) n
+      where n->>'kind'='leaf';
+    for item in select key from jsonb_object_keys(p_layout->'dividers') key loop
+      if not (item.key = any(roots)) then
+        raise exception 'Divisor deve ocupar uma linha inteira.' using errcode = '22023';
+      end if;
+    end loop;
+    p_layout := jsonb_build_object('tree',p_layout->'tree','dividers',p_layout->'dividers');
+  else
+    p_layout := null;
+  end if;
+
+  update mesa_private.active_scene
+    set layout = p_layout, layout_version = layout_version + 1
+    where singleton
+    returning layout_version into saved_version;
+
+  insert into mesa_private.scene_layouts(scene_id,layout,version)
+    values(live.source,p_layout,saved_version)
+    on conflict(scene_id) do update
+      set layout = excluded.layout, version = excluded.version;
+
+  update public.scene_signal set seq = seq + 1 where singleton;
+  return saved_version;
+end
+$func$;
+
+revoke all on function public.set_scene_layout(integer,integer,jsonb)
+  from public,anon,authenticated;
+grant execute on function public.set_scene_layout(integer,integer,jsonb)
+  to authenticated;
+
+-- 20261218133838 sheet_palette_colors
+CREATE OR REPLACE FUNCTION mesa_private.check_sheet(k text, v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+declare
+ kind text:=split_part(k,':',1); item record; allowed text; upper_bound int;
+begin
+ if k is null or length(k)>80 then return false; end if;
+ if k ~ '^(melee|contact|companion|weapon|advantage|item|experience|implant|condition):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or k in ('armor','deck','shield') then
+   if v is null then return k like '%:%';end if;
+   if jsonb_typeof(v)<>'object' then return false;end if;
+   allowed:=case kind
+    when 'melee' then 'name effect mods icon'
+    when 'contact' then 'name bond aid flaw icon'
+    when 'companion' then 'name bond aid flaw icon specialty stat0 stat1 stat2 stat3 stat4 maximum loss'
+    when 'weapon' then 'name cc c m l factory mods capacity loaded reserve unit icon'
+    when 'advantage' then 'name effect used icon color'
+    when 'item' then 'name quantity effect icon stored'
+    when 'experience' then 'name effect used type icon'
+    when 'implant' then 'name category charge damaged used effect variant capacity upgradeUsed mods icon'
+    when 'condition' then 'name active effect icon'
+    when 'shield' then 'armored loss maximum'
+    else 'name capacity effect mods frequency used upgradeUsed icon' end;
+   if kind <> 'shield' then allowed := allowed || ' color'; end if;
+   for item in select * from jsonb_each(v) loop
+     if not item.key=any(string_to_array(allowed,' ')) or not coalesce(mesa_private.check_sheet('_'||item.key,item.value),false)
+       then return false; end if;
+   end loop;
+   if kind='companion' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,3);end if;
+   if kind='shield' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,case when v->>'armored'='true' then 6 else 3 end);end if;
+   return true;
+ end if;
+ if v is null then return false; end if;
+ if k ~ '^order(weapon|contact|companion|condition|item|implant|experience|advantage)$' then
+  return jsonb_typeof(v)='string' and length(v#>>'{}')<=60000 and (v#>>'{}') ~ '^(([a-z]+:[0-9a-f-]{36})(,[a-z]+:[0-9a-f-]{36})*)?$';
+ end if;
+ if k in ('breathMax','adrenalineMax','heroMax','evolutionMax','_maximum') then
+   return jsonb_typeof(v)='number' and v::text ~ '^[1-9][0-9]?$';
+ end if;
+ -- Both legacy texts may contain 20,000 characters each.
+ if k in ('_stored','vehicleHidden','deckHidden') then return jsonb_typeof(v)='boolean'; end if;
+ if k in ('_color','vehicleColor') then return jsonb_typeof(v)='string' and (v#>>'{}' in ('','Violeta','Turquesa','Ouro','Rosa','Verde','Azul') or v#>>'{}' ~ '^#[0-9a-fA-F]{6}$');end if;
+ if k in ('annotations','cyberAnnotations') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=42000; end if;
+ if k='vehicleSpeed' then return v='""'::jsonb or (jsonb_typeof(v)='number' and v::text ~ '^[0-6]$');end if;
+ if k ~ '^_stat[0-4]$' then return jsonb_typeof(v)='number' and v::text ~ '^[2-9]$';end if;
+ if k='portrait' then return jsonb_typeof(v)='string' and length(v#>>'{}')<=240000 and (v#>>'{}'='' or v#>>'{}' ~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$');end if;
+ if k in ('vehicleIcon','_icon') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=24; end if;
+ if k in ('egoUsed','rupture','wounded','nervous','demoralized','distracted','afraid','exhausted','collapse',
+ '_loaded','_active','_used','_damaged','_upgradeUsed','_armored') then return jsonb_typeof(v)='boolean';end if;
+ if k in ('archetype','profile','job','mission','motto','flaw','motivation','equipment','storage','extraAmmo',
+ 'vehicle','vehicleType','vehicleMods','vehicleCapacity','cyberNotes','fashion','_bond','_aid','_flaw','_specialty','_name','_cc','_c','_m','_l','_factory','_mods','_capacity','_effect','_frequency') then
+   return jsonb_typeof(v)='string' and length(v#>>'{}')<=20000;
+ end if;
+ if jsonb_typeof(v)='string' then
+  return case k
+   when 'age' then v#>>'{}' in ('','Jovem','Adulto','Idoso')
+   when '_type' then v#>>'{}' in ('','Conquista','Cicatriz','Vínculo','Reputação')
+   when '_unit' then v#>>'{}' in ('Pentes','Unidades')
+   when '_variant' then v#>>'{}' in ('','Fábrica','Update','Jailbreak')
+   when '_category' then v#>>'{}' in ('','Cérebro','Sistema Nervoso','Olhos','Coração','Braços','Mãos','Pernas','Corpo','Esqueleto','Pele')
+   else false end;
+ end if;
+ upper_bound:=case
+  when k='limit' then 12 when k in ('breath','adrenaline','evolution','_loss') then 99 when k='hero' then 2147483647
+  when k in ('bullets','speed') then 6
+  when k~'^stat[0-4][0-4]$' then 3
+  when k in ('instability','ego','cash','charge','excess','_reserve','_quantity','_charge') then 2147483647
+  else -1 end;
+ return jsonb_typeof(v)='number' and v::text ~ '^[0-9]+$' and v::text::numeric<=upper_bound;
+end $function$;
+revoke all on function mesa_private.check_sheet(text,jsonb) from public,anon,authenticated;
+
+-- 20261218134941 character_identity_color
+CREATE OR REPLACE FUNCTION mesa_private.check_sheet(k text, v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+declare
+ kind text:=split_part(k,':',1); item record; allowed text; upper_bound int;
+begin
+ if k is null or length(k)>80 then return false; end if;
+ if k ~ '^(melee|contact|companion|weapon|advantage|item|experience|implant|condition):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or k in ('armor','deck','shield') then
+   if v is null then return k like '%:%';end if;
+   if jsonb_typeof(v)<>'object' then return false;end if;
+   allowed:=case kind
+    when 'melee' then 'name effect mods icon'
+    when 'contact' then 'name bond aid flaw icon'
+    when 'companion' then 'name bond aid flaw icon specialty stat0 stat1 stat2 stat3 stat4 maximum loss'
+    when 'weapon' then 'name cc c m l factory mods capacity loaded reserve unit icon'
+    when 'advantage' then 'name effect used icon color'
+    when 'item' then 'name quantity effect icon stored'
+    when 'experience' then 'name effect used type icon'
+    when 'implant' then 'name category charge damaged used effect variant capacity upgradeUsed mods icon'
+    when 'condition' then 'name active effect icon'
+    when 'shield' then 'armored loss maximum'
+    else 'name capacity effect mods frequency used upgradeUsed icon' end;
+   if kind <> 'shield' then allowed := allowed || ' color'; end if;
+   for item in select * from jsonb_each(v) loop
+     if not item.key=any(string_to_array(allowed,' ')) or not coalesce(mesa_private.check_sheet('_'||item.key,item.value),false)
+       then return false; end if;
+   end loop;
+   if kind='companion' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,3);end if;
+   if kind='shield' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,case when v->>'armored'='true' then 6 else 3 end);end if;
+   return true;
+ end if;
+ if v is null then return false; end if;
+ if k ~ '^order(weapon|contact|companion|condition|item|implant|experience|advantage)$' then
+  return jsonb_typeof(v)='string' and length(v#>>'{}')<=60000 and (v#>>'{}') ~ '^(([a-z]+:[0-9a-f-]{36})(,[a-z]+:[0-9a-f-]{36})*)?$';
+ end if;
+ if k in ('breathMax','adrenalineMax','heroMax','evolutionMax','_maximum') then
+   return jsonb_typeof(v)='number' and v::text ~ '^[1-9][0-9]?$';
+ end if;
+ -- Both legacy texts may contain 20,000 characters each.
+ if k in ('_stored','vehicleHidden','deckHidden') then return jsonb_typeof(v)='boolean'; end if;
+ if k='identityColor' then return jsonb_typeof(v)='string' and (v#>>'{}'='' or v#>>'{}' ~ '^#[0-9a-fA-F]{6}$');end if;
+ if k in ('_color','vehicleColor') then return jsonb_typeof(v)='string' and (v#>>'{}' in ('','Violeta','Turquesa','Ouro','Rosa','Verde','Azul') or v#>>'{}' ~ '^#[0-9a-fA-F]{6}$');end if;
+ if k in ('annotations','cyberAnnotations') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=42000; end if;
+ if k='vehicleSpeed' then return v='""'::jsonb or (jsonb_typeof(v)='number' and v::text ~ '^[0-6]$');end if;
+ if k ~ '^_stat[0-4]$' then return jsonb_typeof(v)='number' and v::text ~ '^[2-9]$';end if;
+ if k='portrait' then return jsonb_typeof(v)='string' and length(v#>>'{}')<=240000 and (v#>>'{}'='' or v#>>'{}' ~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$');end if;
+ if k in ('vehicleIcon','_icon') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=24; end if;
+ if k in ('egoUsed','rupture','wounded','nervous','demoralized','distracted','afraid','exhausted','collapse',
+ '_loaded','_active','_used','_damaged','_upgradeUsed','_armored') then return jsonb_typeof(v)='boolean';end if;
+ if k in ('archetype','profile','job','mission','motto','flaw','motivation','equipment','storage','extraAmmo',
+ 'vehicle','vehicleType','vehicleMods','vehicleCapacity','cyberNotes','fashion','_bond','_aid','_flaw','_specialty','_name','_cc','_c','_m','_l','_factory','_mods','_capacity','_effect','_frequency') then
+   return jsonb_typeof(v)='string' and length(v#>>'{}')<=20000;
+ end if;
+ if jsonb_typeof(v)='string' then
+  return case k
+   when 'age' then v#>>'{}' in ('','Jovem','Adulto','Idoso')
+   when '_type' then v#>>'{}' in ('','Conquista','Cicatriz','Vínculo','Reputação')
+   when '_unit' then v#>>'{}' in ('Pentes','Unidades')
+   when '_variant' then v#>>'{}' in ('','Fábrica','Update','Jailbreak')
+   when '_category' then v#>>'{}' in ('','Cérebro','Sistema Nervoso','Olhos','Coração','Braços','Mãos','Pernas','Corpo','Esqueleto','Pele')
+   else false end;
+ end if;
+ upper_bound:=case
+  when k='limit' then 12 when k in ('breath','adrenaline','evolution','_loss') then 99 when k='hero' then 2147483647
+  when k in ('bullets','speed') then 6
+  when k~'^stat[0-4][0-4]$' then 3
+  when k in ('instability','ego','cash','charge','excess','_reserve','_quantity','_charge') then 2147483647
+  else -1 end;
+ return jsonb_typeof(v)='number' and v::text ~ '^[0-9]+$' and v::text::numeric<=upper_bound;
+end $function$;
+revoke all on function mesa_private.check_sheet(text,jsonb) from public,anon,authenticated;
+
+-- 20261218141558 scene_module_colors
+-- Optional module appearance, shared with players only on already-visible modules.
+CREATE OR REPLACE FUNCTION public.save_scene(p_id uuid, p_version integer, p_name text, p_notes text, p_modules jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; d mesa_private.scene_drafts; ids uuid[]:='{}'; mid uuid;
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and role='director' and active for share;
+ if not found then raise insufficient_privilege;end if;
+ if p_id is null or p_name is null or length(trim(p_name)) not between 1 and 160 or p_notes is null or length(p_notes)>20000 or jsonb_typeof(p_modules) is distinct from 'array' then raise invalid_parameter_value;end if;
+ for m in select value from jsonb_array_elements(p_modules) loop
+  mid:=(m->>'id')::uuid;
+  if mid is null or mid=any(ids) or mesa_private.scene_fields(m->>'kind') is null
+    or jsonb_typeof(m->'visible') is distinct from 'boolean' or jsonb_typeof(m->'hidden') is distinct from 'array'
+    or jsonb_typeof(m->'allow') is distinct from 'object' or jsonb_typeof(m->'initial') is distinct from 'object'
+    or jsonb_typeof(m->'name') is distinct from 'string' or length(trim(m->>'name')) not between 1 and 160
+    then raise invalid_parameter_value; end if;
+  ids:=array_append(ids,mid);
+  if m ? 'color' and (jsonb_typeof(m->'color') is distinct from 'string'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false)) then raise invalid_parameter_value;end if;
+  if m->>'kind'='counter' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]?$'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false) or jsonb_typeof(m->'down') is distinct from 'boolean') then raise invalid_parameter_value;end if;
+  if m->>'kind'='image' and not coalesce(mesa_private.check_sheet('portrait',m->'image') and length(m->>'image')>10,false) then raise invalid_parameter_value;end if;
+  if m->>'kind'='npc' then
+    if m->'capacity' is distinct from '3'::jsonb or jsonb_typeof(m->'traits') is distinct from 'object'
+    or (m->'traits')-array['stat0','stat1','stat2','stat3','stat4'] <> '{}'::jsonb
+    or exists(select from generate_series(0,4) i where not coalesce(mesa_private.check_sheet('_stat'||i,m->'traits'->('stat'||i)),false))
+    then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='companion' and (m->>'owner' is null or jsonb_typeof(m->'ref') is distinct from 'string'
+     or not (m->>'ref' ~ '^companion:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')) then raise invalid_parameter_value;end if;
+  if m->>'owner' is not null and (m->>'kind' not in ('companion','chase') or (m->>'owner')::uuid::text<>m->>'owner') then raise invalid_parameter_value;end if;
+
+  if m->>'kind'='net' then perform mesa_private.check_network(m); end if;
+  foreach k in array array['description','defense','ability','objective','subject','cost','attack','notes'] loop
+    if m ? k and (jsonb_typeof(m->k)<>'string' or length(m->>k)>20000) then raise invalid_parameter_value;end if;
+  end loop;
+  if m ? 'icon' and (jsonb_typeof(m->'icon')<>'string' or length(m->>'icon')>24) then raise invalid_parameter_value;end if;
+  if m ? 'abilities' then
+    if m->>'kind'<>'enemy' or jsonb_typeof(m->'abilities')<>'array' then raise invalid_parameter_value;end if;
+    if exists(select from jsonb_array_elements(m->'abilities') a where jsonb_typeof(a->'name') is distinct from 'string'
+      or jsonb_typeof(a->'effect') is distinct from 'string' or length(a->>'name')>160 or length(a->>'effect')>20000)
+      then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='chase' and (jsonb_typeof(m->'goal') is distinct from 'number' or (m->>'goal')::int not between 6 and 18 or (m->>'goal')!~'^[0-9]+$') then raise invalid_parameter_value;end if;
+  if m->>'kind'='enemy' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]*$' or (m->>'capacity')::int<1) then raise invalid_parameter_value;end if;
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+    perform mesa_private.check_scene_value(m,k,m->'initial'->k);
+    if m->'allow' ? k and jsonb_typeof(m->'allow'->k)<>'array' then raise invalid_parameter_value;end if;
+  end loop;
+ end loop;
+ if p_version=0 then
+  insert into mesa_private.scene_drafts(id,name,modules,notes) values(p_id,trim(p_name),p_modules,p_notes)
+   on conflict do nothing returning * into d;
+ else
+  update mesa_private.scene_drafts set name=trim(p_name),modules=p_modules,notes=p_notes,version=version+1,saved_at=clock_timestamp()
+   where id=p_id and version=p_version returning * into d;
+ end if;
+ if not found then raise exception 'Rascunho alterado em outra janela. Reabra a cena ou salve uma cópia.' using errcode='40001';end if;
+ return to_jsonb(d);
+end $function$;
+
+CREATE OR REPLACE FUNCTION mesa_private.scene_view(p_name text, p_modules jsonb, p_director boolean, p_character uuid, p_keep boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; cfg jsonb; state jsonb; states jsonb; items jsonb:='[]'; s mesa_private.scene_states;
+begin
+ for m in select value from jsonb_array_elements(p_modules) loop
+  if not p_director and not mesa_private.scene_shows(m,'name') then continue; end if;
+  cfg:=jsonb_build_object('id',m->'id','kind',m->'kind','name',m->'name');
+  foreach k in array (case m->>'kind'
+    when 'chase' then array['description','ability','objective','icon']
+    when 'hack' then array['description','defense','icon']
+    else array['description','defense','attack','ability','icon'] end) loop
+    if p_director or mesa_private.scene_shows(m,k) then cfg:=cfg||jsonb_build_object(k,m->k);end if;
+  end loop;
+  -- Same visibility as the legacy ability field. Never project arbitrary object properties.
+  if m->>'kind'='enemy' and (p_director or mesa_private.scene_shows(m,'ability')) and jsonb_typeof(m->'abilities')='array' then
+    cfg:=cfg||jsonb_build_object('abilities',coalesce((select jsonb_agg(jsonb_build_object('name',a->>'name','effect',a->>'effect') order by ord)
+     from jsonb_array_elements(m->'abilities') with ordinality t(a,ord)),'[]'::jsonb));
+  end if;
+  if jsonb_typeof(m->'color')='string' and m->>'color' ~ '^#[a-fA-F0-9]{6}$' then
+    cfg:=cfg||jsonb_build_object('color',m->>'color');
+  end if;
+  if m->>'kind'='counter' then cfg:=cfg||jsonb_build_object('down',m->'down');end if;
+  if m->>'kind'='image' then cfg:=cfg||jsonb_build_object('image',m->>'image');end if;
+  if m->>'kind'='npc' then cfg:=cfg||jsonb_build_object('traits',m->'traits');end if;
+  if m->>'kind'='companion' then cfg:=cfg||jsonb_build_object('owner',m->>'owner','ref',m->>'ref');end if;
+  if m->>'kind'='chase' and (p_director or mesa_private.scene_shows(m,'speed')) then cfg:=cfg||jsonb_build_object('owner',m->>'owner');end if;
+  if p_director then cfg:=cfg||jsonb_build_object('visible',m->'visible','hidden',m->'hidden','notes',m->'notes');end if;
+  if m->>'kind'='net' then cfg:=cfg||mesa_private.network_view(m,p_director,p_character,p_keep); end if;
+  states:='{}';
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+   if not p_director and not mesa_private.scene_shows(m,k) then continue;end if;
+   select * into s from mesa_private.scene_states where p_keep and module_id=(m->>'id')::uuid and field=k;
+   state:=jsonb_build_object('value',coalesce(s.value,m->'initial'->k),'version',coalesce(s.version,1),
+     'max',mesa_private.scene_limit(m,k),'edit',p_director or coalesce((m->'allow'->k) ? p_character::text,false));
+   if k='speed' and m->>'owner' is not null then
+     state:=state||jsonb_build_object(
+       'value',coalesce((select value from public.sheet_fields where character_id=(m->>'owner')::uuid and field in ('vehicleSpeed','speed')
+          and jsonb_typeof(value)='number' order by field='vehicleSpeed' desc limit 1),'0'::jsonb),
+       'version',coalesce((select version from public.sheet_fields where character_id=(m->>'owner')::uuid and field='vehicleSpeed'),0));
+   end if;
+   states:=states||jsonb_build_object(k,state);
+  end loop;
+  items:=items||jsonb_build_array(cfg||jsonb_build_object('states',states));
+ end loop;
+ return jsonb_build_object('name',p_name,'modules',items);
+end $function$;
+
+-- Change appearance without republishing, reinitializing states, or replacing draft content.
+create or replace function public.set_scene_module_color(p_revision int,p_module uuid,p_color text)
+returns void language plpgsql security definer set search_path='' as $$
+declare live mesa_private.active_scene; draft mesa_private.scene_drafts; pos int; draft_pos int; item jsonb; next_item jsonb; chosen text;
+begin
+  perform from mesa_private.memberships where user_id=auth.uid() and active and role='director' for share;
+  if not found then raise insufficient_privilege; end if;
+  if p_module is null or (p_color is not null and p_color !~ '^#[a-fA-F0-9]{6}$') then raise invalid_parameter_value; end if;
+  perform from public.scene_signal where singleton and revision=p_revision for update;
+  if not found then raise exception 'A cena mudou. Confira a mesa.' using errcode='40001'; end if;
+  select * into strict live from mesa_private.active_scene where singleton for update;
+  select ord-1,m into strict pos,item from jsonb_array_elements(live.modules) with ordinality t(m,ord) where m->>'id'=p_module::text;
+  chosen:=coalesce(lower(p_color),case when item->>'kind'='counter' then '#55dbc9' end);
+  next_item:=case when chosen is null then item-'color' else jsonb_set(item,'{color}',to_jsonb(chosen)) end;
+  select * into strict draft from mesa_private.scene_drafts where id=live.source for update;
+  select ord-1 into draft_pos from jsonb_array_elements(draft.modules) with ordinality t(m,ord)
+    where m->>'id'=p_module::text and m->>'kind'=item->>'kind';
+  if draft_pos is not null then
+    -- Merge just the color; preserve other unpublished edits and never resurrect a deleted module.
+    update mesa_private.scene_drafts set
+      modules=case when chosen is null then modules #- array[draft_pos::text,'color']
+        else jsonb_set(modules,array[draft_pos::text,'color'],to_jsonb(chosen)) end,
+      version=version+1,saved_at=clock_timestamp()
+      where id=draft.id;
+  end if;
+  update mesa_private.active_scene set modules=jsonb_set(modules,array[pos::text],next_item) where singleton;
+  update public.scene_signal set revision=revision+1,seq=seq+1 where singleton;
+end $$;
+revoke all on function public.set_scene_module_color(int,uuid,text) from public,anon,authenticated;
+grant execute on function public.set_scene_module_color(int,uuid,text) to authenticated;
+
+-- 20261218142137 scene_ability_palette
+CREATE OR REPLACE FUNCTION public.save_scene(p_id uuid, p_version integer, p_name text, p_notes text, p_modules jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; d mesa_private.scene_drafts; ids uuid[]:='{}'; mid uuid;
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and role='director' and active for share;
+ if not found then raise insufficient_privilege;end if;
+ if p_id is null or p_name is null or length(trim(p_name)) not between 1 and 160 or p_notes is null or length(p_notes)>20000 or jsonb_typeof(p_modules) is distinct from 'array' then raise invalid_parameter_value;end if;
+ for m in select value from jsonb_array_elements(p_modules) loop
+  mid:=(m->>'id')::uuid;
+  if mid is null or mid=any(ids) or mesa_private.scene_fields(m->>'kind') is null
+    or jsonb_typeof(m->'visible') is distinct from 'boolean' or jsonb_typeof(m->'hidden') is distinct from 'array'
+    or jsonb_typeof(m->'allow') is distinct from 'object' or jsonb_typeof(m->'initial') is distinct from 'object'
+    or jsonb_typeof(m->'name') is distinct from 'string' or length(trim(m->>'name')) not between 1 and 160
+    then raise invalid_parameter_value; end if;
+  ids:=array_append(ids,mid);
+  if m ? 'color' and (jsonb_typeof(m->'color') is distinct from 'string'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false)) then raise invalid_parameter_value;end if;
+  if m->>'kind'='counter' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]?$'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false) or jsonb_typeof(m->'down') is distinct from 'boolean') then raise invalid_parameter_value;end if;
+  if m->>'kind'='image' and not coalesce(mesa_private.check_sheet('portrait',m->'image') and length(m->>'image')>10,false) then raise invalid_parameter_value;end if;
+  if m->>'kind'='npc' then
+    if m->'capacity' is distinct from '3'::jsonb or jsonb_typeof(m->'traits') is distinct from 'object'
+    or (m->'traits')-array['stat0','stat1','stat2','stat3','stat4'] <> '{}'::jsonb
+    or exists(select from generate_series(0,4) i where not coalesce(mesa_private.check_sheet('_stat'||i,m->'traits'->('stat'||i)),false))
+    then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='companion' and (m->>'owner' is null or jsonb_typeof(m->'ref') is distinct from 'string'
+     or not (m->>'ref' ~ '^companion:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')) then raise invalid_parameter_value;end if;
+  if m->>'owner' is not null and (m->>'kind' not in ('companion','chase') or (m->>'owner')::uuid::text<>m->>'owner') then raise invalid_parameter_value;end if;
+
+  if m->>'kind'='net' then perform mesa_private.check_network(m); end if;
+  foreach k in array array['description','defense','ability','objective','subject','cost','attack','notes'] loop
+    if m ? k and (jsonb_typeof(m->k)<>'string' or length(m->>k)>20000) then raise invalid_parameter_value;end if;
+  end loop;
+  if m ? 'icon' and (jsonb_typeof(m->'icon')<>'string' or length(m->>'icon')>24) then raise invalid_parameter_value;end if;
+  if m ? 'abilities' then
+    if m->>'kind'<>'enemy' or jsonb_typeof(m->'abilities')<>'array' then raise invalid_parameter_value;end if;
+    if exists(select from jsonb_array_elements(m->'abilities') a where jsonb_typeof(a->'name') is distinct from 'string'
+      or jsonb_typeof(a->'effect') is distinct from 'string' or (a ? 'color' and (jsonb_typeof(a->'color') is distinct from 'string' or not coalesce(a->>'color' ~ '^#[a-fA-F0-9]{6}$',false))) or length(a->>'name')>160 or length(a->>'effect')>20000)
+      then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='chase' and (jsonb_typeof(m->'goal') is distinct from 'number' or (m->>'goal')::int not between 6 and 18 or (m->>'goal')!~'^[0-9]+$') then raise invalid_parameter_value;end if;
+  if m->>'kind'='enemy' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]*$' or (m->>'capacity')::int<1) then raise invalid_parameter_value;end if;
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+    perform mesa_private.check_scene_value(m,k,m->'initial'->k);
+    if m->'allow' ? k and jsonb_typeof(m->'allow'->k)<>'array' then raise invalid_parameter_value;end if;
+  end loop;
+ end loop;
+ if p_version=0 then
+  insert into mesa_private.scene_drafts(id,name,modules,notes) values(p_id,trim(p_name),p_modules,p_notes)
+   on conflict do nothing returning * into d;
+ else
+  update mesa_private.scene_drafts set name=trim(p_name),modules=p_modules,notes=p_notes,version=version+1,saved_at=clock_timestamp()
+   where id=p_id and version=p_version returning * into d;
+ end if;
+ if not found then raise exception 'Rascunho alterado em outra janela. Reabra a cena ou salve uma cópia.' using errcode='40001';end if;
+ return to_jsonb(d);
+end $function$;
+
+CREATE OR REPLACE FUNCTION mesa_private.scene_view(p_name text, p_modules jsonb, p_director boolean, p_character uuid, p_keep boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; cfg jsonb; state jsonb; states jsonb; items jsonb:='[]'; s mesa_private.scene_states;
+begin
+ for m in select value from jsonb_array_elements(p_modules) loop
+  if not p_director and not mesa_private.scene_shows(m,'name') then continue; end if;
+  cfg:=jsonb_build_object('id',m->'id','kind',m->'kind','name',m->'name');
+  foreach k in array (case m->>'kind'
+    when 'chase' then array['description','ability','objective','icon']
+    when 'hack' then array['description','defense','icon']
+    else array['description','defense','attack','ability','icon'] end) loop
+    if p_director or mesa_private.scene_shows(m,k) then cfg:=cfg||jsonb_build_object(k,m->k);end if;
+  end loop;
+  -- Same visibility as the legacy ability field. Never project arbitrary object properties.
+  if m->>'kind'='enemy' and (p_director or mesa_private.scene_shows(m,'ability')) and jsonb_typeof(m->'abilities')='array' then
+    cfg:=cfg||jsonb_build_object('abilities',coalesce((select jsonb_agg(jsonb_build_object('name',a->>'name','effect',a->>'effect') || case when jsonb_typeof(a->'color')='string' and a->>'color' ~ '^#[a-fA-F0-9]{6}$' then jsonb_build_object('color',a->>'color') else '{}'::jsonb end order by ord)
+     from jsonb_array_elements(m->'abilities') with ordinality t(a,ord)),'[]'::jsonb));
+  end if;
+  if jsonb_typeof(m->'color')='string' and m->>'color' ~ '^#[a-fA-F0-9]{6}$' then
+    cfg:=cfg||jsonb_build_object('color',m->>'color');
+  end if;
+  if m->>'kind'='counter' then cfg:=cfg||jsonb_build_object('down',m->'down');end if;
+  if m->>'kind'='image' then cfg:=cfg||jsonb_build_object('image',m->>'image');end if;
+  if m->>'kind'='npc' then cfg:=cfg||jsonb_build_object('traits',m->'traits');end if;
+  if m->>'kind'='companion' then cfg:=cfg||jsonb_build_object('owner',m->>'owner','ref',m->>'ref');end if;
+  if m->>'kind'='chase' and (p_director or mesa_private.scene_shows(m,'speed')) then cfg:=cfg||jsonb_build_object('owner',m->>'owner');end if;
+  if p_director then cfg:=cfg||jsonb_build_object('visible',m->'visible','hidden',m->'hidden','notes',m->'notes');end if;
+  if m->>'kind'='net' then cfg:=cfg||mesa_private.network_view(m,p_director,p_character,p_keep); end if;
+  states:='{}';
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+   if not p_director and not mesa_private.scene_shows(m,k) then continue;end if;
+   select * into s from mesa_private.scene_states where p_keep and module_id=(m->>'id')::uuid and field=k;
+   state:=jsonb_build_object('value',coalesce(s.value,m->'initial'->k),'version',coalesce(s.version,1),
+     'max',mesa_private.scene_limit(m,k),'edit',p_director or coalesce((m->'allow'->k) ? p_character::text,false));
+   if k='speed' and m->>'owner' is not null then
+     state:=state||jsonb_build_object(
+       'value',coalesce((select value from public.sheet_fields where character_id=(m->>'owner')::uuid and field in ('vehicleSpeed','speed')
+          and jsonb_typeof(value)='number' order by field='vehicleSpeed' desc limit 1),'0'::jsonb),
+       'version',coalesce((select version from public.sheet_fields where character_id=(m->>'owner')::uuid and field='vehicleSpeed'),0));
+   end if;
+   states:=states||jsonb_build_object(k,state);
+  end loop;
+  items:=items||jsonb_build_array(cfg||jsonb_build_object('states',states));
+ end loop;
+ return jsonb_build_object('name',p_name,'modules',items);
+end $function$;
+
+-- 20261218144219 scene_divider_palette
+CREATE OR REPLACE FUNCTION public.set_scene_layout(p_revision integer, p_version integer, p_layout jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  live mesa_private.active_scene;
+  keys text[];
+  ident text;
+  item record;
+  modules text[];
+  roots text[];
+  saved_version integer;
+  colors jsonb;
+begin
+  perform 1 from mesa_private.memberships
+    where user_id = auth.uid() and active and role = 'director' for share;
+  if not found then raise insufficient_privilege; end if;
+  perform 1 from public.scene_signal
+    where singleton and revision = p_revision for update;
+  if not found then
+    raise exception 'A cena mudou. Reabra a organização.' using errcode = '40001';
+  end if;
+  select * into live from mesa_private.active_scene where singleton for update;
+  if not found or live.source is null or live.layout_version is distinct from p_version then
+    raise exception 'Organização alterada em outra janela. Atualize a cena.' using errcode = '40001';
+  end if;
+
+  if p_layout is not null and p_layout <> 'null'::jsonb then
+    if jsonb_typeof(p_layout) <> 'object'
+       or jsonb_typeof(p_layout->'dividers') is distinct from 'object'
+       or not (p_layout ? 'tree')
+       or length(p_layout::text) > 250000 then
+      raise exception 'Organização inválida.' using errcode = '22023';
+    end if;
+    keys := mesa_private.scene_layout_ids(p_layout->'tree');
+    if cardinality(keys) <> (select count(distinct x) from unnest(keys) x) then
+      raise exception 'Cartões duplicados na organização.' using errcode = '22023';
+    end if;
+    select coalesce(array_agg(m->>'id'),'{}'::text[]) into modules
+      from jsonb_array_elements(live.modules) m;
+    for item in select key, value from jsonb_each(p_layout->'dividers') loop
+      if item.key !~ '^divider:[0-9a-fA-F-]{36}$'
+         or jsonb_typeof(item.value) <> 'string'
+         or length(item.value #>> '{}') > 160
+         or not (item.key = any(keys)) then
+        raise exception 'Divisor inválido.' using errcode = '22023';
+      end if;
+    end loop;
+    colors := coalesce(p_layout->'dividerColors','{}'::jsonb);
+    if jsonb_typeof(colors) <> 'object' then
+      raise exception 'Cores de divisores inválidas.' using errcode = '22023';
+    end if;
+    for item in select key, value from jsonb_each(colors) loop
+      if not (p_layout->'dividers' ? item.key)
+        or jsonb_typeof(item.value) <> 'string'
+        or (item.value #>> '{}') !~ '^#[0-9a-fA-F]{6}$' then
+        raise exception 'Cor de divisor inválida.' using errcode = '22023';
+      end if;
+    end loop;
+    if (select count(*) from jsonb_object_keys(p_layout->'dividers')) > 100 then
+      raise exception 'Divisores demais.' using errcode = '22023';
+    end if;
+    foreach ident in array keys loop
+      if ident like 'divider:%' then
+        if not (p_layout->'dividers' ? ident) then
+          raise exception 'Divisor não registrado.' using errcode = '22023';
+        end if;
+      elsif not ident = any(modules) then
+        raise exception 'Cartão inexistente no layout.' using errcode = '22023';
+      end if;
+    end loop;
+    select coalesce(array_agg(n->>'id'),'{}'::text[]) into roots
+      from jsonb_array_elements(
+        case when p_layout->'tree'->>'kind'='vertical'
+          then p_layout->'tree'->'children'
+          else jsonb_build_array(p_layout->'tree') end
+      ) n
+      where n->>'kind'='leaf';
+    for item in select key from jsonb_object_keys(p_layout->'dividers') key loop
+      if not (item.key = any(roots)) then
+        raise exception 'Divisor deve ocupar uma linha inteira.' using errcode = '22023';
+      end if;
+    end loop;
+    p_layout := jsonb_build_object('tree',p_layout->'tree','dividers',p_layout->'dividers','dividerColors',colors);
+  else
+    p_layout := null;
+  end if;
+
+  update mesa_private.active_scene
+    set layout = p_layout, layout_version = layout_version + 1
+    where singleton
+    returning layout_version into saved_version;
+
+  insert into mesa_private.scene_layouts(scene_id,layout,version)
+    values(live.source,p_layout,saved_version)
+    on conflict(scene_id) do update
+      set layout = excluded.layout, version = excluded.version;
+
+  update public.scene_signal set seq = seq + 1 where singleton;
+  return saved_version;
+end
+$function$;
+
+CREATE OR REPLACE FUNCTION public.scene_snapshot(p_preview uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare a jsonb:=public.my_access(); admin boolean:=a->>'role'='director';
+  live mesa_private.active_scene; draft mesa_private.scene_drafts; result jsonb;
+  viewed jsonb; allowed text[];
+begin
+  if a is null then raise insufficient_privilege; end if;
+  select * into live from mesa_private.active_scene;
+  select jsonb_build_object('seq',seq,'revision',revision) into result from public.scene_signal;
+  if p_preview is not null then
+    if not admin then raise insufficient_privilege; end if;
+    select * into strict draft from mesa_private.scene_drafts where id=p_preview;
+    return result || jsonb_build_object('draftVersion',draft.version) ||
+      mesa_private.scene_view(draft.name,draft.modules,false,null,live.source=p_preview);
+  end if;
+  if live.source is null then return result; end if;
+  if admin then
+    select * into strict draft from mesa_private.scene_drafts where id=live.source;
+    result := result || jsonb_build_object('source',live.source,'draftVersion',draft.version,
+      'unpublished',draft.name is distinct from live.name or draft.modules is distinct from live.modules);
+  end if;
+  viewed := mesa_private.scene_view(live.name,live.modules,admin,(a->>'character_id')::uuid,true);
+  result := result || viewed || jsonb_build_object('layoutVersion',live.layout_version);
+  if live.layout is not null then
+    if admin then
+      result := result || jsonb_build_object('layout',live.layout);
+    else
+      select coalesce(array_agg(m->>'id'),'{}'::text[]) into allowed from jsonb_array_elements(viewed->'modules') m;
+      select allowed || coalesce(array_agg(k),'{}'::text[]) into allowed
+        from jsonb_object_keys(live.layout->'dividers') k;
+      result := result || jsonb_build_object('layout',
+        jsonb_build_object('tree',mesa_private.scene_layout_visible(live.layout->'tree',allowed),
+          'dividers',live.layout->'dividers',
+          'dividerColors',coalesce(live.layout->'dividerColors','{}'::jsonb)));
+    end if;
+  end if;
+  return result;
+end
+$function$;
+
+-- 20261218151110 model_folder_styles
+alter table mesa_private.model_terms add column if not exists icon text, add column if not exists color text;
+create or replace function public.model_catalog() returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+if public.my_access()->>'role' is distinct from 'director' then raise insufficient_privilege; end if;
+return (select jsonb_build_object('folders',coalesce(jsonb_agg(name order by lower(name)) filter(where kind='folder'),'[]'),'tags',coalesce(jsonb_agg(name order by lower(name)) filter(where kind='tag'),'[]'),'folderStyles',coalesce(jsonb_object_agg(lower(name),jsonb_strip_nulls(jsonb_build_object('icon',icon,'color',color))) filter(where kind='folder'),'{}')) from mesa_private.model_terms);
+end $$;
+create or replace function public.set_model_folder_style(p_name text,p_field text,p_value text) returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+if public.my_access()->>'role' is distinct from 'director' then raise insufficient_privilege; end if;
+if p_field is null or p_field not in ('icon','color') or (p_value is not null and ((p_field='icon' and p_value !~ '^gi[0-9]{1,5}$') or (p_field='color' and p_value !~ '^#[0-9a-fA-F]{6}$'))) then raise invalid_parameter_value; end if;
+update mesa_private.model_terms set icon=case when p_field='icon' then p_value else icon end,color=case when p_field='color' then p_value else color end where kind='folder' and lower(name)=lower(trim(p_name));
+if not found then raise invalid_parameter_value; end if;
+return public.model_catalog();
+end $$;
+revoke all on function public.set_model_folder_style(text,text,text) from public,anon;
+grant execute on function public.set_model_folder_style(text,text,text) to authenticated;
+
+-- 20261218151853 model_identity_edit
+CREATE OR REPLACE FUNCTION public.models(p_action text DEFAULT 'list'::text, p_data jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare model jsonb:=p_data->'item'; token uuid:=gen_random_uuid();
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and active and role='director' for share;
+ if not found then raise insufficient_privilege;end if;
+ if p_action='add' then
+  if jsonb_typeof(model) is distinct from 'object' or length(model::text)>2000000 or model->>'kind'='companion' then raise invalid_parameter_value;end if;
+  -- Use the same validation as a draft in this transaction. Never publish it.
+  perform public.save_scene(token,0,'Modelo','',jsonb_build_array(model));
+  delete from mesa_private.scene_drafts where id=token;
+  insert into mesa_private.templates(id,name,item,folder,tags) values((p_data->>'id')::uuid,p_data->>'name',model,coalesce(p_data->>'folder',''),coalesce(p_data->>'tags','')) on conflict do nothing;
+ elsif p_action='use' then
+  update mesa_private.templates set used=now() where id=(p_data->>'id')::uuid;
+ elsif p_action='edit' then
+  if p_data ? 'identity' then
+   if jsonb_typeof(p_data->'identity') is distinct from 'object' or coalesce(p_data->'identity'->>'icon','') !~ '^(gi[0-9]{1,5})?$' or coalesce(p_data->'identity'->>'color','') !~ '^(#[0-9a-fA-F]{6})?$' then raise invalid_parameter_value; end if;
+  end if;
+  update mesa_private.templates set item=case when p_data ? 'identity' then (item - 'icon' - 'color') || jsonb_strip_nulls(jsonb_build_object('icon',nullif(p_data->'identity'->>'icon',''),'color',nullif(p_data->'identity'->>'color',''))) else item end,version=version+1,name=p_data->>'name',folder=p_data->>'folder',tags=p_data->>'tags',favorite=(p_data->>'favorite')::boolean,archived=(p_data->>'archived')::boolean
+   where id=(p_data->>'id')::uuid and version=(p_data->>'version')::int;
+  if not found then raise exception 'Modelo alterado em outra janela.' using errcode='40001';end if;
+ elsif p_action is distinct from 'list' then raise invalid_parameter_value;end if;
+ return coalesce((select jsonb_agg(t order by favorite desc,used desc nulls last,name) from mesa_private.templates t),'[]');
+end $function$;
+
+-- 20261218170540 retire_legacy_vehicle_fields
+-- The stable character/vehicle representation now uses vehicleType and vehicleDescription.
+-- Transform legacy description values in place, keeping version and timestamps.
+UPDATE public.sheet_fields
+SET field = 'vehicleDescription'
+WHERE field = 'vehicleMods'
+  AND NOT EXISTS (
+    SELECT 1 FROM public.sheet_fields newer
+    WHERE newer.character_id = sheet_fields.character_id AND newer.field = 'vehicleDescription'
+  );
+
+-- The two obsolete mechanical properties no longer exist in the game.
+-- Any remaining duplicate legacy description is superseded by the new key.
+DELETE FROM public.sheet_fields
+WHERE field IN ('vehicleMods','vehicleCapacity','vehicleIcon');
+
+CREATE OR REPLACE FUNCTION mesa_private.check_sheet(k text, v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+declare
+ kind text:=split_part(k,':',1); item record; allowed text; upper_bound int;
+begin
+ if k is null or length(k)>80 then return false; end if;
+ if k ~ '^(melee|contact|companion|weapon|advantage|item|experience|implant|condition):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or k in ('armor','deck','shield') then
+   if v is null then return k like '%:%';end if;
+   if jsonb_typeof(v)<>'object' then return false;end if;
+   allowed:=case kind
+    when 'melee' then 'name effect mods icon'
+    when 'contact' then 'name bond aid flaw icon'
+    when 'companion' then 'name bond aid flaw icon specialty stat0 stat1 stat2 stat3 stat4 maximum loss'
+    when 'weapon' then 'name cc c m l factory mods capacity loaded reserve unit icon'
+    when 'advantage' then 'name effect used icon color'
+    when 'item' then 'name quantity effect icon stored'
+    when 'experience' then 'name effect used type icon'
+    when 'implant' then 'name category charge damaged used effect variant capacity upgradeUsed mods icon'
+    when 'condition' then 'name active effect icon'
+    when 'shield' then 'armored loss maximum'
+    else 'name capacity effect mods frequency used upgradeUsed icon' end;
+   if kind <> 'shield' then allowed := allowed || ' color'; end if;
+   for item in select * from jsonb_each(v) loop
+     if not item.key=any(string_to_array(allowed,' ')) or not coalesce(mesa_private.check_sheet('_'||item.key,item.value),false)
+       then return false; end if;
+   end loop;
+   if kind='companion' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,3);end if;
+   if kind='shield' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,case when v->>'armored'='true' then 6 else 3 end);end if;
+   return true;
+ end if;
+ if v is null then return false; end if;
+ if k ~ '^order(weapon|contact|companion|condition|item|implant|experience|advantage)$' then
+  return jsonb_typeof(v)='string' and length(v#>>'{}')<=60000 and (v#>>'{}') ~ '^(([a-z]+:[0-9a-f-]{36})(,[a-z]+:[0-9a-f-]{36})*)?$';
+ end if;
+ if k in ('breathMax','adrenalineMax','heroMax','evolutionMax','_maximum') then
+   return jsonb_typeof(v)='number' and v::text ~ '^[1-9][0-9]?$';
+ end if;
+ -- Both legacy texts may contain 20,000 characters each.
+ if k in ('_stored','vehicleHidden','deckHidden') then return jsonb_typeof(v)='boolean'; end if;
+ if k='identityColor' then return jsonb_typeof(v)='string' and (v#>>'{}'='' or v#>>'{}' ~ '^#[0-9a-fA-F]{6}$');end if;
+ if k in ('_color','vehicleColor') then return jsonb_typeof(v)='string' and (v#>>'{}' in ('','Violeta','Turquesa','Ouro','Rosa','Verde','Azul') or v#>>'{}' ~ '^#[0-9a-fA-F]{6}$');end if;
+ if k in ('annotations','cyberAnnotations') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=42000; end if;
+ if k='vehicleSpeed' then return v='""'::jsonb or (jsonb_typeof(v)='number' and v::text ~ '^[0-6]$');end if;
+ if k ~ '^_stat[0-4]$' then return jsonb_typeof(v)='number' and v::text ~ '^[2-9]$';end if;
+ if k='portrait' then return jsonb_typeof(v)='string' and length(v#>>'{}')<=240000 and (v#>>'{}'='' or v#>>'{}' ~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$');end if;
+ if k = '_icon' then return jsonb_typeof(v)='string' and length(v#>>'{}')<=24; end if;
+ if k in ('egoUsed','rupture','wounded','nervous','demoralized','distracted','afraid','exhausted','collapse',
+ '_loaded','_active','_used','_damaged','_upgradeUsed','_armored') then return jsonb_typeof(v)='boolean';end if;
+ if k in ('archetype','profile','job','mission','motto','flaw','motivation','equipment','storage','extraAmmo',
+ 'vehicle','vehicleType','vehicleDescription','cyberNotes','fashion','_bond','_aid','_flaw','_specialty','_name','_cc','_c','_m','_l','_factory','_mods','_capacity','_effect','_frequency') then
+   return jsonb_typeof(v)='string' and length(v#>>'{}')<=20000;
+ end if;
+ if jsonb_typeof(v)='string' then
+  return case k
+   when 'age' then v#>>'{}' in ('','Jovem','Adulto','Idoso')
+   when '_type' then v#>>'{}' in ('','Conquista','Cicatriz','Vínculo','Reputação')
+   when '_unit' then v#>>'{}' in ('Pentes','Unidades')
+   when '_variant' then v#>>'{}' in ('','Fábrica','Update','Jailbreak')
+   when '_category' then v#>>'{}' in ('','Cérebro','Sistema Nervoso','Olhos','Coração','Braços','Mãos','Pernas','Corpo','Esqueleto','Pele')
+   else false end;
+ end if;
+ upper_bound:=case
+  when k='limit' then 12 when k in ('breath','adrenaline','evolution','_loss') then 99 when k='hero' then 2147483647
+  when k in ('bullets','speed') then 6
+  when k~'^stat[0-4][0-4]$' then 3
+  when k in ('instability','ego','cash','charge','excess','_reserve','_quantity','_charge') then 2147483647
+  else -1 end;
+ return jsonb_typeof(v)='number' and v::text ~ '^[0-9]+$' and v::text::numeric<=upper_bound;
+end $function$;
+
+CREATE OR REPLACE FUNCTION mesa_private.has_vehicle(p_owner uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select exists(select from public.characters c join public.sheet_fields f on f.character_id=c.id
+  where c.id=p_owner and c.archived_at is null and f.field in ('vehicle','vehicleType','vehicleDescription','speed','shield')
+    and f.value not in ('""'::jsonb,'{}'::jsonb,'0'::jsonb))
+  and not exists(select from public.sheet_fields where character_id=p_owner and field='vehicleHidden' and value='true'::jsonb)
+$function$;
+
+DO $cleanup$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.sheet_fields WHERE field IN ('vehicleMods','vehicleCapacity','vehicleIcon')) THEN
+    RAISE EXCEPTION 'Legacy vehicle fields remain';
+  END IF;
+END $cleanup$;
+
+-- 20261218173024 live_module_config
+-- Read the exact live configuration without stripping permissions or links.
+create or replace function public.live_module_config(p_revision integer,p_module uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare item jsonb;
+begin
+ if public.my_access()->>'role' is distinct from 'director' then raise insufficient_privilege; end if;
+ select m into strict item from mesa_private.active_scene a
+ join public.scene_signal s on s.singleton and s.revision=p_revision
+ cross join lateral jsonb_array_elements(a.modules) m
+ where a.singleton and m->>'id'=p_module::text;
+ return item;
+end $$;
+revoke all on function public.live_module_config(integer,uuid) from public,anon;
+grant execute on function public.live_module_config(integer,uuid) to authenticated;
+
+-- 20261218173124 edit_live_module
+create or replace function public.edit_live_module(p_revision integer,p_module uuid,p_config jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+declare live mesa_private.active_scene; d mesa_private.scene_drafts; item jsonb; pos int; dp int; k text; v jsonb; next_draft jsonb; delta jsonb; removed text[];
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and active and role='director' for share;
+ if not found then raise insufficient_privilege; end if;
+ perform from public.scene_signal where singleton and revision=p_revision for update;
+ if not found then raise exception 'A cena mudou. Reabra o módulo.' using errcode='40001'; end if;
+ select * into strict live from mesa_private.active_scene where singleton for update;
+ select ord-1,m into strict pos,item from jsonb_array_elements(live.modules) with ordinality t(m,ord) where m->>'id'=p_module::text;
+ if jsonb_typeof(p_config) is distinct from 'object' or p_config->'id' is distinct from item->'id' or p_config->'kind' is distinct from item->'kind' then raise invalid_parameter_value; end if;
+ -- Structural network changes and link changes require dedicated state reconciliation.
+ foreach k in array array['owner','ref','nodes','edges'] loop
+ if p_config->k is distinct from item->k then raise exception 'Alteração estrutural indisponível durante a cena.' using errcode='22023'; end if;
+ end loop;
+ for k,v in select field,value from mesa_private.scene_states where module_id=p_module loop
+ perform mesa_private.check_scene_value(p_config,k,v);
+ end loop;
+ select * into strict d from mesa_private.scene_drafts where id=live.source for update;
+ select ord-1 into dp from jsonb_array_elements(d.modules) with ordinality t(m,ord) where m->>'id'=p_module::text and m->>'kind'=item->>'kind';
+ select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into delta from jsonb_each(p_config) where item->key is distinct from value;
+ select coalesce(array_agg(key),'{}'::text[]) into removed from jsonb_object_keys(item) key where not p_config ? key;
+ next_draft:=d.modules;
+ if dp is not null then next_draft:=jsonb_set(next_draft,array[dp::text],((next_draft->dp)-removed)||delta); end if;
+ -- Reuse the canonical validator for the live configuration as well as the draft.
+ -- A temporary draft update is rolled back by a nested exception block.
+ begin
+ perform public.save_scene(d.id,d.version,d.name,d.notes,jsonb_set(live.modules,array[pos::text],p_config));
+ raise exception using errcode='ZX001',message='validation complete';
+ exception when sqlstate 'ZX001' then null;
+ end;
+ if dp is not null then perform public.save_scene(d.id,d.version,d.name,d.notes,next_draft); end if;
+ update mesa_private.active_scene set modules=jsonb_set(modules,array[pos::text],p_config) where singleton;
+ update public.scene_signal set revision=revision+1,seq=seq+1 where singleton;
+end $$;
+revoke all on function public.edit_live_module(integer,uuid,jsonb) from public,anon;
+grant execute on function public.edit_live_module(integer,uuid,jsonb) to authenticated;
+
+-- 20261218174524 reconcile_live_network_nodes
+create or replace function public.edit_live_module(p_revision integer,p_module uuid,p_config jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+declare live mesa_private.active_scene; d mesa_private.scene_drafts; item jsonb; pos int; dp int; k text; v jsonb; next_draft jsonb; delta jsonb; removed text[];
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and active and role='director' for share;
+ if not found then raise insufficient_privilege; end if;
+ perform from public.scene_signal where singleton and revision=p_revision for update;
+ if not found then raise exception 'A cena mudou. Reabra o módulo.' using errcode='40001'; end if;
+ select * into strict live from mesa_private.active_scene where singleton for update;
+ select ord-1,m into strict pos,item from jsonb_array_elements(live.modules) with ordinality t(m,ord) where m->>'id'=p_module::text;
+ if jsonb_typeof(p_config) is distinct from 'object' or p_config->'id' is distinct from item->'id' or p_config->'kind' is distinct from item->'kind' then raise invalid_parameter_value; end if;
+ -- Linked identities remain immutable during configuration edits.
+ foreach k in array array['owner','ref'] loop
+ if p_config->k is distinct from item->k then raise exception 'Alteração estrutural indisponível durante a cena.' using errcode='22023'; end if;
+ end loop;
+ for k,v in select field,value from mesa_private.scene_states where module_id=p_module loop
+ perform mesa_private.check_scene_value(p_config,k,v);
+ end loop;
+ select * into strict d from mesa_private.scene_drafts where id=live.source for update;
+ select ord-1 into dp from jsonb_array_elements(d.modules) with ordinality t(m,ord) where m->>'id'=p_module::text and m->>'kind'=item->>'kind';
+ select coalesce(jsonb_object_agg(key,value),'{}'::jsonb) into delta from jsonb_each(p_config) where item->key is distinct from value;
+ select coalesce(array_agg(key),'{}'::text[]) into removed from jsonb_object_keys(item) key where not p_config ? key;
+ next_draft:=d.modules;
+ if dp is not null then next_draft:=jsonb_set(next_draft,array[dp::text],((next_draft->dp)-removed)||delta); end if;
+ -- Reuse the canonical validator for the live configuration as well as the draft.
+ -- A temporary draft update is rolled back by a nested exception block.
+ begin
+ perform public.save_scene(d.id,d.version,d.name,d.notes,jsonb_set(live.modules,array[pos::text],p_config));
+ raise exception using errcode='ZX001',message='validation complete';
+ exception when sqlstate 'ZX001' then null;
+ end;
+ if dp is not null then perform public.save_scene(d.id,d.version,d.name,d.notes,next_draft); end if;
+ if item->>'kind'='net' then
+   delete from mesa_private.network_state s where s.module_id=p_module
+     and not exists(select from jsonb_array_elements(p_config->'nodes') n where (n->>'id')::uuid=s.node_id);
+   insert into mesa_private.network_state(module_id,node_id,status)
+     select p_module,(n->>'id')::uuid,coalesce(n->>'status','')
+     from jsonb_array_elements(p_config->'nodes') n
+     where not exists(select from mesa_private.network_state s where s.module_id=p_module and s.node_id=(n->>'id')::uuid);
+ end if;
+ update mesa_private.active_scene set modules=jsonb_set(modules,array[pos::text],p_config) where singleton;
+ update public.scene_signal set revision=revision+1,seq=seq+1 where singleton;
+end $$;
+revoke all on function public.edit_live_module(integer,uuid,jsonb) from public,anon;
+grant execute on function public.edit_live_module(integer,uuid,jsonb) to authenticated;
+
+-- 20261218175240 stable_scene_projection_identity
+CREATE OR REPLACE FUNCTION public.scene_snapshot(p_preview uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare a jsonb:=public.my_access(); admin boolean:=a->>'role'='director';
+  live mesa_private.active_scene; draft mesa_private.scene_drafts; result jsonb;
+  viewed jsonb; allowed text[];
+begin
+  if a is null then raise insufficient_privilege; end if;
+  select * into live from mesa_private.active_scene;
+  select jsonb_build_object('seq',seq,'revision',revision) into result from public.scene_signal;
+  if p_preview is not null then
+    if not admin then raise insufficient_privilege; end if;
+    select * into strict draft from mesa_private.scene_drafts where id=p_preview;
+    return result || jsonb_build_object('draftVersion',draft.version) ||
+      mesa_private.scene_view(draft.name,draft.modules,false,null,live.source=p_preview);
+  end if;
+  if live.source is null then return result; end if;
+  result := result || jsonb_build_object('sceneKey', md5(live.source::text));
+  if admin then
+    select * into strict draft from mesa_private.scene_drafts where id=live.source;
+    result := result || jsonb_build_object('source',live.source,'draftVersion',draft.version,
+      'unpublished',draft.name is distinct from live.name or draft.modules is distinct from live.modules);
+  end if;
+  viewed := mesa_private.scene_view(live.name,live.modules,admin,(a->>'character_id')::uuid,true);
+  result := result || viewed || jsonb_build_object('layoutVersion',live.layout_version);
+  if live.layout is not null then
+    if admin then
+      result := result || jsonb_build_object('layout',live.layout);
+    else
+      select coalesce(array_agg(m->>'id'),'{}'::text[]) into allowed from jsonb_array_elements(viewed->'modules') m;
+      select allowed || coalesce(array_agg(k),'{}'::text[]) into allowed
+        from jsonb_object_keys(live.layout->'dividers') k;
+      result := result || jsonb_build_object('layout',
+        jsonb_build_object('tree',mesa_private.scene_layout_visible(live.layout->'tree',allowed),
+          'dividers',live.layout->'dividers',
+          'dividerColors',coalesce(live.layout->'dividerColors','{}'::jsonb)));
+    end if;
+  end if;
+  return result;
+end
+$function$;
+
+-- 20261218175507 sync_live_module_visibility
+create or replace function public.reveal_module(p_revision integer,p_module uuid,p_visible boolean)
+returns void language plpgsql security definer set search_path='' as $$
+declare live mesa_private.active_scene; draft mesa_private.scene_drafts; pos int; draft_pos int; item jsonb;
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and active and role='director' for share;
+ if not found or p_visible is null then raise insufficient_privilege; end if;
+ perform from public.scene_signal where singleton and revision=p_revision for update;
+ if not found then raise exception 'Cena alterada. Confira a visibilidade.' using errcode='40001'; end if;
+ select * into strict live from mesa_private.active_scene where singleton for update;
+ select ord-1,m into strict pos,item from jsonb_array_elements(live.modules) with ordinality t(m,ord) where m->>'id'=p_module::text;
+ select * into strict draft from mesa_private.scene_drafts where id=live.source for update;
+ select ord-1 into draft_pos from jsonb_array_elements(draft.modules) with ordinality t(m,ord)
+ where m->>'id'=p_module::text and m->>'kind'=item->>'kind';
+ if draft_pos is not null and draft.modules->draft_pos->'visible' is distinct from to_jsonb(p_visible) then
+   update mesa_private.scene_drafts set modules=jsonb_set(modules,array[draft_pos::text,'visible'],to_jsonb(p_visible)),
+     version=version+1,saved_at=clock_timestamp() where id=draft.id;
+ end if;
+ if item->'visible' is distinct from to_jsonb(p_visible) then
+   update mesa_private.active_scene set modules=jsonb_set(modules,array[pos::text,'visible'],to_jsonb(p_visible)) where singleton;
+ end if;
+ update public.scene_signal set revision=revision+1,seq=seq+1 where singleton;
+end $$;
+
+-- 20261218180444 counter_custom_label
+CREATE OR REPLACE FUNCTION public.save_scene(p_id uuid, p_version integer, p_name text, p_notes text, p_modules jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; d mesa_private.scene_drafts; ids uuid[]:='{}'; mid uuid;
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and role='director' and active for share;
+ if not found then raise insufficient_privilege;end if;
+ if p_id is null or p_name is null or length(trim(p_name)) not between 1 and 160 or p_notes is null or length(p_notes)>20000 or jsonb_typeof(p_modules) is distinct from 'array' then raise invalid_parameter_value;end if;
+ for m in select value from jsonb_array_elements(p_modules) loop
+  mid:=(m->>'id')::uuid;
+  if mid is null or mid=any(ids) or mesa_private.scene_fields(m->>'kind') is null
+    or jsonb_typeof(m->'visible') is distinct from 'boolean' or jsonb_typeof(m->'hidden') is distinct from 'array'
+    or jsonb_typeof(m->'allow') is distinct from 'object' or jsonb_typeof(m->'initial') is distinct from 'object'
+    or jsonb_typeof(m->'name') is distinct from 'string' or length(trim(m->>'name')) not between 1 and 160
+    then raise invalid_parameter_value; end if;
+  ids:=array_append(ids,mid);
+  if m ? 'color' and (jsonb_typeof(m->'color') is distinct from 'string'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false)) then raise invalid_parameter_value;end if;
+  if m->>'kind'='counter' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]?$'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false) or jsonb_typeof(m->'down') is distinct from 'boolean') then raise invalid_parameter_value;end if;
+  if m ? 'countLabel' and (m->>'kind'<>'counter' or jsonb_typeof(m->'countLabel') is distinct from 'string' or length(m->>'countLabel')>160) then raise invalid_parameter_value; end if;
+  if m->>'kind'='image' and not coalesce(mesa_private.check_sheet('portrait',m->'image') and length(m->>'image')>10,false) then raise invalid_parameter_value;end if;
+  if m->>'kind'='npc' then
+    if m->'capacity' is distinct from '3'::jsonb or jsonb_typeof(m->'traits') is distinct from 'object'
+    or (m->'traits')-array['stat0','stat1','stat2','stat3','stat4'] <> '{}'::jsonb
+    or exists(select from generate_series(0,4) i where not coalesce(mesa_private.check_sheet('_stat'||i,m->'traits'->('stat'||i)),false))
+    then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='companion' and (m->>'owner' is null or jsonb_typeof(m->'ref') is distinct from 'string'
+     or not (m->>'ref' ~ '^companion:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')) then raise invalid_parameter_value;end if;
+  if m->>'owner' is not null and (m->>'kind' not in ('companion','chase') or (m->>'owner')::uuid::text<>m->>'owner') then raise invalid_parameter_value;end if;
+
+  if m->>'kind'='net' then perform mesa_private.check_network(m); end if;
+  foreach k in array array['description','defense','ability','objective','subject','cost','attack','notes'] loop
+    if m ? k and (jsonb_typeof(m->k)<>'string' or length(m->>k)>20000) then raise invalid_parameter_value;end if;
+  end loop;
+  if m ? 'icon' and (jsonb_typeof(m->'icon')<>'string' or length(m->>'icon')>24) then raise invalid_parameter_value;end if;
+  if m ? 'abilities' then
+    if m->>'kind'<>'enemy' or jsonb_typeof(m->'abilities')<>'array' then raise invalid_parameter_value;end if;
+    if exists(select from jsonb_array_elements(m->'abilities') a where jsonb_typeof(a->'name') is distinct from 'string'
+      or jsonb_typeof(a->'effect') is distinct from 'string' or (a ? 'color' and (jsonb_typeof(a->'color') is distinct from 'string' or not coalesce(a->>'color' ~ '^#[a-fA-F0-9]{6}$',false))) or length(a->>'name')>160 or length(a->>'effect')>20000)
+      then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='chase' and (jsonb_typeof(m->'goal') is distinct from 'number' or (m->>'goal')::int not between 6 and 18 or (m->>'goal')!~'^[0-9]+$') then raise invalid_parameter_value;end if;
+  if m->>'kind'='enemy' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]*$' or (m->>'capacity')::int<1) then raise invalid_parameter_value;end if;
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+    perform mesa_private.check_scene_value(m,k,m->'initial'->k);
+    if m->'allow' ? k and jsonb_typeof(m->'allow'->k)<>'array' then raise invalid_parameter_value;end if;
+  end loop;
+ end loop;
+ if p_version=0 then
+  insert into mesa_private.scene_drafts(id,name,modules,notes) values(p_id,trim(p_name),p_modules,p_notes)
+   on conflict do nothing returning * into d;
+ else
+  update mesa_private.scene_drafts set name=trim(p_name),modules=p_modules,notes=p_notes,version=version+1,saved_at=clock_timestamp()
+   where id=p_id and version=p_version returning * into d;
+ end if;
+ if not found then raise exception 'Rascunho alterado em outra janela. Reabra a cena ou salve uma cópia.' using errcode='40001';end if;
+ return to_jsonb(d);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION mesa_private.scene_view(p_name text, p_modules jsonb, p_director boolean, p_character uuid, p_keep boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; cfg jsonb; state jsonb; states jsonb; items jsonb:='[]'; s mesa_private.scene_states;
+begin
+ for m in select value from jsonb_array_elements(p_modules) loop
+  if not p_director and not mesa_private.scene_shows(m,'name') then continue; end if;
+  cfg:=jsonb_build_object('id',m->'id','kind',m->'kind','name',m->'name');
+  foreach k in array (case m->>'kind'
+    when 'chase' then array['description','ability','objective','icon']
+    when 'hack' then array['description','defense','icon']
+    else array['description','defense','attack','ability','icon'] end) loop
+    if p_director or mesa_private.scene_shows(m,k) then cfg:=cfg||jsonb_build_object(k,m->k);end if;
+  end loop;
+  -- Same visibility as the legacy ability field. Never project arbitrary object properties.
+  if m->>'kind'='enemy' and (p_director or mesa_private.scene_shows(m,'ability')) and jsonb_typeof(m->'abilities')='array' then
+    cfg:=cfg||jsonb_build_object('abilities',coalesce((select jsonb_agg(jsonb_build_object('name',a->>'name','effect',a->>'effect') || case when jsonb_typeof(a->'color')='string' and a->>'color' ~ '^#[a-fA-F0-9]{6}$' then jsonb_build_object('color',a->>'color') else '{}'::jsonb end order by ord)
+     from jsonb_array_elements(m->'abilities') with ordinality t(a,ord)),'[]'::jsonb));
+  end if;
+  if jsonb_typeof(m->'color')='string' and m->>'color' ~ '^#[a-fA-F0-9]{6}$' then
+    cfg:=cfg||jsonb_build_object('color',m->>'color');
+  end if;
+  if m->>'kind'='counter' then
+    cfg:=cfg||jsonb_build_object('down',m->'down');
+    if (p_director or mesa_private.scene_shows(m,'count')) and m ? 'countLabel' then cfg:=cfg||jsonb_build_object('countLabel',m->'countLabel'); end if;
+  end if;
+  if m->>'kind'='image' then cfg:=cfg||jsonb_build_object('image',m->>'image');end if;
+  if m->>'kind'='npc' then cfg:=cfg||jsonb_build_object('traits',m->'traits');end if;
+  if m->>'kind'='companion' then cfg:=cfg||jsonb_build_object('owner',m->>'owner','ref',m->>'ref');end if;
+  if m->>'kind'='chase' and (p_director or mesa_private.scene_shows(m,'speed')) then cfg:=cfg||jsonb_build_object('owner',m->>'owner');end if;
+  if p_director then cfg:=cfg||jsonb_build_object('visible',m->'visible','hidden',m->'hidden','notes',m->'notes');end if;
+  if m->>'kind'='net' then cfg:=cfg||mesa_private.network_view(m,p_director,p_character,p_keep); end if;
+  states:='{}';
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+   if not p_director and not mesa_private.scene_shows(m,k) then continue;end if;
+   select * into s from mesa_private.scene_states where p_keep and module_id=(m->>'id')::uuid and field=k;
+   state:=jsonb_build_object('value',coalesce(s.value,m->'initial'->k),'version',coalesce(s.version,1),
+     'max',mesa_private.scene_limit(m,k),'edit',p_director or coalesce((m->'allow'->k) ? p_character::text,false));
+   if k='speed' and m->>'owner' is not null then
+     state:=state||jsonb_build_object(
+       'value',coalesce((select value from public.sheet_fields where character_id=(m->>'owner')::uuid and field in ('vehicleSpeed','speed')
+          and jsonb_typeof(value)='number' order by field='vehicleSpeed' desc limit 1),'0'::jsonb),
+       'version',coalesce((select version from public.sheet_fields where character_id=(m->>'owner')::uuid and field='vehicleSpeed'),0));
+   end if;
+   states:=states||jsonb_build_object(k,state);
+  end loop;
+  items:=items||jsonb_build_array(cfg||jsonb_build_object('states',states));
+ end loop;
+ return jsonb_build_object('name',p_name,'modules',items);
+end $function$
+;
+
+-- 20261218184615 ally_portrait_validation
+CREATE OR REPLACE FUNCTION mesa_private.check_sheet(k text, v jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+declare
+ kind text:=split_part(k,':',1); item record; allowed text; upper_bound int;
+begin
+ if k is null or length(k)>80 then return false; end if;
+ if k ~ '^(melee|contact|companion|weapon|advantage|item|experience|implant|condition):[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' or k in ('armor','deck','shield') then
+   if v is null then return k like '%:%';end if;
+   if jsonb_typeof(v)<>'object' then return false;end if;
+   allowed:=case kind
+    when 'melee' then 'name effect mods icon'
+    when 'contact' then 'name bond aid flaw icon portrait'
+    when 'companion' then 'name bond aid flaw icon portrait specialty stat0 stat1 stat2 stat3 stat4 maximum loss'
+    when 'weapon' then 'name cc c m l factory mods capacity loaded reserve unit icon'
+    when 'advantage' then 'name effect used icon color'
+    when 'item' then 'name quantity effect icon stored'
+    when 'experience' then 'name effect used type icon'
+    when 'implant' then 'name category charge damaged used effect variant capacity upgradeUsed mods icon'
+    when 'condition' then 'name active effect icon'
+    when 'shield' then 'armored loss maximum'
+    else 'name capacity effect mods frequency used upgradeUsed icon' end;
+   if kind <> 'shield' then allowed := allowed || ' color'; end if;
+   for item in select * from jsonb_each(v) loop
+     if not item.key=any(string_to_array(allowed,' ')) or not coalesce(mesa_private.check_sheet('_'||item.key,item.value),false)
+       then return false; end if;
+   end loop;
+   if kind='companion' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,3);end if;
+   if kind='shield' then return coalesce((v->>'loss')::int,0)<=coalesce((v->>'maximum')::int,case when v->>'armored'='true' then 6 else 3 end);end if;
+   return true;
+ end if;
+ if v is null then return false; end if;
+ if k ~ '^order(weapon|contact|companion|condition|item|implant|experience|advantage)$' then
+  return jsonb_typeof(v)='string' and length(v#>>'{}')<=60000 and (v#>>'{}') ~ '^(([a-z]+:[0-9a-f-]{36})(,[a-z]+:[0-9a-f-]{36})*)?$';
+ end if;
+ if k in ('breathMax','adrenalineMax','heroMax','evolutionMax','_maximum') then
+   return jsonb_typeof(v)='number' and v::text ~ '^[1-9][0-9]?$';
+ end if;
+ -- Both legacy texts may contain 20,000 characters each.
+ if k in ('_stored','vehicleHidden','deckHidden') then return jsonb_typeof(v)='boolean'; end if;
+ if k='identityColor' then return jsonb_typeof(v)='string' and (v#>>'{}'='' or v#>>'{}' ~ '^#[0-9a-fA-F]{6}$');end if;
+ if k in ('_color','vehicleColor') then return jsonb_typeof(v)='string' and (v#>>'{}' in ('','Violeta','Turquesa','Ouro','Rosa','Verde','Azul') or v#>>'{}' ~ '^#[0-9a-fA-F]{6}$');end if;
+ if k in ('annotations','cyberAnnotations') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=42000; end if;
+ if k='vehicleSpeed' then return v='""'::jsonb or (jsonb_typeof(v)='number' and v::text ~ '^[0-6]$');end if;
+ if k ~ '^_stat[0-4]$' then return jsonb_typeof(v)='number' and v::text ~ '^[2-9]$';end if;
+ if k in ('portrait','_portrait') then return jsonb_typeof(v)='string' and length(v#>>'{}')<=240000 and (v#>>'{}'='' or v#>>'{}' ~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$');end if;
+ if k = '_icon' then return jsonb_typeof(v)='string' and length(v#>>'{}')<=24; end if;
+ if k in ('egoUsed','rupture','wounded','nervous','demoralized','distracted','afraid','exhausted','collapse',
+ '_loaded','_active','_used','_damaged','_upgradeUsed','_armored') then return jsonb_typeof(v)='boolean';end if;
+ if k in ('archetype','profile','job','mission','motto','flaw','motivation','equipment','storage','extraAmmo',
+ 'vehicle','vehicleType','vehicleDescription','cyberNotes','fashion','_bond','_aid','_flaw','_specialty','_name','_cc','_c','_m','_l','_factory','_mods','_capacity','_effect','_frequency') then
+   return jsonb_typeof(v)='string' and length(v#>>'{}')<=20000;
+ end if;
+ if jsonb_typeof(v)='string' then
+  return case k
+   when 'age' then v#>>'{}' in ('','Jovem','Adulto','Idoso')
+   when '_type' then v#>>'{}' in ('','Conquista','Cicatriz','Vínculo','Reputação')
+   when '_unit' then v#>>'{}' in ('Pentes','Unidades')
+   when '_variant' then v#>>'{}' in ('','Fábrica','Update','Jailbreak')
+   when '_category' then v#>>'{}' in ('','Cérebro','Sistema Nervoso','Olhos','Coração','Braços','Mãos','Pernas','Corpo','Esqueleto','Pele')
+   else false end;
+ end if;
+ upper_bound:=case
+  when k='limit' then 12 when k in ('breath','adrenaline','evolution','_loss') then 99 when k='hero' then 2147483647
+  when k in ('bullets','speed') then 6
+  when k~'^stat[0-4][0-4]$' then 3
+  when k in ('instability','ego','cash','charge','excess','_reserve','_quantity','_charge') then 2147483647
+  else -1 end;
+ return jsonb_typeof(v)='number' and v::text ~ '^[0-9]+$' and v::text::numeric<=upper_bound;
+end $function$;
+
+-- 20261218185904 scene_character_portraits
+CREATE OR REPLACE FUNCTION public.save_scene(p_id uuid, p_version integer, p_name text, p_notes text, p_modules jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; d mesa_private.scene_drafts; ids uuid[]:='{}'; mid uuid;
+begin
+ perform from mesa_private.memberships where user_id=auth.uid() and role='director' and active for share;
+ if not found then raise insufficient_privilege;end if;
+ if p_id is null or p_name is null or length(trim(p_name)) not between 1 and 160 or p_notes is null or length(p_notes)>20000 or jsonb_typeof(p_modules) is distinct from 'array' then raise invalid_parameter_value;end if;
+ for m in select value from jsonb_array_elements(p_modules) loop
+  mid:=(m->>'id')::uuid;
+  if mid is null or mid=any(ids) or mesa_private.scene_fields(m->>'kind') is null
+    or jsonb_typeof(m->'visible') is distinct from 'boolean' or jsonb_typeof(m->'hidden') is distinct from 'array'
+    or jsonb_typeof(m->'allow') is distinct from 'object' or jsonb_typeof(m->'initial') is distinct from 'object'
+    or jsonb_typeof(m->'name') is distinct from 'string' or length(trim(m->>'name')) not between 1 and 160
+    then raise invalid_parameter_value; end if;
+  ids:=array_append(ids,mid);
+  if m ? 'color' and (jsonb_typeof(m->'color') is distinct from 'string'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false)) then raise invalid_parameter_value;end if;
+  if m->>'kind'='counter' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]?$'
+    or not coalesce(m->>'color' ~ '^#[a-fA-F0-9]{6}$',false) or jsonb_typeof(m->'down') is distinct from 'boolean') then raise invalid_parameter_value;end if;
+  if m ? 'countLabel' and (m->>'kind'<>'counter' or jsonb_typeof(m->'countLabel') is distinct from 'string' or length(m->>'countLabel')>160) then raise invalid_parameter_value; end if;
+  if m->>'kind'='image' and not coalesce(mesa_private.check_sheet('portrait',m->'image') and length(m->>'image')>10,false) then raise invalid_parameter_value;end if;
+  if m->>'kind' in ('npc','enemy') and m ? 'image' and not coalesce(mesa_private.check_sheet('portrait',m->'image'),false) then raise invalid_parameter_value;end if;
+  if m->>'kind'='npc' then
+    if m->'capacity' is distinct from '3'::jsonb or jsonb_typeof(m->'traits') is distinct from 'object'
+    or (m->'traits')-array['stat0','stat1','stat2','stat3','stat4'] <> '{}'::jsonb
+    or exists(select from generate_series(0,4) i where not coalesce(mesa_private.check_sheet('_stat'||i,m->'traits'->('stat'||i)),false))
+    then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='companion' and (m->>'owner' is null or jsonb_typeof(m->'ref') is distinct from 'string'
+     or not (m->>'ref' ~ '^companion:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')) then raise invalid_parameter_value;end if;
+  if m->>'owner' is not null and (m->>'kind' not in ('companion','chase') or (m->>'owner')::uuid::text<>m->>'owner') then raise invalid_parameter_value;end if;
+
+  if m->>'kind'='net' then perform mesa_private.check_network(m); end if;
+  foreach k in array array['description','defense','ability','objective','subject','cost','attack','notes'] loop
+    if m ? k and (jsonb_typeof(m->k)<>'string' or length(m->>k)>20000) then raise invalid_parameter_value;end if;
+  end loop;
+  if m ? 'icon' and (jsonb_typeof(m->'icon')<>'string' or length(m->>'icon')>24) then raise invalid_parameter_value;end if;
+  if m ? 'abilities' then
+    if m->>'kind'<>'enemy' or jsonb_typeof(m->'abilities')<>'array' then raise invalid_parameter_value;end if;
+    if exists(select from jsonb_array_elements(m->'abilities') a where jsonb_typeof(a->'name') is distinct from 'string'
+      or jsonb_typeof(a->'effect') is distinct from 'string' or (a ? 'color' and (jsonb_typeof(a->'color') is distinct from 'string' or not coalesce(a->>'color' ~ '^#[a-fA-F0-9]{6}$',false))) or length(a->>'name')>160 or length(a->>'effect')>20000)
+      then raise invalid_parameter_value;end if;
+  end if;
+  if m->>'kind'='chase' and (jsonb_typeof(m->'goal') is distinct from 'number' or (m->>'goal')::int not between 6 and 18 or (m->>'goal')!~'^[0-9]+$') then raise invalid_parameter_value;end if;
+  if m->>'kind'='enemy' and (jsonb_typeof(m->'capacity') is distinct from 'number' or (m->>'capacity')!~'^[1-9][0-9]*$' or (m->>'capacity')::int<1) then raise invalid_parameter_value;end if;
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+    perform mesa_private.check_scene_value(m,k,m->'initial'->k);
+    if m->'allow' ? k and jsonb_typeof(m->'allow'->k)<>'array' then raise invalid_parameter_value;end if;
+  end loop;
+ end loop;
+ if p_version=0 then
+  insert into mesa_private.scene_drafts(id,name,modules,notes) values(p_id,trim(p_name),p_modules,p_notes)
+   on conflict do nothing returning * into d;
+ else
+  update mesa_private.scene_drafts set name=trim(p_name),modules=p_modules,notes=p_notes,version=version+1,saved_at=clock_timestamp()
+   where id=p_id and version=p_version returning * into d;
+ end if;
+ if not found then raise exception 'Rascunho alterado em outra janela. Reabra a cena ou salve uma cópia.' using errcode='40001';end if;
+ return to_jsonb(d);
+end $function$
+;
+CREATE OR REPLACE FUNCTION mesa_private.scene_view(p_name text, p_modules jsonb, p_director boolean, p_character uuid, p_keep boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare m jsonb; k text; cfg jsonb; state jsonb; states jsonb; items jsonb:='[]'; s mesa_private.scene_states;
+begin
+ for m in select value from jsonb_array_elements(p_modules) loop
+  if not p_director and not mesa_private.scene_shows(m,'name') then continue; end if;
+  cfg:=jsonb_build_object('id',m->'id','kind',m->'kind','name',m->'name');
+  foreach k in array (case m->>'kind'
+    when 'chase' then array['description','ability','objective','icon']
+    when 'hack' then array['description','defense','icon']
+    else array['description','defense','attack','ability','icon'] end) loop
+    if p_director or mesa_private.scene_shows(m,k) then cfg:=cfg||jsonb_build_object(k,m->k);end if;
+  end loop;
+  -- Same visibility as the legacy ability field. Never project arbitrary object properties.
+  if m->>'kind'='enemy' and (p_director or mesa_private.scene_shows(m,'ability')) and jsonb_typeof(m->'abilities')='array' then
+    cfg:=cfg||jsonb_build_object('abilities',coalesce((select jsonb_agg(jsonb_build_object('name',a->>'name','effect',a->>'effect') || case when jsonb_typeof(a->'color')='string' and a->>'color' ~ '^#[a-fA-F0-9]{6}$' then jsonb_build_object('color',a->>'color') else '{}'::jsonb end order by ord)
+     from jsonb_array_elements(m->'abilities') with ordinality t(a,ord)),'[]'::jsonb));
+  end if;
+  if jsonb_typeof(m->'color')='string' and m->>'color' ~ '^#[a-fA-F0-9]{6}$' then
+    cfg:=cfg||jsonb_build_object('color',m->>'color');
+  end if;
+  if m->>'kind'='counter' then
+    cfg:=cfg||jsonb_build_object('down',m->'down');
+    if (p_director or mesa_private.scene_shows(m,'count')) and m ? 'countLabel' then cfg:=cfg||jsonb_build_object('countLabel',m->'countLabel'); end if;
+  end if;
+  if m->>'kind'='image' then cfg:=cfg||jsonb_build_object('image',m->>'image');end if;
+  if m->>'kind' in ('npc','enemy') and (p_director or mesa_private.scene_shows(m,'image')) and m ? 'image' then cfg:=cfg||jsonb_build_object('image',m->>'image');end if;
+  if m->>'kind'='npc' then cfg:=cfg||jsonb_build_object('traits',m->'traits');end if;
+  if m->>'kind'='companion' then cfg:=cfg||jsonb_build_object('owner',m->>'owner','ref',m->>'ref');end if;
+  if m->>'kind'='chase' and (p_director or mesa_private.scene_shows(m,'speed')) then cfg:=cfg||jsonb_build_object('owner',m->>'owner');end if;
+  if p_director then cfg:=cfg||jsonb_build_object('visible',m->'visible','hidden',m->'hidden','notes',m->'notes');end if;
+  if m->>'kind'='net' then cfg:=cfg||mesa_private.network_view(m,p_director,p_character,p_keep); end if;
+  states:='{}';
+  foreach k in array mesa_private.scene_fields(m->>'kind') loop
+   if not p_director and not mesa_private.scene_shows(m,k) then continue;end if;
+   select * into s from mesa_private.scene_states where p_keep and module_id=(m->>'id')::uuid and field=k;
+   state:=jsonb_build_object('value',coalesce(s.value,m->'initial'->k),'version',coalesce(s.version,1),
+     'max',mesa_private.scene_limit(m,k),'edit',p_director or coalesce((m->'allow'->k) ? p_character::text,false));
+   if k='speed' and m->>'owner' is not null then
+     state:=state||jsonb_build_object(
+       'value',coalesce((select value from public.sheet_fields where character_id=(m->>'owner')::uuid and field in ('vehicleSpeed','speed')
+          and jsonb_typeof(value)='number' order by field='vehicleSpeed' desc limit 1),'0'::jsonb),
+       'version',coalesce((select version from public.sheet_fields where character_id=(m->>'owner')::uuid and field='vehicleSpeed'),0));
+   end if;
+   states:=states||jsonb_build_object(k,state);
+  end loop;
+  items:=items||jsonb_build_array(cfg||jsonb_build_object('states',states));
+ end loop;
+ return jsonb_build_object('name',p_name,'modules',items);
+end $function$
+;
+
+-- 20261218191705 recursive_scene_dividers
+CREATE OR REPLACE FUNCTION public.set_scene_layout(p_revision integer, p_version integer, p_layout jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  live mesa_private.active_scene;
+  keys text[];
+  ident text;
+  item record;
+  modules text[];
+  saved_version integer;
+  colors jsonb;
+begin
+  perform 1 from mesa_private.memberships
+    where user_id = auth.uid() and active and role = 'director' for share;
+  if not found then raise insufficient_privilege; end if;
+  perform 1 from public.scene_signal
+    where singleton and revision = p_revision for update;
+  if not found then
+    raise exception 'A cena mudou. Reabra a organização.' using errcode = '40001';
+  end if;
+  select * into live from mesa_private.active_scene where singleton for update;
+  if not found or live.source is null or live.layout_version is distinct from p_version then
+    raise exception 'Organização alterada em outra janela. Atualize a cena.' using errcode = '40001';
+  end if;
+
+  if p_layout is not null and p_layout <> 'null'::jsonb then
+    if jsonb_typeof(p_layout) <> 'object'
+       or jsonb_typeof(p_layout->'dividers') is distinct from 'object'
+       or not (p_layout ? 'tree')
+       or length(p_layout::text) > 250000 then
+      raise exception 'Organização inválida.' using errcode = '22023';
+    end if;
+    keys := mesa_private.scene_layout_ids(p_layout->'tree');
+    if cardinality(keys) <> (select count(distinct x) from unnest(keys) x) then
+      raise exception 'Cartões duplicados na organização.' using errcode = '22023';
+    end if;
+    select coalesce(array_agg(m->>'id'),'{}'::text[]) into modules
+      from jsonb_array_elements(live.modules) m;
+    for item in select key, value from jsonb_each(p_layout->'dividers') loop
+      if item.key !~ '^divider:[0-9a-fA-F-]{36}$'
+         or jsonb_typeof(item.value) <> 'string'
+         or length(item.value #>> '{}') > 160
+         or not (item.key = any(keys)) then
+        raise exception 'Divisor inválido.' using errcode = '22023';
+      end if;
+    end loop;
+    colors := coalesce(p_layout->'dividerColors','{}'::jsonb);
+    if jsonb_typeof(colors) <> 'object' then
+      raise exception 'Cores de divisores inválidas.' using errcode = '22023';
+    end if;
+    for item in select key, value from jsonb_each(colors) loop
+      if not (p_layout->'dividers' ? item.key)
+        or jsonb_typeof(item.value) <> 'string'
+        or (item.value #>> '{}') !~ '^#[0-9a-fA-F]{6}$' then
+        raise exception 'Cor de divisor inválida.' using errcode = '22023';
+      end if;
+    end loop;
+    if (select count(*) from jsonb_object_keys(p_layout->'dividers')) > 100 then
+      raise exception 'Divisores demais.' using errcode = '22023';
+    end if;
+    foreach ident in array keys loop
+      if ident like 'divider:%' then
+        if not (p_layout->'dividers' ? ident) then
+          raise exception 'Divisor não registrado.' using errcode = '22023';
+        end if;
+      elsif not ident = any(modules) then
+        raise exception 'Cartão inexistente no layout.' using errcode = '22023';
+      end if;
+    end loop;
+    p_layout := jsonb_build_object('tree',p_layout->'tree','dividers',p_layout->'dividers','dividerColors',colors);
+  else
+    p_layout := null;
+  end if;
+
+  update mesa_private.active_scene
+    set layout = p_layout, layout_version = layout_version + 1
+    where singleton
+    returning layout_version into saved_version;
+
+  insert into mesa_private.scene_layouts(scene_id,layout,version)
+    values(live.source,p_layout,saved_version)
+    on conflict(scene_id) do update
+      set layout = excluded.layout, version = excluded.version;
+
+  update public.scene_signal set seq = seq + 1 where singleton;
+  return saved_version;
+end
+$function$;
+
+commit;

@@ -2,11 +2,11 @@
 
 Aplicação da mesa de RPG Mnemosyne. A interface usa React, TypeScript e Vite. O Supabase fornece autenticação, dados e atualizações em tempo real.
 
-## 2.0.0-beta.2 em homologação
+## 2.0.0-beta.3 em homologação
 
 [Andamento](UPDATE-2.md) · [Resultados e limites dos testes](HOMOLOGACAO-2.md) · [Instalação e reversão](INSTALL-2.md) · [PR em rascunho](https://github.com/guizotavares/mnemosyne-os/pull/1)
 
-A branch `feat/mnemosyne-2.0` usa as migrações 018 a 030. O endereço público abaixo continua na versão anterior. Para testar, use uma base isolada com configuração local e identidades fictícias. O arquivo `public/config.js` do repositório aponta para a mesa publicada.
+A branch `feat/mnemosyne-2.0` usa as migrações 018 a 031 e as 20 migrações posteriores documentadas em [INSTALL-2.md](INSTALL-2.md). Instalações novas devem usar o `setup.sql` consolidado. O endereço público abaixo continua na versão anterior. Para testar, use uma base isolada com configuração local e identidades fictícias. O arquivo `public/config.js` do repositório aponta para a mesa publicada.
 
 - Na beta 2, a seta ao lado de um recurso mostra sua última variação confirmada e o horário do servidor. A ficha preserva a seção e a ordem dos registros. Selecione uma perícia para preparar uma jogada e ajuste a combinação antes de confirmar.
 - Abra **Sessão** para solicitar um teste coletivo ou administrar um episódio. Os resultados usam o motor oficial, os recibos e as versões de cada jogada.

@@ -6,7 +6,7 @@ O [site público](https://mnemosyne-os.pages.dev/) usa a versão anterior. O arq
 
 ### Instalação nova e homologação
 
-1. Use Node 24 e o lockfile com `npm ci`. Configure um Supabase descartável conforme as seções 1 e 2. Execute **setup.sql** completo, que reúne o esquema até 031. Em uma base local vazia execute `tests/foundation.sql` antes do cadastro do Diretor. Crie somente contas fictícias para homologação.
+1. Use Node 24 e o lockfile com `npm ci`. Configure um Supabase descartável conforme as seções 1 e 2. Execute **setup.sql** completo, que reúne a base até 031 e as 20 migrações posteriores da 2.0. Para atualizar uma instalação existente, aplique também os arquivos pós-031 na ordem indicada abaixo. Em uma base local vazia execute `tests/foundation.sql` antes do cadastro do Diretor. Crie somente contas fictícias para homologação.
 2. Em `public/config.js`, configure `window.MNEMOSYNE_CONFIG` com `url` e `publishableKey` do projeto de teste. Confira também **dist/config.js** após o build. Nunca coloque chave de serviço no site nem envie dados de acesso ao Git. Habilite Realtime também para os sinais de cena e sessão. Mantenha apenas os esquemas públicos necessários na Data API.
 3. Execute `npm run check`. Sirva **todo** o conteúdo de `dist/` na raiz do domínio, incluindo manifesto, ícones, página de emergência, service worker e cabeçalhos. HTTPS ou localhost são necessários para o modo instalável. Confira a URL de retorno de autenticação e o destino da API antes do primeiro login.
 4. Execute as suítes locais descritas no [relatório 2.0](HOMOLOGACAO-2.md). Não aponte testes para o domínio da mesa. Faça a validação manual pendente em homologação.
@@ -32,6 +32,33 @@ O [site público](https://mnemosyne-os.pages.dev/) usa a versão anterior. O arq
 | 029_network_snapshot.sql | Duplicação transacional da rede publicada com progresso e novos IDs |
 | 030_history_pages.sql | Índices de consulta, paginação das jogadas completas e histórico de invasão |
 | 031_model_catalog.sql | Registro persistente de pastas e etiquetas da biblioteca de modelos |
+
+#### Migrações 2.0 posteriores à 031
+
+Para uma instalação que já recebeu 031, aplique os arquivos abaixo **nesta ordem**. A lista corresponde às 20 migrações registradas na base de homologação.
+
+1. `032_session_signal_guard.sql`
+2. `033_shared_scene_layout.sql`
+3. `034_scene_layout_per_scene.sql`
+4. `035_sheet_palette_colors.sql`
+5. `036_character_identity_color.sql`
+6. `scene_module_colors.sql`
+7. `037_scene_ability_palette.sql`
+8. `038_scene_divider_palette.sql`
+9. `model_folder_styles.sql`
+10. `model_identity_edit.sql`
+11. `retire_legacy_vehicle_fields.sql`
+12. `live_module_config.sql`
+13. `edit_live_module.sql`
+14. `reconcile_live_network_nodes.sql`
+15. `stable_scene_projection_identity.sql`
+16. `sync_live_module_visibility.sql`
+17. `counter_custom_label.sql`
+18. `ally_portrait_validation.sql`
+19. `scene_character_portraits.sql`
+20. `recursive_scene_dividers.sql`
+
+Se a instalação já recebeu parte dessa sequência, confira `supabase_migrations.schema_migrations` e continue a partir da primeira migração ausente; não repita uma sequência parcialmente aplicada sem conferir o estado do banco.
 
 Para atualizar um ambiente que já recebeu a primeira beta até 027, aplique 028 a 031. A comparação de recursos passa a ser registrada na próxima alteração de cada valor. Os registros antigos permanecem sem um horário inventado.
 
