@@ -903,15 +903,7 @@ export function Sheet(
               : (12 - limit) + " riscados · Limite neural",
           )}
           {res("hero", "Protagonismo")}
-          <Chambers
-            recent={latest("bullets")}
-            value={num("bullets")}
-            change={change("bullets")}
-          />
-
-        </div>
-      </section>
-      <section className="ailments">
+      <section className="ailments resource-conditions">
         <div className="condition-heading"><h3>Condições</h3>{editable && <button className="condition-add" type="button" onClick={() => show("conditions")}><UiIcon name="plus" /> Adicionar</button>}</div>
         <div className="condition-list">
         {active.map(([k, t, e]) => (
@@ -931,6 +923,14 @@ export function Sheet(
           </button>
         ))}
         {!active.length && <small>Nenhuma ativa</small>}
+        </div>
+      </section>
+          <Chambers
+            recent={latest("bullets")}
+            value={num("bullets")}
+            change={change("bullets")}
+          />
+
         </div>
       </section>
       <nav aria-label="Seções da ficha">
