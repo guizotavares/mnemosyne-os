@@ -38,6 +38,7 @@ export function instance(m: Module) {
 type FolderStyle = { icon?: string; color?: string };
 type Catalog = { folders: string[]; tags: string[]; folderStyles?: Record<string, FolderStyle> };
 type Metadata = Pick<Model, "name" | "folder" | "tags" | "identity">;
+const searchKey = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 const keyOf = (value: string | null | undefined) => (value ?? "").trim().toLowerCase();
 function unique(values: string[]) {
   const names = new Map<string, string>();
@@ -64,7 +65,7 @@ function ModelForm({ initial, catalog, busy, save, actions, item }: {
   const [tags, setTags] = useState(() => tagList(initial.tags));
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
-  const matches = (value: string, term: string) => keyOf(value).includes(keyOf(term));
+  const matches = (value: string, term: string) => searchKey(value).includes(searchKey(term));
   function addTags(values: string[]) {
     setTags((current) => unique([...current, ...values]));
     setInput("");
@@ -207,8 +208,9 @@ export function Models({ insert, close, titles, source, target }: {
       : m.item.nodes?.some((n) => n.type === "ice")))) &&
     (!filter || filter === (m.item.fragment ?? m.item.kind)) &&
     (!tag || tagList(m.tags).some((t) => keyOf(t) === tag)) &&
-    keyOf([m.name, m.folder, m.tags].join(" ")).includes(keyOf(search))
+    searchKey(search).split(/\s+/).every(term => searchKey([m.name, m.folder, m.tags, titles[m.item.kind] || ""].join(" ")).includes(term))
   );
+  if (!order) selected.sort((a, b) => Number(b.favorite) - Number(a.favorite) || alpha(a.name, b.name));
   if (order === "name") selected.sort((a, b) => alpha(a.name, b.name));
   if (order === "used") selected.sort((a, b) => (b.used ?? "").localeCompare(a.used ?? ""));
   const groups = new Map<string, Model[]>();
@@ -218,6 +220,9 @@ export function Models({ insert, close, titles, source, target }: {
     groups.get(key)!.push(m);
   }
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const filtering = Boolean(search.trim() || filter || tag);
+  const visibleFolders = [...groups.keys()];
+  const allCollapsed = visibleFolders.length > 0 && visibleFolders.every(key => collapsed.has(key));
   return (
     <Panel title={source ? "Salvar modelo" : "Biblioteca de modelos"} close={close}>
       <div className="workbench model-library">
@@ -251,15 +256,17 @@ export function Models({ insert, close, titles, source, target }: {
               {tags.map((t) => <button key={t} type="button" aria-pressed={tag === keyOf(t)}
                 onClick={() => setTag(tag === keyOf(t) ? "" : keyOf(t))}>{t}</button>)}
             </div>
-            <div className="model-results" aria-live="polite">{busy ? "Carregando…" : `${selected.length} ${selected.length === 1 ? "modelo" : "modelos"}`}</div>
+            <div className="model-results"><span aria-live="polite">{busy ? "Carregando…" : `${selected.length} ${selected.length === 1 ? "modelo" : "modelos"}`}</span><div className="model-results-actions">{filtering && <button type="button" onClick={() => { query(""); type(""); setTag(""); }}>Limpar filtros</button>}{visibleFolders.length > 0 && !filtering && <button type="button" onClick={() => setCollapsed(previous => { const next = new Set(previous); visibleFolders.forEach(key => allCollapsed ? next.delete(key) : next.add(key)); return next; })}>{allCollapsed ? "Expandir tudo" : "Recolher tudo"}</button>}</div></div>
             {!busy && !error && !selected.length && <p>Nenhum modelo encontrado.</p>}
             {[...folders, ""].map((folder) => {
               const key = keyOf(folder), models = groups.get(key);
               if (!models) return null;
               const style = catalog.folderStyles?.[key];
+              const folded = !filtering && collapsed.has(key);
               return (
                 <section key={key} className="model-folder">
-                  <div className="model-folder-head" style={paletteStyle(style?.color)}><h3><button type="button" aria-expanded={!collapsed.has(key)} onClick={() => {
+                  <div className="model-folder-head" style={paletteStyle(style?.color)}><h3><button type="button" aria-expanded={!folded} aria-disabled={filtering} onClick={() => {
+                    if (filtering) return;
                     const next = new Set(collapsed);
                     if (next.has(key)) next.delete(key);
                     else next.add(key);
@@ -269,11 +276,11 @@ export function Models({ insert, close, titles, source, target }: {
                       fill="none" stroke="currentColor" strokeWidth="1.6">
                       <path d="M3 6h7l2 3h9v11H3z" />
                     </svg>}<span>{folder || "Sem pasta"}</span>
-                    <small>{models.length}</small><span aria-hidden="true">{collapsed.has(key) ? "▶" : "▼"}</span>
+                    <small>{models.length}</small><span aria-hidden="true">{folded ? "▶" : "▼"}</span>
                   </button></h3>{folder && <button type="button" className="model-folder-settings" aria-label={"Personalizar pasta · " + folder} title="Personalizar pasta" onClick={() => setEditingFolder(folder)}>⋯</button>}</div>
-                  {!collapsed.has(key) && models.map((m) => (
+                  {!folded && models.map((m) => (
                     <article className="model-card" key={m.id}>
-                      <div className="model-card-heading"><span className="model-item-icon" style={paletteStyle(m.item.color)}>{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
+                      <div className="model-card-heading" style={paletteStyle(m.item.color)}><span className="model-item-icon">{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
                         <button type="button" disabled={busy} aria-label={"Favorito · " + m.name}
                           aria-pressed={m.favorite} onClick={() => edit(m, { favorite: !m.favorite })}>
                           {m.favorite ? "★" : "☆"}
