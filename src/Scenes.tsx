@@ -1205,15 +1205,16 @@ function Projection(
       )}
       <div className={"scene-grid" + (director ? " scene-grid-compact" : "")}>
         {(() => {
-          const rendered = sections.map((kind) => {
-          const items = scene.modules?.filter((m) =>
-            m.kind === kind && !(director && stowed.includes(m.id))
-          );
+          const groups = sections.map(kind => ({
+            kind,
+            items: (scene.modules ?? []).filter(m => m.kind === kind && !(director && stowed.includes(m.id)))
+          })).filter(group => group.items.length);
+          const renderGroup = (kind: Kind, items: (typeof groups)[number]["items"], suffix = "") => {
           if (!items?.length) return null;
           const closed = folded.includes(kind);
           return (
             <section
-              key={kind}
+              key={kind + suffix}
               className={"module-section " + kind + "-section"}
             >
               <h3>
@@ -1436,22 +1437,30 @@ function Projection(
               )}
             </section>
           );
-          }).filter((section): section is NonNullable<typeof section> => section !== null);
-          if (!director) return rendered;
-          const wide = rendered.filter(section => section.key === "hack" || (section.key === "net" && !openNet));
-          const compact = rendered.filter(section => !wide.includes(section));
-          const lanes: (typeof compact)[] = [[], []];
+          };
+          if (!director) return groups.map(g => renderGroup(g.kind, g.items));
+          const wide = groups.filter(g => g.kind === "hack" || (g.kind === "net" && !openNet)).map(g => renderGroup(g.kind, g.items));
+          const compact = groups.filter(g => g.kind !== "hack" && !(g.kind === "net" && !openNet));
+          const lanes: ReturnType<typeof renderGroup>[][] = [[], []];
           const weights = [0, 0];
-          for (const section of compact) {
-            const lane = weights[0] <= weights[1] ? 0 : 1;
-            lanes[lane].push(section);
-            const count = scene.modules?.filter(m => m.kind === section.key && !stowed.includes(m.id)).length ?? 1;
-            const unit = section.key === "npc" || section.key === "companion" || section.key === "image" ? 2 : 1;
-            weights[lane] += 0.4 + count * unit;
+          for (const {kind, items} of compact) {
+            const buckets: (typeof items)[] = [[], []];
+            const unit = kind === "companion" || kind === "image" ? 2 : 1;
+            for (const item of items) {
+              const lane = weights[0] <= weights[1] ? 0 : 1;
+              buckets[lane].push(item);
+              weights[lane] += unit;
+            }
+            buckets.forEach((bucket, lane) => {
+              if (bucket.length) {
+                lanes[lane].push(renderGroup(kind, bucket, "-" + lane));
+                weights[lane] += .4;
+              }
+            });
           }
           return <>
             {wide}
-            {!!compact.length && <div className="scene-lanes" data-single={compact.length === 1}>
+            {!!compact.length && <div className="scene-lanes" data-single={lanes.some(lane => lane.length === 0)}>
               {[0, 1].map(lane => <div className="scene-lane" key={lane}>
                 {lanes[lane]}
               </div>)}
