@@ -116,9 +116,9 @@ function NodeOptions(
     <>
       <div className="net-section-group">
         <h4>Descrição</h4>
-        <label>
+        <div className="net-rich-field">
           Anotações<RichTextEditor label="Anotações do nó" value={notes(p)} onChange={v => patch({ annotations: v })} onBlur={() => {}} />
-        </label>
+        </div>
       </div>
       <div className="net-section-group">
         <h4>Mecânica</h4>
