@@ -6,7 +6,7 @@ import { usePending } from "./useAppLifecycle";
 import { instance, Models, moduleContent } from "./Models";
 import { Upload } from "./Icons";
 import { campaign, download, persist, read, tabId } from "./local";
-import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
+import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus, VehicleTypeIcon } from "./Allies";
 import { Panel } from "./Panel";
 import type { Card as RecordData, Store } from "./useSheets";
 import { Icon, Picker } from "./Icons";
@@ -483,11 +483,12 @@ function Links(
   );
 }
 function Linked(
-  { m, roster, live = false, send }: {
+  { m, roster, live = false, send, manage }: {
     m: Base;
     roster: Roster;
     live?: boolean;
     send?: Send;
+    manage?: React.ReactNode;
   },
 ) {
   const { sheets, people, own, director } = roster;
@@ -517,10 +518,10 @@ function Linked(
   if (!hasVehicle(f)) return <small>Veículo indisponível</small>;
   return (
     <div className="linked-car">
-      <strong>
-        <Icon value={f.vehicleIcon} /> {String(f.vehicle || "Veículo")} ·{" "}
+      <div className="linked-car-heading"><strong>
+        <VehicleTypeIcon type={String(f.vehicleType ?? "")} /> {String(f.vehicle || "Veículo")} ·{" "}
         {person.name}
-      </strong>
+      </strong>{manage}</div>
       <VehicleStatus
         data={f}
         change={editable ? (k, v) => sheets.edit(person.id, k, v) : undefined}
@@ -1315,14 +1316,6 @@ function Projection(
                         </h3>
                         {m.kind === "hack" && m.description && <div className="hack-description"><RichTextView value={m.description} />{m.hidden?.includes("description") && <small> · Privado</small>}</div>}
                       </div>
-                      {link && m.kind === "chase" && (
-                        <details className="chase-link-menu">
-                          <summary title="Gerenciar veículo" aria-label="Gerenciar veículo"><UiIcon name="settings" /></summary>
-                          <div className="chase-link-panel">
-                            <Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} />
-                          </div>
-                        </details>
-                      )}
                       {reveal && (
                         <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
                           aria-label={(m.visible ? "Ocultar " : "Revelar ") + m.name}
@@ -1389,6 +1382,7 @@ function Projection(
                       m.image?.startsWith("data:image/jpeg;base64,") && (
                       director ? <SceneReference name={m.name} src={m.image} /> : <img className="scene-image" alt={m.name} src={m.image} />
                     )}
+                    {link && m.kind === "chase" && !m.owner && <Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} />}
                     {m.kind === "npc" && (
                       <Traits data={m.traits ?? baseTraits} />
                     )}
@@ -1445,6 +1439,7 @@ function Projection(
                                 m={m}
                                 roster={roster}
                                 live={!!change}
+                                manage={link && <details className="chase-link-menu"><summary title="Gerenciar veículo" aria-label="Gerenciar veículo"><VehicleTypeIcon type="Automóvel"/></summary><div className="chase-link-panel"><Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} /></div></details>}
                                 send={m.states.speed?.edit
                                   ? change?.(m, k)
                                   : undefined}
