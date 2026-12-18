@@ -14,3 +14,7 @@
 .rich-text-editor .tiptap p:last-child, .rich-text-view p:last-child { margin-bottom: 0; }
 .rich-text-editor .tiptap ul, .rich-text-editor .tiptap ol, .rich-text-view ul, .rich-text-view ol { padding-inline-start: 1.4em; margin: 4px 0; }
 @media (pointer: coarse) { .rich-text-toolbar button { min-width: 44px; min-height: 44px; } }
+
+.rich-text-editor .tiptap, .rich-text-editor .tiptap * { cursor: text !important; user-select: text; -webkit-user-select: text; }
+.rich-text-editor .tiptap { touch-action: auto; }
+.rich-text-editor .rich-text-toolbar button { cursor: pointer; }
