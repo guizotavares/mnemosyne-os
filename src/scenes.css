@@ -273,9 +273,18 @@
 .scene-card.chase .linked-car-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .scene-card.chase .linked-car-heading > strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .chase-link-menu { position: relative; flex: none; }
-.chase-link-menu > summary { display: grid; place-items: center; width: 28px; height: 28px; cursor: pointer; list-style: none; color: var(--ui-text-muted); }
+.scene-grid .scene-card.chase .chase-link-menu > summary {
+  display: grid; place-items: center;
+  width: 40px; min-width: 40px; height: 40px; min-height: 40px;
+  padding: 0; margin: 0; border: 0; border-radius: var(--ui-radius-control);
+  box-shadow: none; background: transparent;
+  color: var(--ui-text-muted); cursor: pointer; list-style: none;
+}
 .chase-link-menu > summary::-webkit-details-marker { display: none; }
-.chase-link-menu > summary svg { width: 16px; height: 16px; }
+.chase-link-menu > summary::marker { content: ""; }
+.scene-grid .scene-card.chase .chase-link-menu > summary svg { width: 22px; height: 22px; }
+.scene-grid .scene-card.chase .chase-link-menu > summary:hover { color: var(--color); background: var(--ui-surface-raised); }
+.scene-grid .scene-card.chase .chase-link-menu > summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .chase-link-menu[open] > summary { color: var(--color); background: var(--ui-surface-raised); }
 .chase-link-panel { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: 220px; max-width: calc(100vw - 24px); padding: 10px; background: var(--ui-surface); border: 1px solid var(--ui-border); box-shadow: 0 6px 18px #0005; }
 @media (max-width:760px) {
