@@ -190,3 +190,26 @@ dialog.roller { border-radius: var(--ui-radius-modal); }
   body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) { font-size: max(16px, 1em); }
   .workspace .teamgrid { gap: var(--ui-space-3); }
 }
+
+/* Finish legacy controls missed by the first pass. Keep mechanical segments,
+   circular dials, joined headers and full-screen canvas edges unchanged. */
+body button:not(.die,.coin-widget,.track button,.dial button,.teamhead,.net-mobile-inspector button),
+body summary,
+body :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace button.launch,
+body .workspace .sheet :is(button:not(.track button,.dial button),summary,input:not([type=range],[type=checkbox],[type=radio]),textarea,select),
+body .workspace .team-actions button {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace .sheet :is(.check,.condition,.biotop .seal,.recordhead > span:first-child) {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace .sheet :is(.modlines,.ally-score,.record,.sheetbox) {
+  border-radius: var(--ui-radius-card);
+}
+body .workspace .sheet .check input[type=checkbox] {
+  border-radius: 3px;
+}
+body .workspace .sheet .track button { border-radius: 0; }
