@@ -270,9 +270,10 @@
 .scene-grid .scene-card.chase { grid-template-columns: minmax(0,1fr); gap: 10px; }
 .scene-grid .scene-card.chase > * { min-width: 0; }
 .scene-card.chase .linked-car { display: grid; gap: 8px; }
-.scene-card.chase .linked-car > strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.scene-card.chase .linked-car-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.scene-card.chase .linked-car-heading > strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .chase-link-menu { position: relative; flex: none; }
-.chase-link-menu > summary { display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer; list-style: none; color: var(--ui-text-muted); }
+.chase-link-menu > summary { display: grid; place-items: center; width: 28px; height: 28px; cursor: pointer; list-style: none; color: var(--ui-text-muted); }
 .chase-link-menu > summary::-webkit-details-marker { display: none; }
 .chase-link-menu > summary svg { width: 16px; height: 16px; }
 .chase-link-menu[open] > summary { color: var(--color); background: var(--ui-surface-raised); }
