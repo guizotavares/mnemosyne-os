@@ -1128,7 +1128,6 @@ function Projection(
       change?: (m: Card, k: Key) => Send;
     },
 ) {
-  const [folded, fold] = useState<string[]>([]);
   const [stowed, stow] = useState<string[]>([]);
   const [history, editLayout] = useState<LayoutHistory>();
   const [savingLayout, setSavingLayout] = useState(false);
@@ -1138,12 +1137,10 @@ function Projection(
     kind,
     items: (scene.modules ?? []).filter(m => m.kind === kind),
   })).filter(group => group.items.length);
-  const layoutGroups = allGroups.map(g => ({ ids: g.items.map(m => m.id) }));
+  const layoutGroups = [{ ids: (scene.modules ?? []).map(m => m.id) }];
   const canOrganize = !!director && !!onLayoutChange;
   const organizing = canOrganize && !!draftLayout;
-  const layout = draftLayout || appliedLayout
-    ? resolveLayout(layoutGroups, draftLayout || appliedLayout)
-    : undefined;
+  const layout = resolveLayout(layoutGroups, draftLayout || appliedLayout);
   // Editing always exposes the entire tree, including collapsed sections.
   const hidden = layout && !organizing ? collapsedMembers(layout) : new Set<string>();
   const visibleBlockIds = layoutGroups.flatMap(g => g.ids).filter(id => !stowed.includes(id) && !hidden.has(id));
@@ -1193,7 +1190,6 @@ function Projection(
     const module = saved.find((m) => m.id === id);
     if (!module) return;
     stow((list) => list.filter((v) => v !== id));
-    fold((list) => list.filter((v) => v !== module.kind));
   }
   return (
     <div
@@ -1257,33 +1253,13 @@ function Projection(
             kind: g.kind,
             items: g.items.filter(m => !(director && stowed.includes(m.id))),
           })).filter(group => group.items.length);
-          const renderGroup = (kind: Kind, items: (typeof groups)[number]["items"], split = false, flat = false) => {
-          if (!items?.length) return null;
-          const closed = !flat && folded.includes(kind);
+          const renderGroup = (kind: Kind, items: (typeof groups)[number]["items"]) => {
+          if (!items.length) return null;
+          const flat = true;
           return (
-            <section
-              key={flat ? items[0].id : kind}
-              className={(flat ? "scene-flat-block " : "") + "module-section " + kind + "-section" + (split ? " scene-family" : "")}
-              hidden={flat && hidden.has(items[0].id)}
-              data-recursive-block={flat ? items[0].id : undefined}
-              data-layout-row={flat ? rowOf.get(items[0].id) : undefined}
-            >
-              {!flat && <h3>
-                <button
-                  type="button"
-                  className="scene-fold"
-                  aria-expanded={!closed}
-                  onClick={() =>
-                    fold((list) =>
-                      closed ? list.filter((v) => v !== kind) : [...list, kind]
-                    )}
-                >
-                  {headings[kind]}
-                  <UiIcon name="chevron" className="scene-fold-chevron" />
-                </button>
-              </h3>}
-              {!closed && (
-                <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"} >
+            <section key={items[0].id} className={"scene-flat-block module-section " + kind + "-section"}
+              hidden={hidden.has(items[0].id)} data-recursive-block={items[0].id} data-layout-row={rowOf.get(items[0].id)}>
+                <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"}>
                 {items.map((m) => (
                   <section
                     style={moduleColor(m)}
@@ -1435,7 +1411,7 @@ function Projection(
                     ) : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
                     {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
-                        <div key={scene.revision + "/" + k} data-state-field={k}>
+                        <div key={k} data-state-field={k}>
                           {m.hidden?.includes(k) && <small>Privado</small>}
                           {k === "speed" && m.owner
                             ? (
@@ -1481,17 +1457,15 @@ function Projection(
                   </section>
                 ))}
                 </div>
-              )}
             </section>
           );
           };
-          if (!layout && !director) return groups.map(g => renderGroup(g.kind, g.items));
-          if (layout) {
+          {
             const modules = new Map(groups.flatMap(g => g.items.map(item => [item.id, item] as const)));
             const members = sectionMembers(layout);
             return ids(layout.tree).map(id => {
               const item = modules.get(id);
-              if (item) return renderGroup(item.kind, [item], false, true);
+              if (item) return renderGroup(item.kind, [item]);
               if (!Object.hasOwn(layout.dividers, id)) return null;
               const label = layout.dividers[id];
               const collapsed = layout.collapsed.includes(id);
@@ -1517,32 +1491,6 @@ function Projection(
               </section>;
             });
           }
-          const wide = groups.filter(g => g.kind === "hack" || (g.kind === "net" && !openNet)).map(g => renderGroup(g.kind, g.items));
-          const compact = groups.filter(g => g.kind !== "hack" && !(g.kind === "net" && !openNet));
-          const blocks: import("react").ReactNode[] = [];
-          let pending: typeof compact = [];
-          const flush = () => {
-            if (!pending.length) return;
-            const lanes: typeof compact[] = [[], []];
-            const weights = [0, 0];
-            for (const group of pending) {
-              const lane = weights[0] <= weights[1] ? 0 : 1;
-              lanes[lane].push(group);
-              weights[lane] += group.kind === "companion" || group.kind === "image" ? 2 : 1;
-            }
-            blocks.push(<div className="scene-lanes" key={"lanes-" + pending[0].kind} data-single={pending.length === 1}>
-              {lanes.map((lane, index) => <div className="scene-lane" key={index}>{lane.map(g => renderGroup(g.kind, g.items))}</div>)}
-            </div>);
-            pending = [];
-          };
-          for (const group of compact) {
-            if (group.items.length > 1) {
-              flush();
-              blocks.push(renderGroup(group.kind, group.items, true));
-            } else pending.push(group);
-          }
-          flush();
-          return <>{wide}{blocks}</>;
         })()}
       </div>
     </div>
