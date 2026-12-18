@@ -75,10 +75,6 @@
 }
 .scene-layout-grip { background: transparent; border: 1px solid var(--ui-border); }
 .scene-layout-grip:hover, .scene-layout-grip:focus-visible { border-color: var(--ui-accent); background: var(--ui-surface-raised); }
-  min-height: var(--ui-control-height);
-  padding: 4px 6px; background: var(--ui-surface-input); color: var(--ui-text);
-  border: 1px solid var(--ui-border-control); border-radius: var(--ui-radius-control);
-}
 @container scene-projection (max-width: 420px) {
   .scene-grid-custom > .module-section:has(> .scene-layout-family-controls) {
     grid-template-columns: minmax(0,1fr);
