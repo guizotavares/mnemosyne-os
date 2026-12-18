@@ -1,3 +1,4 @@
+import { ModulePalette } from "./ui/ModulePalette";
 import { Select } from "./ui/Select";
 import { confirmAction } from "./confirmAction";
 import { plainRichText } from "./richText";
@@ -357,24 +358,6 @@ export function Sheet(
         return (
           <>
             {identity("Vantagem")}
-            <h3 className="record-form-section wide">Aparência</h3>
-            <div className="wide palette">
-              Cor da vantagem{" "}
-              {Object.entries(colors).map(([name, color]) => (
-                <button
-                  type="button"
-                  disabled={!editable}
-                  key={name}
-                  title={name}
-                  aria-label={name}
-                  aria-pressed={(record?.color ?? "Violeta") === name}
-                  style={{ background: color }}
-                  onClick={() => put(k, { ...record, color: name })}
-                >
-                  {(record?.color ?? "Violeta") === name ? "✓" : ""}
-                </button>
-              ))}
-            </div>
             <h3 className="record-form-section wide">Mecânica</h3>
             {c("effect", "Efeito / Custo / Momento / Frequência", "rich")}
           </>
@@ -522,11 +505,11 @@ export function Sheet(
   }
   function line(k: string) {
     const type = k.split(":")[0], data = f[k] as Card || {};
-    const accent = type === "experience"
-      ? experience[String(data.type)]
-      : type === "advantage"
-      ? colors[String(data.color)]
-      : undefined;
+    const defaultAccent = type === "experience" ? experience[String(data.type)] || "#bf9bff"
+      : type === "armor" ? "#83d6a0" : type === "deck" ? "#81c4ff" : "#bf9bff";
+    const storedColor = String(data.color ?? "");
+    const accent = /^#[0-9a-f]{6}$/i.test(storedColor) ? storedColor : colors[storedColor] || defaultAccent;
+    const setColor = (color: string) => put(k, { ...store.rows(id)[k] as Card, color });
     const name = String(data.name || labels[type]);
     function counter(field: string, label: string, base = 0) {
       return (
@@ -540,9 +523,9 @@ export function Sheet(
     return (
       <div
         data-record={k}
-        className={"record " + type}
+        className={"record " + type + (storedColor ? " record-colored" : "")}
         key={k}
-        style={{ "--accent": accent || "var(--violet)" } as React.CSSProperties}
+        style={{ "--accent": accent } as React.CSSProperties}
       >
         <div className="recordhead">
           <span aria-hidden="true">
@@ -560,10 +543,10 @@ export function Sheet(
           {type === "implant" && (
             <small className="implant-meta">{data.category ? `${data.category} · ` : ""}Carga {data.charge || 0}</small>
           )}
-          <Pencil
-            label={(editable ? "Editar " : "Consultar ") + name}
-            edit={() => show(k)}
-          />
+          <div className="record-color-actions">
+            {editable && <ModulePalette value={accent} defaultColor={defaultAccent} onChange={setColor} onReset={() => setColor("")} />}
+            <Pencil label={(editable ? "Editar " : "Consultar ") + name} edit={() => show(k)} />
+          </div>
         </div>
         {[
           data.factory,
@@ -1044,10 +1027,11 @@ export function Sheet(
           <div className="inventory-vehicle">
             {vehicle
               ? (
-                <section className="sheetbox">
+                <section className={"sheetbox" + (str("vehicleColor") ? " vehicle-colored" : "")} style={{ "--accent": /^#[0-9a-f]{6}$/i.test(str("vehicleColor")) ? str("vehicleColor") : "#bf9bff" } as React.CSSProperties}>
                   <h3>
                     <Icon value={f.vehicleIcon} />
                     {str("vehicle") || "Veículo"}
+                    {editable && <ModulePalette value={str("vehicleColor")} defaultColor="#bf9bff" onChange={color => put("vehicleColor", color)} onReset={() => put("vehicleColor", "")} />}
                     {editable && (
                       <Pencil
                         label="Editar veículo"
@@ -1166,6 +1150,7 @@ export function Sheet(
                         const k of [
                           "vehicle",
                           "vehicleIcon",
+                          "vehicleColor",
                           "vehicleType",
                           "vehicleMods",
                           "vehicleCapacity",
