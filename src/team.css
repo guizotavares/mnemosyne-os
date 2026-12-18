@@ -301,3 +301,9 @@
   .teammate .summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .teammate .summary-grid .reading { padding: 8px; }
 }
+
+/* Keep navigation and color editing as separate sibling controls. */
+.teammate .teamhead-wrap { display: flex; align-items: stretch; background: color-mix(in srgb,var(--identity) 6%,var(--ui-surface-raised)); border-bottom: 1px solid var(--ui-border); }
+.teammate .teamhead-wrap .teamhead { flex: 1; min-width: 0; width: auto; border-bottom: 0; background: transparent; }
+.teammate .teamhead-wrap .teamhead:hover { background: color-mix(in srgb,var(--identity) 12%,var(--ui-surface-raised)); }
+.teammate .teamhead-wrap > .mn-palette-trigger { align-self: center; flex: none; width: 44px; min-height: 44px; margin-inline-end: 8px; padding: 0; border: 0; background: transparent; }
