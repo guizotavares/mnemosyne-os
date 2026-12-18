@@ -481,8 +481,8 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .session-panel article > details { margin-block: .45rem; }
 .session-panel progress { width: 100%; }
 
-.workspace .recordhead { position: relative; padding-right: 34px; gap: 8px; align-items: center; }
-.workspace .recordhead > .pencil { position: absolute; top: 0; right: 0; }
+.workspace .recordhead { gap: 8px; align-items: center; }
+.workspace .recordhead > .pencil { margin-inline-start: auto; }
 .workspace .recordhead strong { flex: 1 1 8ch; }
 .workspace .stats section { min-width: 0; }
 .workspace .stats .compact { grid-template-columns: minmax(0,1fr) 82px; }
