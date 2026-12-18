@@ -1159,6 +1159,7 @@ function Projection(
   const [folded, fold] = useState<string[]>([]);
   const [stowed, stow] = useState<string[]>([]);
   const [draftLayout, editLayout] = useState<SceneLayout>();
+  const [previewLayout, setPreviewLayout] = useState<SceneLayout>();
   const allGroups = sections.map(kind => ({
     kind,
     items: (scene.modules ?? []).filter(m => m.kind === kind),
@@ -1171,10 +1172,13 @@ function Projection(
   const canOrganize = !!director && !!onLayoutChange;
   const organizing = canOrganize && !!draftLayout;
   const layout = canOrganize && (draftLayout || appliedLayout)
-    ? resolveLayout(layoutGroups, draftLayout || appliedLayout)
+    ? resolveLayout(layoutGroups, previewLayout || draftLayout || appliedLayout)
     : undefined;
   function adjust(transform: (current: SceneLayout) => SceneLayout) {
     editLayout(current => current ? transform(resolveLayout(layoutGroups, current)) : current);
+  }
+  function previewBlock(id: string, target?: string, side?: import("./sceneLayout").DropSide) {
+    setPreviewLayout(draftLayout && target && side ? moveBlock(resolveLayout(layoutGroups, draftLayout), id, target, side) : undefined);
   }
   const saved = director
     ? scene.modules?.filter((m) => stowed.includes(m.id)) ?? []
@@ -1495,6 +1499,7 @@ function Projection(
                     )}
                     {organizing && layout && family && (flat || items.length > 1) && <div className="scene-layout-card-controls">
                       <LayoutGrip id={m.id} label={m.name || titles[kind]} scope="card" order={flat ? blockRows.flat() : visibleIds}
+                        hover={flat ? (target, side) => previewBlock(m.id, target, side) : undefined}
                         move={(target, side) => adjust(current => flat ? moveBlock(current, m.id, target, side) : updateGroup(current, kind, {
                           rows: moveBetweenRows(reconcileRows(visibleIds, current.groups[kind].rows), m.id, target, side),
                         }))} />
@@ -1519,7 +1524,7 @@ function Projection(
               {Object.entries(dividers).map(([id, label]) => <section key={id} data-layout-card={id}
                 className="scene-flat-divider" style={{gridColumn:"1/-1", gridRow:rows.findIndex(row => row.includes(id))+1, display:"flex", alignItems:"center", gap:8}}>
                 {organizing ? <>
-                  <LayoutGrip id={id} label={label} scope="card" order={rows.flat()} move={(target, side) => adjust(current => moveBlock(current,id,target,side))}/>
+                  <LayoutGrip id={id} label={label} scope="card" order={rows.flat()} hover={(target,side)=>previewBlock(id,target,side)} move={(target, side) => adjust(current => moveBlock(current,id,target,side))}/>
                   <input aria-label="Título do divisor" value={label} onChange={e => { const value = e.currentTarget.value; adjust(current => ({...current, dividers:{...current.dividers,[id]:value}})); }}/>
                   <Button variant="ghost" onClick={() => adjust(current => ({...current, dividers:Object.fromEntries(Object.entries(current.dividers ?? {}).filter(([key])=>key!==id)), blockRows:(current.blockRows ?? []).map(row=>row.filter(key=>key!==id)).filter(row=>row.length)}))}>Remover</Button>
                 </> : <h3>{label}</h3>}
