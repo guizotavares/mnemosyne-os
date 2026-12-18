@@ -31,6 +31,6 @@
   body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select, [contenteditable=true]) { font-size: 16px !important; }
   .rich-text-editor .tiptap { font-size: 16px; }
   .rich-text-editor .tiptap :is(p,li,strong,em,u,s) { font-size: inherit; }
-  .rich-text-editor .rich-text-toolbar { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; }
-  .rich-text-editor .rich-text-toolbar button { width: 100%; min-width: 0; min-height: 44px; }
+  .rich-text-editor .rich-text-toolbar { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 0; }
+  body .rich-text-editor .rich-text-toolbar button { width: 100%; min-width: 0; min-height: 36px; padding: 0; }
 }
