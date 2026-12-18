@@ -1500,3 +1500,19 @@ body:has(.drawer[open]) {
 .condition-option-copy small { color: var(--muted); }
 @media (max-width: 600px) { .sheet .condition-list .condition { flex: 1 1 100%; } }
 @media (pointer: coarse) { .sheet .condition-add, .panel .condition-add { min-height: 44px; } }
+
+/* Identity dossier — scoped to the character identity drawer. */
+.identity-drawer .formgrid { gap: 12px; }
+.identity-drawer .identity-name { padding: 12px; background: var(--ui-surface-raised); border-left: 3px solid var(--ui-accent); }
+.identity-drawer .identity-name form { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 8px; }
+.identity-drawer .identity-name form label { min-width: 0; }
+.identity-drawer .identity-name input { font-family: Oswald, sans-serif; font-size: 22px; font-weight: 600; min-height: 44px; }
+.identity-drawer .identity-name form button { width: auto; min-height: 44px; padding: 8px 12px; background: transparent; color: var(--ui-accent); border: 0; white-space: nowrap; }
+.identity-drawer .identity-name form button:hover { background: var(--ui-surface-input); }
+.identity-drawer .identity-name [role=alert] { grid-column: 1/-1; }
+.identity-drawer .identity-section { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--ui-border); color: var(--ui-accent); font-family: Oswald, sans-serif; font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.identity-drawer .formgrid :is(input:not([type=file]),select,textarea) { border-color: transparent; border-bottom: 1px solid var(--ui-border-control); background: var(--ui-surface-input); }
+.identity-drawer .formgrid :is(input,select,textarea):focus { border-color: var(--ui-focus); }
+.identity-drawer .formgrid textarea { resize: vertical; }
+.identity-drawer .panelhead button { border: 0; }
+@media (max-width: 480px) { .identity-drawer .identity-name { padding: 8px; } .identity-drawer .identity-name form { grid-template-columns: minmax(0,1fr) auto; } .identity-drawer .identity-name form button { padding-inline: 6px; } .identity-drawer .formgrid :is(input,select,textarea) { min-height: 44px; } }
