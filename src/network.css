@@ -36,9 +36,9 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   min-width: 0;
 }
 .net-map :is(button, select, summary) {
-  min-height: 40px;
-  padding: 7px 12px;
-  font-size: .85rem;
+  min-height: var(--ui-control-height);
+  padding: 6px var(--ui-space-3);
+  font-size: var(--ui-font-body-size);
   line-height: 1.25;
 }
 .net-map button:not(.accent):not(.net-icon-button), .net-map select, .net-map summary {
@@ -235,10 +235,10 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-map .net-detail :is(input:not([type=checkbox]), select, textarea) {
   width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  background: var(--net-bg);
-  border: 1px solid var(--ui-border-control, #51475e);
+  min-height: var(--ui-control-height);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border-control);
   font-size: 16px;
 }
 .net-map .net-detail textarea { min-height: 85px; resize: vertical; }
@@ -488,7 +488,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .net-toolbar button { width: auto; flex: 0 0 auto; white-space: nowrap; min-width: max-content; }
 .net-map .net-tools { flex: 0 1 auto; display: flex; flex-wrap: wrap; max-width: 100%; gap: 6px; }
 .net-map .net-tools > .ui-select-wrap { flex: 1 1 130px; width: 160px; min-width: 110px; max-width: 220px; }
-.net-map .net-tools > .ui-select-wrap > .ui-select-trigger { width: 100%; min-width: 0; min-height: 34px; justify-content: space-between; border: 1px solid var(--net-line); background: var(--net-bg); }
+.net-map .net-tools > .ui-select-wrap > .ui-select-trigger { width: 100%; min-width: 0; min-height: var(--ui-control-height); justify-content: space-between; border: 1px solid var(--ui-border-control); background: var(--ui-surface-raised); }
 .net-map .net-tools > button { min-height: 34px; }
 .net-map .net-tools button { padding-inline: 12px; }
 @container (max-width: 760px) {
