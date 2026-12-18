@@ -281,6 +281,7 @@ export function Sheet(
         return (
           <>
             {identity("Nome")}
+            {editable && <Upload value={String(record?.portrait ?? "")} set={v => put(k, { ...store.rows(id)[k] as Card, portrait: v })} />}
             <h3 className="record-form-section wide">Relações</h3>
             <div className="ally-editor-fields wide">
               {c("bond", "Vínculo", "rich")}
@@ -531,7 +532,7 @@ export function Sheet(
       >
         <div className="recordhead">
           <span aria-hidden="true">
-            {data.icon ? <Icon value={data.icon} /> : ({
+            {(type === "contact" || type === "companion") && data.portrait ? <Portrait value={data.portrait} fallback={name.charAt(0)} /> : data.icon ? <Icon value={data.icon} /> : ({
               implant: "⬡",
               experience: "✦",
               weapon: "◎",
