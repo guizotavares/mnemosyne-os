@@ -1,4 +1,4 @@
-import { fromRows, ids, move, reconcile, type LayoutTree, type Insertion } from "./recursiveSceneLayout.ts";
+import { fromRows, ids, move, reconcile, type LayoutTree, type LayoutNode, type Insertion } from "./recursiveSceneLayout.ts";
 
 // Shared layout tree and dividers are persisted per scene; collapsed sections remain a local view preference.
 export type SceneLayout = {
@@ -55,21 +55,26 @@ export function toggleDivider(layout: SceneLayout, id: string): SceneLayout {
   return { ...layout, collapsed: layout.collapsed.includes(id) ? layout.collapsed.filter(key => key !== id) : [...layout.collapsed, id] };
 }
 
-/** Root-level dividers own every following row up to the next divider.
- * A section never bisects a recursive column. The complete canonical tree stays intact.
- */
+/** A divider owns subsequent siblings in its vertical stack, including nested sections. */
 export function sectionMembers(layout: SceneLayout): Map<string, string[]> {
   const members = new Map<string, string[]>();
-  let current: string[] | undefined;
-  const rows = layout.tree?.kind === "vertical" ? layout.tree.children : layout.tree ? [layout.tree] : [];
-  for (const row of rows) {
-    if (row.kind === "leaf" && Object.hasOwn(layout.dividers, row.id)) {
-      current = [];
-      members.set(row.id, current);
-    } else {
-      current?.push(...ids(row));
+  function visit(node: LayoutNode) {
+    if (node.kind === "leaf") {
+      if (Object.hasOwn(layout.dividers, node.id) && !members.has(node.id)) members.set(node.id, []);
+      return;
+    }
+    let current: string[] | undefined;
+    for (const child of node.children) {
+      if (node.kind === "vertical" && child.kind === "leaf" && Object.hasOwn(layout.dividers, child.id)) {
+        current = [];
+        members.set(child.id, current);
+      } else {
+        current?.push(...ids(child));
+        visit(child);
+      }
     }
   }
+  if (layout.tree) visit(layout.tree);
   return members;
 }
 
