@@ -47,6 +47,7 @@ export function Hub(
   });
   const [archive, history] = useState(false),
     [error, fail] = useState(""),
+    [ready, setReady] = useState(false),
     [busy, lock] = useState(false);
   const [form, set] = useState(""),
     [request, renew] = useState(crypto.randomUUID());
@@ -65,9 +66,11 @@ export function Hub(
       });
       if (!mounted || n !== gen.current) return;
       if (error) {
+        setReady(false);
         fail("Painel sem sincronização.");
         return;
       }
+      setReady(true);
       fail((old) => old === "Painel sem sincronização." ? "" : old);
       update(data);
       window.dispatchEvent(
@@ -168,7 +171,7 @@ export function Hub(
           <h1>Hub</h1>
           <p className="hub-description">Acompanhe a sessão, os testes coletivos e os episódios em um só lugar.</p>
         </div>
-        <div className={"hub-live" + (error ? " is-error" : "")}><span aria-hidden="true" /> {error || "Sessão sincronizada"}</div>
+        <div className={"hub-live" + (error ? " is-error" : "")}><span aria-hidden="true" /> {error || (ready ? "Sessão sincronizada" : "Conectando...")}</div>
       </div>
       <div className="hub-overview" aria-label="Resumo da sessão">
         <article><small>TESTES ATIVOS</small><strong>{pending.length}</strong><span>{pending.length === 1 ? "teste em andamento" : "testes em andamento"}</span></article>
