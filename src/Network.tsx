@@ -857,6 +857,7 @@ function Board(
                   <button
                     type="button"
                     aria-label="Reduzir mapa"
+                    title="Reduzir mapa"
                     onClick={() => flow.zoomOut({ duration })}
                   >
                     −
@@ -864,6 +865,7 @@ function Board(
                   <button
                     type="button"
                     aria-label="Aproximar mapa"
+                    title="Aproximar mapa"
                     onClick={() => flow.zoomIn({ duration })}
                   >
                     +
@@ -878,7 +880,7 @@ function Board(
                 <input
                   type="search"
                   placeholder="Buscar nó ou estado"
-                  aria-label="Buscar nó"
+                  aria-label="Buscar nó ou estado"
                   value={search}
                   onChange={(ev) => filter(ev.target.value)}
                 />
@@ -904,7 +906,7 @@ function Board(
                     </span>
                   </button>
                 ))}
-                {!list.length && <p>Nenhum nó encontrado.</p>}
+                {!list.length && <p className="net-list-empty" role="status">{search.trim() ? "Nenhum nó corresponde à pesquisa." : "Nenhum nó disponível."}</p>}
               </div>
             )}
         </div>
