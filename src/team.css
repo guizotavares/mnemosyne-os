@@ -2,9 +2,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,354px),1fr));
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
 .teammate {
+  display: flex;
+  flex-direction: column;
   --pad: clamp(14px,2vw,22px);
   overflow-wrap: anywhere;
   min-width: 0;
@@ -276,7 +278,9 @@
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-raised);
 }
-.teammate .condition-row { padding-top: 4px; }
+.teammate .condition-row { padding-top: 4px; align-content: flex-start; align-items: flex-start; }
+.teammate .readings { flex: 0 0 auto; }
+.teammate .teamhead { flex: 0 0 auto; }
 .teammate .condition-row .team-condition {
   background: color-mix(in srgb,var(--red) 8%,var(--ui-surface));
   border-color: color-mix(in srgb,var(--red) 40%,var(--ui-border));
@@ -286,6 +290,7 @@
 .teammate .condition-row .team-condition b { color: var(--red); }
 .teammate .ammo { border-top-color: var(--ui-border); }
 .teammate .ammo span { color: var(--ui-text-muted); }
+.teammate .teamtools { margin-top: auto; }
 .teammate .teamtools button {
   min-height: 44px; border-radius: var(--ui-radius-control);
   background: var(--ui-surface-raised); border-color: var(--ui-border-control);
