@@ -7,7 +7,7 @@ A migração visual é incremental. Os estilos antigos permanecem ativos até a 
 - `src/ui/`: componentes React de apresentação. Estado, persistência e ações continuam nos módulos que os consomem.
 - CSS específico de cada área: layout e particularidades do jogo, não redefinição de controles compartilhados.
 
-O primeiro consumidor é Configurações, incluindo o diálogo renderizado por portal. Use `Button`, `Accordion` e `Select` ao migrar a próxima área. Prefira variantes existentes a sobrescritas contextuais; mantenha rótulos acessíveis e foco visível. Cores mecânicas e dimensões dos nós NET ficam fora desta etapa.
+Configurações (inclusive seu portal) e Cenas são consumidores do sistema. O mapa, nós e lógica do React Flow não foram migrados. Use `Button`, `Accordion` e `Select` ao migrar a próxima área. Prefira variantes existentes a sobrescritas contextuais; mantenha rótulos acessíveis e foco visível. Cores mecânicas e dimensões dos nós NET ficam fora desta etapa.
 
 ## Verificação
 
@@ -15,6 +15,7 @@ O primeiro consumidor é Configurações, incluindo o diálogo renderizado por p
 
 1. Execute `npm run dev`.
 2. Com Python + Playwright instalados, execute `python tests/browser_settings_ui.py` (opcional: `CHROMIUM_PATH` e `MN_TEST_URL` local).
-3. Homologue manualmente na mesa de testes antes da próxima etapa.
+3. Execute também `python tests/browser_scenes_ui.py` para os módulos de Cenas e a abertura da arquitetura NET, usando as mesmas opções.
+4. Homologue manualmente na mesa de testes antes da próxima etapa.
 
 Não adicione dependências de interface apenas para reproduzir controles simples. Não remova regras legadas sem verificar todos os consumidores.

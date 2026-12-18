@@ -109,3 +109,36 @@
 @media (max-width: 760px) {
   .ui-select { font-size: max(16px, 1em); }
 }
+
+/* Form controls opt in independently of their surrounding module. */
+.ui-field {
+  display: grid;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  color: var(--ui-text-muted);
+  font: 500 13px/1.4 var(--ui-font);
+}
+.ui-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ui-control-height);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  font: 400 14px/1.45 var(--ui-font);
+}
+.ui-input:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .ui-input { font-size: max(16px, 1em); }
+}
+.ui-icon-button {
+  width: var(--ui-control-height);
+  min-width: var(--ui-control-height);
+  min-height: var(--ui-control-height);
+  padding: 0;
+}

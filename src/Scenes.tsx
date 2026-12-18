@@ -18,6 +18,10 @@ import { db } from "./api";
 import type { Member } from "./Team";
 import { Meter } from "./Resources";
 import "./scenes.css";
+import { Accordion } from "./ui/Accordion";
+import { Button } from "./ui/Button";
+import { Select } from "./ui/Select";
+import { UiIcon } from "./ui/UiIcon";
 
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
@@ -300,17 +304,18 @@ function Text(
     "aria-label": title,
   };
   return (
-    <label>
+    <label className="ui-field">
       {title}
       {long
         ? (
           <textarea
+            className="ui-input"
             {...props}
             rows={3}
             onChange={(e) => set(e.target.value)}
           />
         )
-        : <input {...props} onChange={(e) => set(e.target.value)} />}
+        : <input className="ui-input" {...props} onChange={(e) => set(e.target.value)} />}
     </label>
   );
 }
@@ -324,9 +329,11 @@ function NumberBox(
   },
 ) {
   return (
-    <label>
+    <label className="ui-field">
       {title}
       <input
+        className="ui-input"
+        aria-label={title}
         type="number"
         min={min}
         max={max}
@@ -534,7 +541,7 @@ function ModuleMenu({ name, children }: { name: string; children: React.ReactNod
         }
       }}
     >
-      <summary aria-label={"Opções de " + name} title={"Opções de " + name}>⚙</summary>
+      <summary aria-label={"Opções de " + name} title={"Opções de " + name}><UiIcon name="settings" /></summary>
       <div className="module-actions" onClick={(e) => {
         if (e.target instanceof Element && e.target.closest("button")) {
           ref.current!.open = false;
@@ -579,27 +586,29 @@ function Configure(
     <section
       id={"module-" + m.id}
       data-module={m.id}
-      className={"scene-card setup " + m.kind + (expanded ? " editing" : "")}
+      className={"scene-card setup ui-scene-card " + m.kind + (expanded ? " editing" : "")}
     >
       <div className="sc-row module-heading">
-        {menu}
         <h3>
-          {m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}
+          <span className="module-symbol">{m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}</span>
           <span>{m.name || titles[m.kind]}</span>
         </h3>
-        {toggle && (
-          <button
-            type="button"
-            className="module-edit-toggle"
-            aria-label={(expanded ? "Recolher " : "Editar ") +
-              (m.name || titles[m.kind])}
-            aria-expanded={expanded}
-            onClick={toggle}
-            aria-controls={"edit-" + m.id}
-          >
-            ✎
-          </button>
-        )}
+        {(menu || toggle) && <div className="module-controls">
+          {menu}
+          {toggle && (
+            <Button
+              variant="ghost"
+              className="module-edit-toggle ui-icon-button"
+              aria-label={(expanded ? "Recolher " : "Editar ") +
+                (m.name || titles[m.kind])}
+              aria-expanded={expanded}
+              onClick={toggle}
+              aria-controls={"edit-" + m.id}
+            >
+              <UiIcon name={expanded ? "chevron" : "pencil"} className={expanded ? "module-collapse-icon" : undefined} />
+            </Button>
+          )}
+        </div>}
         <label
           className="sc-check audience"
           title="Incluir este módulo na visão dos jogadores"
@@ -684,12 +693,9 @@ function Configure(
               />
             </Suspense>
             {m.visible && (
-              <details className="grant">
-                <summary>
-                  Quem pode marcar nós? · {m.runners?.length
+              <Accordion icon="shield" className="grant" label={"Quem pode marcar nós? · " + (m.runners?.length
                     ? "Diretor + " + m.runners.length
-                    : "Diretor"}
-                </summary>
+                    : "Diretor")}>
                 {people.length
                   ? people.map((p) => (
                     <label className="sc-check" key={p.id}>
@@ -707,7 +713,7 @@ function Configure(
                     </label>
                   ))
                   : <p>Não há personagens ativos.</p>}
-              </details>
+              </Accordion>
             )}
           </>
         )}
@@ -745,15 +751,13 @@ function Configure(
                                 ),
                               )}
                           />
-                          <button
-                            type="button"
+                          <Button variant="ghost"
                             onClick={() =>
                               updateAbilities([...abilities, { ...a }])}
                           >
-                            Duplicar capacidade
-                          </button>
-                          <button
-                            type="button"
+                            <UiIcon name="copy" /> Duplicar capacidade
+                          </Button>
+                          <Button variant="danger"
                             onClick={() => {
                               if (confirm("Remover capacidade?")) {
                                 updateAbilities(
@@ -762,20 +766,19 @@ function Configure(
                               }
                             }}
                           >
-                            Remover capacidade
-                          </button>
+                            <UiIcon name="trash" /> Remover capacidade
+                          </Button>
                         </div>
                       ))}
-                      <button
-                        type="button"
+                      <Button variant="secondary" aria-label="+ Capacidade"
                         onClick={() =>
                           updateAbilities([...abilities, {
                             name: "",
                             effect: "",
                           }])}
                       >
-                        + Capacidade
-                      </button>
+                        <UiIcon name="plus" /> Capacidade
+                      </Button>
                     </>
                   )
                   : (
@@ -822,7 +825,7 @@ function Configure(
                     {k === "status"
                       ? (
                         <label>
-                          Estado inicial<select
+                          Estado inicial<Select
                             aria-label="Estado inicial"
                             value={String(m.initial[k] ?? "")}
                             onChange={(e) => init(k, e.target.value)}
@@ -840,7 +843,7 @@ function Configure(
                             ].map((x) => (
                               <option key={x} value={x}>{x || "—"}</option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                       )
                       : (
@@ -863,12 +866,9 @@ function Configure(
           </div>
         )}
         {!!fields[m.kind].length && (
-          <details className="advanced">
-            <summary>
-              Visibilidade e permissões{m.hidden.length
+          <Accordion className="advanced" icon="shield" label={"Visibilidade e permissões" + (m.hidden.length
                 ? " · " + m.hidden.length + " oculto(s)"
-                : ""}
-            </summary>
+                : "")}>
             <div className="visibility-grid">
               {[...info[m.kind], ...fields[m.kind]].map((k) => (
                 <Visibility key={k} m={m} k={k} patch={patch} />
@@ -879,13 +879,9 @@ function Configure(
               return (
                 <div key={k}>
                   {m.visible && !m.hidden.includes(k) && (
-                    <details className="grant">
-                      <summary>
-                        Quem pode alterar {labels[k].toLowerCase()}? ·{" "}
-                        {allowed.length
+                    <Accordion className="grant" icon="shield" label={"Quem pode alterar " + labels[k].toLowerCase() + "? · " + (allowed.length
                           ? "Diretor + " + allowed.length
-                          : "Diretor"}
-                      </summary>
+                          : "Diretor")}>
                       {people.length
                         ? people.map((p) => (
                           <label key={p.id} className="sc-check">
@@ -908,16 +904,17 @@ function Configure(
                           </label>
                         ))
                         : <p>Não há personagens ativos.</p>}
-                    </details>
+                    </Accordion>
                   )}
                 </div>
               );
             })}
-          </details>
+          </Accordion>
         )}
-        <button type="button" className="sc-remove" onClick={remove}>
+        <Button variant={liveAdd ? "ghost" : "danger"} className="sc-remove" onClick={remove}>
+          {!liveAdd && <UiIcon name="trash" />}
           {liveAdd ? "Cancelar" : "Remover módulo"}
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -1222,14 +1219,14 @@ function Projection(
                     )}
                 >
                   {headings[kind]}
-                  <span aria-hidden="true">{closed ? "▶" : "▼"}</span>
+                  <UiIcon name="chevron" className="scene-fold-chevron" />
                 </button>
               </h3>
               {!closed &&
                 items.map((m) => (
                   <section
                     style={{ "--counter": m.color } as React.CSSProperties}
-                    className={"scene-card " + m.kind +
+                    className={"scene-card ui-scene-card " + m.kind +
                       (m.visible === false ? " secret" : "")}
                     key={m.id}
                   >
@@ -2120,57 +2117,59 @@ export default function Scenes(
             </div>
           )}
         {director && !onlyNet && (
-          <div className="sc-row">
+          <div className="scene-toolbar" role="group" aria-label="Ações da cena">
             {current && !privateMode && (
               <>
-                <select
-                  aria-label="Improvisar na cena"
-                  value=""
-                  disabled={busy}
-                  onChange={(e) => {
-                    const choice = e.target.value;
-                    additionSource.current = current;
-                    fail("");
-                    if (choice === "model") {
-                      browse(true);
-                      return;
-                    }
-                    const next = create(
-                      choice === "group"
-                        ? "enemy"
-                        : choice === "countdown"
-                        ? "counter"
-                        : choice as Kind,
-                    );
-                    if (choice === "group") next.name = "Grupo de inimigos";
-                    if (choice === "countdown") {
-                      next.down = true;
-                      next.initial.count = next.capacity;
-                    }
-                    add(next);
-                  }}
-                >
-                  <option value="" disabled>+ Improvisar</option>
-                  {sections.filter((k) => !["npc", "companion"].includes(k))
-                    .map((k) => <option key={k} value={k}>{titles[k]}</option>)}
-                  <option value="group">Grupo de inimigos</option>
-                  <option value="countdown">Contagem regressiva</option>
-                  <option value="model">Biblioteca de modelos</option>
-                </select>
-                {(["npc", "companion"] as const).map((kind) => (
-                  <button
-                    type="button"
-                    key={kind}
+                <div className="scene-toolbar-create">
+                  <Select className="scene-improvise"
+                    aria-label="Improvisar na cena"
+                    value=""
                     disabled={busy}
-                    onClick={() => {
-                      fail("");
+                    onChange={(e) => {
+                      const choice = e.target.value;
                       additionSource.current = current;
-                      add(create(kind));
+                      fail("");
+                      if (choice === "model") {
+                        browse(true);
+                        return;
+                      }
+                      const next = create(
+                        choice === "group"
+                          ? "enemy"
+                          : choice === "countdown"
+                          ? "counter"
+                          : choice as Kind,
+                      );
+                      if (choice === "group") next.name = "Grupo de inimigos";
+                      if (choice === "countdown") {
+                        next.down = true;
+                        next.initial.count = next.capacity;
+                      }
+                      add(next);
                     }}
                   >
-                    + {titles[kind]}
-                  </button>
-                ))}
+                    <option value="" disabled>+ Improvisar</option>
+                    {sections.filter((k) => !["npc", "companion"].includes(k))
+                      .map((k) => <option key={k} value={k}>{titles[k]}</option>)}
+                    <option value="group">Grupo de inimigos</option>
+                    <option value="countdown">Contagem regressiva</option>
+                    <option value="model">Biblioteca de modelos</option>
+                  </Select>
+                  {(["npc", "companion"] as const).map((kind) => (
+                    <Button variant="ghost"
+                      aria-label={"+ " + titles[kind]}
+                      key={kind}
+                      disabled={busy}
+                      onClick={() => {
+                        fail("");
+                        additionSource.current = current;
+                        add(create(kind));
+                      }}
+                    >
+                      <UiIcon name="plus" /> {titles[kind]}
+                    </Button>
+                  ))}
+                </div>
                 {addition && active && (
                   <Panel
                     title={"Adicionar " + titles[addition.kind]}
@@ -2204,37 +2203,40 @@ export default function Scenes(
                 )}
               </>
             )}
-            {current && !privateMode && (
-              <button
+            <div className="scene-toolbar-nav">
+              {current && !privateMode && (
+                <Button variant="ghost"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openLatest(current)}
+                >
+                  <UiIcon name="pencil" /> Editar rascunho
+                </Button>
+              )}
+              <Button variant="secondary"
                 type="button"
                 disabled={busy}
-                onClick={() => openLatest(current)}
+                onClick={() => {
+                  if (privateMode) {
+                    navigate("live");
+                    return;
+                  }
+                  if (dirty) {
+                    navigate("edit");
+                    return;
+                  }
+                  navigate("library");
+                  void reload().catch((e) => fail(message(e)));
+                }}
               >
-                Editar rascunho
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                if (privateMode) {
-                  navigate("live");
-                  return;
-                }
-                if (dirty) {
-                  navigate("edit");
-                  return;
-                }
-                navigate("library");
-                void reload().catch((e) => fail(message(e)));
-              }}
-            >
-              {privateMode
-                ? "Ao vivo"
-                : dirty
-                ? "Retomar edição"
-                : "Preparar cenas"}
-            </button>
+                {privateMode
+                  ? "Ao vivo"
+                  : dirty
+                  ? "Retomar edição"
+                  : "Preparar cenas"}
+                <UiIcon name="arrow-right" />
+              </Button>
+            </div>
           </div>
         )}
       </div>
@@ -2437,19 +2439,17 @@ export default function Scenes(
             );
           })}
           <div className="sc-row library-bar">
-            <button type="button" onClick={() => browse(true)}>
+            <Button variant="secondary" onClick={() => browse(true)}>
               Biblioteca de modelos
-            </button>
+            </Button>
             <h2>
               Rascunhos do Diretor <span>{library.length}</span>
             </h2>
-            <button
-              type="button"
-              className="accent"
+            <Button variant="primary"
               onClick={() => edit(fresh())}
             >
-              Nova cena
-            </button>
+              <UiIcon name="plus" /> Nova cena
+            </Button>
           </div>
           {!library.length && (
             <div className="sc-empty">
@@ -2486,35 +2486,31 @@ export default function Scenes(
                 </small>
               </div>
               <div className="sc-row">
-                <button
-                  type="button"
+                <Button variant="ghost"
                   disabled={busy}
                   onClick={() => openLatest(d.id, true)}
                 >
                   Duplicar
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button variant="secondary"
                   disabled={busy}
                   onClick={() => openLatest(d.id)}
                 >
                   Editar
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button variant="ghost"
                   disabled={busy || dirty}
                   onClick={() => void publishDraft(d)}
                 >
                   Publicar
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button variant="danger"
                   className="delete-scene"
                   disabled={busy || !scene}
                   onClick={() => void removeScene(d)}
                 >
                   Excluir
-                </button>
+                </Button>
               </div>
             </div>
           ))}
@@ -2592,9 +2588,9 @@ export default function Scenes(
             <div className="composer-body">
               <aside className="module-palette" id="module-menu">
                 <h3>Adicionar módulo</h3>
-                <button type="button" onClick={() => browse(true)}>
+                <Button variant="secondary" onClick={() => browse(true)}>
                   Usar modelo
-                </button>
+                </Button>
                 <div className="sc-tools">
                   {sections.map((kind) => (
                     <button
@@ -2808,17 +2804,17 @@ export default function Scenes(
                 >
                   +
                 </button>
-                <button type="submit" value="save">Salvar rascunho</button>
+                <Button type="submit" value="save">Salvar rascunho</Button>
                 {reopen}
                 {conflict && (
                   <button type="submit" value="copy">
                     Salvar cópia
                   </button>
                 )}
-                <button type="submit" className="accent" value="preview">
+                <Button variant="primary" type="submit" value="preview">
                   Prévia dos jogadores
-                </button>
-                <button type="submit" value="publish-now">Publicar</button>
+                </Button>
+                <Button type="submit" value="publish-now">Publicar</Button>
               </div>
             </div>
           </fieldset>
@@ -2836,32 +2832,28 @@ export default function Scenes(
                 : "Publicar substitui a cena ativa e usa os valores iniciais deste rascunho."}
             </p>
             <div className="sc-row">
-              <button
-                type="button"
+              <Button variant="ghost"
                 disabled={busy}
                 onClick={() => navigate("edit")}
               >
                 Voltar à edição
-              </button>
+              </Button>
               {conflict ? null : changed
                 ? (
-                  <button
-                    type="button"
+                  <Button variant="secondary"
                     disabled={busy}
                     onClick={() => act("preview")}
                   >
                     Atualizar prévia
-                  </button>
+                  </Button>
                 )
                 : (
-                  <button
-                    type="button"
-                    className="accent"
+                  <Button variant="primary"
                     disabled={busy}
                     onClick={() => act("publish")}
                   >
                     Publicar cena
-                  </button>
+                  </Button>
                 )}
             </div>
           </div>
