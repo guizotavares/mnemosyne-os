@@ -503,6 +503,8 @@ function Board(
   const [hint, say] = useState("");
   const detail = useRef<HTMLDivElement>(null);
   const sheetDrag = useRef<{ y: number; pointer: number } | null>(null);
+  const centerFrame = useRef<number | null>(null);
+  useEffect(() => () => { if (centerFrame.current !== null) cancelAnimationFrame(centerFrame.current); }, []);
   const title = useRef<HTMLInputElement>(null);
   const pending = useRef<"editing" | "saving" | null>(null);
   const untitled = editing && nodes.find((n) => !n.name.trim());
@@ -561,14 +563,16 @@ function Board(
   function center(n: Point) {
     display("map");
     inspect(false);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
+    if (centerFrame.current !== null) cancelAnimationFrame(centerFrame.current);
+    centerFrame.current = requestAnimationFrame(() => {
+      centerFrame.current = requestAnimationFrame(() => {
+        centerFrame.current = null;
         void flow.setCenter(n.x + width(n) / 2, n.y + (n.height ?? H) / 2, {
           zoom: 1,
           duration,
-        })
-      )
-    );
+        });
+      });
+    });
   }
   function connect(a: string, b: string) {
     link("");
