@@ -1,3 +1,4 @@
+import { plainRichText } from "./richText";
 import { persist, read } from "./local";
 import { ordered } from "./SortHandle";
 import { attributes, defaults } from "./stats";
@@ -292,12 +293,7 @@ export function Sheet(
             {identity("Arma branca")}
             <h3 className="record-form-section wide">Propriedades</h3>
             {c("effect", "Descrição", "rich")}
-            <Mods
-              value={String(record?.mods ?? "")}
-              change={editable
-                ? (v) => put(k, { ...store.rows(id)[k] as Card, mods: v }, 300)
-                : undefined}
-            />
+            {c("mods", "Modificações", "rich")}
           </>
         );
       case "weapon":
@@ -307,12 +303,7 @@ export function Sheet(
             <h3 className="record-form-section wide">Desempenho</h3>
             {ranges(k)}
             {c("factory", "Anotações", "rich")}
-            <Mods
-              value={String(record?.mods ?? "")}
-              change={editable
-                ? (v) => put(k, { ...store.rows(id)[k] as Card, mods: v }, 300)
-                : undefined}
-            />
+            {c("mods", "Modificações", "rich")}
             <h3 className="record-form-section wide">Munição</h3>
             {c("reserve", "Reserva", "num")}
             {c("unit", "Unidade", ["Pentes", "Unidades"])}
@@ -718,7 +709,7 @@ export function Sheet(
         {field("job", "Profissão")}
         {field("motto", "Lema", "long")}
         {field("flaw", "Defeito", "long")}
-        {field("annotations", "Anotações", "longWide")}
+        {field("annotations", "Anotações", "rich")}
       </Fragment>,
     ],
     limits: [
@@ -861,7 +852,7 @@ export function Sheet(
           {notes && (
             <div className="annotations">
               <small>Anotações</small>
-              <p>{notes}</p>
+              <RichTextView value={notes} />
             </div>
           )}
           {res("evolution", "Evoluções", "mint")}
@@ -940,7 +931,7 @@ export function Sheet(
                 collapse: "⚠",
               } as Record<string, string>)[k] ?? "◆"}
             </span>{" "}
-            <b>{t}</b> {e} {editable && " ×"}
+            <b>{t}</b> {plainRichText(e)} {editable && " ×"}
           </button>
         ))}
         {!active.length && <small>Nenhuma ativa</small>}
