@@ -726,7 +726,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
     display: flex; align-items: center; justify-content: center; width: 100%;
     min-height: 44px; padding: 0; background: transparent; border: 0;
     color: var(--net-muted); touch-action: none; cursor: grab;
-    position: sticky; top: 0; z-index: 2; background: var(--net-panel);
+    position: static; flex: none; background: transparent;
   }
   .net-map .net-detail .net-sheet-close:active { cursor: grabbing; }
 }
@@ -734,8 +734,12 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-workspace { gap: 4px; }
   .net-workspace-head { gap: 4px; }
   .net-workspace-tabs > button { min-height: 44px; padding: 4px 6px; font-size: 12px; }
-  .net-workspace-trace .meter { padding: 4px 6px; gap: 2px 6px; }
-  .net-workspace-trace .meter > div:first-child b { font-size: 13px; }
-  .net-workspace-trace .meter > small { font-size: 11px; }
-  .net-workspace-trace .meter > .track button { min-height: 44px; }
+  .net-workspace-trace .meter { display: block; padding: 3px 4px; }
+  .net-workspace-trace .meter > div:first-child,
+  .net-workspace-trace .meter > small {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .net-workspace-trace .meter > .track { margin: 0; gap: 3px; }
+  .net-workspace-trace .meter > .track button { height: 24px; min-height: 24px; padding: 0; }
 }
