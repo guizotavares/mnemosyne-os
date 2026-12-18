@@ -1,5 +1,5 @@
 import type { LayoutTree } from "./recursiveSceneLayout.ts";
-export type StoredLayout = { version: 1; tree: LayoutTree; dividers: Record<string,string>; collapsed: string[] };
+export type StoredLayout = { version: 1; tree: LayoutTree; dividers: Record<string,string>; dividerColors: Record<string,string>; collapsed: string[] };
 export function decodeLayout(value: unknown): StoredLayout | undefined {
   if (!value || typeof value !== "object") return;
   const data = value as Record<string,unknown>;
@@ -23,8 +23,13 @@ export function decodeLayout(value: unknown): StoredLayout | undefined {
   const rows = tree?.kind === "vertical" ? tree.children : tree ? [tree] : [];
   const top = new Set(rows.filter(n=>n.kind==="leaf").map(n=>n.kind==="leaf"?n.id:""));
   if ([...dividerIds].some(id=>!top.has(id))) return;
+  // Earlier shared and local layouts have no divider colors.
+  const rawColors = data.dividerColors ?? {};
+  if (!rawColors || typeof rawColors !== "object" || Array.isArray(rawColors)) return;
+  const colors = Object.entries(rawColors);
+  if (colors.some(([id, color]) => !dividerIds.has(id) || typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color))) return;
   // Older v1 layouts did not store the collapsed state.
   const collapsed = data.collapsed ?? [];
   if (!Array.isArray(collapsed) || collapsed.some(id => typeof id !== "string" || !dividerIds.has(id))) return;
-  return {version:1,tree,dividers:Object.fromEntries(entries) as Record<string,string>,collapsed:[...new Set(collapsed)]};
+  return {version:1,tree,dividers:Object.fromEntries(entries) as Record<string,string>,dividerColors:Object.fromEntries(colors) as Record<string,string>,collapsed:[...new Set(collapsed)]};
 }
