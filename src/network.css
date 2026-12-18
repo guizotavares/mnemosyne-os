@@ -853,3 +853,9 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-map .net-detail .rich-text-toolbar button { min-width: 44px; min-height: 44px; }
   .net-map .net-detail .sc-check { min-height: 44px; }
 }
+
+.net-map .net-focus-icon .gi-picker > button { border: 0; background: transparent; padding: 0; width: 38px; height: 38px; color: var(--node); }
+.net-map .net-focus-icon .gi-picker { position: relative; }
+.net-map .net-focus-icon .gi-panel { color: var(--ui-text); z-index: 20; }
+.net-map .net-detail .net-focus input.net-header-color { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 2px; border: 0; background: transparent; flex: none; }
+.net-map:focus { outline: none; }
