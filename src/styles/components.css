@@ -142,3 +142,51 @@
   min-height: var(--ui-control-height);
   padding: 0;
 }
+
+/* Shared finish. Scoped exceptions preserve tactical controls, color-coded
+   modules, full-screen edges and the geometry of the dice and resource tracks. */
+:root { font-family: var(--ui-font); color: var(--ui-text); background: var(--ui-bg); line-height: var(--ui-line-body); }
+body { font-family: var(--ui-font); }
+h1,h2,h3 { font-family: var(--ui-font-heading); line-height: var(--ui-line-heading); letter-spacing: .025em; }
+:where(button,input,select,textarea,summary) { font-family: var(--ui-font); }
+:where(label) { line-height: 1.4; }
+body :is(.gate,.panel,.person,.avatar) { border-radius: var(--ui-radius-card); }
+body :is(.gate,.panel,.person) { background: var(--ui-surface); border-color: var(--ui-border); }
+body .gate { border-top-color: var(--ui-accent); }
+body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) { border-radius: var(--ui-radius-control); }
+body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea) { background-color: var(--ui-surface-input); }
+body :is(.gate,.panel) :is(button,summary) { border-radius: var(--ui-radius-control); }
+.workspace :is(.sheetbox,.identity,.dashboard,.teammate,.ally-score,.model-card,.library-item,.preview-panel,.scene-basics,.module-palette,.composer-empty) { border-radius: var(--ui-radius-card); }
+.workspace .sheet :is(.record,.stats section,.resources > .meter,.resources > .ego) { border-radius: var(--ui-radius-card); }
+.workspace .sheet .sheetbox { background-color: var(--ui-surface); }
+.workspace .sheet .sheetbox > h3 { font-family: var(--ui-font-heading); font-size: var(--ui-font-section-size); line-height: var(--ui-line-heading); }
+.workspace .sheet .recordhead strong { line-height: 1.35; }
+.workspace .teammate .teamhead { border-radius: 0; }
+.workspace .teammate :is(.summary-grid .reading,.summary-grid .ego-count,.seal) { border-radius: var(--ui-radius-control); }
+.workspace .teamgrid { gap: var(--ui-space-4); }
+.workspace :is(.drawer,.session-panel,.gi-panel,.module-actions,.undo-toast) { border-radius: var(--ui-radius-modal); }
+.workspace :is(.drawer,.session-panel,.gi-panel) { background-color: var(--ui-surface); }
+.workspace .session-panel :is(article,form) { border-radius: var(--ui-radius-card); }
+.workspace :is(.work-toggle,.session-open,.header-undo button,.mesa-nav button,.model-chips button,.archive-toggle,.panelactions button) { border-radius: var(--ui-radius-control); }
+.workspace .model-library :is(.model-chips button,.archive-toggle) { border-radius: var(--ui-radius-control); }
+.workspace .scenes :is(.module-edit input:not([type=checkbox],[type=color]),.module-edit textarea,.module-edit select,.scene-basics input,.scene-basics textarea) { border-radius: var(--ui-radius-control); }
+.workspace .scenes :is(.scene-card,.quickhack-targets) { border-radius: var(--ui-radius-card); }
+.workspace .scenes .quickhack-targets .scene-card.hack { border-radius: 0; }
+.workspace .net-map { --net-bg: var(--ui-bg); --net-panel: var(--ui-surface-raised); --net-line: var(--ui-border); }
+.workspace .net-map:not(.net-full) { border-radius: var(--ui-radius-card); }
+.workspace .net-map .station { border-radius: var(--ui-radius-card); }
+.workspace .net-map :is(.node-facts > div,.net-switch,.net-focus-icon,.station-icon,.wire-text,.node-option) { border-radius: var(--ui-radius-control); }
+.workspace .net-map .net-zoom { border-radius: var(--ui-radius-card); }
+dialog.roller { border-radius: var(--ui-radius-modal); }
+.roller :is(.outcome,.idle,.feed .entry,.history-filter-panel) { border-radius: var(--ui-radius-card); }
+.roller :is(.actions button,.entry .record-steps button,.history-filter > summary) { border-radius: var(--ui-radius-control); }
+.roller .feed h3 { font-family: var(--ui-font-heading); font-size: var(--ui-font-section-size); }
+.roller .feed .entry small { color: var(--ui-text-muted); line-height: 1.4; }
+.mn-sync .mn-sync-card { border-radius: var(--ui-radius-modal); }
+.mn-sync .mn-sync-note { border-radius: var(--ui-radius-card); }
+.mn-sync .mn-sync-choice { border-radius: var(--ui-radius-control); }
+:where(.sheet,.teammate,.scenes,.net-map,.roller) :is(output,.reading b,.meter output) { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) { font-size: max(16px, 1em); }
+  .workspace .teamgrid { gap: var(--ui-space-3); }
+}
