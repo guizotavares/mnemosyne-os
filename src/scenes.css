@@ -1325,7 +1325,7 @@
 .ability-fields { display: grid; gap: 8px; padding: 8px; }
 .enemy-special-editor { padding-top: 8px; border-top: 1px solid var(--ui-border); }
 
-.scene-grid-compact .quickhack-targets { container: quickhack-list / inline-size; }
+.quickhack-targets { container: quickhack-list / inline-size; }
 .quickhack-targets {
   display: grid; grid-template-columns: minmax(0,1fr); min-width: 0;
   border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card);
@@ -1520,30 +1520,27 @@
 .quickhack-targets .hack-description { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
 .quickhack-targets .hack-defense .fact-defense { padding: 4px 8px; }
 
-/* Director cards respond to their lane width, not the viewport. */
+/* Quickhack rows follow the actual available width for both roles. */
 @container quickhack-list (max-width: 620px) {
-  .scene-grid-compact .module-section .quickhack-targets .scene-card.hack {
+  .scene-grid .module-section .quickhack-targets .scene-card.hack {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr);
     align-items: center;
   }
-  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name {
+  .scene-grid .quickhack-targets .scene-card.hack .module-name {
     grid-column: 1/-1; grid-row: auto; flex-wrap: nowrap; gap: 4px;
   }
-  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) {
+  .scene-grid .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) {
     flex: 1 1 0; min-width: 0;
+  }
+  .scene-grid .quickhack-targets .scene-card.hack .hack-defense,
+  .scene-grid .quickhack-targets .scene-card.hack > div:has(> .live-control) {
+    grid-column: auto; grid-row: auto; min-width: 0;
   }
   .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > :is(.module-visibility,.model-menu,.store-module) {
     flex: none;
   }
-  .scene-grid-compact .quickhack-targets .scene-card.hack .hack-defense,
-  .scene-grid-compact .quickhack-targets .scene-card.hack > div:has(> .live-control) {
-    grid-column: auto; grid-row: auto; min-width: 0;
-  }
 }
-@container quickhack-list (max-width: 260px) {
-  .scene-grid-compact .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(0,1fr);
-  }
+@container quickhack-list (max-width: 340px) {
   .scene-grid-compact .quickhack-targets .scene-card.hack .module-name {
     display: grid; grid-template-columns: 32px minmax(0,1fr) repeat(3,auto);
   }
@@ -1551,6 +1548,11 @@
     grid-column: 2/-1;
   }
   .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > .module-visibility { grid-column: 3; }
+}
+@container quickhack-list (max-width: 260px) {
+  .scene-grid .module-section .quickhack-targets .scene-card.hack {
+    grid-template-columns: minmax(0,1fr);
+  }
 }
 
 /* Enemy breath: angular resource blocks, matching the original sheet. */
