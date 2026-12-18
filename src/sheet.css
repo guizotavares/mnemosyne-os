@@ -1610,3 +1610,19 @@ body:has(.drawer[open]) {
 }
 .sheet .sheetbox h3:before { border-left-color: var(--section, var(--sheet-accent, var(--violet))); }
 .sheet .record .ally-content > div > small { color: var(--accent); }
+
+/* Vehicle dashboard: static specification beside live resources. */
+.vehicle-dashboard { display:grid; grid-template-columns: 90px minmax(0,1fr); gap:8px; align-items:stretch; margin-top:8px; }
+.vehicle-initial { display:grid; justify-items:center; align-content:center; gap:3px; border:1px solid var(--line); padding:6px; color:var(--accent,var(--violet)); }
+.vehicle-initial > b { font:700 12px Oswald,sans-serif; text-transform:uppercase; }
+.vehicle-gauge { position:relative; width:64px; height:58px; display:grid; place-items:center; }
+.vehicle-gauge svg { position:absolute; inset:0; width:100%; height:100%; opacity:.7; }
+.vehicle-gauge strong { font:700 28px "IBM Plex Mono",monospace; }
+.vehicle-type-icon { display:inline-flex; width:28px; height:28px; }
+.vehicle-type-icon svg { width:100%; height:100%; }
+.vehicle-type-picker { display:grid; grid-template-columns:repeat(auto-fit,minmax(78px,1fr)); gap:6px; }
+.vehicle-type-picker button { display:grid; justify-items:center; align-content:center; gap:4px; min-height:58px; padding:6px; font-size:11px; }
+.vehicle-type-picker svg { width:30px; height:30px; }
+.vehicle-type-picker button[aria-pressed="true"] { color:var(--accent,var(--violet)); border-color:currentColor; }
+.meter.meter-speed .track button span { border-radius: 5px 2px 0 0; }
+@media(max-width:600px) { .vehicle-dashboard { grid-template-columns: 78px minmax(0,1fr); } }
