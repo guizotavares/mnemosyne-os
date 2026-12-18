@@ -229,16 +229,12 @@ function NodeOptions(
         </div>
       </div>
       <details className="net-section-group net-node-appearance">
-        <summary>Aparência</summary>
-        <div className="net-appearance-row">
-        <Picker value={p.icon} set={(icon) => patch({ icon })} />
-        <Color title="Cor do nó" value={p.color} set={(color) => patch({ color })} />
-        </div>
-        <details>
-          <summary>Tamanho do nó</summary>
+        <summary>Tamanho do nó</summary>
+        
           {(["width", "height"] as const).map((k) => (
             <label key={k}>
               {k === "width" ? "Largura" : "Altura"} · {p[k] ?? "Automática"}
+              <input type="number" aria-label={k === "width" ? "Largura exata" : "Altura exata"} min={k === "width" ? 180 : 120} max={1200} defaultValue={p[k] ?? (k === "width" ? width(p) : H)} key={p.id + k + p[k]} onBlur={e => { const v = e.target.valueAsNumber; if (Number.isFinite(v)) patch({ [k]: Math.min(1200, Math.max(k === "width" ? 180 : 120, v)) }); }} />
               <input
                 type="range"
                 min={k === "width" ? 180 : 120}
@@ -255,7 +251,6 @@ function NodeOptions(
           >
             Tamanho automático
           </button>
-        </details>
       </details>
     </>
   );
@@ -502,6 +497,8 @@ function Board(
   useEffect(() => { setGuide(null); }, [mode, expanded, editing]);
   const [hint, say] = useState("");
   const detail = useRef<HTMLDivElement>(null);
+  const netRoot = useRef<HTMLDivElement>(null);
+  const clipboard = useRef<Point | null>(null);
   const sheetDrag = useRef<{ y: number; pointer: number } | null>(null);
   const centerFrame = useRef<number | null>(null);
   useEffect(() => () => { if (centerFrame.current !== null) cancelAnimationFrame(centerFrame.current); }, []);
@@ -606,9 +603,9 @@ function Board(
     }
     return true;
   }
-  function add(copy = false) {
+  function add(copy = false, connected = false, copied?: Point) {
     if (!update) return;
-    const from = copy && p ? p : undefined;
+    const from = copied ?? (copy && p ? p : undefined);
     const anchor = p ?? byId.get(e?.target ?? "") ?? nodes.at(-1);
     const x = anchor ? anchor.x + width(anchor) + 80 : 0;
     let y = anchor?.y ?? 0;
@@ -622,7 +619,7 @@ function Board(
         name: (from.name + " · Cópia").slice(0, 160),
       }
       : point(category, x, y);
-    update({ nodes: [...nodes, n], edges });
+    update({ nodes: [...nodes, n], edges: connected && p ? [...edges, { id: crypto.randomUUID(), source: p.id, target: n.id, color: "#9785cb", label: "" }] : edges });
     pick(n.id);
     link("");
     say("");
@@ -641,8 +638,9 @@ function Board(
       edges: edges.map((l) => l.id === chosen ? { ...l, ...patch } : l),
     });
   }
-  function remove() {
-    if (
+  function remove(immediate = false) {
+    if (!update || !chosen) return;
+    if (!immediate &&
       !confirm(
         p
           ? "Excluir este nó e suas conexões do rascunho?"
@@ -657,6 +655,24 @@ function Board(
     pick(e?.source ?? next[0]?.id ?? "");
     link("");
   }
+  useEffect(() => {
+    if (!editing || !update) return;
+    function shortcuts(ev: KeyboardEvent) {
+      const target = ev.target;
+      if (!(target instanceof HTMLElement) || !netRoot.current?.contains(target) || target.closest("input,textarea,select,button,[contenteditable],.gi-panel") || ev.repeat || ev.defaultPrevented) return;
+      const key = ev.key.toLowerCase(), mod = ev.ctrlKey || ev.metaKey;
+      if (mod && key === "c" && p && !window.getSelection()?.toString()) { clipboard.current = clonePoint(p); }
+      else if (mod && key === "v" && clipboard.current) add(true, false, clipboard.current);
+      else if (mod && key === "d" && p) add(true);
+      else if (key === "delete" || key === "backspace") { if (!p && !e) return; remove(true); }
+      else if (key === "n" && !mod && !ev.altKey) add(false, ev.shiftKey);
+      else if (key === "c" && !mod && !ev.altKey && p) link(p.id);
+      else return;
+      ev.preventDefault(); ev.stopPropagation();
+    }
+    window.addEventListener("keydown", shortcuts, true);
+    return () => window.removeEventListener("keydown", shortcuts, true);
+  });
   const modelNodes: MapNode[] = useMemo(() =>
     nodes.map((n) => ({
       id: n.id,
@@ -728,6 +744,7 @@ function Board(
   const selected = nodes.find((n) => n.id === source);
   return (
     <div
+      ref={netRoot} tabIndex={0} onPointerDown={ev => { if (!(ev.target as HTMLElement).closest("input,textarea,select,button,[contenteditable],.gi-panel")) netRoot.current?.focus({preventScroll:true}); }}
       className={"net-map " + (expanded ? "net-full" : "") + (inspecting ? " net-inspecting" : "")}
       onKeyDown={(event) => {
         // Os campos da rede ficam dentro do formulário de cena.
@@ -930,8 +947,9 @@ function Board(
             ? (
               <>
                 <div className="net-focus">
-                  <span className="net-focus-icon" style={{ "--node": p.color } as CSSProperties}>{p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
+                  <span className="net-focus-icon" style={{ "--node": p.color } as CSSProperties}>{editing ? <Picker value={p.icon} set={icon => changeNode(p.id, { icon })} /> : p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
                   <div className="net-focus-title"><small>{types[p.type]}</small><strong title={p.name}>{p.name.trim() || "Sem título"}</strong></div>
+                  {editing && <input className="net-header-color" type="color" aria-label="Cor do nó" title="Cor do nó" value={p.color} onChange={ev => changeNode(p.id, { color: ev.target.value })} />}
                   <button type="button" onClick={() => center(p)}>
                     Localizar
                   </button>
@@ -983,7 +1001,7 @@ function Board(
                         <button type="button" onClick={() => add(true)}>
                           Duplicar nó
                         </button>
-                        <button className="net-danger" type="button" onClick={remove}>
+                        <button className="net-danger" type="button" onClick={() => remove()}>
                           Excluir nó
                         </button>
                       </div>
