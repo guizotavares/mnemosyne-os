@@ -14,6 +14,7 @@ with sync_playwright() as pw:
         page = context.new_page()
         page.set_default_timeout(8000)
         errors = []
+        saved = []
         page.on("pageerror", lambda e: errors.append(str(e)))
 
         def route_request(route):
@@ -24,11 +25,16 @@ with sync_playwright() as pw:
                 return route.fulfill(json={"seq": 1, "revision": 1, "source": "fixture",
                     "name": "Operação Vermelha", "modules": [{"id": "fixture-text",
                     "kind": "text", "name": "Sinal de rádio", "description": "Transmissão interrompida.",
-                    "visible": True, "states": {}}]})
+                    "visible": True, "states": {}},
+                    {"id": "fixture-counter", "kind": "counter", "name": "Alarme", "color": "#82a9f5", "visible": True, "states": {"count": {"max": 6, "value": 2, "version": 1, "edit": False}}},
+                    {"id": "fixture-enemy", "kind": "enemy", "name": "Sentinela", "visible": True, "defense": "3", "attack": "4", "ability": "Chamar reforços", "abilities": [{"name": "Blindagem", "effect": "Reduz dano"}], "states": {"breath": {"max": 5, "value": 2, "version": 1, "edit": False}}},
+                    {"id": "fixture-hack1", "kind": "hack", "name": "Câmera", "visible": True, "description": "Vigia a entrada", "defense": "2", "states": {"status": {"max": None, "value": "Ativo", "version": 1, "edit": False}}},
+                    {"id": "fixture-hack2", "kind": "hack", "name": "Torreta", "visible": False, "defense": "4", "states": {"status": {"max": None, "value": "Inativo", "version": 1, "edit": False}}}]})
             if u.path == "/rest/v1/rpc/scene_library":
                 return route.fulfill(json=[])
             if u.path == "/rest/v1/rpc/save_scene":
                 data = route.request.post_data_json
+                saved.append(data)
                 return route.fulfill(json={
                     "id": data["p_id"], "version": data["p_version"] + 1,
                     "name": data["p_name"], "modules": data["p_modules"], "notes": data["p_notes"],
@@ -41,6 +47,27 @@ with sync_playwright() as pw:
         toolbar = page.get_by_role("group", name="Ações da cena")
         expect(toolbar.get_by_label("Improvisar na cena")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        group = page.locator(".projection .quickhack-targets")
+        expect(group).to_have_count(1)
+        expect(group.locator(".scene-card.hack")).to_have_count(2)
+        expect(group.get_by_role("heading", name="Câmera")).to_be_visible()
+        expect(group.get_by_role("heading", name="Torreta")).to_be_visible()
+        expect(group.get_by_text("Só Diretor", exact=True)).to_be_visible()
+        expect(group.get_by_text("Vigia a entrada")).to_be_visible()
+        enemy_view = page.locator(".projection .scene-card.enemy")
+        expect(enemy_view.locator(".enemy-combat .fact-defense")).to_contain_text("3")
+        expect(enemy_view.locator(".enemy-combat .fact-attack")).to_contain_text("4")
+        expect(enemy_view.locator(".enemy-advantages")).to_contain_text("Blindagem")
+        expect(enemy_view.locator(".enemy-special")).to_contain_text("Chamar reforços")
+        expect(enemy_view.get_by_role("group", name="Fôlego perdido")).to_be_visible()
+        assert page.locator(".projection .scene-card.counter").evaluate("el => getComputedStyle(el).getPropertyValue('--counter').trim()") == "#82a9f5"
+        if os.environ.get("MN_SHOTS") and width in (390, 1440):
+            group.screenshot(path=f'{os.environ["MN_SHOTS"]}/quickhack-{width}.png')
+            enemy_view.screenshot(path=f'{os.environ["MN_SHOTS"]}/enemy-{width}.png')
+        group.get_by_role("button", name="Guardar Câmera", exact=True).click()
+        expect(group.locator(".scene-card.hack")).to_have_count(1)
+        page.get_by_role("button", name="Restaurar Câmera", exact=True).click()
+        expect(group.locator(".scene-card.hack")).to_have_count(2)
         fold = page.get_by_role("button", name="Informações", exact=True)
         fold.click()
         expect(page.get_by_role("heading", name="Sinal de rádio")).not_to_be_visible()
@@ -100,7 +127,35 @@ with sync_playwright() as pw:
         page.once("dialog", lambda d: d.accept())
         enemy.get_by_role("button", name="Remover capacidade", exact=True).last.click()
         expect(enemy.locator(".ability")).to_have_count(1)
+        enemy.get_by_role("button", name="Reforços", exact=True).click()
+        expect(enemy.get_by_label("Efeito da capacidade")).to_have_value("Chama reforços.")
+        enemy.get_by_label("Ações especiais", exact=True).fill("Sobrecarga.")
+        page.get_by_role("button", name="+ Contador", exact=True).click()
+        counter = page.locator(".module-stack .setup.counter")
+        counter.get_by_label("Nome do contador", exact=True).fill("Alarme")
+        expect(counter.locator(".module-swatches button")).to_have_count(16)
+        counter.get_by_role("button", name="Azul", exact=True).click()
+        expect(counter.get_by_role("button", name="Azul", exact=True)).to_have_attribute("aria-pressed", "true")
+        assert counter.evaluate("el => getComputedStyle(el).getPropertyValue('--counter').trim()") == "#82a9f5"
+        page.get_by_role("button", name="+ Quickhacking", exact=True).click()
+        hack_group = page.locator(".module-stack .quickhack-edit")
+        expect(hack_group).to_have_count(1)
+        hack_group.get_by_label("Alvo", exact=True).fill("Câmera")
+        hack_group.get_by_role("button", name="Adicionar alvo").click()
+        expect(hack_group.locator(".setup.hack")).to_have_count(2)
+        hack_group.locator(".setup.hack").last.get_by_label("Alvo", exact=True).fill("Torreta")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        with page.expect_response(lambda res: res.url.endswith("/rpc/save_scene")):
+            page.get_by_role("button", name="Salvar rascunho", exact=True).click()
+        assert saved
+        modules = saved[-1]["p_modules"]
+        assert next(m for m in modules if m["kind"] == "counter")["color"] == "#82a9f5"
+        saved_enemy = next(m for m in modules if m["kind"] == "enemy")
+        assert saved_enemy["ability"] == "Sobrecarga."
+        assert saved_enemy["abilities"] == [{"name": "Reforços", "effect": "Chama reforços."}]
+        targets = [m for m in modules if m["kind"] == "hack"]
+        assert len(targets) == 2 and len({m["id"] for m in targets}) == 2
+        assert [m["name"] for m in targets] == ["Câmera", "Torreta"]
         assert not errors, errors
         context.close()
         print("PASS", width, flush=True)

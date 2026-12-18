@@ -22,6 +22,7 @@ import { Accordion } from "./ui/Accordion";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Select";
 import { UiIcon } from "./ui/UiIcon";
+import { ModulePalette } from "./ui/ModulePalette";
 
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
@@ -187,7 +188,7 @@ const label = (kind: Kind, k: TextKey) =>
     : kind === "net" && k === "description"
     ? "Descrição, regras e programas"
     : k === "ability" && kind === "enemy"
-    ? "Capacidades e Vantagens"
+    ? "Vantagens e ações especiais"
     : texts[k];
 const names = {
   counter: "Nome do contador",
@@ -576,16 +577,16 @@ function Configure(
     remove: () => void;
   },
 ) {
-  const abilities = m.abilities ??
-    (m.ability ? [{ name: "", effect: m.ability }] : []);
-  const updateAbilities = (next: typeof abilities) =>
-    patch({ ability: "", abilities: next });
+  const abilities = m.abilities ?? [];
+  const updateAbilities = (next: typeof abilities) => patch({ abilities: next });
+  const [activeAbility, setActiveAbility] = useState<number | null>(null);
   const init = (k: Key, v: number | string) =>
     patch({ initial: { ...m.initial, [k]: v } });
   return (
     <section
       id={"module-" + m.id}
       data-module={m.id}
+      style={moduleColor(m)}
       className={"scene-card setup ui-scene-card " + m.kind + (expanded ? " editing" : "")}
     >
       <div className="sc-row module-heading">
@@ -661,13 +662,6 @@ function Configure(
               set={(capacity) => patch({ capacity })}
             />
             <label>
-              Cor<input
-                type="color"
-                value={m.color}
-                onChange={(e) => patch({ color: e.target.value })}
-              />
-            </label>
-            <label>
               <input
                 type="checkbox"
                 checked={m.down}
@@ -676,6 +670,7 @@ function Configure(
             </label>
           </div>
         )}
+        {m.kind === "counter" && <ModulePalette value={m.color} onChange={(color) => patch({ color })} />}
         {m.kind === "npc" && (
           <Traits
             data={m.traits ?? baseTraits}
@@ -719,76 +714,14 @@ function Configure(
         )}
         {!!info[m.kind].length && (
           <div className="config-grid">
-            {info[m.kind].map((k) => (
+            {info[m.kind].filter(k => m.kind !== "enemy" || k !== "ability").map((k) => (
               <div key={k} className={"config-" + k}>
-                {k === "ability" && m.kind === "enemy"
-                  ? (
-                    <>
-                      <strong className="section-caption">
-                        Capacidades e vantagens
-                      </strong>
-                      {abilities.map((a, i) => (
-                        <div key={i} className="ability">
-                          <Text
-                            title="Nome da capacidade"
-                            limit={160}
-                            value={a.name}
-                            set={(name) =>
-                              updateAbilities(
-                                abilities.map((v, j) =>
-                                  i === j ? { ...v, name } : v
-                                ),
-                              )}
-                          />
-                          <Text
-                            title="Efeito da capacidade"
-                            long
-                            value={a.effect}
-                            set={(effect) =>
-                              updateAbilities(
-                                abilities.map((v, j) =>
-                                  i === j ? { ...v, effect } : v
-                                ),
-                              )}
-                          />
-                          <Button variant="ghost"
-                            onClick={() =>
-                              updateAbilities([...abilities, { ...a }])}
-                          >
-                            <UiIcon name="copy" /> Duplicar capacidade
-                          </Button>
-                          <Button variant="danger"
-                            onClick={() => {
-                              if (confirm("Remover capacidade?")) {
-                                updateAbilities(
-                                  abilities.filter((_, j) => i !== j),
-                                );
-                              }
-                            }}
-                          >
-                            <UiIcon name="trash" /> Remover capacidade
-                          </Button>
-                        </div>
-                      ))}
-                      <Button variant="secondary" aria-label="+ Capacidade"
-                        onClick={() =>
-                          updateAbilities([...abilities, {
-                            name: "",
-                            effect: "",
-                          }])}
-                      >
-                        <UiIcon name="plus" /> Capacidade
-                      </Button>
-                    </>
-                  )
-                  : (
-                    <Text
-                      title={label(m.kind, k)}
-                      long={["description", "ability", "objective"].includes(k)}
-                      value={m[k]}
-                      set={(v) => patch({ [k]: v })}
-                    />
-                  )}
+                <Text
+                  title={label(m.kind, k)}
+                  long={["description", "ability", "objective"].includes(k)}
+                  value={m[k]}
+                  set={(v) => patch({ [k]: v })}
+                />
               </div>
             ))}
           </div>
@@ -863,6 +796,48 @@ function Configure(
                 </div>
               );
             })}
+          </div>
+        )}
+        {m.kind === "enemy" && (
+          <div className="enemy-editor-abilities">
+            <div className="enemy-section-heading">
+              <strong>Vantagens</strong>
+              <Button variant="ghost" aria-label="+ Capacidade" onClick={() => {
+                setActiveAbility(abilities.length);
+                updateAbilities([...abilities, { name: "", effect: "" }]);
+              }}><UiIcon name="plus" /> Vantagem</Button>
+            </div>
+            {abilities.map((a, i) => (
+              <div key={i} className="ability ability-compact">
+                <div className="ability-heading">
+                  <Button variant="ghost" className="ability-toggle" aria-expanded={activeAbility === i}
+                    onClick={() => setActiveAbility(activeAbility === i ? null : i)}>
+                    <UiIcon name="shield" /><span>{a.name || "Nova vantagem"}</span><UiIcon name="chevron" />
+                  </Button>
+                  <Button variant="ghost" className="ui-icon-button" aria-label="Duplicar capacidade" title="Duplicar vantagem"
+                    onClick={() => {
+                      setActiveAbility(abilities.length);
+                      updateAbilities([...abilities, { ...a }]);
+                    }}><UiIcon name="copy" /></Button>
+                  <Button variant="danger" className="ui-icon-button" aria-label="Remover capacidade" title="Remover vantagem"
+                    onClick={() => {
+                      if (confirm("Remover capacidade?")) {
+                        setActiveAbility(null);
+                        updateAbilities(abilities.filter((_, j) => i !== j));
+                      }
+                    }}><UiIcon name="trash" /></Button>
+                </div>
+                {activeAbility === i && <div className="ability-fields">
+                  <Text title="Nome da capacidade" limit={160} value={a.name}
+                    set={(name) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, name } : v))} />
+                  <Text title="Efeito da capacidade" long value={a.effect}
+                    set={(effect) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, effect } : v))} />
+                </div>}
+              </div>
+            ))}
+            <div className="enemy-special-editor">
+              <Text title="Ações especiais" long value={m.ability} set={(ability) => patch({ ability })} />
+            </div>
           </div>
         )}
         {!!fields[m.kind].length && (
@@ -1020,8 +995,8 @@ function LiveState(
             </>
           )
           : (
-            <p>
-              <b>Estado</b> {value || "—"}
+            <p className="live-status-readonly">
+              <span>Estado</span> <strong>{value || "—"}</strong>
             </p>
           )
         : max <= 36
@@ -1130,6 +1105,18 @@ const headings = {
   chase: "Perseguições",
   net: "Netrunning",
 };
+function moduleColor(m: Base): React.CSSProperties {
+  if (m.kind !== "counter" || !m.color || !/^#[0-9a-f]{6}$/i.test(m.color)) return {};
+  return { "--counter": m.color, "--color": m.color } as React.CSSProperties;
+}
+function SceneFact({ m, field }: { m: Card; field: TextKey }) {
+  if (!m[field]) return null;
+  return <div className={"sc-fact fact-" + field}>
+    <small>{label(m.kind, field)}{m.hidden?.includes(field) ? " · Privado" : ""}</small>
+    <p>{m[field]}</p>
+  </div>;
+}
+
 function Projection(
   { scene, change, write, openNet, director, roster, link, reveal, duplicate }:
     {
@@ -1222,15 +1209,46 @@ function Projection(
                   <UiIcon name="chevron" className="scene-fold-chevron" />
                 </button>
               </h3>
-              {!closed &&
-                items.map((m) => (
+              {!closed && (
+                <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"}>
+                {items.map((m) => (
                   <section
-                    style={{ "--counter": m.color } as React.CSSProperties}
+                    style={moduleColor(m)}
                     className={"scene-card ui-scene-card " + m.kind +
                       (m.visible === false ? " secret" : "")}
                     key={m.id}
                   >
                     <div className="module-name">
+                      {m.icon
+                        ? (
+                          <span className="hack-icon">
+                            <Icon value={m.icon} />
+                          </span>
+                        )
+                        : <Emblem kind={m.kind} />}
+                      <div>
+                        <small>
+                          {m.kind !== "hack" && titles[m.kind]}
+                          {m.visible === false ? (m.kind === "hack" ? "Só Diretor" : " · Só Diretor") : ""}
+                        </small>
+                        <h3>
+                          {m.kind === "companion" && m.owner &&
+                              m.ref?.startsWith("companion:")
+                            ? String(
+                              (roster.sheets.rows(m.owner)[m.ref] as RecordData)
+                                ?.name || m.name,
+                            )
+                            : m.name}
+                        </h3>
+                      </div>
+                      {reveal && (
+                        <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
+                          aria-label={(m.visible ? "Ocultar " : "Revelar ") + m.name}
+                          title={m.visible ? "Visível à mesa · Ocultar" : "Só Diretor · Revelar"}
+                          onClick={() => reveal(m)}>
+                          <UiIcon name={m.visible ? "eye" : "eye-off"} />
+                        </Button>
+                      )}
                       {duplicate && m.kind !== "companion" && (
                         <ModuleMenu name={m.name}>
                           <button
@@ -1279,38 +1297,7 @@ function Projection(
                           </svg>
                         </button>
                       )}
-                      {m.icon
-                        ? (
-                          <span className="hack-icon">
-                            <Icon value={m.icon} />
-                          </span>
-                        )
-                        : <Emblem kind={m.kind} />}
-                      <div>
-                        <small>
-                          {titles[m.kind]}
-                          {m.visible === false ? " · Só Diretor" : ""}
-                        </small>
-                        <h3>
-                          {m.kind === "companion" && m.owner &&
-                              m.ref?.startsWith("companion:")
-                            ? String(
-                              (roster.sheets.rows(m.owner)[m.ref] as RecordData)
-                                ?.name || m.name,
-                            )
-                            : m.name}
-                        </h3>
-                      </div>
                     </div>
-                    {reveal && (
-                      <button
-                        type="button"
-                        className="visibility-action"
-                        onClick={() => reveal(m)}
-                      >
-                        {m.visible ? "Visível · Ocultar" : "Privado · Revelar"}
-                      </button>
-                    )}
                     {m.kind === "counter" && (
                       <strong>
                         {m.down ? "↓ Contagem regressiva" : "↑ Progresso"}
@@ -1370,26 +1357,20 @@ function Projection(
                           />
                         </Suspense>
                       )}
-                    {info[m.kind].map((k) =>
-                      m[k] && (
-                        <div key={k} className="sc-fact">
-                          <small>
-                            {label(m.kind, k)}
-                            {m.hidden?.includes(k) ? " · Privado" : ""}
-                          </small>
-                          <p>{m[k]}</p>
-                        </div>
-                      )
-                    )}
-                    {m.abilities?.map((a, i) => (
-                      <div key={i} className="sc-fact">
-                        <small>
-                          {a.name || "Capacidade"}{" "}
-                          {m.hidden?.includes("ability") ? "· Privado" : ""}
-                        </small>
-                        <p>{a.effect}</p>
+                    {m.kind === "enemy" ? (
+                      <>
+                        {(m.defense || m.attack) && <div className="enemy-combat">
+                          <SceneFact m={m} field="defense" />
+                          <SceneFact m={m} field="attack" />
+                        </div>}
+                        <SceneFact m={m} field="description" />
+                      </>
+                    ) : m.kind === "hack" ? (
+                      <div className="hack-facts">
+                        <SceneFact m={m} field="description" />
+                        <SceneFact m={m} field="defense" />
                       </div>
-                    ))}
+                    ) : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
                     {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
                         <div key={scene.revision + "/" + k}>
@@ -1415,8 +1396,25 @@ function Projection(
                         </div>
                       )
                     )}
+                    {m.kind === "enemy" && !!m.abilities?.length && (
+                      <div className="enemy-advantages">
+                        <h4>Vantagens {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
+                        {m.abilities.map((a, i) => <div key={i} className="enemy-advantage">
+                          <span className="advantage-icon"><UiIcon name="shield" /></span>
+                          <div><strong>{a.name || "Vantagem"}</strong><p>{a.effect}</p></div>
+                        </div>)}
+                      </div>
+                    )}
+                    {m.kind === "enemy" && m.ability && (
+                      <div className="enemy-special">
+                        <h4><UiIcon name="activity" /> Ações especiais {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
+                        <p>{m.ability}</p>
+                      </div>
+                    )}
                   </section>
                 ))}
+                </div>
+              )}
             </section>
           );
         })}
@@ -2358,13 +2356,10 @@ export default function Scenes(
                       ? {
                         ...v,
                         abilities: [
-                          ...v.abilities ??
-                            (v.ability
-                              ? [{ name: "", effect: v.ability }]
-                              : []),
-                          ...m.abilities ?? [],
+                          ...v.abilities ?? [],
+                          ...m.abilities ??
+                            (m.ability ? [{ name: "", effect: m.ability }] : []),
                         ],
-                        ability: "",
                       }
                       : {
                         ...v,
@@ -2663,8 +2658,9 @@ export default function Scenes(
                       className={"module-section " + kind + "-section"}
                     >
                       <h3>
-                        {headings[kind]} <span>{items.length}</span>
+                        {headings[kind]} <span>{items.length}{kind === "hack" ? (items.length === 1 ? " alvo" : " alvos") : ""}</span>
                       </h3>
+                      <div className={kind === "hack" ? "quickhack-targets quickhack-edit" : "scene-section-items"}>
                       {items.map((m) => (
                         <div key={m.id}>
                           <Configure
@@ -2768,6 +2764,12 @@ export default function Scenes(
                           />
                         </div>
                       ))}
+                      {kind === "hack" && <Button variant="ghost" className="quickhack-add" onClick={() => {
+                        const next = create("hack");
+                        patch({ modules: [...draft.modules, next] });
+                        focusModule(next.id);
+                      }}><UiIcon name="plus" /> Adicionar alvo</Button>}
+                      </div>
                     </section>
                   );
                 })}
