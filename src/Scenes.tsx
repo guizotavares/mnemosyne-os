@@ -1596,6 +1596,29 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
     {m.states.trace && <div className="net-workspace-trace"><LiveState field="trace" state={m.states.trace} send={change(m,"trace")}/></div>}
   </div>;
 }
+function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, editing = false }: {
+  module: Module;
+  roster: Roster;
+  busy: boolean;
+  error: string;
+  close: () => void;
+  patch: (value: Partial<Module>) => void;
+  submit: () => void;
+  editing?: boolean;
+}) {
+  return (
+    <Panel title={(editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
+      <form className="scene-form" onSubmit={e => { e.preventDefault(); submit(); }}>
+        <fieldset disabled={busy}>
+          <Configure liveAdd m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" className="accent">{editing ? "Salvar alterações" : "Adicionar à cena"}</button>
+        </fieldset>
+      </form>
+    </Panel>
+  );
+}
+
 export default function Scenes(
   { director, people, active, onDirty, destination, openNet, sheets, own }: {
     sheets: Store;
@@ -2398,35 +2421,15 @@ export default function Scenes(
                   ))}
                 </div>
                 {addition && active && (
-                  <Panel
-                    title={"Adicionar " + titles[addition.kind]}
-                    close={() => {
-                      if (!busy) add(undefined);
-                    }}
-                  >
-                    <form
-                      className="scene-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void addLive();
-                      }}
-                    >
-                      <fieldset disabled={busy}>
-                        <Configure
-                          liveAdd
-                          m={addition}
-                          roster={roster}
-                          people={roster.people}
-                          remove={() => add(undefined)}
-                          patch={(p) => add({ ...addition, ...p })}
-                        />
-                        {error && <p role="alert">{error}</p>}
-                        <button type="submit" className="accent">
-                          Adicionar à cena
-                        </button>
-                      </fieldset>
-                    </form>
-                  </Panel>
+                  <LiveModuleEditor
+                    module={addition}
+                    roster={roster}
+                    busy={busy}
+                    error={error}
+                    close={() => add(undefined)}
+                    patch={p => add(current => current ? { ...current, ...p } : current)}
+                    submit={() => void addLive()}
+                  />
                 )}
               </>
             )}
