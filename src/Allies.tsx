@@ -135,6 +135,7 @@ export function VehicleStatus(
       )}
       <Meter
         title="Blindagem perdida"
+        variant="shield"
         recent={recent?.("shield")}
         max={Number(shield.maximum ?? (shield.armored ? 6 : 3))}
         value={Number(shield.loss ?? 0)}
