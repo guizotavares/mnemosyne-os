@@ -15,6 +15,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -1778,7 +1779,20 @@ export default function Scenes(
     window.addEventListener("keydown", save);
     return () => window.removeEventListener("keydown", save);
   }, [active, mode]);
-  const seen = useRef(-1), sceneRef = useRef<number | undefined>(undefined);
+  const seen = useRef(-1), sceneRef = useRef<Scene | undefined>(undefined);
+  const sceneScroll = useRef<{ source: string; page: string; x: number; y: number; containers: { element: Element; top: number; left: number }[] }>();
+  const pageRef = useRef(destination.page);
+  pageRef.current = destination.page;
+  useLayoutEffect(() => {
+    if (!scene || !sceneScroll.current) return;
+    const saved = sceneScroll.current;
+    sceneScroll.current = undefined;
+    if (saved.source !== scene.source || saved.page !== destination.page) return;
+    window.scrollTo({ left: saved.x, top: saved.y, behavior: "instant" });
+    for (const { element, top, left } of saved.containers) {
+      if (element.isConnected) element.scrollTo({ top, left, behavior: "instant" });
+    }
+  }, [scene, destination.page]);
   const refresh = useCallback(async () => {
     try {
       const s = await rpc<Scene>("scene_snapshot");
@@ -1817,7 +1831,19 @@ export default function Scenes(
     }, ({ new: signal }) => {
       if (signal.seq > seen.current) {
         seen.current = signal.seq;
-        if (!director && signal.revision !== sceneRef.current) show(undefined);
+        if (!director && signal.revision !== sceneRef.current?.revision) {
+          // Clear the old projection immediately: its permissions may have changed.
+          // Restore scroll only after an authorized snapshot of the same scene arrives.
+          const source = sceneRef.current?.source;
+          if (source && !sceneScroll.current) {
+            const containers: { element: Element; top: number; left: number }[] = [];
+            for (let el = document.querySelector(".scenes"); el; el = el.parentElement) {
+              if (el.scrollTop || el.scrollLeft) containers.push({ element: el, top: el.scrollTop, left: el.scrollLeft });
+            }
+            sceneScroll.current = { source, page: pageRef.current, x: window.scrollX, y: window.scrollY, containers };
+          }
+          show(undefined);
+        }
         update();
       }
     }).subscribe((s) => {
@@ -1837,7 +1863,7 @@ export default function Scenes(
     };
   }, [active, refresh, reload, director]);
 
-  sceneRef.current = scene?.revision;
+  sceneRef.current = scene;
   useEffect(() => {
     if (!dirty) return;
     const before = (e: BeforeUnloadEvent) => {
