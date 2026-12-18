@@ -1438,7 +1438,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
       const h = window.visualViewport?.height ?? window.innerHeight;
       const nav = document.querySelector(".mesa-nav");
       const rect = nav?.getBoundingClientRect();
-      const bottom = rect && getComputedStyle(nav!).position === "fixed" && rect.top > el.getBoundingClientRect().top ? h - rect.top : 0;
+      const bottom = rect && getComputedStyle(nav!).position === "fixed" && rect.width > rect.height && rect.bottom >= h - 24 && rect.top > el.getBoundingClientRect().top ? Math.max(0, h - rect.top) : 0;
       el.style.height = Math.max(240,h - Math.max(0,el.getBoundingClientRect().top) - bottom - 8) + "px";
     };
     resize();
