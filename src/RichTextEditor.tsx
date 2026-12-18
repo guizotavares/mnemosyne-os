@@ -77,21 +77,21 @@ export function RichTextEditor({ value, onChange, onBlur, disabled = false, labe
   if (!editor) return null;
   const actions = [
     ["Negrito", "B", "bold", () => editor.chain().focus().toggleBold().run()],
-    ["Itálico", "I", "italic", () => editor.chain().focus().toggleItalic().run()],
+    ["Itálico", "𝑰", "italic", () => editor.chain().focus().toggleItalic().run()],
     ["Sublinhado", "U", "underline", () => editor.chain().focus().toggleUnderline().run()],
     ["Riscado", "S", "strike", () => editor.chain().focus().toggleStrike().run()],
     ["Marcadores", "•", "bulletList", () => editor.chain().focus().toggleBulletList().run()],
     ["Lista numerada", "1.", "orderedList", () => editor.chain().focus().toggleOrderedList().run()],
     ["Desfazer", "↶", "", () => editor.chain().focus().undo().run()],
     ["Refazer", "↷", "", () => editor.chain().focus().redo().run()],
-    ["Limpar formatação", "Tx", "", () => editor.chain().focus().unsetAllMarks().clearNodes().run()],
+    
   ] as const;
-  return <div className="rich-text-editor nodrag nowheel" onDoubleClick={e => e.stopPropagation()} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) e.stopPropagation(); }}>
+  return <div className="rich-text-editor nodrag nowheel" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) e.stopPropagation(); }}>
     {!disabled && <div className="rich-text-toolbar" role="toolbar" aria-label="Formatação">
       {actions.map(([name, glyph, mark, action]) => <button key={name} type="button"
         title={name} aria-label={name} aria-pressed={mark ? editor.isActive(mark) : undefined}
         data-mark={mark} onMouseDown={e => e.preventDefault()} onClick={action}>{glyph}</button>)}
     </div>}
-    <EditorContent editor={editor} />
+    <EditorContent editor={editor} onMouseDown={e => e.stopPropagation()} />
   </div>;
 }
