@@ -302,7 +302,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     gap: 8px;
     padding-right: calc(var(--gutter) + 230px);
   }
-  .workspace .topline .session-open { margin-left: auto; }
+  .workspace .topline .session-open { margin-left: 0; }
   .workspace .topline :is(.session-open,.work-toggle) { min-height: 36px; padding-block: 5px; }
 }
 @media (max-width:900px) {
@@ -666,3 +666,6 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .model-library .organize-model > summary, .model-library .archive-toggle { min-height: 32px; }
 .model-library .model-form label { display: grid; gap: .25rem; margin: 0; }
 .model-form > button { justify-self: start; }
+
+/* Keep save confirmation beside the left-aligned session commands. */
+.workspace .topline > .save-status { display: block; flex: none; white-space: nowrap; font-size: 12px; }
