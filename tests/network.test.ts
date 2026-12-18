@@ -2,6 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   cloneGraph,
+  defaultNodeColor,
+  DEFAULT_EDGE_COLOR,
+  LOCKED_NODE_COLOR,
+  nodeAccent,
+  types,
   type Point,
   point,
   searchNodes,
@@ -61,4 +66,38 @@ test("Duplicar rede preserva topologia e estilo sem reutilizar IDs ou permissõe
   assert.equal(copy.nodes[1].marks, undefined);
   copy.nodes[1].controls![0].label = "Outra trava";
   assert.equal(nodes[1].controls[0].label, "Trava");
+});
+
+
+test("Paleta NET restaura o padrão de cada tipo e preserva o estado bloqueado", () => {
+  for (const type of Object.keys(types) as Point["type"][]) {
+    const n = point(type, 0, 0);
+    assert.equal(n.color, defaultNodeColor(type));
+    const custom = { ...n, color: "#7dcb99" };
+    for (const access of ["entry", "hacked", "available"] as const) {
+      assert.equal(nodeAccent({ ...custom, access }), "#7dcb99");
+    }
+    assert.equal(nodeAccent({ ...custom, access: "locked" }), LOCKED_NODE_COLOR);
+    assert.equal(nodeAccent({ ...custom, access: "locked", visible: false }), "#7dcb99");
+    assert.equal(nodeAccent({ ...n, color: "url(foo)" }), defaultNodeColor(type));
+    assert.equal(custom.color, "#7dcb99");
+  }
+  assert.match(DEFAULT_EDGE_COLOR, /^#[0-9a-f]{6}$/);
+});
+
+test("Cores NET permanecem no JSON e em cópias sem alterar mecânicas", () => {
+  const entry = point("entry", 0, 0);
+  const ice: Point = { ...point("ice", 300, 0), color: "#729de5", health: 4, attack: "2", access: "locked", marks: { health: 2, alert: 1 } };
+  const edge = { id: crypto.randomUUID(), source: entry.id, target: ice.id, color: "#e5be68", label: "Ponte" };
+  const graph = { nodes: [entry, ice], edges: [edge] };
+  const serialized = JSON.parse(JSON.stringify(graph));
+  assert.deepEqual(serialized, graph);
+  const copy = cloneGraph(serialized);
+  assert.equal(copy.nodes[1].color, "#729de5");
+  assert.equal(copy.nodes[1].health, 4);
+  assert.equal(copy.nodes[1].attack, "2");
+  assert.equal(copy.nodes[1].marks, undefined);
+  assert.equal(copy.nodes[1].access, undefined);
+  assert.equal(copy.edges[0].color, "#e5be68");
+  assert.equal(graph.nodes[1].marks?.health, 2);
 });

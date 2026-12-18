@@ -16,7 +16,7 @@ export function paletteStyle(value?: string): CSSProperties {
   return { "--color": value, "--mnemosyne-accent": value } as CSSProperties;
 }
 
-export function ModulePalette({ value, defaultColor, onChange, onReset }: { value?: string; defaultColor: string; onChange: (color: string) => void; onReset?: () => void }) {
+export function ModulePalette({ value, defaultColor, onChange, onReset, label = "Alterar cor" }: { label?: string; value?: string; defaultColor: string; onChange: (color: string) => void; onReset?: () => void }) {
   const current = /^#[0-9a-f]{6}$/i.test(value ?? "") ? value!.toLowerCase() : defaultColor.toLowerCase();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
@@ -51,7 +51,7 @@ export function ModulePalette({ value, defaultColor, onChange, onReset }: { valu
     };
   }, [open]);
   return <>
-    <button ref={trigger} type="button" className="ui-icon-button mn-palette-trigger" aria-label="Alterar cor" title="Alterar cor"
+    <button ref={trigger} type="button" className="ui-icon-button mn-palette-trigger" aria-label={label} title={label}
       aria-expanded={open} aria-controls={open ? id : undefined} aria-haspopup="dialog"
       style={paletteStyle(current)} onClick={() => {
         if (open) { close(); return; }

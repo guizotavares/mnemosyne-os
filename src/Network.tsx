@@ -1,3 +1,4 @@
+import { ModulePalette } from "./ui/ModulePalette";
 import { Select } from "./ui/Select";
 import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
@@ -41,6 +42,9 @@ import {
   captions,
   type Category,
   clonePoint,
+  defaultNodeColor,
+  DEFAULT_EDGE_COLOR,
+  nodeAccent,
   organizeGraph,
   type Graph,
   type Link,
@@ -304,7 +308,7 @@ const Station = memo(
         className={"station " + (p.type === "ice" ? "black-ice " : "") +
           (origin ? "origin " : "") + (p.visible ? "" : "private")}
         style={{
-          "--node": p.visible && p.access === "locked" ? "#a0a1ac" : p.color,
+          "--node": nodeAccent(p),
         } as CSSProperties}
         title={[p.name, p.defense, plainRichText(notes(p))].filter(
           Boolean,
@@ -587,7 +591,7 @@ function Board(
     const edge = {
       source: a,
       target: b,
-      color: "#9785cb",
+      color: DEFAULT_EDGE_COLOR,
       label: "",
       id: crypto.randomUUID(),
     };
@@ -621,7 +625,7 @@ function Board(
         name: (from.name + " · Cópia").slice(0, 160),
       }
       : point(category, x, y);
-    update({ nodes: [...nodes, n], edges: connected && p ? [...edges, { id: crypto.randomUUID(), source: p.id, target: n.id, color: "#9785cb", label: "" }] : edges });
+    update({ nodes: [...nodes, n], edges: connected && p ? [...edges, { id: crypto.randomUUID(), source: p.id, target: n.id, color: DEFAULT_EDGE_COLOR, label: "" }] : edges });
     pick(n.id);
     link("");
     say("");
@@ -915,7 +919,7 @@ function Board(
                     aria-current={n.id === chosen}
                     onClick={() => { if (select(n.id) && !source) inspect(true); }}
                   >
-                    <span style={{ color: n.color }}>
+                    <span style={{ color: nodeAccent(n) }}>
                       {n.icon
                         ? <Icon value={n.icon} />
                         : <Glyph kind={n.type} />}
@@ -949,12 +953,12 @@ function Board(
             ? (
               <>
                 <div className="net-focus">
-                  <span className="net-focus-icon" style={{ "--node": p.color } as CSSProperties}>{editing ? <Picker value={p.icon} set={icon => changeNode(p.id, { icon })} /> : p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
+                  <span className="net-focus-icon" style={{ "--node": nodeAccent(p) } as CSSProperties}>{editing ? <Picker value={p.icon} set={icon => changeNode(p.id, { icon })} /> : p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
                   <div className="net-focus-title"><small>{types[p.type]}</small><strong title={p.name}>{p.name.trim() || "Sem título"}</strong></div>
-                  {editing && <input className="net-header-color" type="color" aria-label="Cor do nó" title="Cor do nó" value={p.color} onChange={ev => changeNode(p.id, { color: ev.target.value })} />}
                   <button type="button" onClick={() => center(p)}>
                     Localizar
                   </button>
+                  {editing && <ModulePalette key={p.id} label="Cor do nó" value={p.color} defaultColor={defaultNodeColor(p.type)} onChange={color => changeNode(p.id, { color })} />}
                 </div>
                 {editing
                   ? (
@@ -1033,7 +1037,7 @@ function Board(
                               if (select(next.id)) center(next);
                             }}
                           >
-                            <span className="net-connected-icon" style={{ color: next.color }}>{next.icon ? <Icon value={next.icon} /> : <Glyph kind={next.type} />}</span>
+                            <span className="net-connected-icon" style={{ color: nodeAccent(next) }}>{next.icon ? <Icon value={next.icon} /> : <Glyph kind={next.type} />}</span>
                             {next.name}
                             {l.label && <small>{l.label}</small>}
                           </button>
@@ -1056,7 +1060,7 @@ function Board(
             : e
             ? (
               <>
-                <div className="net-focus"><div className="net-focus-title"><small>Vínculo</small><strong>Conexão</strong></div></div>
+                <div className="net-focus"><div className="net-focus-title"><small>Vínculo</small><strong>Conexão</strong></div>{editing && <ModulePalette key={e.id} label="Cor da linha" value={e.color} defaultColor={DEFAULT_EDGE_COLOR} onChange={color => changeEdge({ color })} />}</div>
                 {[e.source, e.target].map((id) => (
                   <button
                     key={id}
@@ -1080,11 +1084,6 @@ function Board(
                             changeEdge({ label: ev.target.value })}
                         />
                       </label>
-                      <Color
-                        title="Cor da linha"
-                        value={e.color}
-                        set={(color) => changeEdge({ color })}
-                      />
                       <button type="button" onClick={() => void remove()}>
                         Desconectar
                       </button>
@@ -1097,25 +1096,6 @@ function Board(
         </div>
       </div>
     </div>
-  );
-}
-function Color(
-  { title, value, set }: {
-    title: string;
-    value: string;
-    set: (v: string) => void;
-  },
-) {
-  return (
-    <label className="net-color">
-      {title}
-      <input
-        aria-label={title}
-        type="color"
-        value={value}
-        onChange={(ev) => set(ev.target.value)}
-      />
-    </label>
   );
 }
 function NodeDetail(

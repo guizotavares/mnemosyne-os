@@ -51,7 +51,7 @@ export type WriteNode = (
   node: Point,
   update: { key: string; value: number },
 ) => Promise<void>;
-const hues = {
+const hues: Record<Category, string> = {
   entry: "#64dcc2",
   firewall: "#ffac69",
   ice: "#ff6077",
@@ -59,6 +59,19 @@ const hues = {
   file: "#d092f8",
   node: "#a78bfa",
 };
+export const DEFAULT_EDGE_COLOR = "#9785cb";
+export const LOCKED_NODE_COLOR = "#a0a1ac";
+
+export function defaultNodeColor(type: Category): string {
+  return hues[type];
+}
+
+// Access is mechanical; a custom identity must never mask a locked node.
+export function nodeAccent(n: Point): string {
+  if (n.visible && n.access === "locked") return LOCKED_NODE_COLOR;
+  return /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : defaultNodeColor(n.type);
+}
+
 export function point(type: Category, x: number, y: number): Point {
   return {
     id: crypto.randomUUID(),
@@ -66,7 +79,7 @@ export function point(type: Category, x: number, y: number): Point {
     name: types[type],
     x,
     y,
-    color: hues[type],
+    color: defaultNodeColor(type),
     visible: true,
   };
 }

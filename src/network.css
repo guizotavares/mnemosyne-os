@@ -243,8 +243,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-map .net-detail textarea { min-height: 85px; resize: vertical; }
 .net-map .net-detail input[type=range] { accent-color: var(--net-accent); }
-.net-map .net-detail .net-color { grid-template-columns: 1fr 52px; align-items: center; }
-.net-map .net-detail input[type=color] { padding: 4px; cursor: pointer; }
 .net-map .net-detail .sc-check { min-height: 44px; display: flex; align-items: center; }
 .net-detail details:not([open]) > summary { margin: 0; }
 .net-detail details[open] { display: grid; gap: 8px; }
@@ -847,7 +845,6 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .net-detail .sc-check { border: 0; background: transparent; padding-inline: 0; min-height: 32px; }
 .net-map .net-detail .net-node-appearance > summary { border: 0; background: transparent; padding-inline: 0; font-weight: 700; color: var(--net-muted); }
 .net-map .net-appearance-row { display: flex; align-items: center; gap: 12px; }
-.net-map .net-appearance-row .net-color { flex: 1; }
 .net-map .net-detail .net-node-actions .net-danger { color: #fb7185; }
 @media (pointer: coarse) {
   .net-map .net-detail .rich-text-toolbar button { min-width: 44px; min-height: 44px; }
@@ -859,7 +856,14 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .net-focus-icon .gi-panel { position: absolute; top: calc(100% + 6px); left: 0; right: auto; width: min(300px, 75vw); min-width: min(260px, 75vw); max-width: none; box-sizing: border-box; color: var(--ui-text); z-index: 30; }
 .net-map .net-focus-icon .gi-panel > * { min-width: 0; }
 .net-map .net-focus-icon .gi-panel input { width: 100%; }
-.net-map .net-detail .net-focus input.net-header-color { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 2px; border: 0; background: transparent; flex: none; }
+.net-map .net-detail .net-focus .mn-palette-trigger {
+  color: var(--mnemosyne-accent);
+  width: 32px; min-width: 32px; height: 36px; min-height: 36px;
+  padding: 0; display: grid; place-items: center; flex: none;
+}
+@media (pointer: coarse) {
+  .net-map .net-detail .net-focus .mn-palette-trigger { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+}
 .net-map:focus { outline: none; }
 
 .net-map .net-links .net-connected-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; width: 22px; height: 22px; border: 0; background: transparent; }
