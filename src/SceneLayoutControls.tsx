@@ -52,7 +52,7 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
     const source = e.currentTarget.closest(selector);
     const zone = zones.current.find(z => e.clientX >= z.rect.left && e.clientX <= z.rect.right && e.clientY >= z.rect.top && e.clientY <= z.rect.bottom);
     const target = zone?.target ?? document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(selector);
-    const group = scope === "family" ? ".scene-grid-custom" : "[data-layout-family]";
+    const group = ".scene-grid-custom";
     if (!source || !target || source === target ||
         source.closest(group) !== target.closest(group)) return null;
     const key = scope === "family" ? target.dataset.layoutFamily : target.dataset.layoutCard;
@@ -125,16 +125,13 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
   </button>;
 }
 
-export function LayoutToolbar({ columns, setColumns, apply, cancel, reset }: {
+export function LayoutToolbar({ apply, cancel, reset }: {
   columns: Columns; setColumns: (value: Columns) => void;
   apply: () => void; cancel: () => void; reset: () => void;
 }) {
   return <div className="scene-layout-toolbar" role="group" aria-label="Organização da cena">
     <div className="scene-layout-settings">
-      <label>Grade da cena <select value={columns} onChange={e => setColumns(Number(e.currentTarget.value) as Columns)}>
-        {[1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}
-      </select></label>
-      <small>Arraste os grupos ou cartões. Ajuste a largura de cada elemento.</small>
+      <small>Arraste os cartões para os lados ou para cima e para baixo.</small>
     </div>
     <div className="scene-layout-actions">
       <Button variant="ghost" onClick={reset}>Restaurar automático</Button>
