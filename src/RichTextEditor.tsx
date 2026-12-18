@@ -82,8 +82,8 @@ export function RichTextEditor({ value, onChange, onBlur, disabled = false, labe
     ["Riscado", "S", "strike", () => editor.chain().focus().toggleStrike().run()],
     ["Marcadores", "•", "bulletList", () => editor.chain().focus().toggleBulletList().run()],
     ["Lista numerada", "1.", "orderedList", () => editor.chain().focus().toggleOrderedList().run()],
-    ["Desfazer", "↶", "", () => editor.chain().focus().undo().run()],
-    ["Refazer", "↷", "", () => editor.chain().focus().redo().run()],
+    ["Desfazer", <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>, "", () => editor.chain().focus().undo().run()],
+    ["Refazer", <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h3"/></svg>, "", () => editor.chain().focus().redo().run()],
     
   ] as const;
   return <div className="rich-text-editor nodrag nowheel" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) e.stopPropagation(); }}>
