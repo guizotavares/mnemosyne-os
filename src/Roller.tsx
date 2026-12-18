@@ -888,7 +888,6 @@ export function Roller(
       time: Date.now(),
     });
     cast({ params: packet.params, previous: mine });
-    setManual("");
     fail("");
     inspect(null);
     try {
