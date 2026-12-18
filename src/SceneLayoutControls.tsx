@@ -23,6 +23,7 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
   const candidate = useRef<{key:string;side:DropSide}|null>(null);
   const zones = useRef<{target:HTMLElement;key:string;rect:DOMRect}[]>([]);
   const highlighted = useRef<HTMLElement | null>(null);
+  const rowMarker = useRef<HTMLElement | null>(null);
   const preview = useRef<HTMLElement | null>(null);
   const origin = useRef<HTMLElement | null>(null);
   const clearPreview = () => {
@@ -38,10 +39,12 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
     }
   };
   const clearTarget = () => {
+    rowMarker.current?.remove(); rowMarker.current = null;
     highlighted.current?.removeAttribute("data-layout-drop");
     highlighted.current = null;
   };
   useEffect(() => () => {
+    rowMarker.current?.remove();
     highlighted.current?.removeAttribute("data-layout-drop");
     preview.current?.remove();
     origin.current?.removeAttribute("data-layout-dragging");
@@ -50,7 +53,7 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
   function targetAt(e: PointerEvent<HTMLButtonElement>) {
     const selector = scope === "family" ? "[data-layout-family]" : "[data-layout-card]";
     const source = e.currentTarget.closest(selector);
-    const zone = zones.current.filter(z => e.clientX >= z.rect.left - 24 && e.clientX <= z.rect.right + 24 && e.clientY >= z.rect.top - 18 && e.clientY <= z.rect.bottom + 18).sort((a,b) => { const distance = (r:DOMRect) => Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom)); return distance(a.rect)-distance(b.rect); })[0];
+    const zone = zones.current.filter(z => e.clientX >= z.rect.left - 24 && e.clientX <= z.rect.right + 24 && e.clientY >= z.rect.top - 64 && e.clientY <= z.rect.bottom + 18).sort((a,b) => { const distance = (r:DOMRect) => Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom)); return distance(a.rect)-distance(b.rect); })[0];
     const target = zone?.target;
     const group = ".scene-grid-custom";
     if (!source || !target || source === target ||
@@ -60,8 +63,8 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
     const x = (e.clientX - rect.left) / Math.max(1, rect.width);
     const y = (e.clientY - rect.top) / Math.max(1, rect.height);
     const previous = candidate.current?.key === key ? candidate.current.side : undefined;
-    const edge = Math.min(0.18, 28 / Math.max(1, rect.height));
-    const side: DropSide = x < .28 ? "left" : x > .72 ? "right" : y < edge ? "above" : y > 1-edge ? "below" : previous ?? (x < .5 ? "left" : "right");
+    const edge = Math.min(0.32, 48 / Math.max(1, rect.height));
+    const side: DropSide = y < 0 ? "above" : y > 1 ? "below" : y < edge && x >= .15 && x <= .85 ? "above" : x < .28 ? "left" : x > .72 ? "right" : y > 1-edge ? "below" : previous ?? (x < .5 ? "left" : "right");
     return key && order.includes(key) ? { target, key, side } : null;
   }
   return <button type="button" className="scene-layout-grip" aria-label={"Mover " + label}
@@ -101,6 +104,19 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
       clearTarget();
       if (match) {
         match.target.setAttribute("data-layout-drop", match.side);
+        if (match.side === "above" || match.side === "below") {
+          const root = match.target.closest(".scene-grid-custom");
+          const zone = zones.current.find(z => z.key === match.key);
+          if (root && zone) {
+            const bounds = root.getBoundingClientRect();
+            const row = zones.current.filter(z => Math.abs(z.rect.top - zone.rect.top) < 12);
+            const edge = match.side === "above" ? Math.min(...row.map(z=>z.rect.top)) : Math.max(...row.map(z=>z.rect.bottom));
+            const marker = document.createElement("div");
+            marker.setAttribute("aria-hidden","true");
+            Object.assign(marker.style,{position:"fixed",pointerEvents:"none",zIndex:"2147483646",left:bounds.left+"px",top:edge+"px",width:bounds.width+"px",height:"3px",background:"var(--ui-accent,#a58be8)"});
+            document.body.append(marker); rowMarker.current=marker;
+          }
+        }
         highlighted.current = match.target;
       }
       hover?.(match?.key, match?.side);
