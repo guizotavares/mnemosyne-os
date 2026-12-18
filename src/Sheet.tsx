@@ -266,7 +266,11 @@ export function Sheet(
         set={(v) => put(k, { ...store.rows(id)[k] as Card, icon: v })}
       />
     );
-    const identity = (name: string) => <div className="record-form-identity wide">{icon}{c("name", name)}</div>;
+    const identity = (name: string) => {
+      const titles: Record<string, string> = { contact: "do aliado", companion: "do companheiro", melee: "da arma branca", weapon: "da arma", item: "do item", condition: "da condição", advantage: "da vantagem", experience: "da experiência", implant: "do implante" };
+      const label = "Nome " + (titles[type] ?? (name === "Nome" ? "do registro" : "de " + name.toLocaleLowerCase()));
+      return <div className="record-form-identity wide">{icon}<label><input aria-label={label} placeholder={label + "…"} maxLength={20000} readOnly={!editable} value={String(record?.name ?? initial[type]?.name ?? "")} onBlur={() => void store.flush(id + "/" + k)} onChange={e => put(k, { ...store.rows(id)[k] as Card, name: e.target.value }, 450)} /></label></div>;
+    };
     switch (type) {
       case "contact":
       case "companion":
