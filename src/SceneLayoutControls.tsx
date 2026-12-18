@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PointerEvent } from "react";
 import { Button } from "./ui/Button";
-import type { Columns } from "./sceneLayout";
+import type { Columns, DropSide } from "./sceneLayout";
 
 export function LayoutWidth({ label, value, max, onChange }: {
   label: string; value: Columns; max: Columns; onChange: (value: Columns) => void;
@@ -17,7 +17,7 @@ export function LayoutWidth({ label, value, max, onChange }: {
 // keep their normal behavior; card drops are constrained to their own family.
 export function LayoutGrip({ id, label, scope, order, move }: {
   id: string; label: string; scope: "family" | "card"; order: string[];
-  move: (target: string) => void;
+  move: (target: string, side: DropSide) => void;
 }) {
   const highlighted = useRef<HTMLElement | null>(null);
   const preview = useRef<HTMLElement | null>(null);
@@ -52,7 +52,11 @@ export function LayoutGrip({ id, label, scope, order, move }: {
     if (!source || !target || source === target ||
         source.closest(group) !== target.closest(group)) return null;
     const key = scope === "family" ? target.dataset.layoutFamily : target.dataset.layoutCard;
-    return key && order.includes(key) ? { target, key } : null;
+    const rect = target.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const y = (e.clientY - rect.top) / Math.max(1, rect.height);
+    const side: DropSide = y < .22 ? "above" : y > .78 ? "below" : x < .5 ? "left" : "right";
+    return key && order.includes(key) ? { target, key, side } : null;
   }
   return <button type="button" className="scene-layout-grip" aria-label={"Mover " + label}
     title="Arraste ou use as setas para mover"
@@ -83,10 +87,10 @@ export function LayoutGrip({ id, label, scope, order, move }: {
       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
       positionPreview(e.clientX, e.clientY);
       const match = targetAt(e);
-      if (highlighted.current === match?.target) return;
+      if (highlighted.current === match?.target && match?.target.dataset.layoutDrop === match?.side) return;
       clearTarget();
       if (match) {
-        match.target.setAttribute("data-layout-drop", "true");
+        match.target.setAttribute("data-layout-drop", match.side);
         highlighted.current = match.target;
       }
     }}
@@ -95,7 +99,7 @@ export function LayoutGrip({ id, label, scope, order, move }: {
       const match = targetAt(e);
       finish();
       e.currentTarget.releasePointerCapture(e.pointerId);
-      if (match) move(match.key);
+      if (match) move(match.key, match.side);
     }}
     onPointerCancel={finish} onLostPointerCapture={finish}
     onKeyDown={e => {
@@ -104,7 +108,7 @@ export function LayoutGrip({ id, label, scope, order, move }: {
       if (!delta) return;
       e.preventDefault();
       const target = order[order.indexOf(id) + delta];
-      if (target) move(target);
+      if (target) move(target, e.key === "ArrowUp" ? "above" : e.key === "ArrowDown" ? "below" : e.key === "ArrowLeft" ? "left" : "right");
     }}>
     <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
       {[4, 9, 14].flatMap(y => [6, 12].map(x => <circle key={x + "/" + y} cx={x} cy={y} r="1.4" />))}
