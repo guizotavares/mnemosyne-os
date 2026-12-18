@@ -64,9 +64,9 @@ export function Select({ className = "", children, ...props }: ComponentPropsWit
   useEffect(() => { if (open) menu.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" }); }, [open, active]);
   const portal = trigger.current?.closest("dialog") ?? document.body;
   return <span className={`ui-select-wrap ${className}`.trim()}>
-    <select {...props} ref={native} className="ui-select-native" tabIndex={-1} aria-hidden="true" onInvalid={() => trigger.current?.focus()}>{children}</select>
-    <button ref={trigger} type="button" className="ui-select-trigger" disabled={props.disabled} role="combobox" aria-label={props["aria-label"] ?? (typeof selected?.label === "string" ? selected.label : "Selecionar")} aria-expanded={open} aria-controls={open ? id : undefined} aria-activedescendant={open && active >= 0 ? id + "-" + active : undefined}
-      onClick={() => open ? close() : show()}
+    <select {...props} ref={native} id={id + "-native"} className="ui-select-native" tabIndex={-1} aria-hidden="true" onInvalid={() => trigger.current?.focus()}>{children}</select>
+    <button ref={trigger} type="button" onPointerDown={e => e.stopPropagation()} className="ui-select-trigger" disabled={props.disabled} role="combobox" aria-label={props["aria-label"] ?? (typeof selected?.label === "string" ? selected.label : "Selecionar")} aria-expanded={open} aria-controls={open ? id : undefined} aria-activedescendant={open && active >= 0 ? id + "-" + active : undefined}
+      onClick={e => { e.preventDefault(); open ? close() : show(); }}
       onKeyDown={e => {
         if (e.key === "Tab") { close(); return; }
         if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); close(true); return; }
