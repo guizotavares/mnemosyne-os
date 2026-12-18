@@ -981,6 +981,7 @@ body:has(.drawer[open]) {
 }
 .loadbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   margin: 14px 0 8px;
 }
@@ -991,8 +992,8 @@ body:has(.drawer[open]) {
   border: 1px solid #76648b;
 }
 .loadbar .safe {
-  background: #70578e;
-  border-color: var(--violet);
+  background: color-mix(in srgb,var(--positive) 48%,#291f36);
+  border-color: var(--positive);
 }
 .loadbar .excess {
   background: #852543;
