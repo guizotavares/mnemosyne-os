@@ -252,19 +252,21 @@ export function Sheet(
         set={(v) => put(k, { ...store.rows(id)[k] as Card, icon: v })}
       />
     );
-    const identity = (name: string) => <div className="record-form-identity wide">{c("name", name)}{icon}</div>;
+    const identity = (name: string) => <div className="record-form-identity wide">{icon}{c("name", name)}</div>;
     switch (type) {
       case "contact":
       case "companion":
         return (
           <>
             {identity("Nome")}
+            <h3 className="record-form-section wide">Relações</h3>
             {c("bond", "Vínculo", "longWide")}
             {c("aid", "Auxílio", "longWide")}
             {c("flaw", "Defeito", "longWide")}
             {type === "companion" && (
               <>
                 {c("specialty", "Especialização", "longWide")}
+                <h3 className="record-form-section wide">Atributos</h3>
                 <Traits
                   data={record ?? baseTraits}
                   set={editable
@@ -288,6 +290,7 @@ export function Sheet(
         return (
           <>
             {identity("Arma branca")}
+            <h3 className="record-form-section wide">Propriedades</h3>
             {c("effect", "Descrição", "longWide")}
             <Mods
               value={String(record?.mods ?? "")}
@@ -301,6 +304,7 @@ export function Sheet(
         return (
           <>
             {identity("Arma")}
+            <h3 className="record-form-section wide">Desempenho</h3>
             {ranges(k)}
             {c("factory", "Anotações", "long")}
             <Mods
@@ -309,6 +313,7 @@ export function Sheet(
                 ? (v) => put(k, { ...store.rows(id)[k] as Card, mods: v }, 300)
                 : undefined}
             />
+            <h3 className="record-form-section wide">Munição</h3>
             {c("reserve", "Reserva", "num")}
             {c("unit", "Unidade", ["Pentes", "Unidades"])}
             {c("loaded", "Pente carregado", "check")}
@@ -318,6 +323,7 @@ export function Sheet(
         return (
           <>
             {identity("Item")}
+            <h3 className="record-form-section wide">Inventário</h3>
             {c("quantity", "Quantidade", "num")}
             {c("stored", "Guardado", "check")}
             {c("effect", "Efeito / Melhorias / Capacidade", "long")}
@@ -327,6 +333,7 @@ export function Sheet(
         return (
           <>
             {identity("Condição")}
+            <h3 className="record-form-section wide">Efeito</h3>
             {c("effect", "Penalidade / Efeito")}
             {c("active", "Ativa", "check")}
           </>
@@ -335,6 +342,7 @@ export function Sheet(
         return (
           <>
             {identity("Vantagem")}
+            <h3 className="record-form-section wide">Aparência</h3>
             <div className="wide palette">
               Cor da vantagem{" "}
               {Object.entries(colors).map(([name, color]) => (
@@ -352,6 +360,7 @@ export function Sheet(
                 </button>
               ))}
             </div>
+            <h3 className="record-form-section wide">Mecânica</h3>
             {c("effect", "Efeito / Custo / Momento / Frequência", "long")}
           </>
         );
@@ -359,6 +368,7 @@ export function Sheet(
         return (
           <>
             {identity("Experiência")}
+            <h3 className="record-form-section wide">Classificação</h3>
             {c("type", "Tipo", [
               "Conquista",
               "Cicatriz",
@@ -373,6 +383,7 @@ export function Sheet(
         return (
           <>
             {identity("Implante")}
+            <h3 className="record-form-section wide">Especificações</h3>
             {c("category", "Categoria", categories)}
             {c("charge", "Carga resultante", "num")}
             <div className="record-form-flags wide"><label className="check">
@@ -399,6 +410,7 @@ export function Sheet(
             )}
             {c("damaged", "Avaria", "check")}</div>
 
+            <h3 className="record-form-section wide">Funcionamento</h3>
             {c("effect", "Efeito original / Frequência", "long")}
 
             {c("mods", "Melhorias instaladas", "long")}
@@ -408,6 +420,7 @@ export function Sheet(
         return (
           <>
             {identity("Nome")}
+            <h3 className="record-form-section wide">Propriedades</h3>
             {c("effect", "Observações", "long")}
             {c("mods", "Modificações", "long")}
           </>
@@ -416,6 +429,7 @@ export function Sheet(
         return (
           <>
             {identity("Modelo")}
+            <h3 className="record-form-section wide">Propriedades</h3>
 
             {c("effect", "Efeito", "long")}
             {c("mods", "Modificações", "long")}
@@ -753,15 +767,15 @@ export function Sheet(
     vehicle: [
       "Veículo",
       <Fragment key="vehicle">
-        {editable && (
+        <div className="record-form-identity wide">{editable && (
           <Picker
             value={f.vehicleIcon}
             set={(v) => put("vehicleIcon", v)}
           />
         )}
-        {field("vehicle", "Nome do veículo")}
+        {field("vehicle", "Nome do veículo")}</div>
+        <h3 className="record-form-section wide">Especificações</h3>
         {field("vehicleType", "Tipo(s)")}
-        {field("vehicleMods", "Modificações", "long")}
         {field("vehicleCapacity", "Capacidade")}
         {cap(
           "speed",
@@ -778,6 +792,8 @@ export function Sheet(
           99,
           Math.max(1, loss),
         )}
+        <h3 className="record-form-section wide">Modificações</h3>
+        {field("vehicleMods", "Modificações", "long")}
         {num("speed") > 3 && (
           <p>
             Velocidade anterior preservada até você escolher um valor de 1 a 3.
@@ -1111,7 +1127,7 @@ export function Sheet(
       </div>
       {panel && (
         <Panel title={panels[panel]?.[0] ?? labels[type]} close={close} className="sheet-drawer">
-          <div className={"formgrid" + (panel.includes(":") ? " record-form" : "")}>
+          <div className={"formgrid" + ((panel.includes(":") || ["armor","deck","vehicle"].includes(panel)) ? " record-form" : "")}>
             {panels[panel]?.[1] ?? card(panel)}
           </div>
           {store.edits.size > 0 && (
