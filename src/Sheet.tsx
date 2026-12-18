@@ -883,8 +883,8 @@ export function Sheet(
               <UiIcon name="settings" /> Limites dos recursos
             </Button>
           )}
+          <div className="resource-column">
           {res("breath", "Fôlego perdido", "red")}
-          {res("adrenaline", "Adrenalina", "yellow")}
           {res(
             "instability",
             "Instabilidade",
@@ -893,7 +893,6 @@ export function Sheet(
               ? "Excedente +" + (num("instability") - limit)
               : (12 - limit) + " riscados · Limite neural",
           )}
-          {res("hero", "Protagonismo")}
       <section className="ailments resource-conditions">
         <div className="condition-heading"><h3>Condições</h3>{editable && <button className="condition-add" type="button" onClick={() => show("conditions")}><UiIcon name="plus" /> Adicionar</button>}</div>
         <div className="condition-list">
@@ -916,12 +915,16 @@ export function Sheet(
         {!active.length && <small>Nenhuma ativa</small>}
         </div>
       </section>
+          </div>
+          <div className="resource-column">
+          {res("adrenaline", "Adrenalina", "yellow")}
+          {res("hero", "Protagonismo")}
           <Chambers
             recent={latest("bullets")}
             value={num("bullets")}
             change={change("bullets")}
           />
-
+          </div>
         </div>
       </section>
       <nav aria-label="Seções da ficha">
