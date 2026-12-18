@@ -73,6 +73,6 @@ export function ModulePalette({ value, defaultColor, onChange, onReset, label = 
         <input type="color" aria-label="Cor personalizada" value={current} onChange={e => onChange(e.target.value)} />
       </label>
       <button type="button" onClick={() => { if (onReset) onReset(); else onChange(defaultColor); close(); }} className="mn-palette-reset">Restaurar padrão</button>
-    </div>, document.body)}
+    </div>, trigger.current?.closest('dialog') ?? document.body)}
   </>;
 }
