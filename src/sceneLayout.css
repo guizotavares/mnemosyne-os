@@ -14,9 +14,7 @@
 .scene-layout-settings, .scene-layout-actions {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
 }
-.scene-layout-settings label { display: flex; align-items: center; gap: 8px; margin: 0; }
 .scene-layout-settings small { color: var(--ui-text-muted); }
-.scene-layout-toolbar select { width: auto; min-width: 56px; }
 .scene-layout-family-controls, .scene-layout-card-controls {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   gap: 6px; min-width: 0; padding: 4px;
@@ -30,7 +28,6 @@
   background: var(--ui-surface-raised); color: var(--ui-accent);
 }
 .scene-layout-grip:active { cursor: grabbing; }
-.scene-layout-width { width: auto; min-width: 0; max-width: 100%; font-size: 12px; }
 .scene-grid-custom [data-layout-drop] { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 
 /* Resolve widths against the scene's actual available space, not the viewport. */
@@ -78,7 +75,6 @@
 }
 .scene-layout-grip { background: transparent; border: 1px solid var(--ui-border); }
 .scene-layout-grip:hover, .scene-layout-grip:focus-visible { border-color: var(--ui-accent); background: var(--ui-surface-raised); }
-.scene-layout-width, .scene-layout-toolbar select {
   min-height: var(--ui-control-height);
   padding: 4px 6px; background: var(--ui-surface-input); color: var(--ui-text);
   border: 1px solid var(--ui-border-control); border-radius: var(--ui-radius-control);
@@ -104,3 +100,20 @@
 .scene-layout-preview strong { font-size: 16px; }
 .scene-grid-custom [data-layout-dragging] { opacity: .45; }
 .scene-grid-custom [data-layout-drop] { outline: 2px dashed var(--ui-accent); outline-offset: 3px; }
+
+/* Flat blocks share one six-track grid; inner cards never create implicit tracks. */
+.scene-grid-custom > .scene-flat-block { min-width:0; display:block; }
+.scene-grid-custom > .scene-flat-block > :is(.scene-section-items,.quickhack-targets) { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; }
+.scene-grid-custom > .scene-flat-block .scene-card { grid-column:1/-1; min-width:0; }
+.scene-flat-divider { min-width:0; padding:8px 0; }
+.scene-flat-divider h3 { margin:0; overflow-wrap:anywhere; }
+.scene-flat-divider input { min-width:0; width:min(320px,100%); }
+.scene-grid-custom [data-layout-drop] { outline:none; }
+.scene-grid-custom [data-layout-drop="left"] { box-shadow:-3px 0 var(--ui-accent); }
+.scene-grid-custom [data-layout-drop="right"] { box-shadow:3px 0 var(--ui-accent); }
+.scene-grid-custom [data-layout-drop="above"] { box-shadow:0 -3px var(--ui-accent); }
+.scene-grid-custom [data-layout-drop="below"] { box-shadow:0 3px var(--ui-accent); }
+@container scene-projection (max-width:720px) {
+  .projection .scene-grid-custom { grid-template-columns:minmax(0,1fr) !important; }
+  .scene-grid-custom > :is(.scene-flat-block,.scene-flat-divider) { grid-column:1/-1 !important; grid-row:auto !important; }
+}
