@@ -809,7 +809,7 @@ export function Sheet(
   const latest = (field: string) => store.recent.get(id + "/" + field);
   const res = (k: string, t: string, tint = "", note?: string) => (
     <Meter
-      variant={k === "adrenaline" ? "lightning" : "default"}
+      variant={k === "adrenaline" ? "lightning" : k === "hero" ? "sparkle" : "default"}
       title={t}
       value={num(k)}
       max={k === "instability" ? 12 : num(k + "Max")}
