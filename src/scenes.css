@@ -1120,14 +1120,8 @@
 .scene-toolbar { justify-content: flex-end; }
 .scene-toolbar-create { padding-right: var(--ui-space-3); border-right: 1px solid var(--ui-border); }
 .scene-toolbar-nav { justify-content: flex-end; }
-.scene-toolbar-create .scene-improvise {
-  background-color: var(--ui-accent);
-  border-color: transparent;
-  color: var(--ui-accent-ink);
-  font-weight: 600;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23181622' stroke-width='2' width='14' height='14'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
-.scene-toolbar-create .scene-improvise option { background: var(--ui-surface); color: var(--ui-text); }
+.scene-toolbar-create .scene-improvise { width: auto; flex: 0 0 auto; }
+.scene-toolbar-create .scene-improvise > .ui-select-trigger { width: auto; min-width: 156px; }
 .ui-scene-card .module-edit .ui-field,
 .scene-basics .ui-field {
   font: 500 13px/1.4 var(--ui-font);
@@ -1202,7 +1196,7 @@
   .scene-toolbar { width: 100%; justify-content: flex-start; }
   .scene-toolbar-create,.scene-toolbar-nav { width: 100%; justify-content: flex-start; }
   .scene-toolbar-create { border-right: 0; padding: 0 0 var(--ui-space-2); border-bottom: 1px solid var(--ui-border); }
-  .scene-toolbar-create .scene-improvise { width: 100%; }
+  .scene-toolbar-create .scene-improvise { width: auto; }
   .scene-toolbar-create .ui-button,.scene-toolbar-nav .ui-button { flex: 1 1 auto; }
   .ui-scene-card .module-heading { grid-template-columns: minmax(0,1fr) auto; }
   .ui-scene-card .module-heading .audience { grid-column: 1/-1; justify-self: start; min-height: var(--ui-control-height); }
