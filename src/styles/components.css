@@ -210,7 +210,7 @@ body .workspace .sheet :is(.modlines,.ally-score,.record,.sheetbox) {
   border-radius: var(--ui-radius-card);
 }
 body .workspace .sheet .check input[type=checkbox] {
-  border-radius: 3px;
+  border-radius: var(--ui-radius-control);
 }
 body .workspace .sheet .track button { border-radius: 0; }
 
@@ -228,9 +228,9 @@ body .workspace label input[type=checkbox] {
   flex: 0 0 17px;
   padding: 0;
   margin: 0;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-control);
 }
-body .workspace .sheet .check input[type=checkbox] { border-radius: 4px; }
+body .workspace .sheet .check input[type=checkbox] { border-radius: var(--ui-radius-control); }
 body .workspace label input[type=checkbox]:checked::after {
   position: absolute;
   inset: 0;
@@ -248,6 +248,6 @@ body .workspace .net-map .net-detail :is(label:has(> input[type=checkbox]),detai
 html, body, body * { scrollbar-width: thin; scrollbar-color: #51465f transparent; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #51465f; border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: #51465f; border-radius: var(--ui-radius-control); }
 ::-webkit-scrollbar-thumb:hover { background: #78668e; }
 ::-webkit-scrollbar-corner { background: transparent; }
