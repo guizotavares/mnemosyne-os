@@ -1566,7 +1566,7 @@ body:has(.drawer[open]) {
 .sheet .resource-conditions .condition-copy { flex: 1; }
 .sheet .resource-conditions .condition-remove { padding-left: 0; }
 .sheet .resource-conditions .condition-icon { flex-basis: 20px; }
-.sheet .resources > .chambers { grid-column: auto; align-self: stretch; }
+.sheet .resources > .chambers { grid-column: auto; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
 .sheet .resources > .resource-conditions { align-self: stretch; }
 @media (max-width: 560px) { .sheet .resources > .resource-conditions, .sheet .resources > .chambers { grid-column: 1/-1; } }
 
@@ -1643,11 +1643,10 @@ body:has(.drawer[open]) {
 
 
 /* Keep paired resources aligned; center the roulette within its own card. */
-.sheet .resources > .chambers { display: flex; flex-direction: column; justify-content: center; }
 .sheet .resources > .chambers > div:first-child { margin-bottom: auto; }
 .sheet .resources > .chambers > .call { margin-bottom: auto; }
 
-.sheet .breath-reminders { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
+.sheet .breath-reminders { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-3); margin-top: var(--ui-space-2); }
 .sheet :is(.breath-reminders > span,.neural-options .check) { font: 400 var(--ui-font-secondary-size)/1.4 var(--ui-font); min-height: 28px; padding: 4px 0; }
 .sheet .breath-reminders > span { display: flex; align-items: center; color: var(--ui-text); }
 @media (pointer: coarse) { .sheet :is(.breath-reminders > span,.neural-options .check) { min-height: 44px; } }
