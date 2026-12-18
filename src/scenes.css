@@ -1325,6 +1325,7 @@
 .ability-fields { display: grid; gap: 8px; padding: 8px; }
 .enemy-special-editor { padding-top: 8px; border-top: 1px solid var(--ui-border); }
 
+.scene-grid-compact .quickhack-targets { container: quickhack-list / inline-size; }
 .quickhack-targets {
   display: grid; grid-template-columns: minmax(0,1fr); min-width: 0;
   border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card);
@@ -1518,6 +1519,29 @@
 .module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 700 18px/1.2 Oswald, sans-serif; }
 .quickhack-targets .hack-description { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
 .quickhack-targets .hack-defense .fact-defense { padding: 4px 8px; }
+
+/* Director cards respond to their lane width, not the viewport. */
+@container quickhack-list (max-width: 620px) {
+  .scene-grid-compact .module-section .quickhack-targets .scene-card.hack {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    align-items: center;
+  }
+  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name {
+    grid-column: 1/-1; grid-row: auto; flex-wrap: wrap;
+  }
+  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) {
+    flex: 1 1 120px;
+  }
+  .scene-grid-compact .quickhack-targets .scene-card.hack .hack-defense,
+  .scene-grid-compact .quickhack-targets .scene-card.hack > div:has(> .live-control) {
+    grid-column: auto; grid-row: auto; min-width: 0;
+  }
+}
+@container quickhack-list (max-width: 260px) {
+  .scene-grid-compact .module-section .quickhack-targets .scene-card.hack {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
 
 /* Enemy breath: angular resource blocks, matching the original sheet. */
 .ui-scene-card.enemy .meter.red:not(.compact) { border-radius: 0; }
