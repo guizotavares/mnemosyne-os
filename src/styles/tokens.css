@@ -21,6 +21,10 @@
   --ui-font-body-size: 14px;
   --ui-font-label-size: 12px;
   --ui-font-module-size: 18px;
+  --ui-font-resource-size: 16px;
+  --ui-font-secondary-size: 13px;
+  --ui-font-caption-size: 11px;
+  --ui-font-numeric: "IBM Plex Mono", monospace;
   --ui-font-section-size: clamp(18px, 1.5vw, 21px);
   --ui-line-body: 1.5;
   --ui-line-heading: 1.25;
