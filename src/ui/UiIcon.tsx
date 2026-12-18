@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
-type Name = "keyboard" | "activity" | "download" | "backup" | "chevron" | "expand" | "logout" | "settings" | "pencil" | "shield" | "trash" | "plus" | "copy" | "arrow-right" | "eye" | "eye-off" | "network" | "check" | "zap" | "lock" | "unlock";
+type Name = "keyboard" | "activity" | "download" | "backup" | "chevron" | "expand" | "logout" | "settings" | "pencil" | "shield" | "trash" | "plus" | "copy" | "arrow-right" | "eye" | "eye-off" | "network" | "check" | "zap" | "lock" | "unlock" | "car-front";
 const paths: Record<Name, ReactNode> = {
+  "car-front": <><path d="M5 11 7 5h10l2 6M4 11h16v8H4zM4 16h16M7 19v2m10-2v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
   zap: <path d="m13 2-9 12h7l-1 8 10-12h-7z"/>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></>,
