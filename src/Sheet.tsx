@@ -1027,17 +1027,19 @@ export function Sheet(
           <div className="inventory-vehicle">
             {vehicle
               ? (
-                <section className={"sheetbox" + (str("vehicleColor") ? " vehicle-colored" : "")} style={{ "--accent": /^#[0-9a-f]{6}$/i.test(str("vehicleColor")) ? str("vehicleColor") : "#bf9bff" } as React.CSSProperties}>
+                <section className={"sheetbox" + (str("vehicleColor") ? " vehicle-colored" : "")} style={{ "--accent": /^#[0-9a-f]{6}$/i.test(str("vehicleColor")) ? str("vehicleColor") : "#f5a66b" } as React.CSSProperties}>
                   <h3>
                     <Icon value={f.vehicleIcon} />
-                    {str("vehicle") || "Veículo"}
-                    {editable && <ModulePalette value={str("vehicleColor")} defaultColor="#bf9bff" onChange={color => put("vehicleColor", color)} onReset={() => put("vehicleColor", "")} />}
+                    <span className="vehicle-name">{str("vehicle") || "Veículo"}</span>
+                    <div className="record-color-actions">
+                    {editable && <ModulePalette value={str("vehicleColor")} defaultColor="#f5a66b" onChange={color => put("vehicleColor", color)} onReset={() => put("vehicleColor", "")} />}
                     {editable && (
                       <Pencil
                         label="Editar veículo"
                         edit={() => show("vehicle")}
                       />
                     )}
+                    </div>
                   </h3>
                   <p>
                     {[
