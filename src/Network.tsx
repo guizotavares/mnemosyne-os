@@ -739,8 +739,8 @@ function Board(
       <div className="net-toolbar">
         <div className="net-toolbar-main">
           <div className="net-switch" role="group" aria-label="Visualização da rede">
-            <button type="button" aria-pressed={mode === "map"} onClick={() => { display("map"); inspect(false); }}>Mapa</button>
-            <button type="button" aria-pressed={mode === "list"} onClick={() => { display("list"); inspect(false); }}>Lista <span>{nodes.length}</span></button>
+            <button type="button" className="net-icon-button" aria-label="Mapa" title="Mapa" aria-pressed={mode === "map"} onClick={() => { display("map"); inspect(false); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></button>
+            <button type="button" className="net-icon-button" aria-label={`Lista de nós (${nodes.length})`} title={`Lista de nós (${nodes.length})`} aria-pressed={mode === "list"} onClick={() => { display("list"); inspect(false); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg></button>
           </div>
           <div className="net-toolbar-actions">
             <button type="button" className="net-detail-toggle" aria-expanded={!collapsed} aria-controls={mapId + "-detail"} aria-label={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} title={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} onClick={() => collapse(v => !v)}>
@@ -755,8 +755,8 @@ function Board(
                 {locked ? "Leitura" : "Edição"}
               </button>
             )}
-            <button type="button" className="net-expand" onClick={() => { inspect(false); expand(!expanded); }}>
-              {modify ? "Voltar à cena" : expanded ? "Sair da tela cheia" : "Ampliar"}
+            <button type="button" className="net-expand net-icon-button" aria-label={modify ? "Voltar à cena" : expanded ? "Sair da tela cheia" : "Ampliar"} title={modify ? "Voltar à cena" : expanded ? "Sair da tela cheia" : "Ampliar"} onClick={() => { inspect(false); expand(!expanded); }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded ? "M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6" : "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"}/></svg>
             </button>
           </div>
         </div>
