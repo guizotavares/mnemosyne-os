@@ -56,3 +56,25 @@ export function cardSpan(layout: SceneLayout, group: LayoutGroup, id: string): C
 export function updateGroup(layout: SceneLayout, kind: string, patch: Partial<GroupLayout>): SceneLayout {
   return { ...layout, groups: { ...layout.groups, [kind]: { ...layout.groups[kind], ...patch } } };
 }
+
+export type DropSide = "left" | "right" | "above" | "below";
+
+export function moveBetweenRows(rows: string[][], id: string, target: string, side: DropSide): string[][] {
+  if (id === target || !rows.some(row => row.includes(id)) || !rows.some(row => row.includes(target))) return rows;
+  const next = rows.map(row => row.filter(key => key !== id)).filter(row => row.length);
+  const index = next.findIndex(row => row.includes(target));
+  const row = next[index];
+  if (side === "above" || side === "below") next.splice(index + (side === "below" ? 1 : 0), 0, [id]);
+  else {
+    if (row.length >= 3) return rows;
+    row.splice(row.indexOf(target) + (side === "right" ? 1 : 0), 0, id);
+  }
+  return next;
+}
+
+export function reconcileRows(ids: string[], rows?: string[][]): string[][] {
+  const remaining = new Set(ids);
+  const result = (rows ?? []).map(row => row.filter(id => remaining.delete(id))).filter(row => row.length);
+  for (const id of remaining) result.push([id]);
+  return result;
+}
