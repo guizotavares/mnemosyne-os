@@ -1675,7 +1675,7 @@ export default function Scenes(
   usePending(
     sheets,
     "Operação de cena",
-    !!addition || !!models || !!networkCopy || busy,
+    !!addition || !!liveEdit || !!models || !!networkCopy || busy,
   );
   const [issue, warn] = useState(""),
     [notice, tell] = useState(""),
@@ -2324,7 +2324,7 @@ export default function Scenes(
         void reload().catch((e) => fail(message(e)));
       }
     } else navigate("live");
-  }, [destination]);
+  }, [destination.page]);
   const onlyNet = destination.page === "net";
   const privateMode = director && mode !== "live";
   const changed = preview?.seq !== scene?.seq;
