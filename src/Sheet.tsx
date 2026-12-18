@@ -31,8 +31,8 @@ import { UiIcon } from "./ui/UiIcon";
 import "./sheet.css";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
-function ConditionIcon({ id, custom }: { id: string; custom?: string }) {
-  if (custom) return <Icon value={custom} />;
+function ConditionIcon({ id, custom }: { id: string; custom?: Scalar }) {
+  if (typeof custom === "string" && custom) return <Icon value={custom} />;
   const paths: Record<string, ReactNode> = {
     wounded: <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>,
     nervous: <path d="m13 2-9 12h7l-1 8 10-13h-8z"/>,

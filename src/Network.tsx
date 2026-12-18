@@ -1085,7 +1085,7 @@ function Board(
                         value={e.color}
                         set={(color) => changeEdge({ color })}
                       />
-                      <button type="button" onClick={remove}>
+                      <button type="button" onClick={() => void remove()}>
                         Desconectar
                       </button>
                     </>
