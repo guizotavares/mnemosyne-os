@@ -1,3 +1,4 @@
+import { UndoRedo } from "@tiptap/extensions";
 import { useEffect, useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Document } from "@tiptap/extension-document";
@@ -55,7 +56,8 @@ export function RichTextEditor({ value, onChange, onBlur, disabled = false, labe
   const last = useRef(value);
   const editor = useEditor({
     extensions: [Document, Paragraph, Text, Bold, Italic, Underline, Strike,
-      BulletList, OrderedList, ListItem],
+      BulletList, OrderedList, ListItem, UndoRedo],
+    shouldRerenderOnTransaction: true,
     content: toDocument(value),
     editable: !disabled,
     editorProps: { attributes: { "aria-label": label, role: "textbox", "aria-multiline": "true" } },
@@ -80,9 +82,11 @@ export function RichTextEditor({ value, onChange, onBlur, disabled = false, labe
     ["Riscado", "S", "strike", () => editor.chain().focus().toggleStrike().run()],
     ["Marcadores", "•", "bulletList", () => editor.chain().focus().toggleBulletList().run()],
     ["Lista numerada", "1.", "orderedList", () => editor.chain().focus().toggleOrderedList().run()],
+    ["Desfazer", "↶", "", () => editor.chain().focus().undo().run()],
+    ["Refazer", "↷", "", () => editor.chain().focus().redo().run()],
     ["Limpar formatação", "Tx", "", () => editor.chain().focus().unsetAllMarks().clearNodes().run()],
   ] as const;
-  return <div className="rich-text-editor">
+  return <div className="rich-text-editor nodrag nowheel" onDoubleClick={e => e.stopPropagation()} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase())) e.stopPropagation(); }}>
     {!disabled && <div className="rich-text-toolbar" role="toolbar" aria-label="Formatação">
       {actions.map(([name, glyph, mark, action]) => <button key={name} type="button"
         title={name} aria-label={name} aria-pressed={mark ? editor.isActive(mark) : undefined}
