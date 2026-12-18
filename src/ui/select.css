@@ -1,5 +1,5 @@
 .ui-select-wrap { position: relative; display: inline-grid; min-width: 0; width: 100%; vertical-align: middle; }
-.ui-select-native { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; padding: 0 !important; }
+.ui-select-native { display: none !important; }
 .ui-select-wrap > .ui-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--ui-border-control,#655878); border-radius: 0; background: var(--ui-surface-input,#24202e); color: var(--ui-text,#eee9f6); text-align: left; font: inherit; }
 .ui-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-select-trigger svg { flex: none; }
