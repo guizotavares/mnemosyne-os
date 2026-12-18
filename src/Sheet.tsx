@@ -5,7 +5,7 @@ import { plainRichText } from "./richText";
 import { persist, read } from "./local";
 import { ordered } from "./SortHandle";
 import { attributes, defaults } from "./stats";
-import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus } from "./Allies";
+import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus, VehicleTypeIcon } from "./Allies";
 import { Icon, Picker, Portrait, Upload } from "./Icons";
 import { Ammo, colors, experience, Mods, Neural, Ranges } from "./Inventory";
 import {
@@ -33,11 +33,6 @@ import "./sheet.css";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
 const vehicleTypes = ["Motocicleta", "Automóvel", "Embarcação", "Aeronave", "Veículo pesado"];
-function VehicleTypeIcon({type}: {type:string}) {
-  const t = type.toLowerCase();
-  const id = /moto/.test(t) ? 1025 : /barco|embarca/.test(t) ? 1959 : /aero|helic|avião/.test(t) ? 1148 : /pesado|caminh|tanque/.test(t) ? 2180 : /auto|carro/.test(t) ? 660 : null;
-  return id === null ? null : <Icon value={"gi" + id}/>;
-}
 function ConditionIcon({ id, custom }: { id: string; custom?: Scalar }) {
   if (typeof custom === "string" && custom) return <Icon value={custom} />;
   const paths: Record<string, ReactNode> = {
@@ -1141,11 +1136,9 @@ export function Sheet(
                       for (
                         const k of [
                           "vehicle",
-                          "vehicleIcon",
                           "vehicleColor",
                           "vehicleType",
                           "vehicleMods",
-                          "vehicleCapacity",
                         ]
                       ) if (f[k]) put(k, "");
                       put("speed", 0);
