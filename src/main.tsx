@@ -723,14 +723,14 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
           )}
         </nav>
       </div>
-      {area === "hub" && (
+      <div hidden={area !== "hub"}>
         <Hub
           director={director}
           people={people}
           own={access.character_id}
           sheets={sheets}
         />
-      )}
+      </div>
       <SaveState store={sheets} people={people} />
       {visited && (
         <div hidden={area !== "scene"}>
