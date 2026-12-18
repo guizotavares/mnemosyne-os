@@ -1,3 +1,4 @@
+import "./workbench-toolbar.css";
 import { InstallApp } from "./InstallApp";
 import { useEffect, useState } from "react";
 import type { Store } from "./useSheets";
@@ -24,9 +25,11 @@ export function Workbench(
 ) {
   const [message, say] = useState("");
   const [activity, setActivity] = useState(0);
+  const [highlight, setHighlight] = useState<"undo" | "redo" | null>(null);
   useEffect(() => {
     const announce = () => {
       say("");
+      setHighlight("undo");
       setActivity((n) => n + 1);
     };
     function shortcut(e: KeyboardEvent) {
@@ -40,7 +43,7 @@ export function Workbench(
       ) return;
       if (document.querySelector(".composer")?.getClientRects().length) return;
       e.preventDefault();
-      store.move(e.shiftKey || e.key.toLowerCase() === "y");
+      moveMobile(e.shiftKey || e.key.toLowerCase() === "y");
     }
     window.addEventListener("mn-structural", announce);
     window.addEventListener("keydown", shortcut);
@@ -53,6 +56,7 @@ export function Workbench(
     if (!activity) return;
     const timer = setTimeout(() => {
       setActivity(0);
+      setHighlight(null);
       say("");
     }, 4800);
     return () => clearTimeout(timer);
@@ -60,7 +64,12 @@ export function Workbench(
   function moveMobile(redo: boolean) {
     if (document.querySelector(".composer")?.getClientRects().length) {
       window.dispatchEvent(new CustomEvent("mn-draft-undo", { detail: redo }));
-    } else say(store.move(redo));
+    } else {
+      const result = store.move(redo);
+      say(result);
+      if (result === "Alteração desfeita." || result === "Alteração refeita.") setHighlight(redo ? "undo" : "redo");
+      else setHighlight(null);
+    }
     setActivity((n) => n + 1);
   }
   const [open, toggle] = useState(false),
@@ -190,10 +199,20 @@ export function Workbench(
         {update && <span>Atualizar</span>}
         {(sync || store.failed) && <span aria-hidden="true" className="sync-indicator">!</span>}
       </button>
-      <div className="header-undo" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-        <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl + Z)" onClick={() => moveMobile(false)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 16, color: "var(--text, #eae2ff)", pointerEvents: "auto" }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, pointerEvents: "none" }}><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg></button>
-        <button type="button" aria-label="Refazer" title="Refazer (Ctrl + Shift + Z)" onClick={() => moveMobile(true)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 16, color: "var(--text, #eae2ff)", pointerEvents: "auto" }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, pointerEvents: "none" }}><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" /></svg></button>
-        {message && <small role="status" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>{message}</small>}
+      <div className="header-undo" role="group" aria-label="Histórico de edição">
+        {([false, true] as const).map(redo => {
+          const label = redo ? "Refazer" : "Desfazer";
+          const available = (redo ? store.future : store.history).length > 0;
+          return <button key={label} type="button" aria-label={label}
+            title={label + (redo ? " (Ctrl + Shift + Z)" : " (Ctrl + Z)")}
+            data-available={available} data-highlight={available && highlight === (redo ? "redo" : "undo")}
+            onClick={() => moveMobile(redo)}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d={redo ? "m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" : "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"} />
+            </svg>
+          </button>;
+        })}
+        <small role="status" className="toolbar-status">{message}</small>
       </div>
       {open && (
         <Panel
