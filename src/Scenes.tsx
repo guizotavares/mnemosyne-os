@@ -1420,6 +1420,48 @@ function Projection(
     </div>
   );
 }
+function NetWorkspace({scene, roster, director, change, write, reveal}: {
+  scene: Scene; roster: Roster; director: boolean;
+  change: (m: Card, k: Key) => Send; write: (m: Card) => WriteNode;
+  reveal?: (m: Card) => void;
+}) {
+  const networks = scene.modules?.filter(m => m.kind === "net") ?? [];
+  const [selected, select] = useState("");
+  const [infoOpen, showInfo] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const m = networks.find(n => n.id === selected) ?? networks[0];
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const resize = () => {
+      if (!el.getClientRects().length) return;
+      const h = window.visualViewport?.height ?? window.innerHeight;
+      const nav = document.querySelector(".mesa-nav");
+      const rect = nav?.getBoundingClientRect();
+      const bottom = rect && getComputedStyle(nav!).position === "fixed" && rect.top > el.getBoundingClientRect().top ? h - rect.top : 0;
+      el.style.height = Math.max(0,h - el.getBoundingClientRect().top - bottom - 8) + "px";
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    if (el.parentElement) observer.observe(el.parentElement);
+    window.addEventListener("resize",resize);
+    window.visualViewport?.addEventListener("resize",resize);
+    return () => { observer.disconnect(); window.removeEventListener("resize",resize); window.visualViewport?.removeEventListener("resize",resize); };
+  }, []);
+  if (!m) return null;
+  return <div className="net-workspace" ref={root}>
+    <div className="net-workspace-head">
+      {networks.length > 1 ? <select aria-label="Rede" value={m.id} onChange={e=>select(e.target.value)}>{networks.map(n=><option key={n.id} value={n.id}>{n.name}</option>)}</select> : <strong>{m.name}</strong>}
+      {reveal && <button type="button" onClick={()=>reveal(m)} aria-label={m.visible ? "Ocultar rede" : "Revelar rede"}><UiIcon name={m.visible ? "eye" : "eye-off"}/></button>}
+      {m.description && <button type="button" aria-expanded={infoOpen} onClick={()=>showInfo(v=>!v)}>Informações</button>}
+    </div>
+    {infoOpen && <div className="net-workspace-info"><SceneFact m={m} field="description"/></div>}
+    <Suspense fallback={<p>Abrindo mapa…</p>}>
+      <Network key={m.id} memory={roster.sheets.scope} moduleId={m.id} seq={scene.seq} graph={m as Graph} director={director} write={m.control ? write(m) : undefined}/>
+    </Suspense>
+    {m.states.trace && <div className="net-workspace-trace"><LiveState field="trace" state={m.states.trace} send={change(m,"trace")}/></div>}
+  </div>;
+}
 export default function Scenes(
   { director, people, active, onDirty, destination, openNet, sheets, own }: {
     sheets: Store;
@@ -2102,7 +2144,7 @@ export default function Scenes(
   const privateMode = director && mode !== "live";
   const changed = preview?.seq !== scene?.seq;
   return (
-    <div className="scenes">
+    <div className={"scenes" + (onlyNet ? " net-page" : "")}>
       <div className="title">
         {!privateMode && scene?.name
           ? <span className="onair">Em jogo</span>
@@ -2268,7 +2310,7 @@ export default function Scenes(
   <p style={{margin:0}}>Aguardando uma arquitetura NET.</p>
   <small style={{borderTop:"1px solid #42364f",paddingTop:12,letterSpacing:1,color:"#a59bb7"}}>INTERFACE NEURAL EM ESPERA</small>
 </section>)}
-            <Projection
+            {onlyNet ? (scene.modules?.some(m => m.kind === "net") && <NetWorkspace scene={scene} roster={roster} director={director} change={change} write={write} reveal={director ? reveal : undefined}/>) : <Projection
               roster={roster}
               reveal={director ? reveal : undefined}
               duplicate={director && !onlyNet ? duplicateLive : undefined}
@@ -2283,8 +2325,8 @@ export default function Scenes(
               change={change}
               write={write}
               director={director}
-              openNet={onlyNet ? undefined : openNet}
-            />
+              openNet={openNet}
+            />}
           </>
         )
         : scene && (onlyNet ? (<section className="sc-empty net-idle" style={{display:"grid",justifyItems:"center",gap:12,padding:"32px 16px",textAlign:"center"}}>
