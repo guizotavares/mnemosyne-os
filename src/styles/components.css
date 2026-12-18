@@ -251,3 +251,32 @@ html, body, body * { scrollbar-width: thin; scrollbar-color: #51465f transparent
 ::-webkit-scrollbar-thumb { background: #51465f; border-radius: var(--ui-radius-control); }
 ::-webkit-scrollbar-thumb:hover { background: #78668e; }
 ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Shared command-button family. Gameplay tokens, dice, icon art and drag handles
+   are deliberately excluded. Local layout (position, width of text buttons) stays intact. */
+:root { --ui-command-size: 36px; --ui-command-icon: 18px; --ui-command-stroke: 1.8; }
+@media (max-width:760px), (pointer:coarse) { :root { --ui-command-size: 44px; } }
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) {
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--ui-command-size); min-width: var(--ui-command-size);
+  height: var(--ui-command-size); min-height: var(--ui-command-size);
+  padding: 0; flex-shrink: 0;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised); color: var(--ui-text);
+}
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) > svg:not(.gi) {
+  width: var(--ui-command-icon); height: var(--ui-command-icon); flex: none;
+}
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):is([aria-pressed=true],[aria-expanded=true],.is-visible),
+body .roller .history-filter[open] > summary {
+  color: var(--ui-accent); border-color: var(--ui-accent);
+  background: color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface));
+}
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):hover:not(:disabled) { border-color: var(--ui-accent); }
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button):disabled { opacity: .45; cursor: default; }
+body .workspace button.ui-icon-button.ui-button--danger { color: var(--ui-danger); }
+body .workspace .header-undo { border-radius: 0; }
+body .workspace .net-map .net-toolbar :is(.net-switch,.net-toolbar-actions) { border-radius: 0; }
