@@ -760,7 +760,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 
 /* Phase 5 — interaction polish, without changing graph geometry or layout. */
 .net-map .net-detail .node-access-buttons > button:focus-visible { outline-offset: -3px; }
-.net-map .net-list button[aria-pressed=true] { border-color: var(--net-accent); }
+.net-map .net-list button[aria-current=true] { border-color: var(--net-accent); }
 .net-map .net-list-name { line-height: 1.35; }
 .net-map .net-description { line-height: 1.5; }
 .net-map .net-list input::placeholder { color: var(--net-muted); opacity: 1; }
@@ -782,4 +782,35 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-map :is(button,select), .net-workspace-tabs > button, .net-workspace-trace .track button {
     transition: none;
   }
+}
+
+/* Final NET polish: scoped feedback, no changes to canvas dimensions. */
+.net-map .net-list-empty {
+  color: var(--net-muted); text-align: center; font-size: .85rem;
+  line-height: 1.5; padding: 16px 8px; margin: 0;
+}
+.net-map .net-list button[aria-current=true] {
+  background: color-mix(in srgb, var(--net-accent) 12%, var(--net-panel));
+}
+.net-map .net-detail .net-links button:first-child { line-height: 1.4; }
+.net-map .net-toolbar button:disabled,
+.net-map .net-zoom button:disabled { opacity: .5; cursor: not-allowed; }
+.net-map .net-list input:focus-visible { outline-offset: -2px; }
+.net-map .net-detail .net-sheet-close:active { color: var(--net-accent); }
+.net-map .net-zoom button:active:not(:disabled),
+.net-map .net-toolbar .net-icon-button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--net-accent) 22%, var(--net-bg));
+}
+@media (hover: none) {
+  .net-map .net-list button:not([aria-current=true]):hover:not(:active) {
+    border-color: var(--net-line);
+  }
+  .net-workspace-tabs > button:not([aria-pressed=true]):hover:not(:active) {
+    background: #1b1825; color: var(--ui-text-muted, #bfb5cf);
+  }
+}
+@media (forced-colors: active) {
+  .net-map button[aria-pressed=true], .net-map button[aria-current=true],
+  .net-workspace-tabs > button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .net-workspace-trace .track button.lit { forced-color-adjust: none; }
 }
