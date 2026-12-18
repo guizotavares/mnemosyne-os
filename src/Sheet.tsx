@@ -258,14 +258,14 @@ export function Sheet(
             {identity("Nome")}
             <h3 className="record-form-section wide">Relações</h3>
             <div className="ally-editor-fields wide">
-              {c("bond", "Vínculo", "longWide")}
-              {c("aid", "Auxílio", "longWide")}
-              {c("flaw", "Defeito", "longWide")}
+              {c("bond", "Vínculo", "rich")}
+              {c("aid", "Auxílio", "rich")}
+              {c("flaw", "Defeito", "rich")}
             </div>
             {type === "companion" && (
               <>
                 <h3 className="record-form-section wide">Especialização</h3>
-                <div className="ally-editor-specialty wide">{c("specialty", "Especialização", "longWide")}</div>
+                <div className="ally-editor-specialty wide">{c("specialty", "Especialização", "rich")}</div>
                 <h3 className="record-form-section wide">Atributos</h3>
                 <div className="ally-editor-stats wide"><Traits
                   data={record ?? baseTraits}
@@ -415,7 +415,7 @@ export function Sheet(
             <h3 className="record-form-section wide">Funcionamento</h3>
             {c("effect", "Efeito original / Frequência", "rich")}
 
-            {c("mods", "Melhorias instaladas", "long")}
+            {c("mods", "Melhorias instaladas", "rich")}
           </>
         );
       case "armor":
@@ -424,7 +424,7 @@ export function Sheet(
             {identity("Nome")}
             <h3 className="record-form-section wide">Propriedades</h3>
             {c("effect", "Observações", "rich")}
-            {c("mods", "Modificações", "long")}
+            {c("mods", "Modificações", "rich")}
           </>
         );
       default:
@@ -434,7 +434,7 @@ export function Sheet(
             <h3 className="record-form-section wide">Propriedades</h3>
 
             {c("effect", "Efeito", "rich")}
-            {c("mods", "Modificações", "long")}
+            {c("mods", "Modificações", "rich")}
           </>
         );
     }
