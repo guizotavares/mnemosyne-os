@@ -100,7 +100,7 @@ export function Meter(
     note?: string;
     limit?: number;
     compact?: boolean;
-    variant?: "default" | "shield" | "speed";
+    variant?: "default" | "shield" | "speed" | "lightning";
     roll?: () => void;
     recent?: ResourceChange;
     setLimit?: Setter;
@@ -173,7 +173,7 @@ export function Meter(
                 : undefined}
               onClick={() => change?.(n <= value ? Math.max(min, n - 1) : n)}
             >
-              {variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 6v6c0 5-5 8-9 10-4-2-9-5-9-10V6z"/>{n <= value && <path d="M3 3 21 21" strokeWidth="2" />}</svg> : variant === "speed" ? <span aria-hidden="true" /> : marks || (cut ? "×" : "")}
+              {variant === "lightning" ? <svg aria-hidden="true" viewBox="0 0 24 32" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M14 2 3 18h9l-2 12 11-17h-9l2-11Z"/></svg> : variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 6v6c0 5-5 8-9 10-4-2-9-5-9-10V6z"/>{n <= value && <path d="M3 3 21 21" strokeWidth="2" />}</svg> : variant === "speed" ? <span aria-hidden="true" /> : marks || (cut ? "×" : "")}
             </button>
           );
         })}
