@@ -665,3 +665,12 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); border-color: var(--state); background: color-mix(in srgb,var(--state) 15%,var(--net-bg)); font-weight: 700; opacity: 1; }
 .net-map .node-access-buttons > button:focus-visible { outline: 2px solid var(--net-accent); outline-offset: 2px; }
 .net-map .node-access-buttons > button:disabled:not([aria-pressed=true]) { opacity: .55; }
+
+/* Icon-only view controls keep the NET toolbar compact. */
+.net-map .net-toolbar { padding-block: 3px; }
+.net-map .net-toolbar .net-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; flex: none; }
+.net-map .net-icon-button svg { width: 18px; height: 18px; flex: none; }
+.net-map .net-icon-button:focus-visible { outline: 2px solid var(--net-accent); outline-offset: -2px; }
+@media (pointer: coarse) {
+  .net-map .net-toolbar .net-icon-button { width: 44px; min-width: 44px; height: 40px; min-height: 40px; }
+}
