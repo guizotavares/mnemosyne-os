@@ -260,9 +260,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 
 .net-list { padding: 12px; }
 .net-list input {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  position: static;
   border: 1px solid var(--net-line);
   background: var(--net-bg);
   margin-bottom: 6px;
@@ -573,7 +571,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-workspace-tabs-fallback { display: none; }
 @media (max-width: 600px) {
   .net-workspace-tabs > button { padding-inline: 7px; gap: 4px; }
-  .net-workspace-tabs > button > svg { display: none; }
+  .net-workspace-tabs > button > .net-tab-icon { width: 14px; height: 14px; }
   .net-workspace-head:has(.net-workspace-tabs[data-many=true]) .net-workspace-tabs { display: none; }
   .net-workspace-head:has(.net-workspace-tabs[data-many=true]) .net-workspace-tabs-fallback { display: block; }
 }
@@ -650,3 +648,6 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-map .net-detail .net-description { font-size: 12px; line-height: 1.4; }
   .net-map .net-detail .node-meters .track button { min-height: 34px; }
 }
+
+.net-workspace-tabs > button > .net-tab-icon { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; overflow: hidden; }
+.net-workspace-tabs .net-tab-icon :is(svg,img) { width: 100%; height: 100%; object-fit: contain; }
