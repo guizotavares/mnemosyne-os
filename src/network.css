@@ -432,7 +432,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   color: #fff;
 }
 
-/* Narrow canvas: switch between workspace and inspector, without remounting the map. */
+/* Narrow canvas: full-width workspace and overlay inspector. */
 @container (max-width: 760px) {
   .net-map .net-toolbar { padding: 6px 8px; gap: 6px; }
   .net-map .net-toolbar-main { flex-basis: 100%; }
@@ -463,11 +463,10 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   .net-map.net-inspecting .net-tools { display: none; }
   .net-map.net-inspecting .net-detail {
     display: flex;
-    grid-area: 2 / 1;
-    z-index: 6;
+    grid-area: 1 / 1 / -1 / -1;
+    z-index: 12;
     border: 0;
   }
-  .net-map.net-inspecting .net-view { visibility: hidden; }
   .net-map .net-focus { padding-block: 8px; }
   .net-map .net-list button { flex-wrap: wrap; }
   .net-map .net-zoom { left: 6px; bottom: 6px; max-width: calc(100% - 12px); }
@@ -571,7 +570,6 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-workspace-tabs-fallback { display: none; }
 @media (max-width: 600px) {
   .net-workspace-tabs > button { padding-inline: 7px; gap: 4px; }
-  .net-workspace-tabs > button > .net-tab-icon { width: 14px; height: 14px; }
   .net-workspace-head:has(.net-workspace-tabs[data-many=true]) .net-workspace-tabs { display: none; }
   .net-workspace-head:has(.net-workspace-tabs[data-many=true]) .net-workspace-tabs-fallback { display: block; }
 }
@@ -583,7 +581,6 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 @container (max-width: 760px) {
   .net-map .net-body { grid-template-columns: minmax(0,1fr); }
   .net-map .net-view { grid-area: 2 / 1; width: 100%; }
-  .net-map.net-inspecting .net-view { visibility: visible; }
   .net-map.net-inspecting .net-detail {
     position: absolute; inset: auto 0 0; max-height: 90%; min-height: 0;
     box-sizing: border-box; z-index: 12; border: 1px solid var(--net-line);
@@ -651,3 +648,9 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 
 .net-workspace-tabs > button > .net-tab-icon { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; overflow: hidden; }
 .net-workspace-tabs .net-tab-icon :is(svg,img) { width: 100%; height: 100%; object-fit: contain; }
+
+@media (max-width: 600px) {
+  .net-workspace-tabs > button > .net-tab-icon { width: 14px; height: 14px; }
+}
+.net-workspace-canvas > .net-map:not(.net-full) > .net-body { min-width: 0; }
+.net-map .net-list { box-sizing: border-box; }
