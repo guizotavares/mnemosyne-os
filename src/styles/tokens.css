@@ -21,6 +21,8 @@
   --ui-font-body-size: 14px;
   --ui-font-label-size: 12px;
   --ui-font-module-size: 18px;
+  --ui-character-portrait-width: 180px;
+  --ui-character-portrait-ratio: 3 / 4;
   --ui-font-resource-size: 16px;
   --ui-font-secondary-size: 13px;
   --ui-font-caption-size: 11px;
