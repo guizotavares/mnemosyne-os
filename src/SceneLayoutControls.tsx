@@ -62,7 +62,8 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
     const rect = zone?.rect ?? target.getBoundingClientRect();
     const x = (e.clientX - rect.left) / Math.max(1, rect.width);
     const y = (e.clientY - rect.top) / Math.max(1, rect.height);
-    const previous = candidate.current?.key === key ? candidate.current.side : undefined;
+    const prior = candidate.current;
+    const previous = prior && prior.key === key ? prior.side : undefined;
     const edge = Math.min(0.32, 48 / Math.max(1, rect.height));
     const side: DropSide = y < 0 ? "above" : y > 1 ? "below" : y < edge && x >= .15 && x <= .85 ? "above" : x < .28 ? "left" : x > .72 ? "right" : y > 1-edge ? "below" : previous ?? (x < .5 ? "left" : "right");
     return key && order.includes(key) ? { target, key, side } : null;
