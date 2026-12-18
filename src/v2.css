@@ -629,9 +629,14 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .model-folder-head h3 { flex: 1; min-width: 0; margin: 0; }
 .model-folder-head h3 button { color: inherit; }
 .model-folder-head h3 .gi { width: 18px; height: 18px; }
-.model-folder-tools { display: flex; align-items: center; gap: 3px; }
-.model-folder-tools .gi-picker > button { width: 32px; height: 32px; padding: 4px; }
-.model-folder-tools .gi-picker > button svg { width: 18px; height: 18px; }
+.model-folder-settings { flex: none; width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; width: min(440px, calc(100vw - 24px)); height: fit-content; max-height: calc(100dvh - 24px); overflow: auto; }
+.folder-style-body { display: grid; gap: 16px; padding: 16px; min-width: 0; }
+.folder-style-body h3 { margin: 0; color: var(--mnemosyne-accent, var(--violet)); overflow-wrap: anywhere; }
+.folder-style-color, .folder-style-icon { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; }
+.folder-style-icon .gi-picker { display: contents; }
+.folder-style-icon .gi-panel { position: static; grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.folder-style-body .accent { width: 100%; }
 .model-folder h3 button {
   display: flex; align-items: center; gap: .5rem; width: 100%;
   text-align: left; padding: .4rem .55rem; min-height: 36px;
