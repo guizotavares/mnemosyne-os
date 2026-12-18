@@ -1527,10 +1527,13 @@
     align-items: center;
   }
   .scene-grid-compact .quickhack-targets .scene-card.hack .module-name {
-    grid-column: 1/-1; grid-row: auto; flex-wrap: wrap;
+    grid-column: 1/-1; grid-row: auto; flex-wrap: nowrap; gap: 4px;
   }
   .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) {
-    flex: 1 1 120px;
+    flex: 1 1 0; min-width: 0;
+  }
+  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > :is(.module-visibility,.model-menu,.store-module) {
+    flex: none;
   }
   .scene-grid-compact .quickhack-targets .scene-card.hack .hack-defense,
   .scene-grid-compact .quickhack-targets .scene-card.hack > div:has(> .live-control) {
@@ -1541,6 +1544,13 @@
   .scene-grid-compact .module-section .quickhack-targets .scene-card.hack {
     grid-template-columns: minmax(0,1fr);
   }
+  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name {
+    display: grid; grid-template-columns: 32px minmax(0,1fr) repeat(3,auto);
+  }
+  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) {
+    grid-column: 2/-1;
+  }
+  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > .module-visibility { grid-column: 3; }
 }
 
 /* Enemy breath: angular resource blocks, matching the original sheet. */
