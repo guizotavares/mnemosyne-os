@@ -1209,13 +1209,13 @@ function Projection(
             kind,
             items: (scene.modules ?? []).filter(m => m.kind === kind && !(director && stowed.includes(m.id)))
           })).filter(group => group.items.length);
-          const renderGroup = (kind: Kind, items: (typeof groups)[number]["items"], suffix = "") => {
+          const renderGroup = (kind: Kind, items: (typeof groups)[number]["items"], split = false) => {
           if (!items?.length) return null;
           const closed = folded.includes(kind);
           return (
             <section
-              key={kind + suffix}
-              className={"module-section " + kind + "-section"}
+              key={kind}
+              className={"module-section " + kind + "-section" + (split ? " scene-family" : "")}
             >
               <h3>
                 <button
@@ -1441,31 +1441,30 @@ function Projection(
           if (!director) return groups.map(g => renderGroup(g.kind, g.items));
           const wide = groups.filter(g => g.kind === "hack" || (g.kind === "net" && !openNet)).map(g => renderGroup(g.kind, g.items));
           const compact = groups.filter(g => g.kind !== "hack" && !(g.kind === "net" && !openNet));
-          const lanes: ReturnType<typeof renderGroup>[][] = [[], []];
-          const weights = [0, 0];
-          for (const {kind, items} of compact) {
-            const buckets: (typeof items)[] = [[], []];
-            const unit = kind === "companion" || kind === "image" ? 2 : 1;
-            for (const item of items) {
+          const blocks: import("react").ReactNode[] = [];
+          let pending: typeof compact = [];
+          const flush = () => {
+            if (!pending.length) return;
+            const lanes: typeof compact[] = [[], []];
+            const weights = [0, 0];
+            for (const group of pending) {
               const lane = weights[0] <= weights[1] ? 0 : 1;
-              buckets[lane].push(item);
-              weights[lane] += unit;
+              lanes[lane].push(group);
+              weights[lane] += group.kind === "companion" || group.kind === "image" ? 2 : 1;
             }
-            buckets.forEach((bucket, lane) => {
-              if (bucket.length) {
-                lanes[lane].push(renderGroup(kind, bucket, "-" + lane));
-                weights[lane] += .4;
-              }
-            });
+            blocks.push(<div className="scene-lanes" key={"lanes-" + pending[0].kind} data-single={pending.length === 1}>
+              {lanes.map((lane, index) => <div className="scene-lane" key={index}>{lane.map(g => renderGroup(g.kind, g.items))}</div>)}
+            </div>);
+            pending = [];
+          };
+          for (const group of compact) {
+            if (group.items.length > 1) {
+              flush();
+              blocks.push(renderGroup(group.kind, group.items, true));
+            } else pending.push(group);
           }
-          return <>
-            {wide}
-            {!!compact.length && <div className="scene-lanes" data-single={lanes.some(lane => lane.length === 0)}>
-              {[0, 1].map(lane => <div className="scene-lane" key={lane}>
-                {lanes[lane]}
-              </div>)}
-            </div>}
-          </>;
+          flush();
+          return <>{wide}{blocks}</>;
         })()}
       </div>
     </div>
