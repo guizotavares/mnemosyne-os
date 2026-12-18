@@ -144,7 +144,7 @@ export function Meter(
             <button
               type="button"
               key={n}
-              style={variant === "speed" ? { "--speed-height": `${12 + n * 4}px`, "--speed-color": ["#70c77c","#a9ce66","#e4cf59","#f0a34e","#ef7754","#ef5266"][i] } as import("react").CSSProperties : undefined}
+              style={variant === "speed" ? { "--speed-height": `${13 + 23 * Math.pow(i / 5, 1.7)}px`, "--speed-color": ["#70c77c","#a9ce66","#e4cf59","#f0a34e","#ef7754","#ef5266"][i] } as import("react").CSSProperties : undefined}
               disabled={!change}
               aria-label={title + " " + n}
               aria-pressed={n === value}
