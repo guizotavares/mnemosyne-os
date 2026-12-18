@@ -58,7 +58,8 @@
 .identity {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
+  min-width: 0;
   border-right: 1px solid var(--line);
   padding-right: var(--pad);
 }
@@ -76,7 +77,21 @@
 }
 .biotop {
   color: var(--muted);
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
 }
+.identity-profile { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.identity-profile h2 { font-size: clamp(24px,2.2vw,36px); line-height: 1.12; }
+.identity-age { font-size: 12px; }
+.identity-job { margin-top: 8px; }
+.identity-job small { display: block; }
+.identity .biotop .seal:has(img) { width: clamp(88px, 9vw, 128px); max-width: 42%; height: auto; aspect-ratio: 3/4; align-self: flex-start; }
+.identity .biotop .seal img { object-fit: cover; object-position: center 30%; }
+@media (max-width:760px) {
+  .identity .biotop .seal:has(img) { width: 112px; }
+}
+
 .biotop .seal {
   flex: none;
   width: 54px;
