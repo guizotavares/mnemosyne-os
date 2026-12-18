@@ -179,12 +179,11 @@ export function Meter(
         })}
       </div>
       {breath && (
-        <small>
-          {max >= 8 && "L · Limite (8)"}
-          <span>G · Último Gás ({max})</span>
-        </small>
+        <div className="breath-reminders">
+          {max >= 8 && <div><b>L · Limite (8)</b><span>+1 Condição</span></div>}
+          <div><b>G · Último Gás ({max})</b><span>+2 Adrenalina</span></div>
+        </div>
       )}
-      {breath && <small className="breath-reminders"><span>Limite: +1 Condição</span><span>Último Gás: +2 Adrenalina</span></small>}
       {note && <small>{note}</small>}
       {children}
     </div>
