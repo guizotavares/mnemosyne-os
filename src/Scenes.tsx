@@ -1159,7 +1159,7 @@ function Projection(
   // Editing always exposes the entire tree, including collapsed sections.
   const hidden = layout && !organizing ? collapsedMembers(layout) : new Set<string>();
   const visibleBlockIds = layoutGroups.flatMap(g => g.ids).filter(id => !stowed.includes(id) && !hidden.has(id));
-  const treeSignature = JSON.stringify(layout ? reconcile(layout.tree, [...visibleBlockIds, ...Object.keys(layout.dividers)]) : null);
+  const treeSignature = JSON.stringify(layout ? reconcile(layout.tree, [...visibleBlockIds, ...Object.keys(layout.dividers).filter(id => !hidden.has(id))]) : null);
   const geometryTree = useMemo(() => JSON.parse(treeSignature) as LayoutTree, [treeSignature]);
   const geometryRef = useRecursiveSceneGeometry(geometryTree, !!layout);
   const blockOrder = ids(geometryTree);
@@ -1491,7 +1491,7 @@ function Projection(
             return ids(layout.tree).map(id => {
               const item = modules.get(id);
               if (item) return renderModule(item);
-              if (!Object.hasOwn(layout.dividers, id)) return null;
+              if (!Object.hasOwn(layout.dividers, id) || hidden.has(id)) return null;
               const label = layout.dividers[id];
               const collapsed = layout.collapsed.includes(id);
               const count = members.get(id)?.filter(key => modules.has(key)).length ?? 0;
