@@ -850,13 +850,15 @@ export function Sheet(
               value={f.portrait}
               fallback={Array.from(person.name)[0]}
             />
-            <div>
+            <div className="identity-profile">
               <small>{str("archetype") || "Mercenário"}</small>
               <h2>{person.name}</h2>
-              {str("profile")}
+              {str("profile") && <div>{str("profile")}</div>}
+              {str("age") && <div className="identity-age">{str("age")}</div>}
+              {str("job") && <div className="identity-job"><small>Profissão</small><div>{str("job")}</div></div>}
             </div>
           </div>
-          {[["job", "Profissão"], ["motto", "Lema"], ["flaw", "Defeito"]].map((
+          {[["motto", "Lema"], ["flaw", "Defeito"]].map((
             [k, t],
           ) =>
             str(k) && (
@@ -874,7 +876,6 @@ export function Sheet(
           )}
           {res("evolution", "Evoluções", "mint")}
           <div className="flex">
-            {str("age") && <span className="age">{str("age")}</span>}
             <Pencil
               label={editable ? "Editar identidade" : "Consultar identidade"}
               edit={() => show("identity")}
