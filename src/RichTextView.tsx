@@ -1,3 +1,4 @@
+import "./richText.css";
 import { Fragment, type ReactNode } from "react";
 import { decodeRichText, type RichRun } from "./richText";
 
