@@ -1,3 +1,4 @@
+import { Icon } from "./Icons";
 import { RichTextView } from "./RichTextView";
 import { Meter } from "./Resources";
 import type { Card, Value, ResourceChange } from "./useSheets";
