@@ -16,11 +16,13 @@ const options = {
   audio: ["Sons", "Desligados", "Minhas rolagens", "Toda a mesa"],
 };
 export function Workbench(
-  { store, director, sync, blocked }: {
+  { store, director, sync, blocked, onLeave, leaving }: {
     store: Store;
     director: boolean;
     sync: string;
     blocked: () => boolean;
+    onLeave?: () => Promise<void>;
+    leaving?: boolean;
   },
 ) {
   const [message, say] = useState("");
@@ -370,6 +372,7 @@ export function Workbench(
                 <GameBackup blocked={blocked} store={store} />
               </>
             )}
+            {onLeave && <section className="settings-account"><h3>Conta</h3><button type="button" disabled={leaving} onClick={() => void onLeave()}>{leaving ? "Saindo…" : "Sair da mesa"}</button></section>}
           </div>
         </Panel>
       )}
