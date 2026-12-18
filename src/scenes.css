@@ -1275,9 +1275,6 @@
 .module-edit .module-custom-color input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
 
 .ui-scene-card.enemy { gap: var(--ui-space-3); }
-.ui-scene-card.enemy .scene-character-profile.has-portrait {
-  grid-template-columns: minmax(0, min(28%, 160px)) minmax(0, 1fr);
-}
 .ui-scene-card.enemy .scene-character-details {
   container: enemy-details / inline-size;
   gap: var(--ui-space-3);
