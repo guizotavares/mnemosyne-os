@@ -1,4 +1,5 @@
 import "./workbench-toolbar.css";
+import "./settings.css";
 import { InstallApp } from "./InstallApp";
 import { useEffect, useState } from "react";
 import type { Store } from "./useSheets";
@@ -86,7 +87,6 @@ export function Workbench(
     setActivity((n) => n + 1);
   }
   const [open, toggle] = useState(false),
-    [query, search] = useState(""),
     [update, offer] = useState(false);
   const key = "mn.settings." + store.scope;
   const [prefs, set] = useState(() =>
@@ -139,7 +139,6 @@ export function Workbench(
       if (e.ctrlKey || e.metaKey) {
         if (k === "k") {
           e.preventDefault();
-          search("");
           toggle(true);
         }
         return;
@@ -164,32 +163,6 @@ export function Workbench(
       window.removeEventListener("keydown", keys);
     };
   }, []);
-  const actions: Record<string, () => void> = {
-    "Rolador · D": () => window.dispatchEvent(new Event("mn-dice")),
-    "Histórico · H": () => window.dispatchEvent(new Event("mn-history")),
-    "Configuração anterior · R": () =>
-      window.dispatchEvent(new Event("mn-repeat")),
-    "Ressincronizar": () => window.dispatchEvent(new Event("mn-sync")),
-  };
-  const destinations: Record<string, () => void> = {};
-  for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>(".mesa-nav button:not(:disabled)"))) {
-    destinations[button.innerText.trim()] = () => button.click();
-  }
-  if (document.fullscreenEnabled) {
-    actions["Tela cheia"] = () =>
-      void (document.fullscreenElement
-        ? document.exitFullscreen()
-        : document.documentElement.requestFullscreen()).catch(() => {});
-  }
-  const groups = [
-    { title: "Ações", commands: actions },
-    { title: "Navegação", commands: destinations },
-  ].map(({ title, commands }) => ({
-    title,
-    entries: Object.entries(commands).filter(([label]) =>
-      label.toLowerCase().includes(query.trim().toLowerCase())
-    ),
-  })).filter(({ entries }) => entries.length);
   const status = sync || store.failed ? "Sem sincronização" : "Conectado";
   return (
     <>
@@ -201,7 +174,6 @@ export function Workbench(
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => {
-          search("");
           toggle(!open);
         }}
       >
@@ -233,61 +205,30 @@ export function Workbench(
           modal={false}
           close={() => toggle(false)}
         >
-          <div className="workbench command-library">
-            <input
-              type="search"
-              aria-label="Filtrar comandos"
-              placeholder="Filtrar comandos"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            {groups.map(({ title, entries }) => (
-              <section key={title} aria-label={title} className="command-group">
-                <h3>{title}</h3>
-                <div className="action-grid">
-                  {entries.map(([label, run]) => (
-                    <button type="button" key={label} onClick={() => {
-                      toggle(false);
-                      requestAnimationFrame(run);
-                    }}>{label}</button>
-                  ))}
-                </div>
-              </section>
-            ))}
-            {!groups.length && <p role="status">Nenhum comando encontrado.</p>}
-            <small>
-              Ctrl ou ⌘ + K · Configurações / Z · Desfazer / Shift + Z · Refazer / S
-              · Salvar cena / Esc · Fechar
-            </small>
-            <details>
-              <summary>Preferências</summary>
-              {Object.entries(options).map(([k, [label, ...choices]]) => (
-                <label key={k}>
-                  {label}
-                  <select
-                    value={prefs[k] ?? 0}
-                    onChange={(e) =>
-                      set({ ...prefs, [k]: +e.target.value })}
-                  >
-                    {choices.map((c, i) => (
-                      <option key={i} value={i}>{c}</option>
-                    ))}
+          <div className="settings-panel">
+            {[
+              { title: "Interface", keys: ["density", "size"] },
+              { title: "Rolagens", keys: ["dice", "motion"] },
+              { title: "Áudio e avisos", keys: ["audio", "quiet"] },
+            ].map(group => <section className="settings-section" key={group.title}>
+              <h3>{group.title}</h3>
+              {group.keys.map(k => {
+                const [label, ...choices] = options[k as keyof typeof options];
+                return <label className="settings-row" key={k}>
+                  <span>{label}</span>
+                  <select value={prefs[k] ?? 0} onChange={e => set(prev => ({ ...prev, [k]: +e.target.value }))}>
+                    {choices.map((choice, i) => <option key={i} value={i}>{choice}</option>)}
                   </select>
-                </label>
-              ))}
-              <label>
-                Volume<input
-                  type="range"
-                  style={{
-                    "--volume": (prefs.volume ?? 60) + "%",
-                  } as React.CSSProperties}
-                  value={prefs.volume ?? 60}
-                  onChange={(e) => set({ ...prefs, volume: +e.target.value })}
-                />
-              </label>
-              <InstallApp />
-            </details>
-            <h3>{director ? "Manutenção" : "Conexão"} · {version}</h3>
+                </label>;
+              })}
+              {group.title === "Interface" && document.fullscreenEnabled && <button className="settings-link" type="button" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>Alternar tela cheia</button>}
+              {group.title === "Áudio e avisos" && <label className="settings-row settings-volume"><span>Volume</span><input type="range" min={0} max={100} value={prefs.volume ?? 60} onChange={e => set(prev => ({ ...prev, volume: +e.target.value }))}/><output>{prefs.volume ?? 60}%</output></label>}
+            </section>)}
+            <section className="settings-section settings-tools">
+              <details><summary>Atalhos de teclado</summary>
+                <dl className="settings-shortcuts">{[["Configurações","Ctrl + K"],["Rolador","D"],["Histórico","H"],["Configuração anterior","R"],["Desfazer","Ctrl + Z"],["Refazer","Ctrl + Shift + Z"],["Salvar cena","Ctrl + S"],["Fechar","Esc"]].map(([label,key]) => <div key={label}><dt>{label}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl>
+              </details>
+              <details><summary>Conexão e diagnóstico</summary>
             <div>
               {sync || status} · Última sincronização {store.lastSync
                 ? new Date(store.lastSync).toLocaleTimeString()
@@ -313,10 +254,7 @@ export function Workbench(
                   : "Recarregar"}
               </button>
             )}
-            {director && (
-              <>
-                <details className="diagnostics">
-                  <summary>Diagnóstico da mesa</summary>
+                <div className="diagnostics">
                   <ul>
                     <li>
                       Rede · {navigator.onLine ? "disponível" : "offline"}
@@ -348,18 +286,7 @@ export function Workbench(
                   >
                     Sincronizar novamente
                   </button>
-                </details>
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggle(false);
-                    document.querySelectorAll<HTMLButtonElement>(
-                      ".mesa-nav button",
-                    )[1]?.click();
-                  }}
-                >
-                  Gerenciar acessos na equipe
-                </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -369,9 +296,11 @@ export function Workbench(
                 >
                   Abrir rolador de emergência
                 </button>
-                <GameBackup blocked={blocked} store={store} />
-              </>
-            )}
+              </details>
+              <InstallApp />
+              {director && <details><summary>Backup e recuperação</summary><GameBackup blocked={blocked} store={store} /></details>}
+            </section>
+            <footer className="settings-footer"><span>MNEMOSYNE OS · {version}</span><span data-connected={!sync && !store.failed}>{status}</span></footer>
             {onLeave && <section className="settings-account"><h3>Conta</h3><button type="button" disabled={leaving} onClick={() => void onLeave()}>{leaving ? "Saindo…" : "Sair da mesa"}</button></section>}
           </div>
         </Panel>
