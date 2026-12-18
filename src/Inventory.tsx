@@ -1,3 +1,4 @@
+import { RichTextView } from "./RichTextView";
 import type { Card } from "./useSheets";
 export const colors: Record<string, string> = {
   Violeta: "#bf9bff",
@@ -72,6 +73,7 @@ export function Ranges(
 export function Mods(
   { value, change }: { value: string; change?: (v: string) => void },
 ) {
+  if (!change && value.startsWith("mn-rich:v1:")) return <div className="modlines wide"><strong>Modificações</strong><RichTextView value={value} /></div>;
   const rows = value.split("\n");
   while (rows.length < 2) rows.push("");
   if (!change && !value.trim()) return null;
