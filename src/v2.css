@@ -277,7 +277,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   padding: 8px;
 }
 .invasion time {
-  font-family: monospace;
+  font-family: "IBM Plex Mono", monospace;
   color: var(--positive);
 }
 @media (pointer:coarse) {
