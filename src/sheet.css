@@ -1285,14 +1285,14 @@ body:has(.drawer[open]) {
   border-radius: var(--ui-radius-control);
 }
 .sheet .recordhead strong { font-size: 15px; line-height: 1.35; }
-.sheet .recordhead small { border-radius: 4px; }
+.sheet .recordhead small { border-radius: var(--ui-radius-control); }
 .sheet .record p { line-height: 1.55; color: var(--ui-text-muted); margin-block: 8px 0; }
 .sheet .stats .compact:first-of-type b { font-size: 17px; }
 .sheet .stats .compact:first-of-type output { color: var(--violet); }
 .sheet .stats .compact:not(:first-of-type) b { color: var(--ui-text-muted); }
 .sheet .stats .affected { border-left-color: var(--red); }
 .sheet .pencil { border-radius: var(--ui-radius-control); }
-.sheet .stepper button { border-radius: 4px; }
+.sheet .stepper button { border-radius: var(--ui-radius-control); }
 .sheet .sheet-drawer {
   background: var(--ui-surface);
   border-inline-color: var(--ui-border);
@@ -1472,7 +1472,7 @@ body:has(.drawer[open]) {
 .sheet .record-form .ally-editor-specialty textarea {
   min-height: 48px; height: 56px; resize: vertical; padding: 8px 10px;
 }
-.sheet .record-form .ally-editor-fields > label { padding: 8px 10px; border-left: 2px solid var(--ui-border); background: var(--ui-surface-raised); border-radius: 4px; }
+.sheet .record-form .ally-editor-fields > label { padding: 8px 10px; border-left: 2px solid var(--ui-border); background: var(--ui-surface-raised); border-radius: var(--ui-radius-control); }
 .sheet .record-form .ally-editor-stats { padding: 10px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface-raised); }
 .sheet .record-form .ally-editor-stats .ally-traits { grid-template-columns: minmax(0,1fr); gap: 4px; }
 .sheet .record-form .ally-editor-stats .ally-score { border: 0; background: transparent; border-bottom: 1px solid var(--ui-border); border-radius: 0; padding: 6px 0; }
