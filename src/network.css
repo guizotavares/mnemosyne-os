@@ -861,3 +861,6 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .net-focus-icon .gi-panel input { width: 100%; }
 .net-map .net-detail .net-focus input.net-header-color { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 2px; border: 0; background: transparent; flex: none; }
 .net-map:focus { outline: none; }
+
+.net-map .net-links .net-connected-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; width: 22px; height: 22px; border: 0; background: transparent; }
+.net-map .net-links .net-connected-icon :is(svg,img,.gi) { width: 18px; height: 18px; object-fit: contain; }
