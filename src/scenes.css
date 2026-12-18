@@ -1252,8 +1252,6 @@
 .ui-scene-card.counter .module-edit {
   border-color: color-mix(in srgb, var(--color) 25%, var(--ui-border));
 }
-.ui-scene-card.counter .module-name h3,
-.ui-scene-card.counter .module-heading h3,
 .ui-scene-card.counter .meter > div:first-child { color: color-mix(in srgb, var(--color) 65%, var(--ui-text)); }
 .ui-scene-card.counter progress { accent-color: var(--color); }
 .scenes .module-color-picker {
@@ -1367,7 +1365,7 @@
 .quickhack-targets .module-name > div:not(.model-menu) { order: -1; }
 .hack-facts { display: grid; grid-template-columns: minmax(0,1fr) minmax(72px,auto); gap: 12px; align-items: start; }
 .hack-facts .fact-defense { grid-column: 2; grid-row: 1; padding: 5px 10px; border-radius: var(--ui-radius-control); background: var(--ui-bg); border: 1px solid var(--ui-border); }
-.hack-facts .fact-defense p { font-weight: 650; font-variant-numeric: tabular-nums; color: #82a9f5; }
+.hack-facts .fact-defense p { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ui-text); }
 .quickhack-targets .live-control select { border-radius: var(--ui-radius-control); background: var(--ui-surface-raised); border-color: var(--ui-border-control); }
 .quickhack-targets .live-control label { font-size: 12px; color: var(--ui-text-muted); }
 .quickhack-add { margin: 4px 12px 12px; justify-self: start; }
@@ -1435,7 +1433,7 @@
 .module-section > h3 .scene-fold { text-transform: inherit; }
 .module-section .ui-scene-card .module-name h3 {
   font: 700 20px/1.25 Oswald, sans-serif;
-  color: var(--mnemosyne-title, var(--color));
+  color: var(--ui-text);
   text-transform: uppercase;
   letter-spacing: .02em;
 }
@@ -1454,7 +1452,7 @@
 }
 .hack-defense:empty { display: none; }
 .hack-defense .fact-defense { border: 0; padding: 0; background: transparent; }
-.hack-defense .fact-defense p { color: #82a9f5; font-weight: 650; }
+.hack-defense .fact-defense p { color: var(--ui-text); font-weight: 650; }
 @media (min-width: 1000px) {
   .scene-grid .module-section .quickhack-targets .scene-card.hack {
     grid-template-columns: minmax(0,1fr) auto;
@@ -1516,7 +1514,7 @@
   letter-spacing: .045em;
 }
 .quickhack-targets .hack-defense .fact-defense p {
-  color: #a5c4ff;
+  color: var(--ui-text);
   font-size: 16px;
   font-weight: 700;
   line-height: 1.3;
@@ -1659,16 +1657,15 @@
 
 /* A cor personalizada acompanha a identidade do contador, sem alterar os controles de estado. */
  .ui-scene-card {
-  --mnemosyne-title: color-mix(in srgb, var(--color) 82%, var(--ui-text));
 }
-.ui-scene-card .module-heading h3 { color: var(--mnemosyne-title); }
+.ui-scene-card .module-heading h3 { color: var(--ui-text); }
 
 /* Explicit module accents affect decorative surfaces, not combat resources. */
 .scene-card.ui-scene-card.module-colored {
   background: color-mix(in srgb, var(--color) 7%, var(--ui-surface));
   border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border));
 }
-.ui-scene-card.module-colored :is(.module-heading,.module-name) h3 { color: var(--mnemosyne-title); }
+.ui-scene-card.module-colored :is(.module-heading,.module-name) h3 { color: var(--ui-text); }
 .ui-scene-card.module-colored .module-name > :is(.emblem,.hack-icon) { color: var(--color); }
 .scene-grid .module-section .ui-scene-card.enemy.module-colored { border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border)); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack.module-colored,
@@ -1689,4 +1686,4 @@
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Sabotado"] { --hack-tone: #df8198; box-shadow: inset 3px 0 var(--hack-tone); background-image: repeating-linear-gradient(135deg,transparent 0 12px,#df81980a 12px 14px); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Bloqueado"] { --hack-tone: #a4a8b3; background: color-mix(in srgb,#a4a8b3 8%,var(--ui-surface)); box-shadow: inset 0 0 0 1px #777b86; }
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Protegido"] { --hack-tone: #a5c4ff; box-shadow: inset 0 0 0 2px #a5c4ff80; }
-.scene-grid .quickhack-targets .scene-card.hack:is([data-hack-status="Hackeado"],[data-hack-status="Interferido"],[data-hack-status="Sabotado"],[data-hack-status="Bloqueado"],[data-hack-status="Protegido"]) .module-name :is(h3,.emblem,.hack-icon) { color: var(--hack-tone); }
+.scene-grid .quickhack-targets .scene-card.hack:is([data-hack-status="Hackeado"],[data-hack-status="Interferido"],[data-hack-status="Sabotado"],[data-hack-status="Bloqueado"],[data-hack-status="Protegido"]) .module-name :is(.emblem,.hack-icon) { color: var(--hack-tone); }
