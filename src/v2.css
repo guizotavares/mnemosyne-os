@@ -625,11 +625,17 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .model-chips:empty { display: none; }
 .model-library .model-folder { display: grid; gap: 2px; padding: 0; border: 0; background: transparent; }
 .model-results { color: var(--muted); font-size: .78rem; }
-.model-folder h3 { margin: 0 0 3px; }
+.model-folder-head { display: flex; align-items: center; gap: 4px; color: var(--mnemosyne-accent, var(--violet)); }
+.model-folder-head h3 { flex: 1; min-width: 0; margin: 0; }
+.model-folder-head h3 button { color: inherit; }
+.model-folder-head h3 .gi { width: 18px; height: 18px; }
+.model-folder-tools { display: flex; align-items: center; gap: 3px; }
+.model-folder-tools .gi-picker > button { width: 32px; height: 32px; padding: 4px; }
+.model-folder-tools .gi-picker > button svg { width: 18px; height: 18px; }
 .model-folder h3 button {
   display: flex; align-items: center; gap: .5rem; width: 100%;
   text-align: left; padding: .4rem .55rem; min-height: 36px;
-  font: inherit; color: var(--violet); background: var(--surface);
+  font: inherit; color: inherit; background: var(--surface);
   border: 0; border-bottom: 1px solid var(--line);
 }
 .model-folder h3 button svg { flex: none; }
