@@ -1,0 +1,18 @@
+.settings-panel { display: grid; gap: 20px; padding: 4px 0 16px; color: #e9e4f0; font-size: 14px; line-height: 1.5; }
+.settings-panel .settings-section { display: grid; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid #393342; min-width: 0; }
+.settings-panel h3 { margin: 0 0 8px; border: 0; padding: 0; color: #bc9de3; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.settings-panel .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; }
+.settings-panel .settings-row select { width: auto; max-width: 58%; min-width: 0; min-height: 44px; padding: 6px 8px; background: #211e2c; border: 1px solid #51465f; border-radius: 5px; font: inherit; color: inherit; }
+.settings-panel .settings-volume input { flex: 1; min-width: 0; accent-color: #bc9de3; }
+.settings-panel output { font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+.settings-panel .settings-tools > details { border: 0; padding: 0; background: transparent; }
+.settings-panel .settings-tools > details > summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.settings-panel .settings-shortcuts { margin: 4px 0 12px; }
+.settings-panel .settings-shortcuts div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.settings-panel dd { margin: 0; }
+.settings-panel kbd { font-size: 11px; border: 1px solid #51465f; border-radius: 4px; padding: 3px 5px; }
+.settings-panel .settings-link { text-align: left; background: transparent; border: 0; padding: 8px 0; min-height: 44px; color: #d4b6f7; }
+.settings-panel .settings-account button { width: 100%; min-height: 44px; color: #e7a0a7; border-color: #65434e; background: transparent; }
+.settings-panel .settings-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 11px; color: #a99eb8; }
+.settings-panel [data-connected="true"] { color: #86dfb2; }
+.settings-panel :is(button,select,summary,input):focus-visible { outline: 2px solid #bc9de3; outline-offset: 2px; }
