@@ -16,7 +16,6 @@ export const hasVehicle = (f: Record<string, Value>) =>
     "vehicle",
     "vehicleIcon",
     "vehicleType",
-    "vehicleCapacity",
     "vehicleMods",
     "speed",
     "shield",
