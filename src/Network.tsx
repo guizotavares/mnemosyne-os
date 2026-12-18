@@ -756,7 +756,7 @@ function Board(
               </button>
             )}
             <button type="button" className="net-expand" onClick={() => { inspect(false); expand(!expanded); }}>
-              {modify ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
+              {modify ? "Voltar à cena" : expanded ? "Sair da tela cheia" : "Ampliar"}
             </button>
           </div>
         </div>
@@ -812,7 +812,7 @@ function Board(
                   nodesConnectable={editing}
                   connectionMode={ConnectionMode.Loose}
                   onConnect={(c) => connect(c.source, c.target)}
-                  onNodeClick={(_, n) => select(n.id)}
+                  onNodeClick={(_, n) => { if (select(n.id) && !source) inspect(true); }}
                   onEdgeClick={(_, l) => select(l.id)}
                   onNodesChange={onNodesChange}
                   onNodeDrag={(_, n) => {
@@ -907,7 +907,9 @@ function Board(
               </div>
             )}
         </div>
+        {inspecting && <button type="button" className="net-sheet-backdrop" aria-label="Fechar detalhes" onClick={() => inspect(false)} />}
         <div ref={detail} className="net-detail" id={mapId + "-detail"} role="region" aria-label="Detalhes da rede">
+          <button type="button" className="net-sheet-close" onClick={() => inspect(false)}>Fechar detalhes</button>
           {p
             ? (
               <>
