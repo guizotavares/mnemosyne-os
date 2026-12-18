@@ -29,6 +29,19 @@ import { UiIcon } from "./ui/UiIcon";
 import "./sheet.css";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
+function ConditionIcon({ id, custom }: { id: string; custom?: string }) {
+  if (custom) return <Icon value={custom} />;
+  const paths: Record<string, ReactNode> = {
+    wounded: <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>,
+    nervous: <path d="m13 2-9 12h7l-1 8 10-13h-8z"/>,
+    demoralized: <path d="M12 3v17m-7-7 7 7 7-7"/>,
+    distracted: <><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></>,
+    afraid: <><path d="m12 3 9 17H3z"/><path d="M12 9v4m0 3h.01"/></>,
+    exhausted: <><rect x="3" y="7" width="17" height="10"/><path d="M22 10v4M6 10v4"/></>,
+    collapse: <path d="M2 12h5l3-8 4 16 3-8h5"/>,
+  };
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[id] ?? <path d="m12 3 9 9-9 9-9-9z"/>}</svg>;
+}
 const categories = [
   "Cérebro",
   "Sistema Nervoso",
@@ -743,24 +756,21 @@ export function Sheet(
       "Condições",
       <Fragment key="conditions">
         {conditions.map(([k, t, e]) => (
-          <div key={k}>
-            {field(k, t, "check")}
-            <small>{e}</small>
-          </div>
+          <div key={k} className="condition-option wide"><span className="condition-icon"><ConditionIcon id={k} /></span><div className="condition-option-copy">{field(k, t, "check")}<small>{e}</small></div></div>
         ))}
         {keys("condition").map((k) => (
-          <div className="flex" key={k}>
-            {field(
+          <div className="condition-option wide" key={k}>
+            <span className="condition-icon"><ConditionIcon id={k} custom={(f[k] as Card).icon} /></span><div className="condition-option-copy">{field(
               "active",
               String((f[k] as Card).name || "Condição"),
               "check",
               k,
             )}
-            <Pencil label="Editar condição" edit={() => show(k)} />
+            </div><Pencil label="Editar condição" edit={() => show(k)} />
           </div>
         ))}
-        <button type="button" onClick={() => add("condition")}>
-          + Personalizada
+        <button className="condition-add wide" type="button" onClick={() => add("condition")}>
+          <UiIcon name="plus" /> Nova condição personalizada
         </button>
       </Fragment>,
     ],
@@ -906,8 +916,9 @@ export function Sheet(
           </div>
         </div>
       </section>
-      <section className="ailments flex">
-        <h3>Condições</h3>
+      <section className="ailments">
+        <div className="condition-heading"><h3>Condições</h3>{editable && <button className="condition-add" type="button" onClick={() => show("conditions")}><UiIcon name="plus" /> Adicionar</button>}</div>
+        <div className="condition-list">
         {active.map(([k, t, e]) => (
           <button
             type="button"
@@ -921,26 +932,11 @@ export function Sheet(
                 k.includes(":") ? { ...f[k] as Card, active: false } : false,
               )}
           >
-            <span className="signal" aria-hidden="true">
-              {(f[k] as Card)?.icon ? <Icon value={(f[k] as Card).icon} /> : ({
-                wounded: "✚",
-                nervous: "ϟ",
-                demoralized: "↓",
-                distracted: "◎",
-                afraid: "◇",
-                exhausted: "◒",
-                collapse: "⚠",
-              } as Record<string, string>)[k] ?? "◆"}
-            </span>{" "}
-            <b>{t}</b> {plainRichText(e)} {editable && " ×"}
+            <span className="condition-icon"><ConditionIcon id={k} custom={(f[k] as Card)?.icon} /></span><span className="condition-copy"><b>{t}</b>{e && <small>{plainRichText(e)}</small>}</span>{editable && <span className="condition-remove" aria-hidden="true">×</span>}
           </button>
         ))}
         {!active.length && <small>Nenhuma ativa</small>}
-        {editable && (
-          <button type="button" onClick={() => show("conditions")}>
-            + Condição
-          </button>
-        )}
+        </div>
       </section>
       <nav aria-label="Seções da ficha">
         {["Operativo", "Equipamentos", "Cyberware", "Aliados"].map((t, i) => (
