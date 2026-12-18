@@ -1091,3 +1091,20 @@ dialog.roller.expanded {
 .roller .step-feedback.positive { color: #72d69c; }
 .roller .step-feedback.negative { color: #ff8198; }
 .roller .history-options { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ui-border,#443b54); color: var(--ui-text-muted,#bfb7cc); font-size: 12px; }
+
+/* History geometry is independent of the number of roll entries. */
+dialog.roller.expanded[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(680px, 88dvh);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.roller.expanded .rollerbar { flex: none; }
+.roller.expanded .console { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.roller.expanded .feed { flex: 1; min-height: 0; max-height: none; overflow-y: auto; box-sizing: border-box; }
+.roller.expanded .history-filter[open] { flex: 1; min-width: 0; }
+.roller.expanded .history-filter[open] > summary { margin-left: auto; }
+.roller.expanded .history-heading:has(.history-filter[open]) { flex-wrap: wrap; }
+.roller.expanded .history-filter-panel { position: static; width: 100%; box-sizing: border-box; margin-top: 6px; }
+.roller.expanded .history-heading:has(.history-filter[open]) .history-filter { flex-basis: 100%; }
