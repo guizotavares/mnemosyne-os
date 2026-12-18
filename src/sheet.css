@@ -1182,3 +1182,156 @@ body:has(.drawer[open]) {
 .ally-score button:disabled {
   opacity: .35;
 }
+
+/* Mercenary sheet: opt in to shared tokens without restyling scene/party meters.
+   Keep the angular outer panels, Oswald headings and segmented resources. */
+.sheet .resources {
+  align-items: stretch;
+  gap: var(--ui-space-3);
+}
+.sheet .limits.ui-button {
+  color: var(--ui-text-muted);
+  border-radius: var(--ui-radius-control);
+  font-size: 12px;
+}
+.sheet .limits svg { width: 15px; height: 15px; flex: none; }
+.sheet .resources > .meter,
+.sheet .resources > .ego {
+  border: 1px solid var(--ui-border);
+  border-top: 2px solid color-mix(in srgb, var(--tone, var(--ui-accent)) 65%, var(--ui-border));
+  border-radius: var(--ui-radius-control);
+  background: color-mix(in srgb, var(--tone, var(--ui-accent)) 4%, var(--ui-surface));
+  padding: var(--ui-space-3);
+  min-width: 0;
+}
+.sheet .meter output,
+.sheet .stepper b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sheet .resources .meter output { font-size: 20px; }
+.sheet .resources .meter output span { font-size: 12px; }
+.sheet .track button:enabled {
+  transition: background-color var(--ui-duration-fast) ease,
+    border-color var(--ui-duration-fast) ease;
+}
+.sheet .ego {
+  --tone: var(--cyan);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--ui-space-2);
+}
+.sheet .ego-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+}
+.sheet .ego-heading > b {
+  font: 700 15px/1.35 Oswald,sans-serif;
+  color: var(--cyan);
+}
+.sheet .ego-options {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-2);
+}
+.sheet .ego-options .check { width: 100%; }
+.sheet .ego-options .check:last-child { color: var(--ui-danger); }
+
+.sheet .sheetbox > h3 {
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.25;
+  gap: var(--ui-space-2);
+}
+.sheet .sheet-list-heading { flex-wrap: wrap; }
+.sheet .sheet-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  margin: 0;
+  max-width: 100%;
+}
+.sheet .sheet-list-actions .ui-button {
+  width: auto;
+  min-width: var(--ui-control-height);
+  min-height: var(--ui-control-height);
+  display: inline-flex;
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  color: var(--section,var(--ui-accent));
+  background: var(--ui-surface-raised);
+  font: 500 12px/1.3 var(--ui-font);
+  padding: 4px 8px;
+  letter-spacing: normal;
+}
+.sheet .sheet-list-actions .ui-button:hover { border-color: currentColor; }
+.sheet .sheet-list-actions svg { flex: none; width: 15px; height: 15px; }
+.sheet .record,
+.sheet .stats section {
+  border-color: var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised);
+}
+.sheet .record:is(.advantage,.experience) {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface));
+}
+.sheet .recordhead > span:first-child {
+  flex: 0 0 34px;
+  border-radius: var(--ui-radius-control);
+}
+.sheet .recordhead strong { font-size: 15px; line-height: 1.35; }
+.sheet .recordhead small { border-radius: 4px; }
+.sheet .record p { line-height: 1.55; color: var(--ui-text-muted); margin-block: 8px 0; }
+.sheet .stats .compact:first-of-type b { font-size: 17px; }
+.sheet .stats .compact:first-of-type output { color: var(--violet); }
+.sheet .stats .compact:not(:first-of-type) b { color: var(--ui-text-muted); }
+.sheet .stats .affected { border-left-color: var(--red); }
+.sheet .pencil { border-radius: var(--ui-radius-control); }
+.sheet .stepper button { border-radius: 4px; }
+.sheet .sheet-drawer {
+  background: var(--ui-surface);
+  border-inline-color: var(--ui-border);
+}
+.sheet .sheet-drawer .panelhead { background: var(--ui-surface); }
+.sheet .sheet-drawer :is(input:not([type=checkbox]):not([type=file]),textarea,select) {
+  border-color: var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised);
+}
+.sheet .sheet-drawer .panelactions { flex-wrap: wrap; }
+.sheet .sheet-drawer .panelactions .ui-button { border-radius: var(--ui-radius-control); }
+.sheet .sheet-drawer .panelactions .remove { border-radius: var(--ui-radius-control); }
+.sheet .backup.ui-button { border-radius: var(--ui-radius-control); }
+.sheet :is(.ui-button,.pencil,.stepper button,.track button):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (max-width:760px), (pointer:coarse) {
+  .sheet .pencil { width: 44px; min-height: 44px; }
+  .sheet .recordhead { padding-right: 48px; min-height: 44px; }
+  .sheet .record:not(.item) .recordhead {
+    display: grid;
+    grid-template-columns: 34px minmax(0,1fr);
+  }
+  .sheet .record:not(.item) .recordhead > small {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .sheet .stepper button { min-width: 36px; min-height: 36px; }
+  .sheet .sheet-drawer .panelactions button { min-height: 44px; }
+  .sheet .resources .limits { min-height: 44px; }
+}
+@media (max-width:560px) {
+  .sheet .resources { gap: var(--ui-space-2); }
+  .sheet .resources > :is(.meter,.ego) { padding: var(--ui-space-2); }
+  .sheet .resources .meter output { font-size: 17px; }
+  .sheet .resources .limits { order: -3; }
+  .sheet .resources .meter .track button { min-height: 36px; }
+  .sheet .ego-heading { align-items: flex-start; }
+  .sheet .ego-options .check { min-height: 44px; padding: 6px; }
+}

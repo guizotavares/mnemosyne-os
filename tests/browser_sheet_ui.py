@@ -1,0 +1,68 @@
+"""Isolated mercenary-sheet smoke test; all edits stay in React state."""
+import os
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+base = os.environ.get("MN_TEST_URL", "http://127.0.0.1:5173").rstrip("/")
+assert urlparse(base).hostname in {"localhost", "127.0.0.1"}
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
+    for width in (320, 390, 768, 1024, 1440):
+        context = browser.new_context(viewport={"width": width, "height": 900},
+                                      has_touch=width <= 390, reduced_motion="reduce")
+        page = context.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.route("**/*", lambda r: r.continue_() if urlparse(r.request.url).hostname in
+                   {"localhost", "127.0.0.1"} else r.abort())
+        page.goto(base + "/tests/fixtures/sheet.html")
+        button = lambda name: page.get_by_role("button", name=name, exact=True)
+        def layout():
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            assert page.locator(".sheet").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        expect(page.get_by_role("heading", name="Lince")).to_be_visible()
+        layout()
+        button("Fôlego perdido 8").click()
+        expect(button("Fôlego perdido 8")).to_have_attribute("aria-pressed", "true")
+        button("Adrenalina 4").click()
+        expect(button("Adrenalina 4")).to_have_attribute("aria-pressed", "true")
+        button("Balas Letais 3").click()
+        expect(button("Balas Letais 3")).to_have_attribute("aria-pressed", "true")
+        button("Aumentar EGO").click()
+        expect(page.locator(".ego .stepper b")).to_have_text("3")
+        page.get_by_label("EGO neste episódio").check()
+        expect(page.get_by_label("EGO neste episódio")).to_be_checked()
+        button("Limites dos recursos").click()
+        expect(page.get_by_role("dialog", name="Painel de Limites dos recursos")).to_be_visible()
+        button("Concluir").click()
+        button("Físico 3").click()
+        expect(button("Físico 3")).to_have_attribute("aria-pressed", "true")
+        button("+ Vantagem").click()
+        page.get_by_label("Vantagem", exact=True).fill("Reflexos aumentados")
+        button("Turquesa").click()
+        button("Concluir").click()
+        expect(page.get_by_text("Reflexos aumentados", exact=True)).to_be_visible()
+        if os.environ.get("MN_SHOTS") and width in (390, 1440):
+            page.screenshot(path=f'{os.environ["MN_SHOTS"]}/sheet-operative-{width}.png', full_page=True)
+        for tab, marker in (("Equipamentos", "Pistola inteligente"),
+                            ("Cyberware", "Interface neural"), ("Aliados", "Contato de teste")):
+            button(tab).click()
+            expect(page.get_by_text(marker, exact=True)).to_be_visible()
+            layout()
+            if tab == "Equipamentos":
+                button("Editar Pistola inteligente").click()
+                expect(page.get_by_role("dialog")).to_be_visible()
+                button("Concluir").click()
+            if os.environ.get("MN_SHOTS") and width in (390, 1440):
+                page.screenshot(path=f'{os.environ["MN_SHOTS"]}/sheet-{tab}-{width}.png', full_page=True)
+        assert not errors, errors
+        context.close()
+        print(f"PASS sheet {width}px")
+    page = browser.new_page(viewport={"width": 390, "height": 900})
+    page.goto(base + "/tests/fixtures/sheet.html?readonly")
+    expect(page.get_by_role("button", name="Fôlego perdido 8", exact=True)).to_be_disabled()
+    expect(page.get_by_role("button", name="+ Vantagem", exact=True)).to_have_count(0)
+    expect(page.get_by_role("button", name="Consultar Sangue frio", exact=True)).to_be_visible()
+    print("PASS read-only")
+    browser.close()

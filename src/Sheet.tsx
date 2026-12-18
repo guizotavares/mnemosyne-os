@@ -23,6 +23,8 @@ import {
   RecentChange,
 } from "./Resources";
 import { Panel, Pencil } from "./Panel";
+import { Button } from "./ui/Button";
+import { UiIcon } from "./ui/UiIcon";
 import "./sheet.css";
 const categories = [
   "Cérebro",
@@ -596,28 +598,24 @@ export function Sheet(
       <section className={"sheetbox " + type + "-group"}>
         <h3 className="sheet-list-heading">
           <span>{titles[type]}</span>
-          {editable && type === "weapon" && (
-            <button
-              type="button"
-              onClick={() => add("melee")}
-            >
-              + Arma branca
-            </button>
-          )}
           {editable && (
-            <button
-              type="button"
-              aria-label={"+ " + labels[type]}
-              onClick={() => add(type)}
-            >
-              {type === "weapon"
-                ? "+ Arma de fogo"
-                : type === "contact"
-                ? "+ Contato"
-                : type === "companion"
-                ? "+ Companheiro"
-                : "+"}
-            </button>
+            <span className="sheet-list-actions">
+              {type === "weapon" && (
+                <Button aria-label="+ Arma branca" onClick={() => add("melee")}>
+                  <UiIcon name="plus" /> Arma branca
+                </Button>
+              )}
+              <Button
+                aria-label={"+ " + labels[type]}
+                title={"+ " + labels[type]}
+                onClick={() => add(type)}
+              >
+                <UiIcon name="plus" />
+                {type === "weapon" ? "Arma de fogo"
+                  : type === "contact" ? "Contato"
+                  : type === "companion" ? "Companheiro" : null}
+              </Button>
+            </span>
           )}
         </h3>
         {!entries.length && (type === "contact" || type === "companion") &&
@@ -863,14 +861,13 @@ export function Sheet(
         </div>
         <div className="resources">
           {editable && (
-            <button
-              type="button"
-              aria-label="Limites dos recursos"
+            <Button
+              variant="ghost"
               className="limits"
               onClick={() => show("limits")}
             >
-              ☷　Limites dos recursos
-            </button>
+              <UiIcon name="settings" /> Limites dos recursos
+            </Button>
           )}
           {res("breath", "Fôlego perdido", "red")}
           {res("adrenaline", "Adrenalina", "yellow")}
@@ -888,12 +885,17 @@ export function Sheet(
             value={num("bullets")}
             change={change("bullets")}
           />
-          <div className="ego flex">
-            EGO{!num("ego") && <small>Sem doses</small>}{" "}
-            <RecentChange title="EGO" recent={latest("ego")} />
-            <Counter title="EGO" value={num("ego")} change={change("ego")} />
-            {field("egoUsed", "EGO neste episódio", "check")}
-            {field("rupture", "Ruptura", "check")}
+          <div className="ego">
+            <div className="ego-heading">
+              <b>EGO</b>
+              <RecentChange title="EGO" recent={latest("ego")} />
+              <Counter title="EGO" value={num("ego")} change={change("ego")} />
+            </div>
+            {!num("ego") && <small>Sem doses</small>}
+            <div className="ego-options">
+              {field("egoUsed", "EGO neste episódio", "check")}
+              {field("rupture", "Ruptura", "check")}
+            </div>
           </div>
         </div>
       </section>
@@ -1106,9 +1108,9 @@ export function Sheet(
         </div>
       )}
       <div className="row">
-        <button type="button" className="backup" onClick={() => backup()}>
-          Exportar ficha
-        </button>
+        <Button variant="ghost" className="backup" onClick={() => backup()}>
+          <UiIcon name="download" /> Exportar ficha
+        </Button>
         <small>Última versão confirmada</small>
         {[...store.edits.values()].some((d) => d.row.character_id === id) && (
           <button type="button" onClick={() => backup(true)}>
@@ -1117,7 +1119,7 @@ export function Sheet(
         )}
       </div>
       {panel && (
-        <Panel title={panels[panel]?.[0] ?? labels[type]} close={close}>
+        <Panel title={panels[panel]?.[0] ?? labels[type]} close={close} className="sheet-drawer">
           <div className="formgrid">
             {panels[panel]?.[1] ?? card(panel)}
           </div>
@@ -1183,9 +1185,9 @@ export function Sheet(
                 Remover
               </button>
             )}
-            <button type="button" className="accent done" onClick={close}>
+            <Button variant="primary" className="done" onClick={close}>
               Concluir
-            </button>
+            </Button>
           </div>
         </Panel>
       )}
