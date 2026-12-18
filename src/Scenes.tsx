@@ -32,7 +32,7 @@ import { Accordion } from "./ui/Accordion";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Select";
 import { UiIcon } from "./ui/UiIcon";
-import { ModulePalette } from "./ui/ModulePalette";
+import { ModulePalette, paletteStyle } from "./ui/ModulePalette";
 
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
@@ -623,7 +623,8 @@ function Configure(
           <span className="module-symbol">{m.icon ? <Icon value={m.icon} /> : <Emblem kind={m.kind} />}</span>
           <span>{m.name || titles[m.kind]}</span>
         </h3>
-        {(menu || toggle) && <div className="module-controls">
+        {(menu || toggle || m.kind === "counter") && <div className="module-controls">
+          {m.kind === "counter" && <ModulePalette value={m.color} onChange={(color) => patch({ color })} />}
           {menu}
           {toggle && (
             <Button
@@ -699,7 +700,7 @@ function Configure(
             </label>
           </div>
         )}
-        {m.kind === "counter" && <ModulePalette value={m.color} onChange={(color) => patch({ color })} />}
+        
         {m.kind === "npc" && (
           <Traits
             data={m.traits ?? baseTraits}
@@ -1136,7 +1137,7 @@ const headings = {
 };
 function moduleColor(m: Base): React.CSSProperties {
   if (m.kind !== "counter" || !m.color || !/^#[0-9a-f]{6}$/i.test(m.color)) return {};
-  return { "--counter": m.color, "--color": m.color } as React.CSSProperties;
+  return { ...paletteStyle(m.color), "--counter": m.color } as React.CSSProperties;
 }
 function SceneFact({ m, field }: { m: Card; field: TextKey }) {
   if (!m[field]) return null;
