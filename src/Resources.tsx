@@ -184,6 +184,7 @@ export function Meter(
           <span>G · Último Gás ({max})</span>
         </small>
       )}
+      {breath && <small className="breath-reminders"><span>Limite: +1 Condição</span><span>Último Gás: +2 Adrenalina</span></small>}
       {note && <small>{note}</small>}
       {children}
     </div>
