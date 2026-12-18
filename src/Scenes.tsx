@@ -1240,6 +1240,7 @@ function Projection(
                             )
                             : m.name}
                         </h3>
+                        {m.kind === "hack" && m.description && <p className="hack-description">{m.description}{m.hidden?.includes("description") && <small> · Privado</small>}</p>}
                       </div>
                       {reveal && (
                         <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
@@ -1366,10 +1367,7 @@ function Projection(
                         <SceneFact m={m} field="description" />
                       </>
                     ) : m.kind === "hack" ? (
-                      <div className="hack-facts">
-                        <SceneFact m={m} field="description" />
-                        <SceneFact m={m} field="defense" />
-                      </div>
+                      <div className="hack-defense"><SceneFact m={m} field="defense" /></div>
                     ) : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
                     {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
