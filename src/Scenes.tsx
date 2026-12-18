@@ -624,7 +624,7 @@ function Configure(
           <span>{m.name || titles[m.kind]}</span>
         </h3>
         {(menu || toggle || m.kind === "counter") && <div className="module-controls">
-          {m.kind === "counter" && <ModulePalette value={m.color} onChange={(color) => patch({ color })} />}
+          {m.kind === "counter" && <ModulePalette value={m.color} defaultColor="#55dbc9" onChange={(color) => patch({ color })} />}
           {menu}
           {toggle && (
             <Button
