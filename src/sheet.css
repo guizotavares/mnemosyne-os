@@ -1554,3 +1554,8 @@ body:has(.drawer[open]) {
 .sheet .resource-conditions .condition-icon { flex-basis: 20px; }
 .sheet .resources > .chambers { grid-column: auto; align-self: stretch; }
 @media (max-width: 560px) { .sheet .resources > .resource-conditions, .sheet .resources > .chambers { grid-column: 1/-1; } }
+
+.sheet .record-form-condition { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; }
+.sheet .record-form-condition > label { min-width: 0; }
+.sheet .record-form-condition > label > input:not([type=checkbox]) { width: 100%; box-sizing: border-box; }
+.sheet .record-form-condition > .check { justify-self: start; width: auto; min-height: 44px; margin: 0; padding-inline: 12px; }
