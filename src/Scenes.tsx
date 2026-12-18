@@ -1451,7 +1451,15 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
   if (!m) return null;
   return <div className="net-workspace" ref={root}>
     <div className="net-workspace-head">
-      {networks.length > 1 ? <select aria-label="Rede" value={m.id} onChange={e=>select(e.target.value)}>{networks.map(n=><option key={n.id} value={n.id}>{n.name}</option>)}</select> : <strong>{m.name}</strong>}
+      {networks.length > 1 ? <>
+        <div className="net-workspace-tabs" role="group" aria-label="Redes disponíveis" data-many={networks.length > 3} data-overflow={networks.length > 7}>
+          {networks.map(n => <button type="button" key={n.id} aria-pressed={n.id === m.id} title={n.name} onClick={() => select(n.id)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M8 12h4V5h4M12 12v7h4"/></svg>
+            <span>{n.name}</span>
+          </button>)}
+        </div>
+        <select className="net-workspace-tabs-fallback" aria-label="Rede" value={m.id} onChange={e=>select(e.target.value)}>{networks.map(n=><option key={n.id} value={n.id}>{n.name}</option>)}</select>
+      </> : <strong>{m.name}</strong>}
       {reveal && <button type="button" onClick={()=>reveal(m)} aria-label={m.visible ? "Ocultar rede" : "Revelar rede"}><UiIcon name={m.visible ? "eye" : "eye-off"}/></button>}
       {m.description && <button type="button" aria-expanded={infoOpen} onClick={()=>showInfo(v=>!v)}>Informações</button>}
     </div>
