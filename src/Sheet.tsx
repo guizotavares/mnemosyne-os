@@ -543,7 +543,7 @@ export function Sheet(
           {type === "melee" && <small>Arma branca</small>}
           {type === "item" && counter("quantity", "Quantidade", 1)}
           {type === "implant" && (
-            <small>{data.category} · Carga {data.charge || 0}</small>
+            <small className="implant-meta">{data.category ? `${data.category} · ` : ""}Carga {data.charge || 0}</small>
           )}
           <Pencil
             label={(editable ? "Editar " : "Consultar ") + name}
@@ -552,9 +552,9 @@ export function Sheet(
         </div>
         {[
           data.factory,
-          data.effect,
+          type === "implant" ? "" : data.effect,
           data.variant === "Update" ? "Update" : "",
-          type === "weapon" || type === "melee" ? "" : data.mods,
+          type === "weapon" || type === "melee" || type === "implant" ? "" : data.mods,
         ].map((t, i) => !!t && <p key={i}>{t}</p>)}
 
         {type === "melee" && <Mods value={String(data.mods ?? "")} />}
@@ -581,10 +581,16 @@ export function Sheet(
         )}
         {type === "item" && field("stored", "Guardado", "check", k)}
         {type === "implant" && (
-          <div className="flex">
-            {data.variant === "Jailbreak" && <b>Jailbreak</b>}
-            {field("damaged", "Avaria", "check", k)}
-          </div>
+          <>
+            {(!!data.effect || !!data.mods) && <div className="implant-body">
+              {!!data.effect && <p>{data.effect}</p>}
+              {!!data.mods && <div className="implant-mods"><small>Melhorias</small><p>{data.mods}</p></div>}
+            </div>}
+            <div className="implant-status">
+              {data.variant === "Jailbreak" && <b className="implant-jailbreak">Jailbreak</b>}
+              {field("damaged", "Avaria", "check", k)}
+            </div>
+          </>
         )}
         {type === "experience" &&
           field(
