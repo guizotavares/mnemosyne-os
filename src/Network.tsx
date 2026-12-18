@@ -545,11 +545,11 @@ function Board(
     void flow.fitView({ padding: "6%", duration, maxZoom: 1.12 });
   }
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded && !inspecting) return;
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
-        if (inspecting && detail.current && getComputedStyle(detail.current).gridRowStart === "2") inspect(false);
-        else { inspect(false); expand(false); }
+        if (inspecting && detail.current && getComputedStyle(detail.current.querySelector(".net-sheet-close") ?? detail.current).display !== "none") inspect(false);
+        else if (expanded) { inspect(false); expand(false); }
       }
     };
     window.addEventListener("keydown", close);
@@ -813,7 +813,7 @@ function Board(
                   connectionMode={ConnectionMode.Loose}
                   onConnect={(c) => connect(c.source, c.target)}
                   onNodeClick={(_, n) => { if (select(n.id) && !source) inspect(true); }}
-                  onEdgeClick={(_, l) => select(l.id)}
+                  onEdgeClick={(_, l) => { if (select(l.id) && !source) inspect(true); }}
                   onNodesChange={onNodesChange}
                   onNodeDrag={(_, n) => {
                     const { lines } = alignDrag(n);
