@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirmAction";
 import { plainRichText } from "./richText";
 import { persist, read } from "./local";
 import { ordered } from "./SortHandle";
@@ -1142,9 +1143,8 @@ export function Sheet(
                 <button
                   type="button"
                   className="remove"
-                  onClick={() => {
-                    if (
-                      !confirm(
+                  onClick={async () => {
+                    if (!await confirmAction(
                         "Remover " +
                           (panel === "deck"
                             ? "o cyberdeck"
@@ -1179,7 +1179,7 @@ export function Sheet(
                 type="button"
                 className="remove"
                 onClick={() => {
-                  if (confirm("Remover esta entrada da ficha?")) {
+                  if (await confirmAction("Remover esta entrada da ficha?")) {
                     put(panel, null);
                     show("");
                   }
