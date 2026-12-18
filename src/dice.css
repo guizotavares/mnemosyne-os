@@ -251,7 +251,7 @@ body:has(dialog[open]) {
   height: 52px;
   background: linear-gradient(145deg,#393446,#17151f);
   border: 1px solid #696178;
-  border-radius: var(--ui-radius-control);
+  border-radius: 8px;
   box-shadow: 0 3px 0 #07060a;
   font-size: 1.4rem;
   font-weight: 700;
@@ -696,9 +696,11 @@ dialog.roller.expanded {
   font: 700 14px/22px "IBM Plex Mono", monospace;
   text-align: center;
   width: 21px;
+  height: 21px;
+  line-height: 21px;
   background: #426cab;
   color: white;
-  border-radius: var(--ui-radius-control);
+  border-radius: 4px;
   box-shadow: inset 0 -2px #0003;
 }
 .breakdown {
@@ -766,6 +768,8 @@ dialog.roller.expanded {
   }
   .dice-line i {
     width: 18px;
+    height: 18px;
+    line-height: 18px;
   }
 }
 .face-art {
@@ -800,17 +804,23 @@ dialog.roller.expanded {
   display: block;
 }
 .dice-line i:has(.face-art) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  gap: 4px;
-  font-size: 13px;
-  line-height: 26px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0;
+  line-height: 0;
+  border-radius: 5px;
 }
 .dice-line .face-art {
   width: 17px;
   height: 17px;
+  display: block;
+  margin: 0;
+  flex: none;
 }
 .casting {
   flex-direction: column;
@@ -820,13 +830,17 @@ dialog.roller.expanded {
 }
 @media (max-width:420px) {
   .dice-line i:has(.face-art) {
-    width: 34px;
-    gap: 3px;
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
   }
   .dice-line .face-art {
     width: 15px;
     height: 15px;
-  }
+    display: block;
+  margin: 0;
+  flex: none;
+}
   .dice-line span {
     min-width: 76px;
   }
@@ -1028,7 +1042,7 @@ dialog.roller.expanded {
   .roller .die {
     width: 40px;
     height: 40px;
-    border-radius: var(--ui-radius-control);
+    border-radius: 8px;
   }
   .roller .actions {
     margin: 9px 0 0;
