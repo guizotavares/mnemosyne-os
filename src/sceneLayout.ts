@@ -7,6 +7,8 @@ export type SceneLayout = {
   order: string[];
   groups: Record<string, GroupLayout>;
   rows?: string[][];
+  blockRows?: string[][];
+  dividers?: Record<string, string>;
 };
 
 export function orderedIds(ids: readonly string[], preferred: readonly string[] = []): string[] {
@@ -32,6 +34,12 @@ export function clampSpan(span: Columns, columns: Columns): Columns {
 export function resolveLayout(groups: LayoutGroup[], previous?: SceneLayout): SceneLayout {
   return {
     columns: previous?.columns ?? 2,
+    dividers: previous?.dividers ?? {},
+    blockRows: reconcileRows([...groups.flatMap(group => group.ids), ...Object.keys(previous?.dividers ?? {})], previous?.blockRows ?? groups.flatMap(group => {
+      const rows: string[][] = [];
+      for (let i = 0; i < group.ids.length; i += 2) rows.push(group.ids.slice(i, i + 2));
+      return rows;
+    })),
     rows: reconcileRows(groups.map(group => group.kind), previous?.rows),
     order: orderedIds(groups.map(group => group.kind), previous?.order),
     groups: Object.fromEntries(groups.map(group => {
@@ -80,4 +88,12 @@ export function reconcileRows(ids: string[], rows?: string[][]): string[][] {
   const result = (rows ?? []).map(row => row.filter(id => remaining.delete(id))).filter(row => row.length);
   for (const id of remaining) result.push([id]);
   return result;
+}
+
+export function moveBlock(layout: SceneLayout, id: string, target: string, side: DropSide): SceneLayout {
+  const dividers = layout.dividers ?? {};
+  const rows = layout.blockRows ?? [];
+  const lateral = side === "left" || side === "right";
+  if (lateral && (id in dividers || target in dividers)) return layout;
+  return { ...layout, blockRows: moveBetweenRows(rows, id, target, side) };
 }
