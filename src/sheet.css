@@ -1574,10 +1574,22 @@ body:has(.drawer[open]) {
 /* Shared palette accents; mechanical indicators retain their own colors. */
 .sheet .record-color-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; flex: none; }
 .sheet .record-color-actions .mn-palette-trigger { width: 30px; min-height: 28px; padding: 0; border: 0; background: transparent; }
-.sheet .inventory-vehicle .vehicle-colored { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface)); }
+.sheet .inventory-vehicle .vehicle-colored { --edge: var(--accent); --section: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface)); }
 .sheet .inventory-vehicle .vehicle-colored h3 { color: color-mix(in srgb, var(--accent) 82%, var(--ui-text)); }
 @media (max-width: 560px) {
   .sheet .recordhead:has(.record-color-actions) { padding-right: 0; }
   .sheet .record:not(.item) .recordhead > .record-color-actions { grid-column: 2; justify-self: end; }
   .sheet .record-color-actions .mn-palette-trigger { width: 44px; min-height: 44px; }
+}
+
+.sheet .inventory-vehicle h3 { justify-content: flex-start; }
+.sheet .vehicle-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sheet .record:is(.contact,.companion) .recordhead { padding-right: 0; }
+.sheet .record-colored .ally-content > div > small { color: var(--accent); }
+.sheet .record-colored .ally-score output { color: var(--accent); }
+.sheet .record-colored .ally-score i { background: var(--accent); }
+.sheet .record-color-actions .pencil { position: static; }
+@media (max-width: 560px) {
+  .sheet .record:is(.contact,.companion) .recordhead { grid-template-columns: 34px minmax(0,1fr) auto; }
+  .sheet .record:is(.contact,.companion) .recordhead > .record-color-actions { grid-column: 3; }
 }
