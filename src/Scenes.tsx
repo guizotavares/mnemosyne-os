@@ -990,6 +990,7 @@ function LiveState(
         ? (
           <Meter
             title={labels[field]}
+            variant={field === "speed" ? "speed" : "default"}
             value={Number(value)}
             max={max}
             note={field === "trace"
