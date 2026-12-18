@@ -266,18 +266,17 @@
   width: 100%;
   accent-color: #ff6379;
 }
-@media (min-width:761px) {
-  .scene-grid .chase {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: 18px 32px;
-  }
-  .scene-grid .chase .module-name {
-    grid-column: 1/-1;
-  }
-  .scene-grid .chase > div:has(.live-control .track button:nth-child(11)) {
-    grid-column: 1/-1;
-  }
-}
+/* Chase tracks share one full-width column regardless of lane width. */
+.scene-grid .scene-card.chase { grid-template-columns: minmax(0,1fr); gap: 10px; }
+.scene-grid .scene-card.chase > * { min-width: 0; }
+.scene-card.chase .linked-car { display: grid; gap: 8px; }
+.scene-card.chase .linked-car > strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.chase-link-menu { position: relative; flex: none; }
+.chase-link-menu > summary { display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer; list-style: none; color: var(--ui-text-muted); }
+.chase-link-menu > summary::-webkit-details-marker { display: none; }
+.chase-link-menu > summary svg { width: 16px; height: 16px; }
+.chase-link-menu[open] > summary { color: var(--color); background: var(--ui-surface-raised); }
+.chase-link-panel { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: 220px; max-width: calc(100vw - 24px); padding: 10px; background: var(--ui-surface); border: 1px solid var(--ui-border); box-shadow: 0 6px 18px #0005; }
 @media (max-width:760px) {
   .sc-save {
     padding: 8px 0 12px;
