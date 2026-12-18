@@ -1559,3 +1559,6 @@ body:has(.drawer[open]) {
 .sheet .record-form-condition > label { min-width: 0; }
 .sheet .record-form-condition > label > input:not([type=checkbox]) { width: 100%; box-sizing: border-box; }
 .sheet .record-form-condition > .check { justify-self: start; width: auto; min-height: 44px; margin: 0; padding-inline: 12px; }
+
+.sheet .record-form-identity > label > input::placeholder { color: var(--ui-text-muted, #a39ab4); opacity: .8; font-weight: 400; }
+.sheet .record-form-identity > label { align-self: center; }
