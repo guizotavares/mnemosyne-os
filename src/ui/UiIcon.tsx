@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 type Name = "keyboard" | "activity" | "download" | "backup" | "chevron" | "expand" | "logout" | "settings" | "pencil" | "shield" | "trash" | "plus" | "copy" | "arrow-right" | "eye" | "eye-off" | "network";
 const paths: Record<Name, ReactNode> = {
-  keyboard: <><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></>,
+  keyboard: <><rect x="2" y="5" width="20" height="14" rx="0"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></>,
   activity: <path d="M2 12h5l3-7 4 14 3-7h5"/>,
   download: <><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></>,
   backup: <><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></>,
@@ -13,15 +13,15 @@ const paths: Record<Name, ReactNode> = {
   shield: <><path d="M12 2 4 5v6c0 6 8 11 8 11s8-5 8-11V5z"/><path d="m9 12 2 2 4-4"/></>,
   trash: <><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,
   plus: <path d="M12 5v14M5 12h14"/>,
-  copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></>,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="0"/><path d="M16 8V4H4v12h4"/></>,
   "arrow-right": <path d="M4 12h16m-6-6 6 6-6 6"/>,
   eye: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>,
   "eye-off": <><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M6.7 6.7C4 8.2 2 12 2 12s4 7 10 7c1.6 0 3-.5 4.3-1.2M10 5.2c.7-.1 1.3-.2 2-.2 6 0 10 7 10 7s-.8 1.5-2.2 3"/></>,
-  network: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6.5h7.5V14M6.5 10v7.5H14"/></>,
+  network: <><rect x="3" y="3" width="7" height="7" rx="0"/><rect x="14" y="14" width="7" height="7" rx="0"/><path d="M10 6.5h7.5V14M6.5 10v7.5H14"/></>,
   logout: <path d="M10 17l5-5-5-5m5 5H3m10-9h7v18h-7"/>,
 };
 
 export function UiIcon({ name, className }: { name: Name; className?: string }) {
   return <svg className={className} aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-    fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+    fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
