@@ -507,3 +507,15 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   .net-map .net-toolbar-main, .net-map .net-tools { flex-basis: 100%; }
   .net-map .net-toolbar-actions { flex-wrap: wrap; }
 }
+
+/* Director-only hidden stations retain their category color and readable content. */
+.net-map .station.private {
+  border-style: dashed;
+  background: linear-gradient(135deg, color-mix(in srgb,var(--node) 5%,#15131d),#12111b 75%);
+}
+.net-map .station.private > .access { color: var(--net-muted); }
+.net-map .station.private > .access::before {
+  width: 14px; height: 14px; border: 0; border-radius: 0;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M10.6 10.7a2 2 0 002.7 2.7M9.9 5.2A11 11 0 0112 5c6 0 10 7 10 7a18 18 0 01-3 3.7M6.2 6.2C3.5 8.2 2 12 2 12s4 7 10 7a10 10 0 004-.8'/%3E%3C/svg%3E") center/contain no-repeat;
+}
