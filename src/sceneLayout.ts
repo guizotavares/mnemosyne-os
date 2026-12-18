@@ -1,0 +1,58 @@
+// Presentation-only configuration. Never mix this with published module state.
+export type Columns = 1 | 2 | 3;
+export type LayoutGroup = { kind: string; ids: string[]; wide: boolean };
+type GroupLayout = { span: Columns; order: string[]; widths: Record<string, Columns> };
+export type SceneLayout = {
+  columns: Columns;
+  order: string[];
+  groups: Record<string, GroupLayout>;
+};
+
+export function orderedIds(ids: readonly string[], preferred: readonly string[] = []): string[] {
+  const available = new Set(ids);
+  return [...new Set([...preferred.filter(id => available.has(id)), ...ids])];
+}
+
+export function moveId(order: string[], id: string, target: string): string[] {
+  const from = order.indexOf(id), to = order.indexOf(target);
+  if (from < 0 || to < 0 || from === to) return order;
+  const next = [...order];
+  next.splice(from, 1);
+  next.splice(to, 0, id);
+  return next;
+}
+
+export function clampSpan(span: Columns, columns: Columns): Columns {
+  return Math.min(span, columns) as Columns;
+}
+
+// Reconcile using stable identities, not names, positions or live resource values.
+// Include stowed modules so restoring one returns it to its original position.
+export function resolveLayout(groups: LayoutGroup[], previous?: SceneLayout): SceneLayout {
+  return {
+    columns: previous?.columns ?? 2,
+    order: orderedIds(groups.map(group => group.kind), previous?.order),
+    groups: Object.fromEntries(groups.map(group => {
+      const old = previous?.groups[group.kind];
+      return [group.kind, {
+        span: old?.span ?? (group.ids.length > 1 || groups.length === 1 ? 2 : 1),
+        order: orderedIds(group.ids, old?.order),
+        widths: Object.fromEntries(group.ids.map(id => [id, old?.widths[id] ?? 1])),
+      }];
+    })),
+  };
+}
+
+export function familySpan(layout: SceneLayout, group: LayoutGroup): Columns {
+  return group.wide ? layout.columns : clampSpan(layout.groups[group.kind].span, layout.columns);
+}
+
+export function cardSpan(layout: SceneLayout, group: LayoutGroup, id: string): Columns {
+  if (group.wide) return 1;
+  const span = familySpan(layout, group);
+  return group.ids.length === 1 ? span : clampSpan(layout.groups[group.kind].widths[id], span);
+}
+
+export function updateGroup(layout: SceneLayout, kind: string, patch: Partial<GroupLayout>): SceneLayout {
+  return { ...layout, groups: { ...layout.groups, [kind]: { ...layout.groups[kind], ...patch } } };
+}

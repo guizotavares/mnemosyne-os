@@ -1,0 +1,91 @@
+/* Custom presentation is opt-in. Automatic and player layouts are untouched. */
+.scene-projection-heading {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 16px; margin: 12px 0 26px; min-width: 0;
+}
+.scene-projection-heading h2 { margin: 0; font-size: clamp(1.75rem,4vw,2.55rem); min-width: 0; overflow-wrap: anywhere; }
+.scene-projection-heading .scene-organize-button { flex: none; gap: 6px; color: var(--ui-text-muted); }
+.scene-layout-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 16px; margin: -12px 0 20px; padding: 10px;
+  background: var(--ui-surface); border: 1px solid var(--ui-accent);
+  border-radius: var(--ui-radius-card);
+}
+.scene-layout-settings, .scene-layout-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
+}
+.scene-layout-settings label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.scene-layout-settings small { color: var(--ui-text-muted); }
+.scene-layout-toolbar select { width: auto; min-width: 56px; }
+.scene-layout-family-controls, .scene-layout-card-controls {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 6px; min-width: 0; padding: 4px;
+  border: 1px dashed var(--ui-border-control); border-radius: var(--ui-radius-control);
+}
+.scene-layout-card-controls { grid-column: 1 / -1; }
+.scene-layout-grip {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--ui-control-height); min-height: var(--ui-control-height);
+  padding: 4px; touch-action: none; cursor: grab;
+  background: var(--ui-surface-raised); color: var(--ui-accent);
+}
+.scene-layout-grip:active { cursor: grabbing; }
+.scene-layout-width { width: auto; min-width: 0; max-width: 100%; font-size: 12px; }
+.scene-grid-custom [data-layout-drop] { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+
+/* Resolve widths against the scene's actual available space, not the viewport. */
+.projection.has-scene-layout { container: scene-projection / inline-size; }
+.projection .scene-grid-custom {
+  --visible-columns: var(--layout-columns);
+  grid-template-columns: repeat(var(--visible-columns),minmax(0,1fr));
+  align-items: start; gap: 14px;
+}
+.scene-grid-custom > .module-section[data-layout-family] {
+  grid-column: span min(var(--family-span),var(--visible-columns));
+  min-width: 0;
+}
+.scene-grid-custom > .module-section[data-layout-wide] { grid-column: 1 / -1; }
+.scene-grid-compact.scene-grid-custom > .scene-family > .scene-section-items {
+  --card-columns: min(var(--family-span),var(--visible-columns));
+  grid-template-columns: repeat(var(--card-columns),minmax(0,1fr));
+  align-items: start;
+}
+.scene-grid-custom .scene-section-items > .scene-card {
+  grid-column: span min(var(--card-span),var(--card-columns));
+  min-width: 0;
+}
+.scene-grid-custom [data-layout-wide] > .scene-section-items {
+  --card-columns: 1;
+}
+@container scene-projection (max-width: 1100px) {
+  .projection .scene-grid-custom { --visible-columns: min(2,var(--layout-columns)); }
+}
+@container scene-projection (max-width: 720px) {
+  .projection .scene-grid-custom { --visible-columns: 1; gap: 12px; }
+}
+
+/* Editing controls sit beside the family title instead of adding a second bar. */
+.scene-grid-custom > .module-section:has(> .scene-layout-family-controls) {
+  grid-template-columns: minmax(0,1fr) auto;
+  column-gap: 8px; align-items: center;
+}
+.scene-grid-custom > .module-section:has(> .scene-layout-family-controls) > :is(.scene-section-items,.quickhack-targets) {
+  grid-column: 1 / -1;
+}
+.scene-layout-family-controls { border: 0; padding: 0; justify-content: flex-end; }
+.scene-layout-card-controls {
+  border: 0; border-top: 1px solid var(--ui-border); border-radius: 0; padding: 4px 0 0;
+}
+.scene-layout-grip { background: transparent; border: 1px solid var(--ui-border); }
+.scene-layout-grip:hover, .scene-layout-grip:focus-visible { border-color: var(--ui-accent); background: var(--ui-surface-raised); }
+.scene-layout-width, .scene-layout-toolbar select {
+  min-height: var(--ui-control-height);
+  padding: 4px 6px; background: var(--ui-surface-input); color: var(--ui-text);
+  border: 1px solid var(--ui-border-control); border-radius: var(--ui-radius-control);
+}
+@container scene-projection (max-width: 420px) {
+  .scene-grid-custom > .module-section:has(> .scene-layout-family-controls) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .scene-layout-family-controls { justify-content: space-between; }
+}

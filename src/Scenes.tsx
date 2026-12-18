@@ -21,6 +21,9 @@ import { db } from "./api";
 import type { Member } from "./Team";
 import { Meter } from "./Resources";
 import "./scenes.css";
+import "./sceneLayout.css";
+import { LayoutGrip, LayoutToolbar, LayoutWidth } from "./SceneLayoutControls";
+import { cardSpan, familySpan, moveId, resolveLayout, updateGroup, type LayoutGroup, type SceneLayout } from "./sceneLayout";
 import { Accordion } from "./ui/Accordion";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Select";
@@ -1138,8 +1141,10 @@ function SceneFact({ m, field }: { m: Card; field: TextKey }) {
 }
 
 function Projection(
-  { scene, change, write, openNet, director, roster, link, reveal, duplicate }:
+  { scene, change, write, openNet, director, roster, link, reveal, duplicate, appliedLayout, onLayoutChange }:
     {
+      appliedLayout?: SceneLayout;
+      onLayoutChange?: (layout?: SceneLayout) => void;
       duplicate?: (m: Card, mode: "initial" | "current" | "model") => void;
       reveal?: (m: Card) => void;
       link?: (id: string, owner?: string) => void;
@@ -1153,6 +1158,24 @@ function Projection(
 ) {
   const [folded, fold] = useState<string[]>([]);
   const [stowed, stow] = useState<string[]>([]);
+  const [draftLayout, editLayout] = useState<SceneLayout>();
+  const allGroups = sections.map(kind => ({
+    kind,
+    items: (scene.modules ?? []).filter(m => m.kind === kind),
+  })).filter(group => group.items.length);
+  const layoutGroups: LayoutGroup[] = allGroups.map(g => ({
+    kind: g.kind,
+    ids: g.items.map(m => m.id),
+    wide: g.kind === "hack" || (g.kind === "net" && !openNet),
+  }));
+  const canOrganize = !!director && !!onLayoutChange;
+  const organizing = canOrganize && !!draftLayout;
+  const layout = canOrganize && (draftLayout || appliedLayout)
+    ? resolveLayout(layoutGroups, draftLayout || appliedLayout)
+    : undefined;
+  function adjust(transform: (current: SceneLayout) => SceneLayout) {
+    editLayout(current => current ? transform(resolveLayout(layoutGroups, current)) : current);
+  }
   const saved = director
     ? scene.modules?.filter((m) => stowed.includes(m.id)) ?? []
     : [];
@@ -1165,7 +1188,7 @@ function Projection(
   }
   return (
     <div
-      className="projection"
+      className={"projection" + (layout ? " has-scene-layout" : "")}
       onDragOver={(e) => {
         if (saved.length && e.dataTransfer.types.includes(dragType)) {
           e
@@ -1178,7 +1201,20 @@ function Projection(
         restore(e.dataTransfer.getData(dragType));
       }}
     >
-      <h2>{scene.name}</h2>
+      {canOrganize && allGroups.length > 0 ? <>
+        <div className="scene-projection-heading">
+          <h2>{scene.name}</h2>
+          {!organizing && <Button variant="ghost" className="scene-organize-button"
+            onClick={() => editLayout(resolveLayout(layoutGroups, appliedLayout))}>
+            <UiIcon name="settings" /> Organizar cena
+          </Button>}
+        </div>
+        {organizing && layout && <LayoutToolbar columns={layout.columns}
+          setColumns={columns => adjust(current => ({ ...current, columns }))}
+          apply={() => { onLayoutChange?.(layout); editLayout(undefined); }}
+          cancel={() => editLayout(undefined)}
+          reset={() => { onLayoutChange?.(undefined); editLayout(undefined); }} />}
+      </> : <h2>{scene.name}</h2>}
       {saved.length > 0 && (
         <div
           className="module-dock"
@@ -1203,19 +1239,26 @@ function Projection(
           ))}
         </div>
       )}
-      <div className={"scene-grid" + (director ? " scene-grid-compact" : "")}>
+      <div className={"scene-grid" + (director ? " scene-grid-compact" : "") + (layout ? " scene-grid-custom" : "")}
+        style={layout ? { "--layout-columns": layout.columns } as React.CSSProperties : undefined}>
         {(() => {
-          const groups = sections.map(kind => ({
-            kind,
-            items: (scene.modules ?? []).filter(m => m.kind === kind && !(director && stowed.includes(m.id)))
+          const groups = allGroups.map(g => ({
+            kind: g.kind,
+            items: g.items.filter(m => !(director && stowed.includes(m.id))),
           })).filter(group => group.items.length);
           const renderGroup = (kind: Kind, items: (typeof groups)[number]["items"], split = false) => {
           if (!items?.length) return null;
           const closed = folded.includes(kind);
+          const family = layout ? layoutGroups.find(g => g.kind === kind) : undefined;
+          const span = layout && family ? familySpan(layout, family) : undefined;
+          const visibleIds = items.map(m => m.id);
           return (
             <section
               key={kind}
               className={"module-section " + kind + "-section" + (split ? " scene-family" : "")}
+              data-layout-family={family?.kind}
+              data-layout-wide={family?.wide || undefined}
+              style={span ? { "--family-span": span } as React.CSSProperties : undefined}
             >
               <h3>
                 <button
@@ -1231,11 +1274,19 @@ function Projection(
                   <UiIcon name="chevron" className="scene-fold-chevron" />
                 </button>
               </h3>
+              {organizing && layout && family && <div className="scene-layout-family-controls">
+                <LayoutGrip id={kind} label={headings[kind]} scope="family"
+                  order={layout.order.filter(id => groups.some(g => g.kind === id))}
+                  move={target => adjust(current => ({ ...current, order: moveId(current.order, kind, target) }))} />
+                {!family.wide && <LayoutWidth label={"Largura de " + headings[kind]} max={layout.columns}
+                  value={span!} onChange={value => adjust(current => updateGroup(current, kind, { span: value }))} />}
+              </div>}
               {!closed && (
                 <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"}>
                 {items.map((m) => (
                   <section
-                    style={moduleColor(m)}
+                    style={{ ...moduleColor(m), ...(layout && family ? { "--card-span": cardSpan(layout, family, m.id) } : {}) } as React.CSSProperties}
+                    data-layout-card={family ? m.id : undefined}
                     className={"scene-card ui-scene-card " + m.kind +
                       (m.visible === false ? " secret" : "")}
                     key={m.id}
@@ -1431,6 +1482,16 @@ function Projection(
                         <p>{m.ability}</p>
                       </div>
                     )}
+                    {organizing && layout && family && items.length > 1 && <div className="scene-layout-card-controls">
+                      <LayoutGrip id={m.id} label={m.name || titles[kind]} scope="card" order={visibleIds}
+                        move={target => adjust(current => updateGroup(current, kind, {
+                          order: moveId(current.groups[kind].order, m.id, target),
+                        }))} />
+                      {!family.wide && <LayoutWidth label={"Largura de " + (m.name || titles[kind])} max={span!}
+                        value={cardSpan(layout, family, m.id)} onChange={value => adjust(current => updateGroup(current, kind, {
+                          widths: { ...current.groups[kind].widths, [m.id]: value },
+                        }))} />}
+                    </div>}
                   </section>
                 ))}
                 </div>
@@ -1439,6 +1500,15 @@ function Projection(
           );
           };
           if (!director) return groups.map(g => renderGroup(g.kind, g.items));
+          if (layout) return layout.order.map(kind => {
+            const group = groups.find(g => g.kind === kind);
+            if (!group) return null;
+            const items = layout.groups[kind].order.flatMap(id => {
+              const item = group.items.find(m => m.id === id);
+              return item ? [item] : [];
+            });
+            return renderGroup(group.kind, items, group.kind !== "hack");
+          });
           const wide = groups.filter(g => g.kind === "hack" || (g.kind === "net" && !openNet)).map(g => renderGroup(g.kind, g.items));
           const compact = groups.filter(g => g.kind !== "hack" && !(g.kind === "net" && !openNet));
           const blocks: import("react").ReactNode[] = [];
@@ -1564,6 +1634,18 @@ export default function Scenes(
     [library, list] = useState<Draft[]>([]),
     [draft, choose] = useState<Draft>(),
     [preview, project] = useState<Scene>();
+  // Memory only in phase 3: keep an applied layout while switching between
+  // scene and NET, without adding it to drafts, snapshots or the database.
+  const [sceneLayouts, setSceneLayouts] = useState(() => new Map<string, SceneLayout>());
+  const layoutKey = scene?.source ? "source:" + scene.source : "revision:" + scene?.revision;
+  function setSceneLayout(value?: SceneLayout) {
+    setSceneLayouts(previous => {
+      const next = new Map(previous);
+      if (value) next.set(layoutKey, value);
+      else next.delete(layoutKey);
+      return next;
+    });
+  }
   const [mode, tab] = useState<"live" | "library" | "edit" | "preview">("live"),
     [busy, lock] = useState(false),
     [dirty, mark] = useState(false);
@@ -2370,6 +2452,8 @@ export default function Scenes(
 </section>)}
             {onlyNet ? (scene.modules?.some(m => m.kind === "net") && <NetWorkspace scene={scene} roster={roster} director={director} change={change} write={write} reveal={director ? reveal : undefined}/>) : <Projection
               roster={roster}
+              appliedLayout={director ? sceneLayouts.get(layoutKey) : undefined}
+              onLayoutChange={director ? setSceneLayout : undefined}
               reveal={director ? reveal : undefined}
               duplicate={director && !onlyNet ? duplicateLive : undefined}
               link={director && !dirty ? linkVehicle : undefined}
