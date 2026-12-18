@@ -507,8 +507,7 @@ export function Sheet(
   }
   function line(k: string) {
     const type = k.split(":")[0], data = f[k] as Card || {};
-    const defaultAccent = type === "experience" ? experience[String(data.type)] || "#bf9bff"
-      : type === "armor" ? "#83d6a0" : type === "deck" ? "#81c4ff" : sheetAccent;
+    const defaultAccent = type === "experience" ? experience[String(data.type)] || sheetAccent : sheetAccent;
     const storedColor = String(data.color ?? "");
     const accent = /^#[0-9a-f]{6}$/i.test(storedColor) ? storedColor : colors[storedColor] || defaultAccent;
     const setColor = (color: string) => put(k, { ...store.rows(id)[k] as Card, color });
@@ -1030,12 +1029,12 @@ export function Sheet(
           <div className="inventory-vehicle">
             {vehicle
               ? (
-                <section className={"sheetbox" + (str("vehicleColor") ? " vehicle-colored" : "")} style={{ "--accent": /^#[0-9a-f]{6}$/i.test(str("vehicleColor")) ? str("vehicleColor") : "#f5a66b" } as React.CSSProperties}>
+                <section className={"sheetbox" + (str("vehicleColor") ? " vehicle-colored" : "")} style={{ "--accent": /^#[0-9a-f]{6}$/i.test(str("vehicleColor")) ? str("vehicleColor") : sheetAccent } as React.CSSProperties}>
                   <h3>
                     <Icon value={f.vehicleIcon} />
                     <span className="vehicle-name">{str("vehicle") || "Veículo"}</span>
                     <div className="record-color-actions">
-                    {editable && <ModulePalette value={str("vehicleColor")} defaultColor="#f5a66b" onChange={color => put("vehicleColor", color)} onReset={() => put("vehicleColor", "")} />}
+                    {editable && <ModulePalette value={str("vehicleColor")} defaultColor={sheetAccent} onChange={color => put("vehicleColor", color)} onReset={() => put("vehicleColor", "")} />}
                     {editable && (
                       <Pencil
                         label="Editar veículo"
