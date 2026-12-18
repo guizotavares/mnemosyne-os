@@ -1,11 +1,12 @@
 // Presentation-only configuration. Never mix this with published module state.
 export type Columns = 1 | 2 | 3;
 export type LayoutGroup = { kind: string; ids: string[]; wide: boolean };
-type GroupLayout = { span: Columns; order: string[]; widths: Record<string, Columns> };
+type GroupLayout = { span: Columns; order: string[]; widths: Record<string, Columns>; rows?: string[][] };
 export type SceneLayout = {
   columns: Columns;
   order: string[];
   groups: Record<string, GroupLayout>;
+  rows?: string[][];
 };
 
 export function orderedIds(ids: readonly string[], preferred: readonly string[] = []): string[] {
@@ -31,12 +32,14 @@ export function clampSpan(span: Columns, columns: Columns): Columns {
 export function resolveLayout(groups: LayoutGroup[], previous?: SceneLayout): SceneLayout {
   return {
     columns: previous?.columns ?? 2,
+    rows: reconcileRows(groups.map(group => group.kind), previous?.rows),
     order: orderedIds(groups.map(group => group.kind), previous?.order),
     groups: Object.fromEntries(groups.map(group => {
       const old = previous?.groups[group.kind];
       return [group.kind, {
         span: old?.span ?? (group.ids.length > 1 || groups.length === 1 ? 2 : 1),
         order: orderedIds(group.ids, old?.order),
+        rows: reconcileRows(group.ids, old?.rows),
         widths: Object.fromEntries(group.ids.map(id => [id, old?.widths[id] ?? 1])),
       }];
     })),
