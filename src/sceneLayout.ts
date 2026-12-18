@@ -4,6 +4,7 @@ import { fromRows, ids, move, reconcile, type LayoutTree, type Insertion } from 
 export type SceneLayout = {
   tree: LayoutTree;
   dividers: Record<string, string>;
+  dividerColors: Record<string, string>;
   collapsed: string[];
 };
 export type DropSide = Insertion;
@@ -20,6 +21,7 @@ export function resolveLayout(groups: LayoutGroup[], previous?: SceneLayout): Sc
   return {
     tree: reconcile(tree, available),
     dividers,
+    dividerColors: Object.fromEntries(Object.entries(previous?.dividerColors ?? {}).filter(([id]) => Object.hasOwn(dividers, id))),
     collapsed: (previous?.collapsed ?? []).filter(id => Object.hasOwn(dividers, id)),
   };
 }
@@ -39,8 +41,10 @@ export function removeDivider(layout: SceneLayout, id: string): SceneLayout {
   if (!Object.hasOwn(layout.dividers, id)) return layout;
   const dividers = { ...layout.dividers };
   delete dividers[id];
+  const dividerColors = { ...layout.dividerColors };
+  delete dividerColors[id];
   return {
-    ...layout, dividers,
+    ...layout, dividers, dividerColors,
     tree: reconcile(layout.tree, ids(layout.tree).filter(key => key !== id)),
     collapsed: layout.collapsed.filter(key => key !== id),
   };
