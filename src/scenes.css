@@ -1355,7 +1355,7 @@
 .quickhack-add { margin: 4px 12px 12px; justify-self: start; }
 @media (min-width: 1000px) {
   .scene-grid .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(180px, 1.1fr) minmax(190px, 1.5fr) minmax(110px, .8fr);
+    grid-template-columns: minmax(0,1fr) auto;
     align-items: center;
   }
   .quickhack-targets .scene-card.hack .module-name { grid-column: 1; grid-row: 1; }
@@ -1439,7 +1439,7 @@
 .hack-defense .fact-defense p { color: #82a9f5; font-weight: 650; }
 @media (min-width: 1000px) {
   .scene-grid .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(0, 1fr) minmax(80px, auto) minmax(110px, .35fr);
+    grid-template-columns: minmax(0,1fr) auto;
   }
   .quickhack-targets .scene-card.hack .hack-defense { grid-column: 2; grid-row: 1; }
 }
@@ -1506,7 +1506,7 @@
 }
 @media (min-width: 1000px) {
   .scene-grid .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(0,1fr) minmax(105px,auto) minmax(110px,.35fr);
+    grid-template-columns: minmax(0,1fr) auto;
   }
 }
 
@@ -1523,7 +1523,7 @@
 /* Quickhack rows follow the actual available width for both roles. */
 @container quickhack-list (max-width: 620px) {
   .scene-grid .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-columns: minmax(0,1fr);
     align-items: center;
   }
   .scene-grid .quickhack-targets .scene-card.hack .module-name {
