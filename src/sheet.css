@@ -1325,11 +1325,12 @@ body:has(.drawer[open]) {
 }
 @media (max-width:760px), (pointer:coarse) {
   .sheet .pencil { width: 44px; min-height: 44px; }
-  .sheet .recordhead { padding-right: 48px; min-height: 44px; }
+  .sheet .recordhead { min-height: 44px; }
   .sheet .record:not(.item) .recordhead {
     display: grid;
-    grid-template-columns: 34px minmax(0,1fr);
+    grid-template-columns: 34px minmax(0,1fr) auto;
   }
+  .sheet .record:not(.item) .recordhead > .record-color-actions { grid-column: 3; grid-row: 1; justify-self: end; }
   .sheet .record:not(.item) .recordhead > small {
     grid-column: 2;
     justify-self: start;
@@ -1568,22 +1569,15 @@ body:has(.drawer[open]) {
 .sheet .record-color-actions .mn-palette-trigger { width: 30px; min-height: 28px; padding: 0; border: 0; background: transparent; }
 .sheet .inventory-vehicle .vehicle-colored { --edge: var(--accent); --section: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface)); }
 .sheet .inventory-vehicle .vehicle-colored h3 { color: color-mix(in srgb, var(--accent) 82%, var(--ui-text)); }
-@media (max-width: 560px) {
-  .sheet .recordhead:has(.record-color-actions) { padding-right: 0; }
-  .sheet .record:not(.item) .recordhead > .record-color-actions { grid-column: 2; justify-self: end; }
+@media (max-width:760px), (pointer:coarse) {
   .sheet .record-color-actions .mn-palette-trigger { width: 44px; min-height: 44px; }
 }
 
 .sheet .inventory-vehicle h3 { justify-content: flex-start; }
 .sheet .vehicle-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sheet .record:is(.contact,.companion) .recordhead { padding-right: 0; }
 .sheet .record-colored .ally-score output { color: var(--accent); }
 .sheet .record-colored .ally-score i { background: var(--accent); }
 .sheet .record-color-actions .pencil { position: static; }
-@media (max-width: 560px) {
-  .sheet .record:is(.contact,.companion) .recordhead { grid-template-columns: 34px minmax(0,1fr) auto; }
-  .sheet .record:is(.contact,.companion) .recordhead > .record-color-actions { grid-column: 3; }
-}
 
 /* Character accents are scoped to decorative sheet elements, not resource tones. */
 .sheet .dashboard { --edge: var(--sheet-accent, #9677c9); }
