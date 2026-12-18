@@ -1196,11 +1196,11 @@ body:has(.drawer[open]) {
   margin: 7px 0;
 }
 .ally-score i {
-  height: 9px;
-  background: #a985ec;
-  max-width: 12px;
-  flex: 1;
-  border-radius: 1px;
+  height: 12px;
+  background: var(--violet);
+  min-width: 0;
+  flex: 1 1 0;
+  border-radius: 0;
 }
 .ally-score button {
   min-width: 28px;
