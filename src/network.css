@@ -3,7 +3,7 @@
 .scene-card.net { --color: #a78bfa; }
 
 .net-map {
-  --net-bg: #12111b;
+  --net-bg: var(--ui-bg);
   --net-panel: var(--ui-surface-raised, #1c1926);
   --net-line: var(--ui-border, #433750);
   --net-muted: var(--ui-text-muted, #bfb5cf);
@@ -285,22 +285,22 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   width: 100%;
   height: 100%;
   min-height: 116px;
-  padding: 10px 12px;
+  padding: var(--ui-space-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ui-space-2);
   position: relative;
-  border: 1px solid color-mix(in srgb, var(--node) 62%, #332c40);
+  border: 1px solid color-mix(in srgb, var(--node) 62%, var(--ui-border));
   border-top: 3px solid var(--node);
   border-radius: var(--ui-radius-control);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--node) 10%, #1a1724), #171520 70%);
+  background: color-mix(in srgb, var(--node) 7%, var(--ui-surface));
   box-shadow: none;
 }
 .net-map .station.private { border-style: dashed; }
 .net-map .react-flow__node.selected .station { outline: 2px solid #eae2ff; outline-offset: 3px; }
 .net-map .station.origin { outline: 2px dashed #d0bbfa; outline-offset: 4px; }
 .net-map .station.black-ice {
-  background: linear-gradient(135deg, #392030, #201924 75%);
+  background: color-mix(in srgb, #ff6077 10%, var(--ui-surface));
   border-color: #ff6077;
 }
 .net-map .station:not(.private):has(.net-locked) {
@@ -500,7 +500,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 /* Director-only hidden stations retain their category color and readable content. */
 .net-map .station.private {
   border-style: dashed;
-  background: linear-gradient(135deg, color-mix(in srgb,var(--node) 5%,#15131d),#12111b 75%);
+  background: color-mix(in srgb,var(--node) 5%,var(--ui-bg));
 }
 .net-map .station.private > .access { color: var(--net-muted); }
 .net-map .station.private > .access::before {
