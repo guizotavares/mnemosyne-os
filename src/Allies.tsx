@@ -1,4 +1,4 @@
-import { Icon } from "./Icons";
+import { Icon, Portrait } from "./Icons";
 import { RichTextView } from "./RichTextView";
 import { Meter } from "./Resources";
 import type { Card, Value, ResourceChange } from "./useSheets";
@@ -78,6 +78,9 @@ export function Ally(
 ) {
   return (
     <div className="ally-content">
+      <div className={"ally-profile" + (data.portrait ? " has-portrait" : "")}>
+        {!!data.portrait && <Portrait value={data.portrait} fallback={String(data.name ?? "").charAt(0)} />}
+        <div className="ally-relations">
       {Object.entries({
         bond: "Vínculo",
         aid: "Auxílio",
@@ -93,6 +96,8 @@ export function Ally(
           )
           : null
       )}
+        </div>
+      </div>
       {companion && (
         <>
           <Traits data={data} />
