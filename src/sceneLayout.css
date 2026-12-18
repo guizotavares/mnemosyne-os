@@ -89,3 +89,18 @@
   }
   .scene-layout-family-controls { justify-content: space-between; }
 }
+
+/* Pointer preview is outside the projection so it cannot be clipped or intercept drops. */
+.scene-layout-preview {
+  position: fixed; z-index: 2147483647; pointer-events: none;
+  display: grid; gap: 5px; width: min(220px, calc(100vw - 16px));
+  box-sizing: border-box; padding: 12px 16px;
+  background: var(--ui-surface-raised, #25232e);
+  color: var(--ui-text, #eee); border: 1px solid var(--ui-accent, #a58be8);
+  box-shadow: 0 8px 24px #0006; opacity: .88;
+  overflow-wrap: anywhere;
+}
+.scene-layout-preview small { color: var(--ui-text-muted, #bbb); font-size: 11px; }
+.scene-layout-preview strong { font-size: 16px; }
+.scene-grid-custom [data-layout-dragging] { opacity: .45; }
+.scene-grid-custom [data-layout-drop] { outline: 2px dashed var(--ui-accent); outline-offset: 3px; }
