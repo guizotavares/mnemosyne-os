@@ -180,20 +180,20 @@ export function LayoutGrip({ id, label, order, move }: {
   </button>;
 }
 
-export function LayoutToolbar({ apply, cancel, reset, add, undo, redo, canUndo, canRedo }: {
+export function LayoutToolbar({ apply, cancel, reset, add, undo, redo, canUndo, canRedo, busy = false }: {
   apply: () => void; cancel: () => void; reset: () => void; add: () => void;
-  undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean;
+  undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean; busy?: boolean;
 }) {
-  return <div className="scene-layout-toolbar" role="group" aria-label="Organização da cena">
+  return <div className="scene-layout-toolbar" role="group" aria-label="Organização da cena" aria-busy={busy}>
     <div className="scene-layout-settings">
-      <Button variant="secondary" onClick={add}>+ Divisor</Button>
-      <Button variant="ghost" onClick={undo} disabled={!canUndo} title="Ctrl+Z">Desfazer</Button>
-      <Button variant="ghost" onClick={redo} disabled={!canRedo} title="Ctrl+Shift+Z">Refazer</Button>
+      <Button variant="secondary" onClick={add} disabled={busy}>+ Divisor</Button>
+      <Button variant="ghost" onClick={undo} disabled={busy || !canUndo} title="Ctrl+Z">Desfazer</Button>
+      <Button variant="ghost" onClick={redo} disabled={busy || !canRedo} title="Ctrl+Shift+Z">Refazer</Button>
     </div>
     <div className="scene-layout-actions">
-      <Button variant="ghost" onClick={reset}>Restaurar automático</Button>
-      <Button variant="secondary" onClick={cancel}>Cancelar</Button>
-      <Button variant="primary" onClick={apply}>Concluir</Button>
+      <Button variant="ghost" onClick={reset} disabled={busy}>Restaurar automático</Button>
+      <Button variant="secondary" onClick={cancel} disabled={busy}>Cancelar</Button>
+      <Button variant="primary" onClick={apply} disabled={busy}>{busy ? "Salvando…" : "Concluir"}</Button>
     </div>
   </div>;
 }

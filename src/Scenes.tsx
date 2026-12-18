@@ -1166,6 +1166,8 @@ function Projection(
   const [folded, fold] = useState<string[]>([]);
   const [stowed, stow] = useState<string[]>([]);
   const [history, editLayout] = useState<LayoutHistory>();
+  const [savingLayout, setSavingLayout] = useState(false);
+  const layoutSavingRef = useRef(false);
   const draftLayout = history?.present;
   const allGroups = sections.map(kind => ({
     kind,
@@ -1187,12 +1189,25 @@ function Projection(
   const rootRows = geometryTree?.kind === "vertical" ? geometryTree.children : geometryTree ? [geometryTree] : [];
   const rowOf = new Map(rootRows.flatMap((row, index) => ids(row).map(id => [id, String(index)] as const)));
   function adjust(transform: (current: SceneLayout) => SceneLayout) {
+    if (layoutSavingRef.current) return;
     editLayout(current => current ? recordLayout(current, transform(resolveLayout(layoutGroups, current.present))) : current);
   }
-  function undo() { editLayout(current => current && undoLayout(current)); }
-  function redo() { editLayout(current => current && redoLayout(current)); }
+  function undo() { if (!layoutSavingRef.current) editLayout(current => current && undoLayout(current)); }
+  function redo() { if (!layoutSavingRef.current) editLayout(current => current && redoLayout(current)); }
+  async function commitLayout(value?: SceneLayout) {
+    // A synchronous guard covers double clicks before React disables the toolbar.
+    if (layoutSavingRef.current || !onLayoutChange) return;
+    layoutSavingRef.current = true;
+    setSavingLayout(true);
+    try {
+      if (await onLayoutChange(value)) editLayout(undefined);
+    } finally {
+      layoutSavingRef.current = false;
+      setSavingLayout(false);
+    }
+  }
   useEffect(() => {
-    if (!organizing) return;
+    if (!organizing || savingLayout) return;
     function onKeyDown(event: KeyboardEvent) {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       if (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable=true]")) return;
@@ -1204,7 +1219,7 @@ function Projection(
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [organizing]);
+  }, [organizing, savingLayout]);
   const saved = director
     ? scene.modules?.filter((m) => stowed.includes(m.id)) ?? []
     : [];
@@ -1217,7 +1232,8 @@ function Projection(
   }
   return (
     <div
-      className={"projection" + (layout ? " has-scene-layout" : "")}
+      className={"projection" + (layout ? " has-scene-layout" : "") + (savingLayout ? " scene-layout-saving" : "")}
+      aria-busy={savingLayout}
       onDragOver={(e) => {
         if (saved.length && e.dataTransfer.types.includes(dragType)) {
           e
@@ -1241,9 +1257,10 @@ function Projection(
         {organizing && layout && <LayoutToolbar
           add={() => { const id = "divider:" + crypto.randomUUID(); adjust(current => addDivider(current, id)); }}
           undo={undo} redo={redo} canUndo={!!history?.past.length} canRedo={!!history?.future.length}
-          apply={async () => { if (!draftLayout || !await onLayoutChange?.(resolveLayout(layoutGroups, draftLayout))) return; editLayout(undefined); }}
-          cancel={() => editLayout(undefined)}
-          reset={async () => { if (!await onLayoutChange?.(undefined)) return; editLayout(undefined); }} />}
+          busy={savingLayout}
+          apply={() => { if (draftLayout) void commitLayout(resolveLayout(layoutGroups, draftLayout)); }}
+          cancel={() => { if (!layoutSavingRef.current) editLayout(undefined); }}
+          reset={() => { void commitLayout(undefined); }} />}
       </> : <h2>{scene.name}</h2>}
       {saved.length > 0 && (
         <div
@@ -1526,7 +1543,7 @@ function Projection(
               return <section key={id} data-layout-card={id} data-recursive-block={id} data-layout-row={rowOf.get(id)} className="scene-flat-divider">
                 {organizing ? <>
                   <LayoutGrip id={id} label={label || "Seção"} order={blockOrder} move={(target, side, scope) => adjust(current => moveBlock(current, id, target, side, scope))}/>
-                  <input aria-label="Título do divisor" value={label} placeholder="Título da seção" onChange={e => {
+                  <input aria-label="Título do divisor" value={label} disabled={savingLayout} placeholder="Título da seção" onChange={e => {
                     const value = e.currentTarget.value;
                     adjust(current => ({ ...current, dividers: { ...current.dividers, [id]: value } }));
                   }}/>
@@ -1695,15 +1712,27 @@ export default function Scenes(
     const payload = resolved ? decodeLayout({ version: 1, ...resolved }) : undefined;
     if (value && !payload) { fail("Organização inválida. O rascunho foi preservado."); return false; }
     try {
-      await rpc<number>("set_scene_layout", {
+      const savedVersion = await rpc<number>("set_scene_layout", {
         p_revision: scene.revision,
         p_version: scene.layoutVersion ?? 0,
         p_layout: payload ? { tree: payload.tree, dividers: payload.dividers } : null,
       });
-      // Once uploaded, never fall back to the old local draft after a reset.
+      // RPC success is definitive: updating the screen is a separate operation.
+      // Preserve the confirmed result locally even when the follow-up GET fails.
       persist(storageKey, undefined);
+      show(current => current && current.source === scene.source && current.revision === scene.revision
+        ? { ...current, layout: payload
+          ? { tree: payload.tree, dividers: payload.dividers } : undefined,
+          layoutVersion: savedVersion }
+        : current);
       fail("");
-      await refresh();
+      try {
+        await refresh();
+        tell("Organização salva.");
+      } catch {
+        // The database committed. Do not report this as a save failure or retry it.
+        tell("Organização salva no banco. A atualização automática está pendente.");
+      }
       return true;
     } catch (e) {
       fail(message(e));

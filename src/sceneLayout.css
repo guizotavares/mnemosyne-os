@@ -84,3 +84,6 @@
   border-radius: 2px; background: var(--ui-accent,#a58be8);
 }
 .scene-grid-custom [data-layout-dragging] { opacity: .45; }
+
+/* Keep the board stationary while a confirmed layout is being written. */
+.scene-layout-saving .scene-layout-grip { pointer-events: none; }

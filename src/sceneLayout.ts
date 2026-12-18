@@ -1,6 +1,6 @@
 import { fromRows, ids, move, reconcile, type LayoutTree, type Insertion } from "./recursiveSceneLayout.ts";
 
-// Local presentation state only. Module data and shared scene state are independent.
+// Shared layout tree and dividers are persisted per scene; collapsed sections remain a local view preference.
 export type SceneLayout = {
   tree: LayoutTree;
   dividers: Record<string, string>;

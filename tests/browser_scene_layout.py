@@ -32,6 +32,8 @@ with sync_playwright() as pw:
     page = context.new_page()
     page.set_default_timeout(7000)
     writes, layout_writes, errors = [], [], []
+    fail_next_snapshot = [False]
+    fail_after_first_commit = [True]
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def rpc(route):
@@ -39,6 +41,9 @@ with sync_playwright() as pw:
         if u.hostname not in {"localhost", "127.0.0.1"}:
             return route.abort()
         if u.path.endswith("/rpc/scene_snapshot"):
+            if fail_next_snapshot[0]:
+                fail_next_snapshot[0] = False
+                return route.fulfill(status=503, json={"message": "Temporary refresh outage"})
             view = copy.deepcopy(snapshot)
             if "?live&player" in route.request.frame.url:
                 view["modules"] = [m for m in view["modules"] if m.get("visible", True)]
@@ -61,6 +66,9 @@ with sync_playwright() as pw:
             snapshot["layoutVersion"] += 1
             snapshot["seq"] += 1
             layout_writes.append(data)
+            if fail_after_first_commit[0]:
+                fail_after_first_commit[0] = False
+                fail_next_snapshot[0] = True
             return route.fulfill(json=snapshot["layoutVersion"])
         if u.path.endswith("/rpc/scene_library"):
             return route.fulfill(json=[])
@@ -159,12 +167,37 @@ with sync_playwright() as pw:
     expected = order()
     first_members = expected[1:expected.index(second_id)]
     assert len(first_members) > 0
-    toolbar.get_by_role("button", name="Concluir").click()
+    # Two synchronous clicks must produce one write, even before React rerenders.
+    page.evaluate("""() => {
+        const button = [...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Concluir');
+        button.click();
+        button.click();
+    }""")
     expect(toolbar).to_have_count(0)
     assert len(layout_writes) == 1 and snapshot["layout"] is not None
+    # The write succeeded even if its follow-up snapshot request failed.
+    expect(page.get_by_text("Organização salva no banco. A atualização automática está pendente.")).to_be_visible()
     expect(grid.locator(".scene-layout-grip")).to_have_count(0)
     assert order() == expected
     assert not writes
+
+    # Browser-level change A -> B -> A: per-scene layouts are restored from
+    # the authorized snapshot rather than local storage or old component state.
+    original_source = snapshot["source"]
+    original_name = snapshot["name"]
+    original_layout = copy.deepcopy(snapshot["layout"])
+    original_version = snapshot["layoutVersion"]
+    snapshot.update(source="other-scene", name="Outra cena", layout=None, layoutVersion=0,
+                    revision=snapshot["revision"] + 1, seq=snapshot["seq"] + 1)
+    page.evaluate("window.dispatchEvent(new Event('mn-sync'))")
+    expect(grid).to_have_count(0)
+    snapshot.update(source=original_source, name=original_name, layout=original_layout,
+                    layoutVersion=original_version, revision=snapshot["revision"] + 1,
+                    seq=snapshot["seq"] + 1)
+    page.evaluate("window.dispatchEvent(new Event('mn-sync'))")
+    expect(grid).to_be_visible()
+    assert order() == expected
+    assert len(layout_writes) == 1
 
     # Collapse without changing order, rendering or resource state of another section.
     section = grid.get_by_role("button", name="Combate", exact=False)
