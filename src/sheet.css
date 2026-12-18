@@ -1215,7 +1215,7 @@ body:has(.drawer[open]) {
 /* Mercenary sheet: opt in to shared tokens without restyling scene/party meters.
    Keep the angular outer panels, Oswald headings and segmented resources. */
 .sheet .resources {
-  align-items: start;
+  align-items: stretch;
   gap: var(--ui-space-3);
 }
 .sheet .limits.ui-button {
@@ -1224,8 +1224,8 @@ body:has(.drawer[open]) {
   font-size: 12px;
 }
 .sheet .limits svg { width: 15px; height: 15px; flex: none; }
-.sheet .resource-column > .meter,
-.sheet .resource-column > .ego {
+.sheet .resources > .meter,
+.sheet .resources > .ego {
   border: 1px solid var(--ui-border);
   border-top: 2px solid color-mix(in srgb, var(--tone, var(--ui-accent)) 65%, var(--ui-border));
   border-radius: var(--ui-radius-control);
@@ -1358,7 +1358,7 @@ body:has(.drawer[open]) {
 }
 @media (max-width:560px) {
   .sheet .resources { gap: var(--ui-space-2); }
-  .sheet .resource-column > :is(.meter,.ego) { padding: var(--ui-space-2); }
+  .sheet .resources > :is(.meter,.ego) { padding: var(--ui-space-2); }
   .sheet .resources .meter output { font-size: 17px; }
   .sheet .resources .limits { order: -3; }
   .sheet .resources .meter .track button { min-height: 36px; }
@@ -1556,7 +1556,7 @@ body:has(.drawer[open]) {
 @media (pointer: coarse) { .sheet .neural-options .check { min-height: 44px; } }
 
 /* Conditions and lethal bullets share the final resource row. */
-.sheet .resource-column > .resource-conditions { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 2px solid color-mix(in srgb,var(--red) 65%,var(--ui-border)); background: color-mix(in srgb,var(--red) 4%,var(--ui-surface)); clip-path: none; }
+.sheet .resources > .resource-conditions { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 2px solid color-mix(in srgb,var(--red) 65%,var(--ui-border)); background: color-mix(in srgb,var(--red) 4%,var(--ui-surface)); clip-path: none; }
 .sheet .resource-conditions::before, .sheet .resource-conditions::after { display: none; }
 .sheet .resource-conditions .condition-heading { flex-wrap: wrap; flex: none; }
 .sheet .resource-conditions .condition-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 6px; }
@@ -1566,9 +1566,9 @@ body:has(.drawer[open]) {
 .sheet .resource-conditions .condition-copy { flex: 1; }
 .sheet .resource-conditions .condition-remove { padding-left: 0; }
 .sheet .resource-conditions .condition-icon { flex-basis: 20px; }
-.sheet .resource-column > .chambers { grid-column: auto; align-self: stretch; }
-.sheet .resource-column > .resource-conditions { align-self: stretch; }
-@media (max-width: 560px) { .sheet .resource-column > .resource-conditions, .sheet .resource-column > .chambers { grid-column: 1/-1; } }
+.sheet .resources > .chambers { grid-column: auto; align-self: stretch; }
+.sheet .resources > .resource-conditions { align-self: stretch; }
+@media (max-width: 560px) { .sheet .resources > .resource-conditions, .sheet .resources > .chambers { grid-column: 1/-1; } }
 
 .sheet .record-form-condition { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; }
 .sheet .record-form-condition > label { min-width: 0; }
@@ -1641,14 +1641,8 @@ body:has(.drawer[open]) {
 .meter:is(.meter-lightning,.meter-sparkle) .track button svg { width: min(100%, 24px); height: 30px; pointer-events: none; }
 .meter:is(.meter-lightning,.meter-sparkle) .track button:enabled:hover { border-color: transparent; filter: brightness(1.3); }
 
-/* Independent resource stacks: no shared row heights between unrelated meters. */
-.sheet .resources { align-items: stretch; }
-.sheet .resource-column { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
-.sheet .resource-column > :is(.resource-conditions,.chambers) { flex: 1; }
-@media (max-width:560px) {
-  .sheet .resource-column { display: contents; }
-  .sheet .resources .breath { order: -2; }
-  .sheet .resources .instability { order: -2; }
-  .sheet .resources .resource-conditions { order: 1; }
-  .sheet .resources .chambers { order: 2; }
-}
+
+/* Keep paired resources aligned; center the roulette within its own card. */
+.sheet .resources > .chambers { display: flex; flex-direction: column; justify-content: center; }
+.sheet .resources > .chambers > div:first-child { margin-bottom: auto; }
+.sheet .resources > .chambers > .call { margin-bottom: auto; }
