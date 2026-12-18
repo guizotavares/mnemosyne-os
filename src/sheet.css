@@ -861,10 +861,7 @@ body:has(.drawer[open]) {
 .inventory {
   grid-template-columns: repeat(2,minmax(0,1fr));
 }
-.weapon-group {
-  --edge: #ae3856;
-  --section: #ff5574;
-}
+
 .teal {
   --edge: #36978f;
   --section: var(--cyan);
@@ -1080,10 +1077,9 @@ body:has(.drawer[open]) {
   padding: 5px 9px;
   font: 600 12px "Barlow", system-ui, sans-serif;
   letter-spacing: 0;
-  color: var(--section,var(--violet));
+  color: var(--section,var(--sheet-accent,var(--violet)));
   border: 1px solid color-mix(in srgb,currentColor 38%,transparent);
 }
-.contact-group,
 .scene-card.companion,
 .companion-section {
   --edge: #36978f;
@@ -1278,7 +1274,7 @@ body:has(.drawer[open]) {
   display: inline-flex;
   border: 1px solid var(--ui-border-control);
   border-radius: var(--ui-radius-control);
-  color: var(--section,var(--ui-accent));
+  color: var(--section,var(--sheet-accent,var(--ui-accent)));
   background: var(--ui-surface-raised);
   font: 500 12px/1.3 var(--ui-font);
   padding: 4px 8px;
@@ -1564,12 +1560,8 @@ body:has(.drawer[open]) {
 .sheet .record-form-identity > label { align-self: center; }
 
 .inventory > div { align-content: start; }
-.inventory-cash { --edge: #9e843c; --section: #fbd044; }
-.inventory-cash .cash { color: var(--section); }
-.inventory-deck { --edge: #4c80ac; --section: #81c4ff; }
-.inventory-vehicle { --edge: #a66b3d; --section: #f5a66b; }
+.inventory-cash .cash { color: #fbd044; }
 
-.inventory-armor { --edge: #498b65; --section: #83d6a0; }
 
 /* Shared palette accents; mechanical indicators retain their own colors. */
 .sheet .record-color-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; flex: none; }
@@ -1585,7 +1577,6 @@ body:has(.drawer[open]) {
 .sheet .inventory-vehicle h3 { justify-content: flex-start; }
 .sheet .vehicle-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sheet .record:is(.contact,.companion) .recordhead { padding-right: 0; }
-.sheet .record-colored .ally-content > div > small { color: var(--accent); }
 .sheet .record-colored .ally-score output { color: var(--accent); }
 .sheet .record-colored .ally-score i { background: var(--accent); }
 .sheet .record-color-actions .pencil { position: static; }
@@ -1600,3 +1591,11 @@ body:has(.drawer[open]) {
 .sheet .stats .meter { --tone: var(--sheet-accent, var(--violet)); }
 .sheet .identity-palette { flex: none; }
 .sheet .identity-palette .mn-palette-trigger { width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; }
+
+/* Decorative sections share character identity; semantic resources keep their tones. */
+.sheet .sheetbox:not(.ego-inventory):not(.vehicle-colored) {
+  --section: var(--sheet-accent, var(--violet));
+  --edge: color-mix(in srgb, var(--section) 38%, var(--line));
+}
+.sheet .sheetbox h3:before { border-left-color: var(--section, var(--sheet-accent, var(--violet))); }
+.sheet .record .ally-content > div > small { color: var(--accent); }
