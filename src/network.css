@@ -579,3 +579,41 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 }
 .net-workspace-head:has(.net-workspace-tabs[data-overflow=true]) .net-workspace-tabs { display: none; }
 .net-workspace-head:has(.net-workspace-tabs[data-overflow=true]) .net-workspace-tabs-fallback { display: block; }
+
+/* Mobile NET: full-width canvas with an independently dismissible inspector. */
+.net-sheet-close, .net-sheet-backdrop { display: none; }
+@container (max-width: 760px) {
+  .net-map .net-body { grid-template-columns: minmax(0,1fr); }
+  .net-map .net-view { grid-area: 2 / 1; width: 100%; }
+  .net-map.net-inspecting .net-view { visibility: visible; }
+  .net-map.net-inspecting .net-detail {
+    position: absolute; inset: auto 0 0; max-height: 90%; min-height: 0;
+    box-sizing: border-box; z-index: 12; border: 1px solid var(--net-line);
+    border-radius: 16px 16px 0 0; padding: 10px 14px 16px;
+    box-shadow: 0 -12px 36px #0008; overflow: auto;
+  }
+  .net-map .net-sheet-close { display: block; width: 100%; min-height: 44px; }
+  .net-map .net-sheet-backdrop {
+    display: block; position: absolute; inset: 0; z-index: 11;
+    width: 100%; height: 100%; border: 0; border-radius: 0;
+    background: #09081099 !important;
+  }
+  .net-map .net-detail .sc-check { min-height: 48px; }
+  .net-map .net-detail button { min-height: 44px; }
+  .net-map.net-full { overflow: hidden; }
+  .net-map.net-full .net-body { flex: 1 1 auto; height: auto; min-height: 0; }
+}
+@media (max-width: 760px) {
+  .net-workspace:has(.net-full) {
+    position: fixed; inset: 0; z-index: 40; height: 100dvh !important;
+    padding: env(safe-area-inset-top) 4px env(safe-area-inset-bottom);
+    background: #12111b;
+  }
+  .net-workspace:has(.net-full) > .net-workspace-head,
+  .net-workspace:has(.net-full) > .net-workspace-info { display: none; }
+  .net-workspace-canvas > .net-map.net-full {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    box-sizing: border-box; z-index: 1;
+  }
+  .net-workspace:has(.net-full) .net-workspace-trace { flex: none; }
+}
