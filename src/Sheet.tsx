@@ -26,6 +26,8 @@ import { Panel, Pencil } from "./Panel";
 import { Button } from "./ui/Button";
 import { UiIcon } from "./ui/UiIcon";
 import "./sheet.css";
+import { RichTextEditor } from "./RichTextEditor";
+import { RichTextView } from "./RichTextView";
 const categories = [
   "Cérebro",
   "Sistema Nervoso",
@@ -75,7 +77,7 @@ function LongText(props: ComponentPropsWithoutRef<"textarea">) {
   }, [props.value]);
   return <textarea {...props} ref={ref} />;
 }
-type Kind = "longWide" | "text" | "long" | "num" | "check" | string[];
+type Kind = "rich" | "longWide" | "text" | "long" | "num" | "check" | string[];
 export function Field(
   { label, kind, value, disabled, set, flush }: {
     label: string;
@@ -101,7 +103,7 @@ export function Field(
   }
   const text = String(value ?? "");
   return (
-    <label className={(kind === "long" || kind === "longWide") ? "wide" : ""}>
+    <label className={(kind === "rich" || kind === "long" || kind === "longWide") ? "wide" : ""}>
       {label}
       {Array.isArray(kind)
         ? (
@@ -115,17 +117,12 @@ export function Field(
             {kind.map((s) => <option key={s}>{s}</option>)}
           </select>
         )
-        : (kind === "long" || kind === "longWide")
+        : kind === "rich"
         ? (
-          <LongText
-            aria-label={label}
-            rows={3}
-            maxLength={kind === "longWide" ? 42000 : 20000}
-            readOnly={disabled}
-            value={text}
-            onChange={(e) => set(e.target.value, 450)}
-            onBlur={flush}
-          />
+          <RichTextEditor label={label} disabled={disabled} value={text} onChange={v => set(v, 450)} onBlur={flush} />
+        )
+        : (kind === "long" || kind === "longWide") ? (
+          <LongText aria-label={label} rows={3} maxLength={kind === "longWide" ? 42000 : 20000} readOnly={disabled} value={text} onChange={e => set(e.target.value, 450)} onBlur={flush} />
         )
         : kind === "num"
         ? (
@@ -294,7 +291,7 @@ export function Sheet(
           <>
             {identity("Arma branca")}
             <h3 className="record-form-section wide">Propriedades</h3>
-            {c("effect", "Descrição", "longWide")}
+            {c("effect", "Descrição", "rich")}
             <Mods
               value={String(record?.mods ?? "")}
               change={editable
@@ -309,7 +306,7 @@ export function Sheet(
             {identity("Arma")}
             <h3 className="record-form-section wide">Desempenho</h3>
             {ranges(k)}
-            {c("factory", "Anotações", "long")}
+            {c("factory", "Anotações", "rich")}
             <Mods
               value={String(record?.mods ?? "")}
               change={editable
@@ -331,7 +328,7 @@ export function Sheet(
               {c("quantity", "Quantidade", "num")}
               {c("stored", "Guardado", "check")}
             </div>
-            {c("effect", "Efeito / Melhorias / Capacidade", "long")}
+            {c("effect", "Efeito / Melhorias / Capacidade", "rich")}
           </>
         );
       case "condition":
@@ -366,7 +363,7 @@ export function Sheet(
               ))}
             </div>
             <h3 className="record-form-section wide">Mecânica</h3>
-            {c("effect", "Efeito / Custo / Momento / Frequência", "long")}
+            {c("effect", "Efeito / Custo / Momento / Frequência", "rich")}
           </>
         );
       case "experience":
@@ -380,7 +377,7 @@ export function Sheet(
               "Vínculo",
               "Reputação",
             ])}
-            {c("effect", "Relato", "long")}
+            {c("effect", "Relato", "rich")}
             {c("used", "Usada neste episódio", "check")}
           </>
         );
@@ -416,7 +413,7 @@ export function Sheet(
             {c("damaged", "Avaria", "check")}</div>
 
             <h3 className="record-form-section wide">Funcionamento</h3>
-            {c("effect", "Efeito original / Frequência", "long")}
+            {c("effect", "Efeito original / Frequência", "rich")}
 
             {c("mods", "Melhorias instaladas", "long")}
           </>
@@ -426,7 +423,7 @@ export function Sheet(
           <>
             {identity("Nome")}
             <h3 className="record-form-section wide">Propriedades</h3>
-            {c("effect", "Observações", "long")}
+            {c("effect", "Observações", "rich")}
             {c("mods", "Modificações", "long")}
           </>
         );
@@ -436,7 +433,7 @@ export function Sheet(
             {identity("Modelo")}
             <h3 className="record-form-section wide">Propriedades</h3>
 
-            {c("effect", "Efeito", "long")}
+            {c("effect", "Efeito", "rich")}
             {c("mods", "Modificações", "long")}
           </>
         );
@@ -560,7 +557,7 @@ export function Sheet(
           type === "implant" ? "" : data.effect,
           data.variant === "Update" ? "Update" : "",
           type === "weapon" || type === "melee" || type === "implant" ? "" : data.mods,
-        ].map((t, i) => !!t && <p key={i}>{t}</p>)}
+        ].map((t, i) => !!t && <RichTextView key={i} value={String(t)} />)}
 
         {type === "melee" && <Mods value={String(data.mods ?? "")} />}
         {(type === "contact" || type === "companion") && (
@@ -588,8 +585,8 @@ export function Sheet(
         {type === "implant" && (
           <>
             {(!!data.effect || !!data.mods) && <div className="implant-body">
-              {!!data.effect && <p>{data.effect}</p>}
-              {!!data.mods && <div className="implant-mods"><small>Melhorias</small><p>{data.mods}</p></div>}
+              {!!data.effect && <RichTextView value={String(data.effect)} />}
+              {!!data.mods && <div className="implant-mods"><small>Melhorias</small><RichTextView value={String(data.mods)} /></div>}
             </div>}
             <div className="implant-status">
               {data.variant === "Jailbreak" && <b className="implant-jailbreak">Jailbreak</b>}
