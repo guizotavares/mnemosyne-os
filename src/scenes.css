@@ -806,9 +806,9 @@
 .ui-scene-card .module-heading h3,
 .ui-scene-card .module-name h3 {
   color: var(--ui-text);
-  font: 600 16px/1.35 var(--ui-font);
-  letter-spacing: -.015em;
-  text-transform: none;
+  font: 700 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
+  letter-spacing: .02em;
+  text-transform: uppercase;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1391,7 +1391,7 @@
 }
 .ui-scene-card:is(.enemy,.counter) .meter:not(.compact) > div:first-child,
 .scene-card.chase [data-state-field="progress"] .meter > div:first-child {
-  font: 700 16px/1.3 Oswald, sans-serif; text-transform: uppercase; letter-spacing: .02em;
+  font: 700 var(--ui-font-resource-size)/1.3 var(--ui-font-heading); text-transform: uppercase; letter-spacing: .02em;
 }
 .ui-scene-card:is(.enemy,.counter) .meter output {
   font: 600 14px/1.4 var(--ui-font); font-variant-numeric: tabular-nums;
@@ -1418,12 +1418,12 @@
   padding: 0 10px;
   margin: 6px 0;
   color: var(--ui-text-muted);
-  font: 700 18px/1.45 Oswald, sans-serif;
+  font: 700 var(--ui-font-section-size)/var(--ui-line-heading) var(--ui-font-heading);
   text-transform: uppercase;
 }
 .module-section > h3 .scene-fold { text-transform: inherit; }
 .module-section .ui-scene-card .module-name h3 {
-  font: 700 20px/1.25 Oswald, sans-serif;
+  font: 700 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
   color: var(--ui-text);
   text-transform: uppercase;
   letter-spacing: .02em;
@@ -1520,7 +1520,7 @@
 .quickhack-targets .scene-card.hack .module-name > :is(.emblem,.hack-icon) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; background: transparent; }
 .quickhack-targets .scene-card.hack .module-name > .hack-icon > svg { width: 24px; height: 24px; flex: none; display: block; }
 .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) { flex: 1 1 0; min-width: 0; }
-.module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 700 18px/1.2 Oswald, sans-serif; }
+.module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 700 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading); }
 .quickhack-targets .hack-description { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
 .quickhack-targets .hack-defense .fact-defense { padding: 4px 8px; }
 
