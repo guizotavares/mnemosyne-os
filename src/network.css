@@ -97,7 +97,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-switch span { color: var(--net-muted); font-variant-numeric: tabular-nums; }
 .net-tools { flex: 0 1 auto; }
-.net-tools select { width: clamp(110px, 16vw, 200px); }
+.net-tools > .ui-select-wrap { width: clamp(110px, 16vw, 200px); }
 .net-tools button { white-space: nowrap; }
 .net-full > :not(.net-body) { flex-shrink: 0; }
 
@@ -437,7 +437,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   .net-map .net-toolbar { padding: 6px 8px; gap: 6px; }
   .net-map .net-toolbar-main { flex-basis: 100%; }
   .net-map .net-tools { flex: 1 1 100%; }
-  .net-map .net-tools select { flex: 1; width: auto; }
+  .net-map .net-tools > .ui-select-wrap { flex: 1; width: auto; }
   .net-map .net-body {
     grid-template-columns: minmax(0,1fr);
     grid-template-rows: auto minmax(0,1fr);
@@ -494,14 +494,17 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 
 /* Keep toolbar controls at their intrinsic width; wrap groups before clipping. */
 .net-map .net-toolbar { width: 100%; box-sizing: border-box; }
-.net-map .net-toolbar-main { flex: 1 1 390px; flex-wrap: wrap; }
+.net-map .net-toolbar-main { flex: 1 1 250px; flex-wrap: wrap; }
 .net-map .net-switch, .net-map .net-toolbar-actions { flex: 0 0 auto; max-width: 100%; }
 .net-map .net-toolbar button { width: auto; flex: 0 0 auto; white-space: nowrap; min-width: max-content; }
-.net-map .net-tools { flex: 1 1 330px; flex-wrap: wrap; max-width: 100%; }
-.net-map .net-tools select { flex: 1 1 110px; width: auto; min-width: 90px; }
+.net-map .net-tools { flex: 0 1 auto; display: flex; flex-wrap: wrap; max-width: 100%; gap: 6px; }
+.net-map .net-tools > .ui-select-wrap { flex: 1 1 130px; width: 160px; min-width: 110px; max-width: 220px; }
+.net-map .net-tools > .ui-select-wrap > .ui-select-trigger { width: 100%; min-width: 0; min-height: 34px; justify-content: space-between; border: 1px solid var(--net-line); background: var(--net-bg); }
+.net-map .net-tools > button { min-height: 34px; }
 .net-map .net-tools button { padding-inline: 12px; }
 @container (max-width: 760px) {
   .net-map .net-toolbar-main, .net-map .net-tools { flex-basis: 100%; }
+  .net-map .net-tools > .ui-select-wrap { max-width: none; }
   .net-map .net-toolbar-actions { flex-wrap: wrap; }
 }
 
