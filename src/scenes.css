@@ -1524,10 +1524,14 @@
 .hack-status-panel { display: grid; gap: 6px; min-width: 0; }
 .hack-status-current { display: grid; gap: 2px; min-width: 0; }
 .hack-status-current small { color: var(--ui-text-muted); font-size: 11px; font-weight: 600; letter-spacing: .045em; }
-.hack-status-current strong { display: flex; align-items: center; gap: 5px; color: var(--status-tone,var(--ui-text)); font-size: 16px; overflow-wrap: anywhere; }
-.hack-status { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.hack-status-current :is(strong,.hack-status-trigger) { display: flex; align-items: center; gap: 5px; color: var(--status-tone,var(--ui-text)); font-size: 16px; overflow-wrap: anywhere; }
+.hack-status-trigger { background: none; border: 0; padding: 0; text-align: left; justify-content: flex-start; font-weight: 700; cursor: pointer; }
+.hack-status-trigger > svg:last-child { opacity: .65; width: 12px; transform: rotate(90deg); }
+.hack-status-trigger:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+.hack-status-popover.mn-palette-popover { width: 240px; max-width: calc(100vw - 16px); padding: 8px; }
+.hack-status { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; min-width: 0; }
 .hack-status > button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
   min-height: 26px; max-width: 100%; padding: 3px 7px;
   font: 600 11px/1.3 system-ui,sans-serif; overflow-wrap: anywhere;
   color: var(--ui-text-muted); background: var(--ui-bg);
