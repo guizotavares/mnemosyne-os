@@ -615,12 +615,6 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
   return (
     <section className="workspace">
       <div className="topline">
-        <span>
-          Mnemosyne / <b>{where}</b>
-        </span>
-        {sheets.confirmed && !sheets.edits.size && !sheets.inProgress.size && !sheets.failed && !sync && (
-          <small>✓ Salvo</small>
-        )}
         <Session
           director={director}
           people={people}
@@ -635,6 +629,9 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
           onLeave={onLeave}
           leaving={leaving}
         />
+        {sheets.confirmed && !sheets.edits.size && !sheets.inProgress.size && !sheets.failed && !sync && (
+          <small className="save-status">✓ Salvo</small>
+        )}
       </div>
       <div>
         <Roller
