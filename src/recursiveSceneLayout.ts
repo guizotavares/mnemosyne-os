@@ -44,7 +44,6 @@ export function move(tree: LayoutTree, id: string, target: string, side: Inserti
   if (!tree || id === target || !all.includes(id) || !all.includes(target)) return tree;
   const horizontal = side === "left" || side === "right";
   if (horizontal && (dividers.has(id) || dividers.has(target))) return tree;
-  if (dividers.has(id) || dividers.has(target)) scope = "row";
   const rest = remove(tree,id);
   const before = side === "left" || side === "above";
   const axis = horizontal ? "horizontal" : "vertical";
