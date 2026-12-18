@@ -154,7 +154,7 @@ type Scene = {
   draftVersion?: number;
   unpublished?: boolean;
   modules?: Card[];
-  layout?: { tree: LayoutTree; dividers: Record<string, string> };
+  layout?: { tree: LayoutTree; dividers: Record<string, string>; dividerColors?: Record<string, string> };
   layoutVersion?: number;
 };
 type Send = (v: number | string, version: number) => Promise<void>;
@@ -1546,13 +1546,14 @@ function Projection(
               const label = layout.dividers[id];
               const collapsed = layout.collapsed.includes(id);
               const count = members.get(id)?.filter(key => modules.has(key)).length ?? 0;
-              return <section key={id} data-layout-card={id} data-recursive-block={id} data-layout-row={rowOf.get(id)} className="scene-flat-divider">
+              return <section key={id} data-layout-card={id} data-recursive-block={id} data-layout-row={rowOf.get(id)} className="scene-flat-divider" style={layout.dividerColors[id] ? ({ "--section": layout.dividerColors[id] } as React.CSSProperties) : undefined}>
                 {organizing ? <>
                   <LayoutGrip id={id} label={label || "Seção"} order={blockOrder} move={(target, side, scope) => adjust(current => moveBlock(current, id, target, side, scope))}/>
                   <input aria-label="Título do divisor" value={label} disabled={savingLayout} placeholder="Título da seção" onChange={e => {
                     const value = e.currentTarget.value;
                     adjust(current => ({ ...current, dividers: { ...current.dividers, [id]: value } }));
                   }}/>
+                  <ModulePalette value={layout.dividerColors[id]} defaultColor="#8996aa" onChange={color => adjust(current => ({ ...current, dividerColors: { ...current.dividerColors, [id]: color } }))} onReset={() => adjust(current => { const dividerColors = { ...current.dividerColors }; delete dividerColors[id]; return { ...current, dividerColors }; })} />
                   <Button variant="ghost" aria-label={"Remover divisor " + (label || "Seção")} onClick={() => adjust(current => removeDivider(current, id))}>Remover</Button>
                 </> : <h3>
                   <button type="button" className="scene-fold" aria-expanded={!collapsed} onClick={() => onCollapse?.(id)}>
@@ -1702,7 +1703,7 @@ export default function Scenes(
   const sharedLayout = scene?.layout ? decodeLayout({ version: 1, ...scene.layout }) : undefined;
   const layoutData = sharedLayout ?? (scene && scene.layoutVersion === 0 ? legacyLayout : undefined);
   const appliedLayout: SceneLayout | undefined = layoutData
-    ? { tree: layoutData.tree, dividers: layoutData.dividers, collapsed }
+    ? { tree: layoutData.tree, dividers: layoutData.dividers, dividerColors: layoutData.dividerColors, collapsed }
     : undefined;
   function toggleLocalCollapse(id: string) {
     if (!appliedLayout || !Object.hasOwn(appliedLayout.dividers, id)) return;
@@ -1721,14 +1722,14 @@ export default function Scenes(
       const savedVersion = await rpc<number>("set_scene_layout", {
         p_revision: scene.revision,
         p_version: scene.layoutVersion ?? 0,
-        p_layout: payload ? { tree: payload.tree, dividers: payload.dividers } : null,
+        p_layout: payload ? { tree: payload.tree, dividers: payload.dividers, dividerColors: payload.dividerColors } : null,
       });
       // RPC success is definitive: updating the screen is a separate operation.
       // Preserve the confirmed result locally even when the follow-up GET fails.
       persist(storageKey, undefined);
       show(current => current && current.source === scene.source && current.revision === scene.revision
         ? { ...current, layout: payload
-          ? { tree: payload.tree, dividers: payload.dividers } : undefined,
+          ? { tree: payload.tree, dividers: payload.dividers, dividerColors: payload.dividerColors } : undefined,
           layoutVersion: savedVersion }
         : current);
       fail("");
