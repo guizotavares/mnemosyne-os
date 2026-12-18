@@ -89,6 +89,7 @@ export function Meter(
     setLimit,
     min = 0,
     unbounded = false,
+    children,
   }: {
     title: string;
     value: number;
@@ -103,6 +104,7 @@ export function Meter(
     setLimit?: Setter;
     min?: number;
     unbounded?: boolean;
+    children?: import("react").ReactNode;
   },
 ) {
   const breath = title === "Fôlego perdido" && tint.includes("breath");
@@ -180,6 +182,7 @@ export function Meter(
         </small>
       )}
       {note && <small>{note}</small>}
+      {children}
     </div>
   );
 }
