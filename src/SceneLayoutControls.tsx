@@ -63,7 +63,7 @@ export function LayoutGrip({ id, label, order, move }: {
       if (!order.includes(z.key)) continue;
       const r = z.rect;
       const add = (side:DropSide, insertionScope:"local"|"row", score:number) => {
-        if (Number.isFinite(score)) options.push({...z,side,insertionScope: id.startsWith("divider:") || z.key.startsWith("divider:") ? "row" : insertionScope,score});
+        if (Number.isFinite(score)) options.push({...z,side,insertionScope,score});
       };
       const inY = y >= r.top-12 && y <= r.bottom+12;
       const inX = x >= r.left-12 && x <= r.right+12;
@@ -76,7 +76,7 @@ export function LayoutGrip({ id, label, order, move }: {
         if (Math.abs(y-r.top)<=32) add("above","local",Math.abs(y-r.top));
         if (Math.abs(y-r.bottom)<=32) add("below","local",Math.abs(y-r.bottom));
       }
-      const peers=adjusted.filter(p=>id.startsWith("divider:") ? p.row === z.row : Math.abs(p.rect.top-r.top)<8);
+      const peers=adjusted.filter(p=>p.row === z.row);
       const bottom=Math.max(r.bottom,...peers.map(p=>p.rect.bottom));
       if (x>=bounds.left && x<=bounds.right) {
         if (y<r.top-8 && y>=r.top-28) add("above","row",Math.abs(y-r.top)-8);
