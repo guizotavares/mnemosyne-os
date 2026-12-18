@@ -228,10 +228,12 @@ function NodeOptions(
           ))}
         </div>
       </div>
-      <div className="net-section-group">
-        <h4>Aparência</h4>
+      <details className="net-section-group net-node-appearance">
+        <summary>Aparência</summary>
+        <div className="net-appearance-row">
         <Picker value={p.icon} set={(icon) => patch({ icon })} />
         <Color title="Cor do nó" value={p.color} set={(color) => patch({ color })} />
+        </div>
         <details>
           <summary>Tamanho do nó</summary>
           {(["width", "height"] as const).map((k) => (
@@ -254,7 +256,7 @@ function NodeOptions(
             Tamanho automático
           </button>
         </details>
-      </div>
+      </details>
     </>
   );
 }
@@ -747,7 +749,7 @@ function Board(
             <button type="button" className="net-icon-button" aria-label={`Lista de nós (${nodes.length})`} title={`Lista de nós (${nodes.length})`} aria-pressed={mode === "list"} onClick={() => { display("list"); inspect(false); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg></button>
           </div>
           <div className="net-toolbar-actions">
-            <button type="button" className="net-detail-toggle" aria-expanded={!collapsed} aria-controls={mapId + "-detail"} aria-label={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} title={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} onClick={() => collapse(v => !v)}>
+            <button type="button" className="net-detail-toggle net-icon-button" aria-expanded={!collapsed} aria-controls={mapId + "-detail"} aria-label={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} title={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} onClick={() => collapse(v => !v)}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"}/></svg>
             </button>
             {modify && (
@@ -937,7 +939,7 @@ function Board(
                 {editing
                   ? (
                     <>
-                      <div className="net-section-group">
+                      <div className="net-section-group net-node-identity">
                         <h4>Identidade</h4>
                         <label>
                           Título do nó<input
