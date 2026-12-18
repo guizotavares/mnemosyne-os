@@ -1,0 +1,37 @@
+.topline .header-undo {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 0;
+  border: 1px solid #51465f;
+  border-radius: 5px;
+}
+.topline .header-undo button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #d9cfe9;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.topline .header-undo button + button { border-left: 1px solid #51465f; }
+.topline .header-undo button[data-available="false"] { color: #82788f; }
+.topline .header-undo button[data-highlight="true"] { color: #86dfb2; background: #244039; }
+.topline .header-undo button:hover { background: #393044; }
+.topline .header-undo button:focus-visible { outline: 2px solid #c6a6ff; outline-offset: 2px; }
+.topline .header-undo svg { flex-shrink: 0; pointer-events: none; }
+.topline .toolbar-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (pointer: coarse) {
+  .topline .header-undo button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topline .header-undo button { transition: none; }
+}
