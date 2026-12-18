@@ -91,7 +91,7 @@ const fields: Record<Kind, Key[]> = {
   companion: [],
   net: ["trace"],
   chase: ["progress", "speed"],
-  hack: ["status"],
+  hack: [],
   enemy: ["breath"],
 };
 const info: Record<Kind, TextKey[]> = {
@@ -194,7 +194,6 @@ function create(kind: Kind): Module {
     m.traits = { ...baseTraits };
   }
   if (kind === "enemy") m.initial = { breath: 0, status: "" };
-  if (kind === "hack") m.initial = { status: "Ativo" };
   if (kind === "net") {
     Object.assign(m, {
       name: "Arquitetura NET",
@@ -1482,7 +1481,7 @@ function Projection(
                         <SceneFact m={m} field="description" />
                       </>
                     ) : m.kind === "hack" ? (
-                      <div className="hack-defense"><SceneFact m={m} field="defense" /></div>
+                      m.defense ? <div className="hack-defense"><SceneFact m={m} field="defense" /></div> : null
                     ) : info[m.kind].map(k => <SceneFact key={k} m={m} field={k} />)}
                     {!(m.kind === "net" && openNet) && fields[m.kind].map((k) =>
                       m.states[k] && (
