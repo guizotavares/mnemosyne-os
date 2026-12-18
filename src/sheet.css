@@ -180,9 +180,9 @@
   --tone: var(--positive);
 }
 .meter:not(.compact) {
-  border: 1px solid color-mix(in srgb,var(--tone) 58%,#231d32);
-  padding: 8px;
-  background: #1d1b29;
+  border: 1px solid color-mix(in srgb,var(--tone) 58%,var(--ui-border));
+  padding: var(--ui-space-2);
+  background: var(--ui-surface);
 }
 .meter > div:first-child,
 .meter small,
@@ -1556,7 +1556,7 @@ body:has(.drawer[open]) {
 @media (pointer: coarse) { .sheet .neural-options .check { min-height: 44px; } }
 
 /* Conditions and lethal bullets share the final resource row. */
-.sheet .resources > .resource-conditions { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 2px solid color-mix(in srgb,var(--red) 65%,var(--ui-border)); background: color-mix(in srgb,var(--red) 4%,var(--ui-surface)); clip-path: none; }
+.sheet .resources > .resource-conditions { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 2px solid color-mix(in srgb,var(--red) 65%,var(--ui-border)); background: color-mix(in srgb,var(--red) 4%,var(--ui-surface)); clip-path: none; }
 .sheet .resource-conditions::before, .sheet .resource-conditions::after { display: none; }
 .sheet .resource-conditions .condition-heading { flex-wrap: wrap; flex: none; }
 .sheet .resource-conditions .condition-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 6px; }
