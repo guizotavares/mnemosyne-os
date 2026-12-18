@@ -1215,7 +1215,7 @@ body:has(.drawer[open]) {
 /* Mercenary sheet: opt in to shared tokens without restyling scene/party meters.
    Keep the angular outer panels, Oswald headings and segmented resources. */
 .sheet .resources {
-  align-items: stretch;
+  align-items: start;
   gap: var(--ui-space-3);
 }
 .sheet .limits.ui-button {
@@ -1567,6 +1567,7 @@ body:has(.drawer[open]) {
 .sheet .resource-conditions .condition-remove { padding-left: 0; }
 .sheet .resource-conditions .condition-icon { flex-basis: 20px; }
 .sheet .resources > .chambers { grid-column: auto; align-self: stretch; }
+.sheet .resources > .resource-conditions { align-self: stretch; }
 @media (max-width: 560px) { .sheet .resources > .resource-conditions, .sheet .resources > .chambers { grid-column: 1/-1; } }
 
 .sheet .record-form-condition { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; }
