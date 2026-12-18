@@ -1373,3 +1373,44 @@ body:has(.drawer[open]) {
   .sheet .sheet-drawer .record-form { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .sheet .record-form .palette button { width: 44px; height: 44px; }
 }
+
+/* Equipment editor: visual identity, mechanics and narrative hierarchy. */
+.sheet .sheet-drawer .record-form { gap: 12px; align-items: start; }
+.sheet .sheet-drawer .record-form .record-form-identity {
+  grid-template-columns: 84px minmax(0,1fr);
+  align-items: center; padding: 14px; gap: 12px;
+  background: linear-gradient(115deg, color-mix(in srgb,var(--violet) 12%,var(--ui-surface)),var(--ui-surface-raised));
+  border: 1px solid var(--ui-border); border-left: 3px solid var(--violet);
+  border-radius: var(--ui-radius-control);
+}
+.sheet .record-form-identity > label { width: 100%; min-width: 0; }
+.sheet .record-form-identity > label input { font-size: 18px; font-weight: 600; }
+.sheet .record-form-identity > .gi-picker { width: auto; min-width: 0; }
+.sheet .record-form-identity > .gi-picker > button {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  width: 100%; min-height: 72px; padding: 6px; gap: 4px;
+  background: var(--ui-surface); color: var(--violet); font-size: 11px;
+}
+.sheet .record-form-identity > .gi-picker > button :is(svg,img) { width: 28px; height: 28px; }
+.sheet .record-form-identity:has(>.gi-picker[hidden]), .sheet .record-form-identity:not(:has(>.gi-picker)) { grid-template-columns: minmax(0,1fr); }
+.sheet .record-form-identity:has(.gi-panel) { grid-template-columns: minmax(0,1fr); }
+.sheet .record-form-identity:has(.gi-panel) > .gi-picker > button { width: 84px; }
+.sheet .record-form-section {
+  margin: 8px 0 0; padding: 0 0 6px; display: flex; align-items: center; gap: 10px;
+  color: var(--violet); font: 600 13px/1.4 Oswald,sans-serif;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.sheet .record-form-section::after { content: ""; flex: 1; height: 1px; background: var(--ui-border); }
+.sheet .record-form > label:not(.check) { color: var(--ui-text-muted); font-weight: 500; }
+.sheet .record-form > label:has(input[type=number]) {
+  padding: 8px 10px; background: var(--ui-surface-raised); border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+}
+.sheet .record-form > label > input[type=number] { font: 600 22px/1.2 monospace; color: var(--violet); }
+.sheet .record-form > label > textarea { min-height: 72px; background: var(--ui-surface-raised); }
+.sheet .record-form .palette { border: 0; padding: 0; }
+.sheet .record-form .ally-traits { margin: 0; }
+.sheet .sheet-drawer:has(.record-form) .panelactions { padding-block: 12px; }
+@media (max-width:420px) {
+  .sheet .sheet-drawer .record-form .record-form-identity { padding: 10px; gap: 8px; }
+}
