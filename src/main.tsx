@@ -589,6 +589,12 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
       remember(person.id);
       persist("mn.last." + sheets.scope, person.id);
     }
+    // NET is a fixed-height workspace, never restore a previous page scroll.
+    if (where === "Netrunning") {
+      window.scrollTo(0, 0);
+      const frame = requestAnimationFrame(() => window.scrollTo(0, 0));
+      return () => cancelAnimationFrame(frame);
+    }
     const k = "mn.scroll." + sheets.scope + "." + where + "." +
       (person?.id ?? "");
     let timer = 0, y: number | undefined;
