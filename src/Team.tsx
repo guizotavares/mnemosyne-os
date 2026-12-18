@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { type Character, command, db } from "./api";
 import { activeConditions, Meter } from "./Resources";
 import { Field } from "./Sheet";
+import { ModulePalette } from "./ui/ModulePalette";
 import type { Card, Store } from "./useSheets";
 import "./team.css";
 export type Member = Character & {
@@ -257,13 +258,15 @@ export function Team(
             weapons = Object.entries(f).filter(([k]) =>
               k.startsWith("weapon:")
             ) as [string, Card][];
-          const accent = [
+          const defaultAccent = [
             "#b39aff",
             "#72d8c4",
             "#f9b781",
             "#86bbff",
             "#f19eba",
           ][parseInt(c.id.slice(0, 4), 16) % 5];
+          const accent = typeof f.identityColor === "string" && /^#[0-9a-f]{6}$/i.test(f.identityColor) ? f.identityColor : defaultAccent;
+          const canColor = sheets.online && (director || c.id === own);
           const edit = tool === c.id + "edit",
             manage = tool === c.id + "manage";
           const limit = Number(f.limit ?? 12);
@@ -273,6 +276,7 @@ export function Team(
               className="teammate"
               style={{ "--identity": accent } as React.CSSProperties}
             >
+              <div className="teamhead-wrap">
               <button
                 type="button"
                 className="teamhead"
@@ -307,6 +311,10 @@ export function Team(
                   />
                 </svg>
               </button>
+              {canColor && <ModulePalette value={accent} defaultColor={defaultAccent}
+                onChange={(color) => sheets.edit(c.id, "identityColor", color)}
+                onReset={() => sheets.edit(c.id, "identityColor", "")} />}
+              </div>
               {sheets.online && (
                 <div className={edit ? "readings" : "readings summary-grid"}>
                   {tracks.map(([field, name, max, base, tint]) => {
