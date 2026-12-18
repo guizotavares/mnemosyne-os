@@ -417,7 +417,7 @@ function Links(
     <div className="scene-link">
       <label>
         {car ? "Veículo da equipe" : "Companheiro da equipe"}
-        <select
+        <Select
           required={!car}
           value={key}
           onChange={(e) => {
@@ -446,7 +446,7 @@ function Links(
           {choices.map((x) => (
             <option key={x.key} value={x.key}>{x.person} · {x.name}</option>
           ))}
-        </select>
+        </Select>
       </label>
       {key && !selected && (
         <small role="alert">Vínculo indisponível. Selecione novamente.</small>
@@ -949,7 +949,7 @@ function LiveState(
           ? (
             <>
               <label>
-                Estado rápido<select
+                Estado rápido<Select
                   disabled={busy || !!error || !!changed}
                   value=""
                   onChange={(e) => {
@@ -977,7 +977,7 @@ function LiveState(
                     <option key={t}>{t}</option>
                   ))}
                   <option value="custom">Personalizar…</option>
-                </select>
+                </Select>
               </label>
               {custom && (
                 <Text
@@ -1464,7 +1464,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
             <span>{n.name}</span>
           </button>)}
         </div>
-        <select className="net-workspace-tabs-fallback" aria-label="Rede" value={m.id} onChange={e=>select(e.target.value)}>{networks.map(n=><option key={n.id} value={n.id}>{n.name}</option>)}</select>
+        <Select className="net-workspace-tabs-fallback" aria-label="Rede" value={m.id} onChange={e=>select(e.target.value)}>{networks.map(n=><option key={n.id} value={n.id}>{n.name}</option>)}</Select>
       </> : <strong>{m.name}</strong>}
       {reveal && <button type="button" onClick={()=>reveal(m)} aria-label={m.visible ? "Ocultar rede" : "Revelar rede"}><UiIcon name={m.visible ? "eye" : "eye-off"}/></button>}
       {m.description && <button type="button" aria-expanded={infoOpen} onClick={()=>showInfo(v=>!v)}>Informações</button>}
