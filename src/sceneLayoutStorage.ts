@@ -20,9 +20,6 @@ export function decodeLayout(value: unknown): StoredLayout | undefined {
   if (entries.some(([id,label])=>!id.startsWith("divider:") || typeof label !== "string" || !seen.has(id))) return;
   const dividerIds = new Set(entries.map(([id])=>id));
   const tree = data.tree as LayoutTree;
-  const rows = tree?.kind === "vertical" ? tree.children : tree ? [tree] : [];
-  const top = new Set(rows.filter(n=>n.kind==="leaf").map(n=>n.kind==="leaf"?n.id:""));
-  if ([...dividerIds].some(id=>!top.has(id))) return;
   // Earlier shared and local layouts have no divider colors.
   const rawColors = data.dividerColors ?? {};
   if (!rawColors || typeof rawColors !== "object" || Array.isArray(rawColors)) return;
