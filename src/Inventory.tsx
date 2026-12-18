@@ -173,7 +173,7 @@ export function Neural(
       </h3>
       <div className="loadbar">
         {Array.from(
-          { length: 6 },
+          { length: Math.max(4, load) },
           (_, i) => (
             <i key={i} className={i < load ? i < 4 ? "safe" : "excess" : ""} />
           ),
