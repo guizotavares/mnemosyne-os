@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select";
 import { useEffect, useState } from "react";
 import { attributes } from "./stats";
 import type { Store } from "./useSheets";
@@ -47,7 +48,7 @@ export function Picker(
       {!value.manual && !value.test && (
         <div className="action-grid">
           <label>
-            Atributo<select
+            Atributo<Select
               value={value.i}
               onChange={(e) => set({ ...value, i: Number(e.target.value) })}
             >
@@ -56,10 +57,10 @@ export function Picker(
                   {name} · {Number(f["stat" + i + "0"] ?? 2)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
-            Perícia<select
+            Perícia<Select
               value={value.skill}
               onChange={(e) => set({ ...value, skill: e.target.value })}
             >
@@ -68,7 +69,7 @@ export function Picker(
                   {s.name} · {Number(f[s.key] ?? 1)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Modificador<input
@@ -155,7 +156,7 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
     return (
       <label>
         {name}
-        <select
+        <Select
           value={filter[k] ?? ""}
           onChange={(e) => set({ ...filter, [k]: e.target.value })}
         >
@@ -163,7 +164,7 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
           {items.map(([id, label]) => (
             <option key={id} value={id}>{label}</option>
           ))}
-        </select>
+        </Select>
       </label>
     );
   }
