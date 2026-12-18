@@ -1758,6 +1758,7 @@ export default function Scenes(
         choose({ ...d, version: draft.version });
         mark(true);
         stamp.current = 0;
+        window.dispatchEvent(new CustomEvent("mn-draft-history", { detail: { undo: past.current.length > 0, redo: future.current.length > 0, highlight: redo ? "undo" : "redo" } }));
       }
     }
     const mobile = (e: Event) => moveDraft((e as CustomEvent<boolean>).detail);
@@ -1801,7 +1802,6 @@ export default function Scenes(
     navigate("edit");
   }
   function patch(p: Partial<Draft>) {
-    window.dispatchEvent(new Event("mn-structural"));
     if (
       draft &&
       (Date.now() - stamp.current > 550 ||
@@ -1812,6 +1812,7 @@ export default function Scenes(
     }
     stamp.current = Date.now();
     future.current = [];
+    window.dispatchEvent(new CustomEvent("mn-draft-history", { detail: { undo: past.current.length > 0, redo: false, highlight: "undo" } }));
     choose((d) => ({ ...d!, ...p }));
     mark(true);
     tell("");
