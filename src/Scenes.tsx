@@ -29,6 +29,20 @@ import { ModulePalette } from "./ui/ModulePalette";
 
 import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
+function SceneReference({ name, src }: { name: string; src: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return <>
+    <button type="button" className="scene-reference-preview" aria-label={"Ampliar " + name} onClick={() => dialog.current?.showModal()}>
+      <img className="scene-image" alt={name} src={src} />
+      <span>Ampliar imagem</span>
+    </button>
+    <dialog ref={dialog} className="scene-reference-dialog" aria-label={name} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      <header><strong>{name}</strong><button type="button" aria-label="Fechar imagem" onClick={() => dialog.current?.close()}>×</button></header>
+      <img alt={name} src={src} />
+    </dialog>
+  </>;
+}
+
 const titles = {
   counter: "Contador",
   objective: "Objetivo",
@@ -1313,7 +1327,7 @@ function Projection(
                     )}
                     {m.kind === "image" &&
                       m.image?.startsWith("data:image/jpeg;base64,") && (
-                      <img className="scene-image" alt={m.name} src={m.image} />
+                      director ? <SceneReference name={m.name} src={m.image} /> : <img className="scene-image" alt={m.name} src={m.image} />
                     )}
                     {link && m.kind === "chase" && (
                       <details className="grant">
