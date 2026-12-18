@@ -717,13 +717,16 @@ export function Sheet(
             set={(v) => put("portrait", v)}
           />
         )}
-        {editable && <div className="wide">{editor}</div>}
+        {editable && <div className="wide identity-name">{editor}</div>}
+        <h3 className="wide identity-section">Perfil</h3>
         {field("age", "Idade", ["Jovem", "Adulto", "Idoso"])}
         {field("archetype", "Arquétipo")}
         {field("profile", "Perfil")}
         {field("job", "Profissão")}
+        <h3 className="wide identity-section">Personalidade</h3>
         {field("motto", "Lema", "long")}
         {field("flaw", "Defeito", "long")}
+        <h3 className="wide identity-section">História e notas</h3>
         {field("annotations", "Anotações", "rich")}
       </Fragment>,
     ],
@@ -1123,7 +1126,7 @@ export function Sheet(
         )}
       </div>
       {panel && (
-        <Panel title={panels[panel]?.[0] ?? labels[type]} close={close} className="sheet-drawer">
+        <Panel title={panels[panel]?.[0] ?? labels[type]} close={close} className={"sheet-drawer" + (panel === "identity" ? " identity-drawer" : "")}>
           <div className={"formgrid" + ((panel.includes(":") || ["armor","deck","vehicle"].includes(panel)) ? " record-form" : "")}>
             {panels[panel]?.[1] ?? card(panel)}
           </div>
