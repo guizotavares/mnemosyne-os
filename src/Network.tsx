@@ -462,6 +462,7 @@ function Board(
   const [mode, display] = useState<"map" | "list">("map"),
     [expanded, expand] = useState(false),
     [inspecting, inspect] = useState(false);
+  const [collapsed, collapse] = useState(false);
   useLayerBack(expanded, () => { inspect(false); expand(false); });
   const [category, template] = useState<Category>("node");
   const [guide, setGuide] = useState<{ x?: number; y?: number; px: number; py: number } | null>(null);
@@ -742,6 +743,9 @@ function Board(
             <button type="button" aria-pressed={mode === "list"} onClick={() => { display("list"); inspect(false); }}>Lista <span>{nodes.length}</span></button>
           </div>
           <div className="net-toolbar-actions">
+            <button type="button" className="net-detail-toggle" aria-expanded={!collapsed} aria-controls={mapId + "-detail"} aria-label={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} title={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} onClick={() => collapse(v => !v)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"}/></svg>
+            </button>
             {modify && (
               <button type="button" aria-pressed={locked} title={locked ? "Desbloquear edição" : "Ativar modo leitura"} aria-label={locked ? "Desbloquear edição" : "Ativar modo leitura"} onClick={() => {
                 setLock(!locked);
@@ -785,7 +789,7 @@ function Board(
         </p>
       )}
       {hint && <p className="net-hint">{hint}</p>}
-      <div className="net-body">
+      <div className={"net-body" + (collapsed ? " net-detail-collapsed" : "")}>
         <div className="net-mobile-inspector">
           <button type="button" aria-expanded={inspecting} aria-controls={mapId + "-detail"} onClick={() => inspect(!inspecting)}>
             <span>{inspecting ? "‹ Voltar à rede" : p ? p.name.trim() || "Sem título" : e ? "Conexão selecionada" : "Detalhes"}</span>
