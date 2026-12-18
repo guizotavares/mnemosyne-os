@@ -205,6 +205,8 @@ export function Sheet(
   }, [position, page, category]);
 
   const str = (key: string) => String(f[key] ?? "");
+  const identityColor = /^#[0-9a-f]{6}$/i.test(str("identityColor")) ? str("identityColor") : undefined;
+  const sheetAccent = identityColor ?? "#bf9bff";
   const cyber = f.cyberAnnotations == null
     ? [str("cyberNotes"), str("fashion")].filter(Boolean).join("\n\n")
     : str("cyberAnnotations");
@@ -506,7 +508,7 @@ export function Sheet(
   function line(k: string) {
     const type = k.split(":")[0], data = f[k] as Card || {};
     const defaultAccent = type === "experience" ? experience[String(data.type)] || "#bf9bff"
-      : type === "armor" ? "#83d6a0" : type === "deck" ? "#81c4ff" : "#bf9bff";
+      : type === "armor" ? "#83d6a0" : type === "deck" ? "#81c4ff" : sheetAccent;
     const storedColor = String(data.color ?? "");
     const accent = /^#[0-9a-f]{6}$/i.test(storedColor) ? storedColor : colors[storedColor] || defaultAccent;
     const setColor = (color: string) => put(k, { ...store.rows(id)[k] as Card, color });
@@ -832,7 +834,7 @@ export function Sheet(
     </Meter>
   );
   return (
-    <div className={f.collapse ? "sheet in-collapse" : "sheet"}>
+    <div className={f.collapse ? "sheet in-collapse" : "sheet"} style={{ "--sheet-accent": identityColor } as React.CSSProperties}>
       <section className="dashboard">
         <div className="identity">
           <div className="biotop">
@@ -847,6 +849,7 @@ export function Sheet(
               {str("age") && <div className="identity-age">{str("age")}</div>}
               {str("job") && <div className="identity-job"><small>Profissão</small><div>{str("job")}</div></div>}
             </div>
+            {editable && <div className="identity-palette"><ModulePalette value={identityColor} defaultColor="#bf9bff" onChange={color => put("identityColor", color)} onReset={() => put("identityColor", "")} /></div>}
           </div>
           {[["motto", "Lema"], ["flaw", "Defeito"]].map((
             [k, t],
