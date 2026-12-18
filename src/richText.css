@@ -25,3 +25,12 @@
 .rich-text-editor .rich-text-toolbar [data-mark="italic"] { font-family: inherit; font-style: italic; font-weight: 400; }
 
 .rich-text-toolbar button { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+
+/* iOS focus zoom: keep editable text at least 16 CSS pixels. */
+@media (max-width: 760px), (pointer: coarse) {
+  body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select, [contenteditable=true]) { font-size: 16px !important; }
+  .rich-text-editor .tiptap { font-size: 16px; }
+  .rich-text-editor .tiptap :is(p,li,strong,em,u,s) { font-size: inherit; }
+  .rich-text-editor .rich-text-toolbar { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; }
+  .rich-text-editor .rich-text-toolbar button { width: 100%; min-width: 0; min-height: 44px; }
+}
