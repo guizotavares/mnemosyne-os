@@ -388,7 +388,7 @@
   padding: 0 10px;
   border-left: 3px solid;
   margin: 6px 0;
-  color: var(--section);
+  color: var(--ui-text-muted);
   font: 700 18px Oswald;
 }
 .enemy-section {
@@ -416,7 +416,7 @@
   padding-bottom: 9px;
 }
 .module-section .sc-fact small {
-  color: var(--section);
+  color: var(--ui-text-muted);
 }
 .module-section .sc-fact p {
   font-size: 14px;
@@ -1409,14 +1409,14 @@
   border-left: 3px solid var(--section);
   padding: 0 10px;
   margin: 6px 0;
-  color: var(--section);
+  color: var(--ui-text-muted);
   font: 700 18px/1.45 Oswald, sans-serif;
   text-transform: uppercase;
 }
 .module-section > h3 .scene-fold { text-transform: inherit; }
 .module-section .ui-scene-card .module-name h3 {
   font: 700 20px/1.25 Oswald, sans-serif;
-  color: var(--mnemosyne-title, var(--section));
+  color: var(--mnemosyne-title, var(--color));
   text-transform: uppercase;
   letter-spacing: .02em;
 }
@@ -1450,9 +1450,9 @@
 }
 .ui-scene-card.enemy .module-name > div > small,
 .ui-scene-card.enemy .enemy-advantages h4,
-.ui-scene-card.enemy .enemy-advantage strong { color: #ff8198; }
+.ui-scene-card.enemy .enemy-advantage strong { color: var(--color); }
 .ui-scene-card.enemy .module-name :is(.emblem,.hack-icon) {
-  color: #ff8198;
+  color: var(--color);
   background: transparent;
   border: 0;
 }
@@ -1583,14 +1583,13 @@
 @media (max-width: 840px) { .scene-grid-compact > .scene-family > .scene-section-items { grid-template-columns: minmax(0,1fr); } }
 
 /* A cor personalizada acompanha a identidade do contador, sem alterar os controles de estado. */
-.ui-scene-card.counter {
+ .ui-scene-card {
   --mnemosyne-title: color-mix(in srgb, var(--color) 82%, var(--ui-text));
 }
-.ui-scene-card.counter .module-heading h3 { color: var(--mnemosyne-title); }
+.ui-scene-card .module-heading h3 { color: var(--mnemosyne-title); }
 
 /* Explicit module accents affect decorative surfaces, not combat resources. */
 .scene-card.ui-scene-card.module-colored {
-  --mnemosyne-title: color-mix(in srgb, var(--color) 82%, var(--ui-text));
   background: color-mix(in srgb, var(--color) 7%, var(--ui-surface));
   border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border));
 }
