@@ -120,10 +120,11 @@ export function VehicleStatus(
 ) {
   const shield = (data.shield ?? {}) as Card;
   return (
-    <>
+    <div className="vehicle-status">
       {!hideSpeed && (
         <Meter
           title="Velocidade atual"
+          variant="speed"
           recent={recent?.("vehicleSpeed")}
           max={6}
           tint="mint"
@@ -144,6 +145,6 @@ export function VehicleStatus(
           ? (v) => change("shield", { ...shield, loss: v })
           : undefined}
       />
-    </>
+    </div>
   );
 }
