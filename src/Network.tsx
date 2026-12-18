@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
 import { plainRichText } from "./richText";
@@ -638,10 +639,10 @@ function Board(
       edges: edges.map((l) => l.id === chosen ? { ...l, ...patch } : l),
     });
   }
-  function remove(immediate = false) {
+  async function remove(immediate = false) {
     if (!update || !chosen) return;
     if (!immediate &&
-      !confirm(
+      !await confirmAction(
         p
           ? "Excluir este nó e suas conexões do rascunho?"
           : "Desconectar estes nós?",
