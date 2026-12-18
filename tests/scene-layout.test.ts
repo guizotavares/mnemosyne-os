@@ -64,3 +64,15 @@ test("undo/redo stores immutable snapshots, ignores no-ops and invalidates redo"
   assert.equal(undoLayout(history), history);
   assert.equal(redoLayout(history), history);
 });
+
+test("individual divider colors survive moves and undo/redo, and are removed with their divider", () => {
+ const id = "divider:color";
+ const added = addDivider(initial,id,"Netrunning");
+ const colored = {...added,dividerColors:{...added.dividerColors,[id]:"#5dcbc9"}};
+ const moved = moveBlock(colored,id,"a","above");
+ assert.equal(resolveLayout(groups,moved).dividerColors[id],"#5dcbc9");
+ const history = recordLayout(beginLayout(added),colored);
+ assert.deepEqual(undoLayout(history).present.dividerColors,{});
+ assert.deepEqual(redoLayout(undoLayout(history)).present.dividerColors,{[id]:"#5dcbc9"});
+ assert.deepEqual(removeDivider(moved,id).dividerColors,{});
+});
