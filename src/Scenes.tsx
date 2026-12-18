@@ -683,6 +683,7 @@ function Configure(
         {(["image", "npc", "enemy"].includes(m.kind)) && (
           <Upload
             caption={m.kind === "image" ? "Imagem de referência" : "Retrato"}
+            mode={m.kind === "image" ? "free" : "portrait"}
             value={m.image ?? ""}
             set={(image) => patch({ image })}
           />
