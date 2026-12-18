@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
@@ -908,9 +909,38 @@ function Configure(
 const hackStatuses = ["Hackeado", "Interferido", "Sabotado", "Bloqueado", "Protegido", "Acessível"] as const;
 const hackIcons = ["check", "activity", "zap", "lock", "shield", "unlock"] as const;
 function HackStatus({ value, change, disabled = false }: { value: string; change?: (value: string) => void; disabled?: boolean }) {
-  return <div className="hack-status-panel"><div className="hack-status-current" data-tone={hackStatuses.findIndex(status => status === value)}><small>ESTADO</small><strong>{hackStatuses.includes(value as typeof hackStatuses[number]) && <UiIcon name={hackIcons[hackStatuses.findIndex(status => status === value)]!} />}{value || "—"}</strong></div>{change && <div className="hack-status" role="group" aria-label="Alterar estado do alvo">
-    {hackStatuses.map((status, index) => <button key={status} type="button" data-tone={index} aria-pressed={value === status} disabled={disabled} onClick={() => change(status)}><UiIcon name={hackIcons[index]!} />{status}</button>)}
-  </div>}</div>;
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const index = hackStatuses.findIndex(status => status === value);
+  const content = <>{index >= 0 && <UiIcon name={hackIcons[index]!} />}{value || "—"}</>;
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Node && !panel.current?.contains(e.target) && !trigger.current?.contains(e.target)) close();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); trigger.current?.focus({preventScroll:true}); }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", key, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    panel.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"], button')?.focus({preventScroll:true});
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", key, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [open]);
+  const anchor = open ? trigger.current?.getBoundingClientRect() : undefined;
+  return <div className="hack-status-panel"><div className="hack-status-current" data-tone={index}><small>ESTADO</small>
+    {change ? <button ref={trigger} type="button" className="hack-status-trigger" disabled={disabled} aria-label={"Alterar estado: " + value} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(v => !v)}>{content}<UiIcon name="chevron" /></button> : <strong>{content}</strong>}
+    </div>{open && change && !disabled && anchor && createPortal(<div ref={panel} className="hack-status-panel hack-status-popover mn-palette-popover" role="dialog" aria-label="Alterar estado do alvo" style={{left: Math.max(8, Math.min(anchor.left, window.innerWidth - 248)), top: anchor.bottom + 156 < window.innerHeight ? anchor.bottom + 5 : Math.max(8, anchor.top - 150)}}>
+      <div className="hack-status" role="group" aria-label="Estados disponíveis">{hackStatuses.map((status, i) => <button key={status} type="button" data-tone={i} aria-pressed={value === status} onClick={() => { setOpen(false); trigger.current?.focus({preventScroll:true}); change(status); }}><UiIcon name={hackIcons[i]!} />{status}</button>)}</div>
+    </div>, trigger.current?.closest("dialog") ?? document.body)}</div>;
 }
 function LiveState(
   { field, state, send }: { field: Key; state: State; send?: Send },
