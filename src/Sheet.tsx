@@ -837,7 +837,9 @@ export function Sheet(
         : note}
       tint={tint + " " + k}
       unbounded={k === "hero" || k === "instability"}
-    />
+    >
+      {k === "instability" && <div className="neural-options">{field("egoUsed", "EGO neste episódio", "check")}{field("rupture", "Ruptura", "check")}</div>}
+    </Meter>
   );
   return (
     <div className={f.collapse ? "sheet in-collapse" : "sheet"}>
@@ -906,18 +908,7 @@ export function Sheet(
             value={num("bullets")}
             change={change("bullets")}
           />
-          <div className="ego">
-            <div className="ego-heading">
-              <b>EGO</b>
-              <RecentChange title="EGO" recent={latest("ego")} />
-              <Counter title="EGO" value={num("ego")} change={change("ego")} />
-            </div>
-            {!num("ego") && <small>Sem doses</small>}
-            <div className="ego-options">
-              {field("egoUsed", "EGO neste episódio", "check")}
-              {field("rupture", "Ruptura", "check")}
-            </div>
-          </div>
+
         </div>
       </section>
       <section className="ailments">
@@ -1019,6 +1010,10 @@ export function Sheet(
               <strong className="cash">
                 {num("cash").toLocaleString("pt-BR")} eb
               </strong>
+            </section>
+            <section className="sheetbox teal ego-inventory">
+              <div className="ego-heading"><b>EGO</b><RecentChange title="EGO" recent={latest("ego")} /><Counter title="EGO" value={num("ego")} change={change("ego")} /></div>
+              <small>{num("ego") ? "Doses disponíveis" : "Sem doses"}</small>
             </section>
             {list("item")}
           </div>
