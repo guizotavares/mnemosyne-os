@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { Accordion } from "./ui/Accordion";
+import { Button } from "./ui/Button";
+import { UiIcon } from "./ui/UiIcon";
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -35,19 +38,18 @@ export function InstallApp() {
   if (!offer) {
     return ios
       ? (
-        <details>
-          <summary>Instalar no dispositivo</summary>
+        <Accordion icon="download" label="Instalar no dispositivo">
           <p>
             Abra a mesa no Safari. Em Compartilhar, escolha Adicionar à Tela de
             Início.
           </p>
-        </details>
+        </Accordion>
       )
       : null;
   }
   return (
-    <button
-      type="button"
+    <Button
+      variant="row"
       onClick={async () => {
         update(null);
         try {
@@ -56,7 +58,8 @@ export function InstallApp() {
         } catch { /* The browser may withdraw an expired prompt. */ }
       }}
     >
-      Instalar Mnemosyne OS
-    </button>
+      <UiIcon name="download" />
+      <span>Instalar Mnemosyne OS</span>
+    </Button>
   );
 }

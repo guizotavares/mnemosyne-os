@@ -1,0 +1,40 @@
+/* Opt-in UI tokens. Legacy variables keep their current values until migration. */
+:root {
+  --ui-bg: #14121c;
+  --ui-surface: #1d1a27;
+  --ui-surface-raised: #252130;
+  --ui-border: #393342;
+  --ui-border-control: #746783;
+  --ui-text: #e9e4f0;
+  --ui-text-muted: #b5aabd;
+  --ui-accent: #b49aef;
+  --ui-accent-ink: #181622;
+  --ui-success: #83c9a7;
+  --ui-danger: #ef8d9e;
+  --ui-warning: #eac66d;
+  --ui-info: #74cfc7;
+  --ui-focus: #c6a6ff;
+  --ui-font: "Inter", system-ui, sans-serif;
+  --ui-radius-control: 6px;
+  --ui-radius-card: 8px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-control-height: 36px;
+  --ui-duration-fast: 120ms;
+  --ui-duration-normal: 180ms;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  :root { --ui-control-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-duration-fast: 0ms;
+    --ui-duration-normal: 0ms;
+  }
+}

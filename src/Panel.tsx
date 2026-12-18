@@ -2,9 +2,10 @@ import { createPortal } from "react-dom";
 import { useLayerBack } from "./useLayerBack";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 export function Panel(
-  { title, children, close, modal = true }: {
+  { title, children, close, modal = true, className = "" }: {
     title: string;
     modal?: boolean;
+    className?: string;
     children: ReactNode;
     close: () => void;
   },
@@ -16,14 +17,14 @@ export function Panel(
     if (modal) el.showModal();
     else {
       el.show();
-      el.querySelector("input")?.focus({ preventScroll: true });
+      el.querySelector<HTMLElement>(".panelhead button")?.focus({ preventScroll: true });
     }
     return () => el.close();
   }, [modal]);
   const panel = (
     <dialog
       ref={dialog}
-      className={modal ? "drawer" : "drawer utility-drawer"}
+      className={`${modal ? "drawer" : "drawer utility-drawer"} ${className}`.trim()}
       onKeyDown={(e) => {
         if (!modal && e.key === "Escape") {
           e.stopPropagation();

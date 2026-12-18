@@ -31,6 +31,8 @@ import {
 } from "./api";
 import { recovering, Recovery } from "./Recovery";
 import "./style.css";
+import "./styles/tokens.css";
+import "./styles/components.css";
 
 function Brand() {
   return (

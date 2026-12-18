@@ -3,6 +3,7 @@ import type { Store } from "./useSheets";
 import { useState } from "react";
 import { db } from "./api";
 import { download } from "./local";
+import { Button } from "./ui/Button";
 type Copy = {
   id: string;
   format: string;
@@ -87,9 +88,9 @@ export function GameBackup(
         Cópia privada do jogo. Não inclui contas, convites nem infraestrutura.
         Restauração na mesa de origem.
       </p>
-      <button type="button" disabled={busy} onClick={() => act("download")}>
+      <Button disabled={busy} onClick={() => act("download")}>
         Exportar campanha
-      </button>
+      </Button>
       <label>
         Conferir cópia<input
           disabled={busy}
@@ -114,9 +115,9 @@ export function GameBackup(
             Atualiza registros por ID e recupera a cena ativa. Preserva
             vínculos, históricos e registros adicionais.
           </p>
-          <button type="button" disabled={busy} onClick={() => act("restore")}>
+          <Button disabled={busy} onClick={() => act("restore")}>
             Baixar cópia preventiva e restaurar
-          </button>
+          </Button>
         </div>
       )}
       <span role="status">{issue}</span>

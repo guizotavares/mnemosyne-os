@@ -6,6 +6,10 @@ import type { Store } from "./useSheets";
 import { Panel } from "./Panel";
 import { persist, read } from "./local";
 import { GameBackup } from "./RecoveryTools";
+import { Accordion } from "./ui/Accordion";
+import { Button } from "./ui/Button";
+import { Select } from "./ui/Select";
+import { UiIcon } from "./ui/UiIcon";
 const version = document.querySelector<HTMLMetaElement>("meta[name=version]")
   ?.content;
 const options = {
@@ -202,6 +206,7 @@ export function Workbench(
       {open && (
         <Panel
           title="Configurações"
+          className="settings-drawer"
           modal={false}
           close={() => toggle(false)}
         >
@@ -216,44 +221,44 @@ export function Workbench(
                 const [label, ...choices] = options[k as keyof typeof options];
                 return <label className="settings-row" key={k}>
                   <span>{label}</span>
-                  <select value={prefs[k] ?? 0} onChange={e => set(prev => ({ ...prev, [k]: +e.target.value }))}>
+                  <Select aria-label={label} value={prefs[k] ?? 0} onChange={e => set(prev => ({ ...prev, [k]: +e.target.value }))}>
                     {choices.map((choice, i) => <option key={i} value={i}>{choice}</option>)}
-                  </select>
+                  </Select>
                 </label>;
               })}
-              {group.title === "Interface" && document.fullscreenEnabled && <button className="settings-link" type="button" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}>Alternar tela cheia</button>}
-              {group.title === "Áudio e avisos" && <label className="settings-row settings-volume"><span>Volume</span><input type="range" min={0} max={100} value={prefs.volume ?? 60} onChange={e => set(prev => ({ ...prev, volume: +e.target.value }))}/><output>{prefs.volume ?? 60}%</output></label>}
+              {group.title === "Interface" && document.fullscreenEnabled && <Button variant="row" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})}><UiIcon name="expand" /><span>Alternar tela cheia</span></Button>}
+              {group.title === "Áudio e avisos" && <label className="settings-row settings-volume"><span>Volume</span><input aria-label="Volume" type="range" min={0} max={100} value={prefs.volume ?? 60} onChange={e => set(prev => ({ ...prev, volume: +e.target.value }))}/><output>{prefs.volume ?? 60}%</output></label>}
             </section>)}
-            <section className="settings-section settings-tools">
-              <details><summary>Atalhos de teclado</summary>
+            <section className="settings-section settings-tools" aria-label="Ferramentas">
+              <Accordion icon="keyboard" label="Atalhos de teclado">
                 <dl className="settings-shortcuts">{[["Configurações","Ctrl + K"],["Rolador","D"],["Histórico","H"],["Configuração anterior","R"],["Desfazer","Ctrl + Z"],["Refazer","Ctrl + Shift + Z"],["Salvar cena","Ctrl + S"],["Fechar","Esc"]].map(([label,key]) => <div key={label}><dt>{label}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl>
-              </details>
-              <details><summary>Conexão e diagnóstico</summary>
-            <div>
-              {sync || status} · Última sincronização {store.lastSync
-                ? new Date(store.lastSync).toLocaleTimeString()
-                : "pendente"}
-            </div>
-            {store.inProgress.size > 0 && (
-              <p role="status">
-                {Array.from(new Set(store.inProgress.values())).join(" · ")}
-              </p>
-            )}
-            {update && (
-              <button
-                type="button"
-                disabled={blocked() || !navigator.onLine}
-                onClick={() => {
-                  if (!blocked() && navigator.onLine) location.reload();
-                }}
-              >
-                Atualização disponível · {blocked()
-                  ? "Resolva as pendências"
-                  : !navigator.onLine
-                  ? "Aguardando conexão"
-                  : "Recarregar"}
-              </button>
-            )}
+              </Accordion>
+              <Accordion icon="activity" label="Conexão e diagnóstico">
+                <div>
+                  {sync || status} · Última sincronização {store.lastSync
+                    ? new Date(store.lastSync).toLocaleTimeString()
+                    : "pendente"}
+                </div>
+                {store.inProgress.size > 0 && (
+                  <p role="status">
+                    {Array.from(new Set(store.inProgress.values())).join(" · ")}
+                  </p>
+                )}
+                {update && (
+                  <Button
+                    type="button"
+                    disabled={blocked() || !navigator.onLine}
+                    onClick={() => {
+                      if (!blocked() && navigator.onLine) location.reload();
+                    }}
+                  >
+                    Atualização disponível · {blocked()
+                      ? "Resolva as pendências"
+                      : !navigator.onLine
+                      ? "Aguardando conexão"
+                      : "Recarregar"}
+                  </Button>
+                )}
                 <div className="diagnostics">
                   <ul>
                     <li>
@@ -280,14 +285,14 @@ export function Workbench(
                         : "aguardando instalação"}
                     </li>
                   </ul>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => window.dispatchEvent(new Event("mn-sync"))}
                   >
                     Sincronizar novamente
-                  </button>
+                  </Button>
                 </div>
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     toggle(false);
@@ -295,13 +300,13 @@ export function Workbench(
                   }}
                 >
                   Abrir rolador de emergência
-                </button>
-              </details>
+                </Button>
+              </Accordion>
               <InstallApp />
-              {director && <details><summary>Backup e recuperação</summary><GameBackup blocked={blocked} store={store} /></details>}
+              {director && <Accordion icon="backup" label="Backup e recuperação"><GameBackup blocked={blocked} store={store} /></Accordion>}
             </section>
+            {onLeave && <section className="settings-account"><h3>Conta</h3><Button variant="danger" disabled={leaving} onClick={() => void onLeave()}><UiIcon name="logout" /><span>{leaving ? "Saindo…" : "Sair da mesa"}</span></Button></section>}
             <footer className="settings-footer"><span>MNEMOSYNE OS · {version}</span><span data-connected={!sync && !store.failed}>{status}</span></footer>
-            {onLeave && <section className="settings-account"><h3>Conta</h3><button type="button" disabled={leaving} onClick={() => void onLeave()}>{leaving ? "Saindo…" : "Sair da mesa"}</button></section>}
           </div>
         </Panel>
       )}
