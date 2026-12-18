@@ -77,7 +77,7 @@ export function RichTextEditor({ value, onChange, onBlur, disabled = false, labe
   if (!editor) return null;
   const actions = [
     ["Negrito", "B", "bold", () => editor.chain().focus().toggleBold().run()],
-    ["Itálico", "𝑰", "italic", () => editor.chain().focus().toggleItalic().run()],
+    ["Itálico", "I", "italic", () => editor.chain().focus().toggleItalic().run()],
     ["Sublinhado", "U", "underline", () => editor.chain().focus().toggleUnderline().run()],
     ["Riscado", "S", "strike", () => editor.chain().focus().toggleStrike().run()],
     ["Marcadores", "•", "bulletList", () => editor.chain().focus().toggleBulletList().run()],
