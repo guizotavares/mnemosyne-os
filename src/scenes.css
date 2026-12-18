@@ -1515,23 +1515,12 @@
   }
 }
 
-/* Compact quickhack rows, matching the enemy heading scale. */
-.scene-grid .module-section .quickhack-targets .scene-card.hack {
-  padding: 6px 10px;
-  gap: 6px;
-}
-.quickhack-targets .scene-card.hack .module-name { gap: 6px; min-height: 0; }
-.module-section .quickhack-targets .ui-scene-card.hack .module-name h3 {
-  font: 700 20px/1.15 Oswald, sans-serif;
-}
-.quickhack-targets .module-name :is(.emblem,.hack-icon) {
-  box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  font-size: 24px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
+/* Compact quickhack rows without collapsing the icon's layout box. */
+.scene-grid .module-section .quickhack-targets .scene-card.hack { padding: 6px 10px; gap: 6px; }
+.quickhack-targets .scene-card.hack .module-name { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 0; min-height: 0; }
+.quickhack-targets .scene-card.hack .module-name > :is(.emblem,.hack-icon) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; background: transparent; }
+.quickhack-targets .scene-card.hack .module-name > .hack-icon > svg { width: 24px; height: 24px; flex: none; display: block; }
+.quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) { flex: 1 1 0; min-width: 0; }
+.module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 700 18px/1.2 Oswald, sans-serif; }
 .quickhack-targets .hack-description { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
 .quickhack-targets .hack-defense .fact-defense { padding: 4px 8px; }
