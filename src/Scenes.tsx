@@ -109,6 +109,7 @@ const info: Record<Kind, TextKey[]> = {
   enemy: ["defense", "attack", "description", "ability"],
 };
 type Base = Partial<Graph> & {
+  countLabel?: string;
   color?: string;
   down?: boolean;
   image?: string;
@@ -688,6 +689,7 @@ function Configure(
         )}
         {m.kind === "counter" && (
           <div className="sc-row">
+            <Text title="Rótulo do contador" value={m.countLabel ?? ""} set={(countLabel) => patch({ countLabel })} limit={160} />
             <NumberBox
               title="Segmentos"
               min={1}
@@ -946,7 +948,7 @@ function HackStatus({ value, change, disabled = false }: { value: string; change
     </div>, trigger.current?.closest("dialog") ?? document.body)}</div>;
 }
 function LiveState(
-  { field, state, send }: { field: Key; state: State; send?: Send },
+  { field, state, send, customLabel }: { field: Key; state: State; send?: Send; customLabel?: string },
 ) {
   const [edit, set] = useState<
     { value: number | string; version: number } | null
@@ -967,6 +969,7 @@ function LiveState(
       lock(false);
     }
   }
+  const displayLabel = customLabel?.trim() || labels[field];
   const value = edit?.value ?? state.value;
   const max = state.max ?? 0;
   const changed = edit && edit.version !== state.version && !busy;
@@ -992,7 +995,7 @@ function LiveState(
         : max <= 36
         ? (
           <Meter
-            title={labels[field]}
+            title={displayLabel}
             variant={field === "speed" ? "speed" : "default"}
             value={Number(value)}
             max={max}
@@ -1017,7 +1020,7 @@ function LiveState(
         )
         : (
           <>
-            <b>{labels[field]} · {value} / {max}</b>
+            <b>{displayLabel} · {value} / {max}</b>
             <progress value={Number(value)} max={max} />
             {write && (
               <form
@@ -1028,7 +1031,7 @@ function LiveState(
               >
                 <fieldset disabled={busy}>
                   <NumberBox
-                    title={labels[field]}
+                    title={displayLabel}
                     value={Number(value)}
                     max={max}
                     set={(v) =>
@@ -1438,6 +1441,7 @@ function Projection(
                             : (
                               <LiveState
                                 field={k}
+                                customLabel={k === "count" ? m.countLabel : undefined}
                                 state={m.states[k]!}
                                 send={change?.(m, k)}
                               />
