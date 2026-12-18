@@ -107,8 +107,8 @@
 .scene-grid-custom [data-layout-drop] { outline:none; }
 .scene-grid-custom [data-layout-drop="left"] { box-shadow:-3px 0 var(--ui-accent); }
 .scene-grid-custom [data-layout-drop="right"] { box-shadow:3px 0 var(--ui-accent); }
-.scene-grid-custom [data-layout-drop="above"] { box-shadow:0 -3px var(--ui-accent); }
-.scene-grid-custom [data-layout-drop="below"] { box-shadow:0 3px var(--ui-accent); }
+
+
 @container scene-projection (max-width:720px) {
   .projection .scene-grid-custom { grid-template-columns:minmax(0,1fr) !important; }
   .scene-grid-custom > :is(.scene-flat-block,.scene-flat-divider) { grid-column:1/-1 !important; grid-row:auto !important; }
