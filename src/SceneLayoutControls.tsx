@@ -15,10 +15,13 @@ export function LayoutWidth({ label, value, max, onChange }: {
 
 // Only the grip captures pointers. Card actions, selection and scrolling elsewhere
 // keep their normal behavior; card drops are constrained to their own family.
-export function LayoutGrip({ id, label, scope, order, move }: {
+export function LayoutGrip({ id, label, scope, order, move, hover }: {
   id: string; label: string; scope: "family" | "card"; order: string[];
   move: (target: string, side: DropSide) => void;
+  hover?: (target?: string, side?: DropSide) => void;
 }) {
+  const candidate = useRef<{key:string;side:DropSide}|null>(null);
+  const zones = useRef<{target:HTMLElement;key:string;rect:DOMRect}[]>([]);
   const highlighted = useRef<HTMLElement | null>(null);
   const preview = useRef<HTMLElement | null>(null);
   const origin = useRef<HTMLElement | null>(null);
@@ -43,16 +46,17 @@ export function LayoutGrip({ id, label, scope, order, move }: {
     preview.current?.remove();
     origin.current?.removeAttribute("data-layout-dragging");
   }, []);
-  const finish = () => { clearTarget(); clearPreview(); };
+  const finish = () => { clearTarget(); clearPreview(); candidate.current=null; zones.current=[]; hover?.(); };
   function targetAt(e: PointerEvent<HTMLButtonElement>) {
     const selector = scope === "family" ? "[data-layout-family]" : "[data-layout-card]";
     const source = e.currentTarget.closest(selector);
-    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(selector);
+    const zone = zones.current.find(z => e.clientX >= z.rect.left && e.clientX <= z.rect.right && e.clientY >= z.rect.top && e.clientY <= z.rect.bottom);
+    const target = zone?.target ?? document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(selector);
     const group = scope === "family" ? ".scene-grid-custom" : "[data-layout-family]";
     if (!source || !target || source === target ||
         source.closest(group) !== target.closest(group)) return null;
     const key = scope === "family" ? target.dataset.layoutFamily : target.dataset.layoutCard;
-    const rect = target.getBoundingClientRect();
+    const rect = zone?.rect ?? target.getBoundingClientRect();
     const x = (e.clientX - rect.left) / Math.max(1, rect.width);
     const y = (e.clientY - rect.top) / Math.max(1, rect.height);
     const side: DropSide = y < .22 ? "above" : y > .78 ? "below" : x < .5 ? "left" : "right";
@@ -67,6 +71,9 @@ export function LayoutGrip({ id, label, scope, order, move }: {
       const source = e.currentTarget.closest<HTMLElement>(scope === "family" ? "[data-layout-family]" : "[data-layout-card]");
       if (!source) return;
       origin.current = source;
+      const selector = scope === "family" ? "[data-layout-family]" : "[data-layout-card]";
+      const root = source.closest(".scene-grid-custom");
+      zones.current = Array.from(root?.querySelectorAll<HTMLElement>(selector) ?? []).filter(el=>el!==source).map(target=>({target,key:(scope==="family"?target.dataset.layoutFamily:target.dataset.layoutCard)??"",rect:target.getBoundingClientRect()}));
       source.setAttribute("data-layout-dragging", "true");
       const ghost = document.createElement("div");
       ghost.className = "scene-layout-preview";
@@ -87,16 +94,18 @@ export function LayoutGrip({ id, label, scope, order, move }: {
       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
       positionPreview(e.clientX, e.clientY);
       const match = targetAt(e);
+      candidate.current = match ? {key:match.key,side:match.side} : null;
       if (highlighted.current === match?.target && match?.target.dataset.layoutDrop === match?.side) return;
       clearTarget();
       if (match) {
         match.target.setAttribute("data-layout-drop", match.side);
         highlighted.current = match.target;
       }
+      hover?.(match?.key, match?.side);
     }}
     onPointerUp={e => {
       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-      const match = targetAt(e);
+      const match = candidate.current;
       finish();
       e.currentTarget.releasePointerCapture(e.pointerId);
       if (match) move(match.key, match.side);
