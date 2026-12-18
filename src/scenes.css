@@ -1459,7 +1459,8 @@
 .ui-scene-card.enemy .enemy-advantage strong { color: #ff8198; }
 .ui-scene-card.enemy .module-name :is(.emblem,.hack-icon) {
   color: #ff8198;
-  background: color-mix(in srgb, #ff617e 12%, var(--ui-surface));
+  background: transparent;
+  border: 0;
 }
 .ui-scene-card.enemy .enemy-combat .sc-fact {
   background: var(--ui-surface-raised);
@@ -1481,7 +1482,8 @@
 }
 .ui-scene-card.enemy .advantage-icon {
   color: #ff8198;
-  background: color-mix(in srgb, #ff617e 10%, var(--ui-surface-raised));
+  background: transparent;
+  border: 0;
 }
 .ui-scene-card.enemy .enemy-advantage p,
 .ui-scene-card.enemy .enemy-special p { color: var(--ui-text); margin: 4px 0 0; }
