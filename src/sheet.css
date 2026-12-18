@@ -1562,3 +1562,9 @@ body:has(.drawer[open]) {
 
 .sheet .record-form-identity > label > input::placeholder { color: var(--ui-text-muted, #a39ab4); opacity: .8; font-weight: 400; }
 .sheet .record-form-identity > label { align-self: center; }
+
+.inventory > div { align-content: start; }
+.inventory-cash { --edge: #9e843c; --section: #fbd044; }
+.inventory-cash .cash { color: var(--section); }
+.inventory-deck { --edge: #4c80ac; --section: #81c4ff; }
+.inventory-vehicle { --edge: #a66b3d; --section: #f5a66b; }
