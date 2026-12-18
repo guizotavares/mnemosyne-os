@@ -322,7 +322,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 .workspace .session-panel h2 {
   margin: 0;
   font-size: 20px;
-  color: var(--violet);
+  color: var(--ui-text);
 }
 .workspace .session-panel h3 {
   margin: 0 0 7px;
@@ -529,7 +529,7 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
   margin: .5rem 0 0;
   padding-left: .6rem;
   border-left: 3px solid var(--violet);
-  color: var(--violet);
+  color: var(--ui-text);
   font-size: 1rem;
 }
 .command-library .action-grid button { text-align: left; }
@@ -634,7 +634,7 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .model-folder-settings { flex: none; width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--muted); }
 dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; width: min(440px, calc(100vw - 24px)); height: fit-content; max-height: calc(100dvh - 24px); overflow: auto; }
 .folder-style-body { display: grid; gap: 16px; padding: 16px; min-width: 0; }
-.folder-style-body h3 { margin: 0; color: var(--mnemosyne-accent, var(--violet)); overflow-wrap: anywhere; }
+.folder-style-body h3 { margin: 0; color: var(--ui-text); overflow-wrap: anywhere; }
 .folder-style-color, .folder-style-icon { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; }
 .folder-style-body .accent { width: 100%; }
 .model-folder h3 button {
