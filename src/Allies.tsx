@@ -1,3 +1,4 @@
+import { RichTextView } from "./RichTextView";
 import { Meter } from "./Resources";
 import type { Card, Value, ResourceChange } from "./useSheets";
 
@@ -88,7 +89,7 @@ export function Ally(
           ? (
             <div key={k}>
               <small>{title}</small>
-              <p>{data[k]}</p>
+              <RichTextView value={String(data[k])} />
             </div>
           )
           : null
