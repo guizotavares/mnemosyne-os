@@ -91,7 +91,7 @@ const fields: Record<Kind, Key[]> = {
   companion: [],
   net: ["trace"],
   chase: ["progress", "speed"],
-  hack: [],
+  hack: ["status"],
   enemy: ["breath"],
 };
 const info: Record<Kind, TextKey[]> = {
@@ -194,6 +194,7 @@ function create(kind: Kind): Module {
     m.traits = { ...baseTraits };
   }
   if (kind === "enemy") m.initial = { breath: 0, status: "" };
+  if (kind === "hack") m.initial = { status: "Acessível" };
   if (kind === "net") {
     Object.assign(m, {
       name: "Arquitetura NET",
@@ -786,27 +787,7 @@ function Configure(
                     )}
                     {k === "status"
                       ? (
-                        <label>
-                          Estado inicial<Select
-                            aria-label="Estado inicial"
-                            value={String(m.initial[k] ?? "")}
-                            onChange={(e) => init(k, e.target.value)}
-                          >
-                            {[
-                              ...new Set([
-                                "Ativo",
-                                "Inativo",
-                                "Bloqueado",
-                                "Desativado",
-                                "Comprometido",
-                                "Em alerta",
-                                String(m.initial[k] ?? ""),
-                              ]),
-                            ].map((x) => (
-                              <option key={x} value={x}>{x || "—"}</option>
-                            ))}
-                          </Select>
-                        </label>
+                        <HackStatus value={String(m.initial[k] ?? "")} change={v => init(k, v)} />
                       )
                       : (
                         <NumberBox
@@ -924,6 +905,13 @@ function Configure(
     </section>
   );
 }
+const hackStatuses = ["Hackeado", "Interferido", "Sabotado", "Bloqueado", "Protegido", "Acessível"] as const;
+function HackStatus({ value, change, disabled = false }: { value: string; change?: (value: string) => void; disabled?: boolean }) {
+  return <div className="hack-status" role="group" aria-label="Estado do alvo">
+    {change ? hackStatuses.map((status, index) => <button key={status} type="button" data-tone={index} aria-pressed={value === status} disabled={disabled} onClick={() => change(status)}>{status}</button>)
+      : <span data-tone={hackStatuses.findIndex(status => status === value)}>{value || "—"}</span>}
+  </div>;
+}
 function LiveState(
   { field, state, send }: { field: Key; state: State; send?: Send },
 ) {
@@ -931,7 +919,6 @@ function LiveState(
     { value: number | string; version: number } | null
   >(null);
   const [busy, lock] = useState(false), [error, fail] = useState("");
-  const [custom, customize] = useState(false);
   const write = !!send && state.edit;
   async function save(v: number | string, version: number) {
     if (!send || busy) return;
@@ -941,7 +928,6 @@ function LiveState(
     try {
       await send(v, version);
       set(null);
-      customize(false);
     } catch (e) {
       fail(message(e));
     } finally {
@@ -969,66 +955,7 @@ function LiveState(
         </span>
       )}
       {field === "status"
-        ? write
-          ? (
-            <>
-              <label>
-                Estado rápido<Select
-                  disabled={busy || !!error || !!changed}
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value === "custom") {
-                      customize(true);
-                      return;
-                    }
-                    if (e.target.value) {
-                      void save(
-                        e.target.value,
-                        state.version,
-                      );
-                    }
-                  }}
-                >
-                  <option value="">{value || "Selecionar"}</option>
-                  {[
-                    "Ativo",
-                    "Inativo",
-                    "Bloqueado",
-                    "Em alerta",
-                    "Desativado",
-                    "Comprometido",
-                  ].filter((t) => t !== value).map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                  <option value="custom">Personalizar…</option>
-                </Select>
-              </label>
-              {custom && (
-                <Text
-                  title="Estado"
-                  readOnly={busy}
-                  limit={4000}
-                  value={String(value)}
-                  set={(v) =>
-                    set({ value: v, version: edit?.version ?? state.version })}
-                />
-              )}
-              {edit && !error && !changed && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => save(value, edit.version)}
-                >
-                  Salvar estado
-                </button>
-              )}
-            </>
-          )
-          : (
-            <p className="live-status-readonly">
-              <span>Estado</span> <strong>{value || "—"}</strong>
-            </p>
-          )
+        ? <HackStatus value={String(value)} change={write ? v => void save(v, state.version) : undefined} disabled={busy || !!error || !!changed} />
         : max <= 36
         ? (
           <Meter
