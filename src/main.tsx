@@ -673,17 +673,6 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
           </button>
           <button
             type="button"
-            aria-pressed={where === "Hub"}
-            onClick={() => {
-              if (!canCloseName()) return;
-              setArea("hub");
-              add(false);
-            }}
-          >
-            <NavIcon name="Hub" />
-          </button>
-          <button
-            type="button"
             aria-pressed={where === "Cena"}
             onClick={() => navigate("live")}
           >
@@ -719,18 +708,32 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
               >
                 <NavIcon name="Preparar cena" />
               </button>
+              <button
+                type="button"
+                className="prepare-link hub-director-link"
+                aria-pressed={where === "Hub"}
+                onClick={() => {
+                  if (!director || !canCloseName()) return;
+                  setArea("hub");
+                  add(false);
+                }}
+              >
+                <NavIcon name="Hub" />
+              </button>
             </>
           )}
         </nav>
       </div>
-      <div hidden={area !== "hub"}>
-        <Hub
-          director={director}
-          people={people}
-          own={access.character_id}
-          sheets={sheets}
-        />
-      </div>
+      {director && (
+        <div hidden={area !== "hub"}>
+          <Hub
+            director={director}
+            people={people}
+            own={access.character_id}
+            sheets={sheets}
+          />
+        </div>
+      )}
       <SaveState store={sheets} people={people} />
       {visited && (
         <div hidden={area !== "scene"}>
