@@ -19,7 +19,7 @@ import {
   type Edge,
   EdgeLabelRenderer,
   type EdgeProps,
-  getStraightPath,
+  getSmoothStepPath,
   Handle,
   type Node,
   type NodeProps,
@@ -27,6 +27,8 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useNodesState,
+  ViewportPortal,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "./network.css";
@@ -34,6 +36,7 @@ import {
   captions,
   type Category,
   clonePoint,
+  organizeGraph,
   type Graph,
   type Link,
   type Point,
@@ -342,7 +345,33 @@ const Station = memo(
 );
 function Wire(props: EdgeProps<MapEdge>) {
   const { e } = props.data!;
-  const [path, x, y] = getStraightPath(props);
+  const flow = useReactFlow<MapNode, MapEdge>();
+  const a = flow.getInternalNode(props.source);
+  const b = flow.getInternalNode(props.target);
+  let { sourceX, sourceY, targetX, targetY } = props;
+  // Slide the visual attachment along facing borders when their spans overlap.
+  // Keep the actual connection IDs and handles unchanged.
+  if (a && b) {
+    const ap = a.internals.positionAbsolute, bp = b.internals.positionAbsolute;
+    const aw = a.measured.width ?? a.width ?? 0;
+    const ah = a.measured.height ?? a.height ?? 0;
+    const bw = b.measured.width ?? b.width ?? 0;
+    const bh = b.measured.height ?? b.height ?? 0;
+    const horizontal = (props.sourcePosition === Position.Right && props.targetPosition === Position.Left && sourceX <= targetX) ||
+      (props.sourcePosition === Position.Left && props.targetPosition === Position.Right && sourceX >= targetX);
+    const vertical = (props.sourcePosition === Position.Bottom && props.targetPosition === Position.Top && sourceY <= targetY) ||
+      (props.sourcePosition === Position.Top && props.targetPosition === Position.Bottom && sourceY >= targetY);
+    if (horizontal && ah > 0 && bh > 0) {
+      const lo = Math.max(ap.y, bp.y) + 12;
+      const hi = Math.min(ap.y + ah, bp.y + bh) - 12;
+      if (lo <= hi) sourceY = targetY = Math.max(lo, Math.min(hi, (sourceY + targetY) / 2));
+    } else if (vertical && aw > 0 && bw > 0) {
+      const lo = Math.max(ap.x, bp.x) + 12;
+      const hi = Math.min(ap.x + aw, bp.x + bw) - 12;
+      if (lo <= hi) sourceX = targetX = Math.max(lo, Math.min(hi, (sourceX + targetX) / 2));
+    }
+  }
+  const [path, x, y] = getSmoothStepPath({ ...props, sourceX, sourceY, targetX, targetY, borderRadius: 6, offset: 16 });
   return (
     <>
       <BaseEdge
@@ -417,9 +446,41 @@ function Board(
     [expanded, expand] = useState(false);
   useLayerBack(expanded, () => expand(false));
   const [category, template] = useState<Category>("node");
-  const [moving, move] = useState<{ id: string; x: number; y: number } | null>(
-    null,
-  );
+  const [guide, setGuide] = useState<{ x?: number; y?: number; px: number; py: number } | null>(null);
+  function alignDrag(n: MapNode) {
+    const current = flow.getInternalNode(n.id);
+    const w = current?.measured.width ?? n.width ?? width(n.data.p);
+    const h = current?.measured.height ?? n.height ?? H;
+    const tolerance = Math.max(9, Math.min(24, 10 / flow.getZoom()));
+    let x = n.position.x, y = n.position.y;
+    let bestX = tolerance, bestY = tolerance;
+    const lines: { x?: number; y?: number } = {};
+    for (const other of nodes) {
+      if (other.id === n.id) continue;
+      const measured = flow.getInternalNode(other.id)?.measured;
+      const ow = measured?.width ?? width(other), oh = measured?.height ?? other.height ?? H;
+      if (Math.abs(other.x - x) > 900 || Math.abs(other.y - y) > 900) continue;
+      // Compare corresponding centers and edges, not a center to an edge.
+      for (const a of [.5, 0, 1]) {
+        const b = a;
+        const gx = other.x + ow * b, gy = other.y + oh * b;
+        const dx = gx - (n.position.x + w * a), dy = gy - (n.position.y + h * a);
+        if (Math.abs(dx) < bestX) { bestX = Math.abs(dx); x = n.position.x + dx; lines.x = gx; }
+        if (Math.abs(dy) < bestY) { bestY = Math.abs(dy); y = n.position.y + dy; lines.y = gy; }
+      }
+    }
+    return { x, y, lines };
+  }
+  useEffect(() => {
+    const clear = () => setGuide(null);
+    window.addEventListener("pointercancel", clear);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("pointercancel", clear);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
+  useEffect(() => { setGuide(null); }, [mode, expanded, editing]);
   const [hint, say] = useState("");
   const detail = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLInputElement>(null);
@@ -452,6 +513,14 @@ function Board(
   );
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const duration = reduced ? 0 : 180;
+  function organize() {
+    if (!update || nodes.length < 2) return;
+    const next = organizeGraph(graph, (n) => {
+      const measured = flow.getInternalNode(n.id)?.measured;
+      return { width: measured?.width ?? width(n), height: measured?.height ?? n.height ?? H };
+    });
+    update(next);
+  }
   function fit() {
     void flow.fitView({ padding: "6%", duration, maxZoom: 1.12 });
   }
@@ -559,20 +628,34 @@ function Board(
     pick(e?.source ?? next[0]?.id ?? "");
     link("");
   }
-  const mapNodes: MapNode[] = useMemo(() =>
+  const modelNodes: MapNode[] = useMemo(() =>
     nodes.map((n) => ({
       id: n.id,
       type: "station",
-      position: moving?.id === n.id
-        ? { x: moving.x, y: moving.y }
-        : { x: n.x, y: n.y },
+      position: { x: n.x, y: n.y },
       width: width(n),
       height: n.height,
       data: { p: n, origin: n.id === source },
       selected: n.id === chosen,
       ariaLabel: (n.name.trim() || "Sem título") +
         (n.access ? ", " + captions[n.access] : ""),
-    })), [nodes, chosen, source, moving]);
+    })), [nodes, chosen, source]);
+  const [mapNodes, setMapNodes, onNodesChange] = useNodesState<MapNode>(modelNodes);
+  // Preserve React Flow's measured dimensions and transient drag state.
+  useEffect(() => {
+    setMapNodes((current) => {
+      const previous = new Map(current.map((node) => [node.id, node]));
+      return modelNodes.map((node) => {
+        const old = previous.get(node.id);
+        if (!old) return node;
+        return {
+          ...old,
+          ...node,
+          position: old.dragging ? old.position : node.position,
+        };
+      });
+    });
+  }, [modelNodes, setMapNodes]);
   const mapEdges: MapEdge[] = useMemo(() =>
     edges.map((edge) => {
       const a = byId.get(edge.source)!, b = byId.get(edge.target)!;
@@ -729,13 +812,15 @@ function Board(
                   onConnect={(c) => connect(c.source, c.target)}
                   onNodeClick={(_, n) => select(n.id)}
                   onEdgeClick={(_, l) => select(l.id)}
-                  onNodeDrag={(_, n) => move({ id: n.id, ...n.position })}
+                  onNodesChange={onNodesChange}
+                  onNodeDrag={(_, n) => {
+                    const { lines } = alignDrag(n);
+                    setGuide({ ...lines, px: n.position.x, py: n.position.y });
+                  }}
                   onNodeDragStop={(_, n) => {
-                    move(null);
-                    changeNode(n.id, {
-                      x: Math.round(n.position.x),
-                      y: Math.round(n.position.y),
-                    });
+                    const { x, y } = alignDrag(n);
+                    setGuide(null);
+                    changeNode(n.id, { x: Math.round(x), y: Math.round(y) });
                   }}
                   onNodeDoubleClick={(_, n) => center(byId.get(n.id)!)}
                   zoomOnDoubleClick={false}
@@ -750,7 +835,13 @@ function Board(
                   fitView={!camera}
                   fitViewOptions={{ padding: "6%", maxZoom: 1.06 }}
                 >
-                  <Background gap={22} size={1.3} color="#3d3853" />
+                  <Background gap={16} size={1.3} color="#3d3853" />
+                  {editing && guide && (
+                    <ViewportPortal>
+                      {guide.x !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: guide.x, top: guide.py - 1000, height: 2000, borderLeft: "1px dashed #d0bbfa", pointerEvents: "none" }} />}
+                      {guide.y !== undefined && <div aria-hidden="true" style={{ position: "absolute", top: guide.y, left: guide.px - 1000, width: 2000, borderTop: "1px dashed #d0bbfa", pointerEvents: "none" }} />}
+                    </ViewportPortal>
+                  )}
                 </ReactFlow>
                 {!nodes.length && (
                   <div className="net-empty">
@@ -775,6 +866,7 @@ function Board(
                     +
                   </button>
                   <button type="button" onClick={fit}>Enquadrar</button>
+                  {editing && <button type="button" disabled={nodes.length < 2} onClick={organize}>Organizar</button>}
                 </div>
               </div>
             )

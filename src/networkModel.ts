@@ -118,3 +118,52 @@ export function searchNodes(nodes: Point[], text: string) {
     ].join(" ")).includes(query)
   );
 }
+
+// Layout is explicit, deterministic and changes positions only.
+// Undirected breadth-first layers preserve distance from the entry even in cycles.
+export function organizeGraph(g: Graph, size: (n: Point) => { width: number; height: number }): Graph {
+  if (g.nodes.length < 2) return g;
+  const adjacency = new Map(g.nodes.map(n => [n.id, new Set<string>()]));
+  for (const e of g.edges) {
+    if (!adjacency.has(e.source) || !adjacency.has(e.target)) continue;
+    adjacency.get(e.source)!.add(e.target);
+    adjacency.get(e.target)!.add(e.source);
+  }
+  const byId = new Map(g.nodes.map(n => [n.id, n]));
+  const remaining = new Set(byId.keys());
+  const positions = new Map<string, { x: number; y: number }>();
+  const dimensions = new Map(g.nodes.map(n => {
+    const d = size(n);
+    return [n.id, { width: Math.max(1, d.width), height: Math.max(1, d.height) }] as const;
+  }));
+  const gap = 96;
+  let top = Math.min(...g.nodes.map(n => n.y));
+  const left = Math.min(...g.nodes.map(n => n.x));
+  const roots = [...g.nodes.filter(n => n.type === "entry"), ...g.nodes.filter(n => n.type !== "entry")];
+  for (const root of roots) {
+    if (!remaining.delete(root.id)) continue;
+    const layers: string[][] = [[root.id]];
+    for (let i = 0; i < layers.length; i++) {
+      const next: string[] = [];
+      for (const id of layers[i]) for (const neighbor of adjacency.get(id)!) {
+        if (remaining.delete(neighbor)) next.push(neighbor);
+      }
+      if (next.length) layers.push(next);
+    }
+    const heights = layers.map(layer => layer.reduce((sum, id) => sum + dimensions.get(id)!.height, 0) + gap * (layer.length - 1));
+    const height = Math.max(...heights);
+    let x = left;
+    layers.forEach((layer, i) => {
+      const w = Math.max(...layer.map(id => dimensions.get(id)!.width));
+      let y = top + (height - heights[i]) / 2;
+      for (const id of layer) {
+        const d = dimensions.get(id)!;
+        positions.set(id, { x: Math.round(x + (w - d.width) / 2), y: Math.round(y) });
+        y += d.height + gap;
+      }
+      x += w + gap;
+    });
+    top += height + gap * 2;
+  }
+  return { ...g, nodes: g.nodes.map(n => ({ ...n, ...positions.get(n.id)! })) };
+}
