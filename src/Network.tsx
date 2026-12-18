@@ -1031,7 +1031,7 @@ function Board(
                               if (select(next.id)) center(next);
                             }}
                           >
-                            <i style={{ background: l.color }} />
+                            <span className="net-connected-icon" style={{ color: next.color }}>{next.icon ? <Icon value={next.icon} /> : <Glyph kind={next.type} />}</span>
                             {next.name}
                             {l.label && <small>{l.label}</small>}
                           </button>
