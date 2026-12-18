@@ -221,8 +221,8 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-map :is(.net-section-group, .net-links) h4 {
   margin: 0;
-  font-size: .76rem;
-  font-weight: 700;
+  font-size: var(--ui-font-label-size);
+  font-weight: 600;
   letter-spacing: .045em;
   color: var(--net-muted);
 }
@@ -532,7 +532,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-page > .title, .net-page > .sc-pending { display: none; }
 .net-workspace { display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; height: calc(100dvh - 160px); min-height: 240px; }
 .net-workspace-head { display: flex; align-items: center; gap: 8px; flex: none; }
-.net-workspace-head strong { font-family: var(--ui-font-heading); font-size: 16px; margin-right: auto; }
+.net-workspace-head strong { font-family: var(--ui-font-heading); font-size: var(--ui-font-resource-size); margin-right: auto; }
 .net-workspace-head select { flex: 1; min-width: 0; }
 .net-workspace-info { flex: none; max-height: 20dvh; overflow: auto; padding: 8px; }
 .net-workspace-canvas { position: relative; flex: 1 1 0px; min-height: 120px; min-width: 0; }
