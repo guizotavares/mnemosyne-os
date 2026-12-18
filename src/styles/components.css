@@ -243,3 +243,11 @@ body .workspace label input[type=checkbox]:checked::after {
 body .workspace .net-map .net-detail :is(label:has(> input[type=checkbox]),details,summary,.node-option) {
   border-radius: var(--ui-radius-control);
 }
+
+/* Shared unobtrusive scrollbars, including nested scroll containers. */
+html, body, body * { scrollbar-width: thin; scrollbar-color: #51465f transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #51465f; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #78668e; }
+::-webkit-scrollbar-corner { background: transparent; }
