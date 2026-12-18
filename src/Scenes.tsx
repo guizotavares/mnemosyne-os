@@ -1111,11 +1111,12 @@ function SceneFact({ m, field }: { m: Card; field: TextKey }) {
 }
 
 function Projection(
-  { scene, change, write, openNet, director, roster, link, reveal, duplicate, appliedLayout, onLayoutChange, onCollapse }:
+  { scene, change, write, openNet, director, roster, link, reveal, duplicate, editLive, appliedLayout, onLayoutChange, onCollapse }:
     {
       appliedLayout?: SceneLayout;
       onLayoutChange?: (layout?: SceneLayout) => Promise<boolean>;
       onCollapse?: (id: string) => void;
+      editLive?: (m: Card) => void;
       duplicate?: (m: Card, mode: "initial" | "current" | "model") => void;
       reveal?: (m: Card) => void;
       link?: (id: string, owner?: string) => void;
@@ -1316,6 +1317,7 @@ function Projection(
                         </h3>
                         {m.kind === "hack" && m.description && <div className="hack-description"><RichTextView value={m.description} />{m.hidden?.includes("description") && <small> · Privado</small>}</div>}
                       </div>
+                      {editLive && <Button variant="ghost" className="ui-icon-button" title="Editar módulo" aria-label={"Editar " + m.name} onClick={() => editLive(m)}><UiIcon name="pencil" /></Button>}
                       {reveal && (
                         <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
                           aria-label={(m.visible ? "Ocultar " : "Revelar ") + m.name}
@@ -1651,6 +1653,7 @@ export default function Scenes(
   const [target, attach] = useState<Module>();
   const [models, browse] = useState<Module | true>();
   const [addition, add] = useState<Module>();
+  const [liveEdit, setLiveEdit] = useState<{ module: Module; revision: number }>();
   const [networkCopy, setNetworkCopy] = useState<{
     moduleId: string;
     revision: number;
@@ -2233,6 +2236,28 @@ export default function Scenes(
       lock(false);
     }
   }
+  async function openLiveEdit(m: Card) {
+    if (!director || !scene || busy || dirty) return;
+    lock(true);
+    fail("");
+    try {
+      const module = await rpc<Module>("live_module_config", { p_revision: scene.revision, p_module: m.id });
+      setLiveEdit({ module, revision: scene.revision });
+    } catch (e) { fail(message(e)); }
+    finally { lock(false); }
+  }
+  async function saveLiveEdit() {
+    if (!director || !liveEdit || busy) return;
+    lock(true);
+    fail("");
+    try {
+      await rpc("edit_live_module", { p_revision: liveEdit.revision, p_module: liveEdit.module.id, p_config: liveEdit.module });
+      setLiveEdit(undefined);
+      tell("Módulo atualizado.");
+      await Promise.all([refresh(), reload()]);
+    } catch (e) { fail(message(e)); }
+    finally { lock(false); }
+  }
   async function addLive() {
     if (!scene || busy || !addition) return;
     if (!scene.source || scene.source !== additionSource.current) {
@@ -2482,6 +2507,12 @@ export default function Scenes(
       {error && mode !== "edit" && (
         <p role="alert">{error} {mode === "preview" && reopen}</p>
       )}
+      {director && mode === "live" && liveEdit && (
+        <LiveModuleEditor editing module={liveEdit.module} roster={roster} busy={busy} error={error}
+          close={() => setLiveEdit(undefined)}
+          patch={p => setLiveEdit(current => current ? { ...current, module: { ...current.module, ...p } } : current)}
+          submit={() => void saveLiveEdit()} />
+      )}
       {director && mode === "live" && scene?.unpublished && (
         <p className="sc-pending">
           Há alterações salvas que ainda não foram publicadas.
@@ -2509,6 +2540,7 @@ export default function Scenes(
               onLayoutChange={director ? setSceneLayout : undefined}
               reveal={director ? reveal : undefined}
               duplicate={director && !onlyNet ? duplicateLive : undefined}
+              editLive={director && !dirty ? openLiveEdit : undefined}
               link={director && !dirty ? linkVehicle : undefined}
               key={scene.source ?? scene.revision}
               scene={onlyNet
