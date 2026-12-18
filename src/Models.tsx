@@ -1,3 +1,4 @@
+import { Select } from "./ui/Select";
 import { useEffect, useState } from "react";
 import { db } from "./api";
 import { Panel } from "./Panel";
@@ -215,17 +216,17 @@ export function Models({ insert, close, titles, source, target }: {
             <input type="search" placeholder="Nome, pasta ou etiqueta" aria-label="Buscar modelos"
               value={search} onChange={(e) => query(e.target.value)} />
             <div className="model-filters">
-              <select aria-label="Tipo de modelo" value={filter} onChange={(e) => type(e.target.value)}>
+              <Select aria-label="Tipo de modelo" value={filter} onChange={(e) => type(e.target.value)}>
                 <option value="">Todos os tipos</option>
                 <option value="ability">Capacidades e vantagens</option>
                 <option value="ice">Black ICE</option>
                 {Object.entries(titles).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-              </select>
-              <select aria-label="Ordenar" value={order} onChange={(e) => sort(e.target.value)}>
+              </Select>
+              <Select aria-label="Ordenar" value={order} onChange={(e) => sort(e.target.value)}>
                 <option value="">Favoritos primeiro</option>
                 <option value="used">Últimos utilizados</option>
                 <option value="name">Nome</option>
-              </select>
+              </Select>
               <button type="button" className="archive-toggle" aria-pressed={archive}
                 onClick={() => show(!archive)}>Arquivados</button>
             </div>
