@@ -722,7 +722,7 @@ function Configure(
               <div key={k} className={"config-" + k}>
                 <Text
                   title={label(m.kind, k)}
-                  long={["description", "ability", "objective"].includes(k)}
+                  rich={["description", "ability", "objective"].includes(k)}
                   value={m[k]}
                   set={(v) => patch({ [k]: v })}
                 />
@@ -840,7 +840,7 @@ function Configure(
               </div>
             ))}
             <div className="enemy-special-editor">
-              <Text title="Ações especiais" long value={m.ability} set={(ability) => patch({ ability })} />
+              <Text title="Ações especiais" rich value={m.ability} set={(ability) => patch({ ability })} />
             </div>
           </div>
         )}
@@ -1117,7 +1117,7 @@ function SceneFact({ m, field }: { m: Card; field: TextKey }) {
   if (!m[field]) return null;
   return <div className={"sc-fact fact-" + field}>
     <small>{label(m.kind, field)}{m.hidden?.includes(field) ? " · Privado" : ""}</small>
-    <p>{m[field]}</p>
+    <RichTextView value={String(m[field])} />
   </div>;
 }
 
@@ -1244,7 +1244,7 @@ function Projection(
                             )
                             : m.name}
                         </h3>
-                        {m.kind === "hack" && m.description && <p className="hack-description">{m.description}{m.hidden?.includes("description") && <small> · Privado</small>}</p>}
+                        {m.kind === "hack" && m.description && <div className="hack-description"><RichTextView value={m.description} />{m.hidden?.includes("description") && <small> · Privado</small>}</div>}
                       </div>
                       {reveal && (
                         <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
