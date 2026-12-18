@@ -826,7 +826,7 @@ function Configure(
                       updateAbilities([...abilities, { ...a }]);
                     }}><UiIcon name="copy" /></Button>
                   <Button variant="danger" className="ui-icon-button" aria-label="Remover capacidade" title="Remover vantagem"
-                    onClick={() => {
+                    onClick={async () => {
                       if (await confirmAction("Remover capacidade?")) {
                         setActiveAbility(null);
                         updateAbilities(abilities.filter((_, j) => i !== j));
