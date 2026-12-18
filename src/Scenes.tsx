@@ -24,6 +24,7 @@ import type { Member } from "./Team";
 import { Meter } from "./Resources";
 import "./scenes.css";
 import "./sceneLayout.css";
+import { autoSceneLayout } from "./autoSceneLayout";
 import { decodeLayout } from "./sceneLayoutStorage";
 import { ids, reconcile, type LayoutTree } from "./recursiveSceneLayout";
 import { useRecursiveSceneGeometry } from "./useRecursiveSceneGeometry";
@@ -1222,7 +1223,15 @@ function Projection(
           busy={savingLayout}
           apply={() => { if (draftLayout) void commitLayout(resolveLayout(layoutGroups, draftLayout)); }}
           cancel={() => { if (!layoutSavingRef.current) editLayout(undefined); }}
-          reset={() => { void commitLayout(undefined); }} />}
+          reset={() => {
+            const root = geometryRef.current;
+            if (!root || !root.clientWidth) return;
+            const measured = new Map(Array.from(root.querySelectorAll<HTMLElement>("[data-recursive-block]")).map(el => [el.dataset.recursiveBlock, el.getBoundingClientRect()]));
+            adjust(current => autoSceneLayout((scene.modules ?? []).map(m => {
+              const rect = measured.get(m.id);
+              return { id: m.id, kind: m.kind, label: headings[m.kind], height: rect?.height || 180, width: rect?.width || root.clientWidth, minWidth: m.kind === "net" ? root.clientWidth : m.kind === "hack" || m.kind === "enemy" || m.kind === "chase" ? 320 : 240 };
+            }), root.clientWidth, kind => Object.keys(current.dividers).find(id => current.dividers[id] === headings[kind as Kind]) ?? "divider:" + crypto.randomUUID()));
+          }} />}
       </> : <h2>{scene.name}</h2>}
       {saved.length > 0 && (
         <div
