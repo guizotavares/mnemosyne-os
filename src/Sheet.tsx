@@ -990,7 +990,7 @@ export function Sheet(
         <div className="columns inventory">
           <div>
             {list("weapon")}
-            <section className="sheetbox">
+            <section className="sheetbox inventory-armor">
               <h3>Proteção</h3>
               {Object.keys(f.armor ?? {}).length
                 ? line("armor")
