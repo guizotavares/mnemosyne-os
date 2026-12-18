@@ -5,9 +5,9 @@
   --color: #a78bfa;
 }
 .net-map {
-  border: 1px solid #433750;
-  border-radius: 13px;
-  background: #100f17;
+  border: 1px solid var(--ui-border, #433750);
+  border-radius: var(--ui-radius-control, 6px);
+  background: var(--ui-surface, #100f17);
   min-width: 0;
   isolation: isolate;
   overflow: hidden;
@@ -43,7 +43,7 @@
 .net-bar,
 .net-tools {
   padding: 9px 12px;
-  border-bottom: 1px solid #332c42;
+  border-bottom: 1px solid var(--ui-border, #332c42);
   justify-content: space-between;
   flex-wrap: wrap;
 }
@@ -122,8 +122,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: #18151f;
-  border-left: 1px solid #383244;
+  background: var(--ui-surface-raised, #18151f);
+  border-left: 1px solid var(--ui-border, #383244);
 }
 .net-detail > * {
   flex-shrink: 0;
@@ -193,8 +193,8 @@
 .net-list button {
   width: 100%;
   text-align: left;
-  background: #16131e;
-  border: 1px solid #332d43;
+  background: var(--ui-surface-raised, #16131e);
+  border: 1px solid var(--ui-border, #332d43);
   padding: 12px;
   margin-top: 7px;
 }
@@ -221,7 +221,7 @@
   border-radius: 3px;
   background: linear-gradient(114deg,color-mix(in srgb,var(--node)
     15%,#13111c),#171522 80%);
-  box-shadow: 0 6px 20px #0007;
+  box-shadow: none;
   padding: 10px 14px;
   display: flex;
   flex-direction: column;
@@ -247,7 +247,7 @@
   letter-spacing: 1px;
   text-transform: uppercase;
   color: inherit;
-  text-shadow: 0 1px 2px #000;
+  text-shadow: none;
 }
 .station b {
   white-space: nowrap;
@@ -493,7 +493,7 @@ body:has(.net-full:not([hidden] *)) {
 }
 .node-option {
   padding: 8px;
-  background: #251f32;
+  background: var(--ui-surface, #251f32);
   align-items: end;
 }
 .node-option label {
@@ -528,5 +528,56 @@ body:has(.net-full:not([hidden] *)) {
 @media (min-width:761px) {
   .net-full .net-body {
     grid-template-columns: minmax(0,1fr) clamp(300px,25vw,420px);
+  }
+}
+
+/* NET console: presentation only; preserve graph geometry and hit targets. */
+.net-map .net-bar, .net-map .net-tools {
+  background: var(--ui-surface-raised, #1b1924);
+}
+.net-map .net-detail .net-bar { background: transparent; }
+.net-map .net-bar > div { flex-wrap: wrap; min-width: 0; }
+.net-map :is(button,select) { border-radius: var(--ui-radius-control, 5px); }
+.net-map button:focus-visible, .net-map select:focus-visible {
+  outline: 2px solid var(--ui-focus, #c5afff);
+  outline-offset: -2px;
+}
+.net-map .net-zoom {
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ui-border, #433750);
+  border-radius: 7px;
+  background: var(--ui-surface, #16151e);
+}
+.net-map .net-zoom button { background: transparent; border-color: transparent; }
+.net-map .net-zoom button:hover { background: var(--ui-surface-raised, #292536); }
+.net-map .net-focus strong { font-family: Oswald, sans-serif; font-size: 1.2rem; font-weight: 600; }
+.net-map .net-list button { border-radius: var(--ui-radius-control, 5px); }
+.net-map .net-list button:hover { border-color: var(--ui-accent, #a78bfa); }
+.net-map .net-guide { color: var(--ui-text-muted, #c9bedc); margin: 0; }
+.net-map .net-hint { border-left: 2px solid var(--ui-accent, #a78bfa); margin: 0; }
+.net-map .station { border-radius: 5px; }
+.net-map .station:not(.black-ice):not(:has(.net-locked)) {
+  background: linear-gradient(120deg,color-mix(in srgb,var(--node) 9%,#171522),#171522 85%);
+}
+.net-map .station small { letter-spacing: .5px; }
+.net-map .station .access { font-weight: 500; }
+.net-map .node-option { border: 1px solid var(--ui-border, #433750); border-radius: 5px; }
+@media (max-width:760px) {
+  .net-map .net-bar > div { gap: 4px; }
+  .net-map .net-zoom { bottom: 10px; }
+  .net-map .net-zoom button { min-height: 44px; min-width: 44px; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .net-map.net-full .net-body {
+    grid-template-columns: minmax(0,1fr) minmax(200px,34%);
+    grid-template-rows: minmax(0,1fr);
+    min-height: 220px;
+  }
+  .net-map.net-full .net-detail { border-top: 0; border-left: 1px solid var(--ui-border,#383244); max-height: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .net-map .net-bar button, .net-map .net-zoom button, .net-map .net-list button {
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   }
 }
