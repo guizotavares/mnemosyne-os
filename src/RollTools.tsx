@@ -188,14 +188,15 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
       </button>
     )
     : (
-      <details>
+      <details className="history-filter">
         <summary
           className="filter-toggle"
           aria-label="Filtros de rolagem"
           title="Filtros de rolagem"
         >
-          ☷{active ? " •" : ""}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>{active && <span className="filter-active" aria-label="Filtros ativos">•</span>}
         </summary>
+        <div className="history-filter-panel">
         {select("person", "Personagem", [
           ["director", "Diretor"],
           ...people.map((c) => [c.id, c.name]),
@@ -217,7 +218,8 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
           "Sucesso",
           Object.entries(NAMES).map(([i, [label]]) => [i, label]),
         )}
-        <button type="button" onClick={() => set({})}>Limpar</button>
+        <button type="button" onClick={() => set({})}>Limpar filtros</button>
+        </div>
       </details>
     );
   const query = JSON.stringify(focusRoll ? { roll: focusRoll } : filter);
