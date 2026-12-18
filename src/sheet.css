@@ -648,7 +648,7 @@ body:has(.drawer[open]) {
   .sheet select {
     font-size: 16px;
   }
-  .sheet .ranges select {
+  .sheet .ranges .ui-select-trigger {
     padding: 3px;
   }
   .stepper button,
@@ -926,26 +926,26 @@ body:has(.drawer[open]) {
   font: 12px "IBM Plex Mono", monospace;
   color: var(--muted);
 }
-.sheet .ranges select {
+.sheet .ranges .ui-select-trigger {
   padding: 4px 0;
   font: bold 14px "IBM Plex Mono", monospace;
   text-align: center;
   min-height: 36px;
   color: #eee;
 }
-.sheet .ranges .positive {
+.sheet .ranges .positive > .ui-select-trigger {
   color: #72d6a3;
   background: #203632;
 }
-.sheet .ranges .negative {
+.sheet .ranges .negative > .ui-select-trigger {
   color: #ff6580;
   background: #431f30;
 }
-.sheet .ranges .bet {
+.sheet .ranges .bet > .ui-select-trigger {
   color: #fbd044;
   background: #403420;
 }
-.sheet .ranges .blocked {
+.sheet .ranges .blocked > .ui-select-trigger {
   background: repeating-linear-gradient(135deg,#3d364b 0 6px,#262032 6px 12px);
   color: #d3ccde;
 }
