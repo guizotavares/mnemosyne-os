@@ -687,3 +687,180 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 
 /* Keep save confirmation beside the left-aligned session commands. */
 .workspace .topline > .save-status { display: block; flex: none; white-space: nowrap; font-size: 12px; }
+
+
+/* Director Hub: full workspace page, replacing the former floating session drawer. */
+.hub-page.session-panel {
+  position: relative;
+  inset: auto;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+  color: var(--ui-text);
+}
+.hub-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 24px;
+  border: 1px solid var(--ui-border);
+  border-top: 2px solid var(--ui-accent);
+  background: linear-gradient(115deg,#211d2d 0%,#191722 72%);
+}
+.hub-heading h1 {
+  margin: 0 0 8px;
+  font: 600 clamp(30px,4vw,42px)/1.05 Oswald,sans-serif;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+}
+.hub-kicker {
+  margin: 0 0 7px;
+  color: var(--ui-accent);
+  font: 600 11px "IBM Plex Mono",monospace;
+  letter-spacing: .12em;
+}
+.hub-description {
+  margin: 0;
+  max-width: 54ch;
+  color: var(--ui-text-muted);
+}
+.hub-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid #426456;
+  color: #9bd4b5;
+  background: #1a2b25;
+  font: 11px "IBM Plex Mono",monospace;
+}
+.hub-live > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #83c9a7;
+  box-shadow: 0 0 10px #83c9a766;
+}
+.hub-live.is-error {
+  border-color: #75414d;
+  color: #f0a1ae;
+  background: #2d1c23;
+}
+.hub-live.is-error > span { background: #ef8d9e; box-shadow: none; }
+.hub-overview {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+}
+.hub-page .hub-overview article {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  margin: 0;
+  padding: 15px 17px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-left: 2px solid var(--ui-accent);
+}
+.hub-overview article small {
+  color: var(--ui-text-muted);
+  font: 600 10px "IBM Plex Mono",monospace;
+  letter-spacing: .08em;
+}
+.hub-overview article strong {
+  color: var(--ui-text);
+  font: 600 28px/1.1 "IBM Plex Mono",monospace;
+  font-variant-numeric: tabular-nums;
+}
+.hub-overview article span {
+  overflow: hidden;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hub-page .hub-tabs,
+.hub-page .hub-actions,
+.hub-page > form,
+.hub-page > p {
+  grid-column: 1 / -1;
+}
+.hub-page .hub-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.hub-page .hub-tabs button[aria-pressed=true] {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+  background: #2c233d;
+}
+.hub-page .hub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.hub-page .hub-actions button { min-width: 150px; }
+.hub-page > article {
+  min-width: 0;
+  margin: 0;
+  padding: 17px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-top: 2px solid #69557e;
+}
+.hub-page > article h3 {
+  margin-bottom: 7px;
+  font: 600 18px Oswald,sans-serif;
+  letter-spacing: .02em;
+}
+.hub-page > article > small { display: block; color: var(--ui-text-muted); line-height: 1.5; }
+.hub-page > form {
+  max-width: none;
+  margin: 0;
+  padding: 18px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-left: 2px solid var(--ui-accent);
+}
+.hub-page .participants { min-width: 0; }
+.hub-page :is(input:not([type=checkbox]),textarea,select) {
+  min-width: 0;
+  width: 100%;
+}
+.hub-page .action-grid { margin-top: 10px; }
+.hub-page details { min-width: 0; }
+.hub-page summary { overflow-wrap: anywhere; }
+@media (max-width:760px) {
+  .hub-page.session-panel { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .hub-heading { flex-direction: column; padding: 17px; gap: 12px; }
+  .hub-overview { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  .hub-page .hub-overview article { padding: 11px; }
+  .hub-overview article strong { font-size: 23px; }
+  .hub-overview article span { font-size: 11px; white-space: normal; }
+  .hub-page > article { padding: 13px; }
+}
+@media (max-width:430px) {
+  .hub-overview { grid-template-columns: 1fr; }
+  .hub-page .hub-overview article { grid-template-columns: 1fr auto; align-items: center; }
+  .hub-overview article small,.hub-overview article span { grid-column: 1; }
+  .hub-overview article strong { grid-column: 2; grid-row: 1 / span 2; }
+  .hub-page .hub-tabs button { flex: 1; padding-inline: 8px; }
+}
