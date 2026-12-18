@@ -1,7 +1,7 @@
 import { Icon, Picker } from "./Icons";
 import { ModulePalette, paletteStyle } from "./ui/ModulePalette";
 import { Select } from "./ui/Select";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { db } from "./api";
 import { Panel } from "./Panel";
 import type { Module } from "./Scenes";
@@ -17,7 +17,6 @@ type Model = {
   favorite: boolean;
   archived: boolean;
   item: Module;
-  identity?: { icon?: string; color?: string };
 };
 // Older drafts and templates can still contain the retired module-level note.
 export function moduleContent({ notes: _legacy, ...content }: Module & { notes?: string }): Module {
@@ -37,7 +36,7 @@ export function instance(m: Module) {
 }
 type FolderStyle = { icon?: string; color?: string };
 type Catalog = { folders: string[]; tags: string[]; folderStyles?: Record<string, FolderStyle> };
-type Metadata = Pick<Model, "name" | "folder" | "tags" | "identity">;
+type Metadata = Pick<Model, "name" | "folder" | "tags"> & { identity?: { icon?: string; color?: string } };
 const searchKey = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 const keyOf = (value: string | null | undefined) => (value ?? "").trim().toLowerCase();
 function unique(values: string[]) {
@@ -148,6 +147,7 @@ export function Models({ insert, close, titles, source, target }: {
   const [tag, setTag] = useState("");
   const [busy, lock] = useState(true), [error, warn] = useState("");
   const [editingFolder, setEditingFolder] = useState<string | null>(null);
+  const folderWrites = useRef(Promise.resolve());
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let active = true;
@@ -168,7 +168,7 @@ export function Models({ insert, close, titles, source, target }: {
     return () => { active = false; };
   }, [source, attempt]);
 
-  async function run(action: "use" | "edit" | "add", data: Partial<Model>) {
+  async function run(action: "use" | "edit" | "add", data: Partial<Model> & Pick<Metadata, "identity">) {
     lock(true);
     warn("");
     const result = await db!.rpc("models", { p_action: action, p_data: data });
@@ -191,11 +191,14 @@ export function Models({ insert, close, titles, source, target }: {
   }
   async function styleFolder(folder: string, field: "icon" | "color", value: string | null) {
     warn("");
-    const result = await db!.rpc("set_model_folder_style", { p_name: folder, p_field: field, p_value: value });
-    if (result.error) warn("Não foi possível personalizar a pasta.");
-    else setCatalog(result.data);
+    folderWrites.current = folderWrites.current.catch(() => {}).then(async () => {
+      const result = await db!.rpc("set_model_folder_style", { p_name: folder, p_field: field, p_value: value });
+      if (result.error) warn("Não foi possível personalizar a pasta.");
+      else setCatalog(result.data);
+    });
+    await folderWrites.current;
   }
-  function edit(m: Model, changes: Partial<Model>) {
+  function edit(m: Model, changes: Partial<Model> & Pick<Metadata, "identity">) {
     const { id, version, name, folder, tags, favorite, archived } = m;
     return run("edit", { id, version, name, folder, tags, favorite, archived, ...changes });
   }
@@ -286,10 +289,11 @@ export function Models({ insert, close, titles, source, target }: {
                           {m.favorite ? "★" : "☆"}
                         </button>
                       </div>
-                      <button type="button" className="accent use-model" disabled={busy} onClick={() => {
-                        void run("use", { id: m.id });
-                        insert(instance(m.item));
-                        close();
+                      <button type="button" className="accent use-model" disabled={busy} onClick={async () => {
+                        if (await run("use", { id: m.id })) {
+                          insert(instance(m.item));
+                          close();
+                        }
                       }} aria-label={"Usar modelo · " + m.name}>Usar</button>
                       <Organize name={m.name}>
                         <ModelForm key={m.version} initial={m} item={m.item} catalog={{ folders, tags }} busy={busy}
