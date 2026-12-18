@@ -1414,3 +1414,30 @@ body:has(.drawer[open]) {
 @media (max-width:420px) {
   .sheet .sheet-drawer .record-form .record-form-identity { padding: 10px; gap: 8px; }
 }
+
+/* Identity editor: explicit placement overrides inherited full-width picker rules. */
+.sheet .sheet-drawer .record-form .record-form-identity {
+  grid-template-columns: 64px minmax(0,1fr);
+  align-items: end;
+}
+.sheet .sheet-drawer .record-form .record-form-identity > .gi-picker {
+  grid-column: 1; grid-row: 1; width: 64px; max-width: 64px; min-width: 0;
+}
+.sheet .sheet-drawer .record-form .record-form-identity > .gi-picker > button {
+  width: 64px; height: 56px; min-height: 56px; padding: 4px; font-size: 11px;
+}
+.sheet .sheet-drawer .record-form .record-form-identity > label {
+  grid-column: 2; grid-row: 1; width: 100%; min-width: 0;
+}
+.sheet .sheet-drawer .record-form .record-form-identity > label > input {
+  width: 100%; max-width: none; min-width: 0; box-sizing: border-box;
+}
+.sheet .sheet-drawer .record-form .record-form-identity:not(:has(> .gi-picker)) > label {
+  grid-column: 1 / -1;
+}
+.sheet .sheet-drawer .record-form .record-form-identity:has(.gi-panel) > .gi-picker {
+  grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none;
+}
+.sheet .sheet-drawer .record-form .record-form-identity:has(.gi-panel) > label {
+  grid-column: 1 / -1; grid-row: 1;
+}
