@@ -61,7 +61,7 @@ A homologação precisa verificar mais do que aparência e build. Deve cobrir:
 
 **Objetivo:** estabelecer a infraestrutura compartilhada e a nova área de controle do Diretor.
 
-- [ ] Criar a aba/área própria da Hub na navegação da 2.0.
+- [x] Criar a aba/área própria da Hub na navegação da 2.0 (implementada; CI e homologação visual/manual ainda pendentes).
 - [ ] Implementar Pressão como estado compartilhado da sessão.
 - [ ] Implementar Adrenalina do Diretor como recurso global, separado da Adrenalina individual das fichas.
 - [ ] Persistir os estados no Supabase de teste.
@@ -294,13 +294,13 @@ Testes de API ou navegador que gravem dados devem usar exclusivamente a base des
 - [x] Guia operacional `AGENTS.md` presente na branch.
 - [x] Paleta personalizável do Netrunning concluída.
 - [x] Drag-and-drop unificado concluído.
-- [ ] Auditoria arquitetural focada na Hub.
+- [ ] Auditoria arquitetural focada na Hub (primeira passada realizada; falta consolidar os pontos restantes e registrar relatório final).
 - [ ] Contrato mecânico/de dados aprovado.
-- [ ] Fundação da Hub implementada e homologada.
+- [ ] Fundação da Hub implementada e homologada (a área visual e a migração da Sessão foram implementadas; recursos globais e validação ainda não fazem parte desta entrega).
 - [ ] Integração das mecânicas dos inimigos homologada.
 - [ ] Finalização da Hub homologada.
 - [ ] Paletas e edição de módulos homologadas.
 - [ ] Conferência das mecânicas (seção 07) aprovada.
 - [ ] Auditoria Homer definitiva (seção 08) aprovada.
 
-**Próxima ação:** executar a auditoria arquitetural focada na Hub em modo somente leitura. O relatório dessa auditoria deve alimentar a definição do contrato de dados e dos critérios técnicos antes de qualquer alteração de código ou banco.
+**Progresso mais recente:** a antiga área flutuante de Sessão foi migrada para uma página Hub na navegação principal. Testes coletivos, episódios, histórico, notas e revisão de recursos/conexões continuam usando as operações existentes. A Hub é acessível aos participantes, enquanto ações administrativas continuam protegidas pelo papel de Diretor. O CI do commit da interface está em execução; a homologação manual ainda não foi realizada.\n\n**Próxima ação:** concluir a auditoria arquitetural focada na Hub e homologar visualmente a nova área em desktop e mobile. Só então avançar para o contrato de dados e os recursos globais de Pressão e Adrenalina do Diretor.
