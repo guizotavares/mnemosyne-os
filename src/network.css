@@ -814,3 +814,20 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-workspace-tabs > button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px; }
   .net-workspace-trace .track button.lit { forced-color-adjust: none; }
 }
+
+/* Match inspector toggle to the adjacent fullscreen icon button. */
+@container (min-width: 761px) {
+  .net-map .net-toolbar .net-detail-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; min-width: 34px; height: 34px; min-height: 34px;
+    padding: 0; flex: none; box-sizing: border-box;
+  }
+  .net-map .net-toolbar .net-detail-toggle svg { width: 18px; height: 18px; flex: none; }
+}
+@media (pointer: coarse) {
+  @container (min-width: 761px) {
+    .net-map .net-toolbar .net-detail-toggle {
+      width: 44px; min-width: 44px; height: 40px; min-height: 40px;
+    }
+  }
+}
