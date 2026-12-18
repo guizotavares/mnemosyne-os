@@ -502,6 +502,7 @@ function Board(
   useEffect(() => { setGuide(null); }, [mode, expanded, editing]);
   const [hint, say] = useState("");
   const detail = useRef<HTMLDivElement>(null);
+  const sheetDrag = useRef<{ y: number; pointer: number } | null>(null);
   const title = useRef<HTMLInputElement>(null);
   const pending = useRef<"editing" | "saving" | null>(null);
   const untitled = editing && nodes.find((n) => !n.name.trim());
@@ -867,7 +868,7 @@ function Board(
                   >
                     +
                   </button>
-                  <button type="button" onClick={fit}>Enquadrar</button>
+                  <button type="button" className="net-fit" onClick={fit} aria-label="Enquadrar mapa" title="Enquadrar mapa"><span>Enquadrar</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="3"/></svg></button>
                   {editing && <button type="button" disabled={nodes.length < 2} onClick={organize}>Organizar</button>}
                 </div>
               </div>
@@ -909,7 +910,15 @@ function Board(
         </div>
         {inspecting && <button type="button" className="net-sheet-backdrop" aria-label="Fechar detalhes" onClick={() => inspect(false)} />}
         <div ref={detail} className="net-detail" id={mapId + "-detail"} role="region" aria-label="Detalhes da rede">
-          <button type="button" className="net-sheet-close" onClick={() => inspect(false)}>Fechar detalhes</button>
+          <button type="button" className="net-sheet-close" aria-label="Fechar detalhes" title="Arraste para baixo ou toque para fechar"
+            onClick={() => inspect(false)}
+            onPointerDown={ev => { if (!ev.isPrimary || ev.button !== 0) return; sheetDrag.current = { y: ev.clientY, pointer: ev.pointerId }; ev.currentTarget.setPointerCapture(ev.pointerId); }}
+            onPointerMove={ev => { const drag = sheetDrag.current; if (!drag || drag.pointer !== ev.pointerId) return; detail.current?.style.setProperty("--sheet-offset", Math.max(0, ev.clientY - drag.y) + "px"); }}
+            onPointerUp={ev => { const drag = sheetDrag.current; if (!drag || drag.pointer !== ev.pointerId) return; sheetDrag.current = null; detail.current?.style.removeProperty("--sheet-offset"); if (ev.clientY - drag.y > 65) inspect(false); }}
+            onPointerCancel={() => { sheetDrag.current = null; detail.current?.style.removeProperty("--sheet-offset"); }}
+            onLostPointerCapture={() => { sheetDrag.current = null; detail.current?.style.removeProperty("--sheet-offset"); }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           {p
             ? (
               <>
