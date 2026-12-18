@@ -260,14 +260,17 @@ export function Sheet(
           <>
             {identity("Nome")}
             <h3 className="record-form-section wide">Relações</h3>
-            {c("bond", "Vínculo", "longWide")}
-            {c("aid", "Auxílio", "longWide")}
-            {c("flaw", "Defeito", "longWide")}
+            <div className="ally-editor-fields wide">
+              {c("bond", "Vínculo", "longWide")}
+              {c("aid", "Auxílio", "longWide")}
+              {c("flaw", "Defeito", "longWide")}
+            </div>
             {type === "companion" && (
               <>
-                {c("specialty", "Especialização", "longWide")}
+                <h3 className="record-form-section wide">Especialização</h3>
+                <div className="ally-editor-specialty wide">{c("specialty", "Especialização", "longWide")}</div>
                 <h3 className="record-form-section wide">Atributos</h3>
-                <Traits
+                <div className="ally-editor-stats wide"><Traits
                   data={record ?? baseTraits}
                   set={editable
                     ? (patch) =>
@@ -281,7 +284,7 @@ export function Sheet(
                   (v) => put(k, { ...store.rows(id)[k] as Card, maximum: v }),
                   99,
                   Math.max(1, Number(record?.loss ?? 0)),
-                )}
+                )}</div>
               </>
             )}
           </>
