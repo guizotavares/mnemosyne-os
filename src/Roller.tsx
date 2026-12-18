@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "./api";
 import {
   available,
+  better,
   can,
   type Die,
   type Face,
@@ -243,16 +244,17 @@ export function label(r: Result) {
   }
 }
 function DiceLine(
-  { title, values, tone = "", symbols = true }: {
+  { title, values, tone = "", symbols = true, outcome }: {
     symbols?: boolean;
     title: string;
     values: number[];
     tone?: string;
+    outcome?: boolean;
   },
 ) {
   return (
     <span className={"dice-line " + tone}>
-      <span>{title}</span>
+      <span>{title}{outcome !== undefined && <span className={"step-feedback " + (outcome ? "positive" : "negative")} title={outcome ? "Resultado melhorado" : "Sem melhora"} aria-label={outcome ? "Sucesso" : "Falha"}>{outcome ? " ✓" : " ×"}</span>}</span>
       {values.map((v, i) => (
         <i key={i} title={symbols ? v + " · " + faces[v] : String(v)}>
           {symbols && <SymbolFace face={v as Face} />}
@@ -269,11 +271,12 @@ function Timeline({ steps }: { steps: Row[] }) {
 
   return (
     <>
-      {steps.map((x) =>
+      {steps.map((x, i) =>
         x.result.kind === "mnemosyne" && x.step !== "lose" && (
           <DiceLine
             key={x.seq}
             title={x.step === "mnemosyne" ? "Rolagem" : stages[x.step]}
+            outcome={i > 0 && ["reroll","free","allin"].includes(x.step) ? (() => { const previous = steps[i-1].result; return previous.kind === "mnemosyne" && x.result.kind === "mnemosyne" ? better(x.result.roll.dice, previous.roll.dice) : undefined; })() : undefined}
             values={x.result.roll.dice.map((d) => d.face).sort((a, b) => a - b)}
           />
         )
@@ -688,26 +691,7 @@ export function Roller(
     activeTests.includes(mine.test_id);
   const sound = useRollSound(mine);
   const filters = useFilters(people, history, sheets.scope);
-  const pinKey = "mn.pin." + sheets.scope,
-    configKey = "mn.lastRoll." + sheets.scope;
-  const [pin, fix] = useState<string>(() => read(pinKey, ""));
-  const [oldPin, storedPin] = useState<Row>();
-  useEffect(() => {
-    persist(pinKey, pin);
-    if (!pin) return;
-    let live = true;
-    void db!.from("roll_events").select("*").eq("roll_id", pin).order(
-      "version",
-      { ascending: false },
-    ).limit(1).then(({ data }) => {
-      if (live) storedPin(data?.[0]);
-    });
-    return () => {
-      live = false;
-    };
-  }, [pin]);
-  const pinned = events.find((e) => e.roll_id === pin) ??
-    (oldPin?.roll_id === pin ? oldPin : undefined);
+  const configKey = "mn.lastRoll." + sheets.scope;
   const [pick, configure] = useState<PickRoll>();
   const combo = pick && combination(pick, sheets);
   useEffect(() => {
@@ -736,9 +720,7 @@ export function Roller(
   useEffect(() => {
     if (bullets !== undefined) setRisk(bullets);
   }, [bullets]);
-  const [copy, setCopy] = useState(""),
-    [manual, setManual] = useState(""),
-    [view, inspect] = useState<Row | null>(null);
+  const [view, inspect] = useState<Row | null>(null);
   const tabs = useRef<HTMLButtonElement[]>([]),
     hold = useRef<number>(0),
     long = useRef(false);
@@ -1194,44 +1176,10 @@ export function Roller(
     : null;
   const shown = loss ??
     (pending ? mine : inspected ?? (mine?.result.kind === mode ? mine : watch));
-  async function clip(e: Row) {
-    const r = e.result;
-    const text = e.author + " · " + stages[e.step] + "\n" +
-      (r.kind === "mnemosyne" ? share(r.roll) : label(r) + " " + detail(r));
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopy(e.id);
-      setManual("");
-    } catch {
-      setManual(text);
-    }
-  }
   return (
     <>
       <div className="rollnotices">
         {callPanel}
-        {pinned && (
-          <div className="pin-row">
-            <button
-              type="button"
-              className="rollalert"
-              onClick={() => {
-                inspect(pinned);
-                dialog.current?.showModal();
-              }}
-            >
-              ◆ {pinned.author} · {label(pinned.result)}
-              <Breakdown result={pinned.result} />
-            </button>
-            <button
-              type="button"
-              aria-label="Desafixar"
-              onClick={() => fix("")}
-            >
-              ×
-            </button>
-          </div>
-        )}
         {!dialog.current?.open &&
           notices.map(({ row: alertRow }) => (
             <div className="notice-row" key={alertRow.roll_id}>
@@ -1584,9 +1532,7 @@ export function Roller(
               )}
           </div>
           <aside className="feed" id="roll-history" hidden={!history}>
-            <h3>
-              <Icon name="history" />Histórico da mesa
-            </h3>
+            <div className="history-heading"><h3><Icon name="history" />Histórico da mesa</h3>{filters.ui}</div>
             {history && error && (
               <p role="alert">
                 {error} {retry && (
@@ -1600,16 +1546,7 @@ export function Roller(
                 )}
               </p>
             )}
-            {manual && (
-              <textarea
-                readOnly
-                value={manual}
-                aria-label="Resultado para copiar"
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
             {!latest && ready && <small>Aguardando a primeira rolagem.</small>}
-            {filters.ui}
             {search.loading && (
               <small role="status">Buscando no histórico…</small>
             )}
@@ -1653,23 +1590,10 @@ export function Roller(
                         <small>{detail(e.result)}</small>
                       )}
                   </button>
-                  <button
-                    type="button"
-                    className="pin-action"
-                    onClick={() => fix(pin === e.roll_id ? "" : e.roll_id)}
-                  >
-                    {pin === e.roll_id ? "Desafixar" : "Fixar"}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Copiar resultado"
-                    onClick={() => clip(e)}
-                  >
-                    {copy === e.id ? "✓" : <Icon name="copy" />}
-                  </button>
                   {e.result.kind === "mnemosyne" && (
                     <div className="record-steps">
                       {history && <Timeline steps={steps} />}
+                      {heads.get(e.actor) === e.id && (!e.test_id || activeTests?.includes(e.test_id)) && (() => { const roll = e.result.roll; const options = (["reroll","free","allin"] as const).filter(a => can(roll,a)); return <div className="history-options">{roll.phase === "choose-loss" ? "Pendente: escolher sucesso para perder" : options.length ? "Disponível: " + options.map(a => stages[a]).join(" · ") : "Sem ações restantes"}</div>; })()}
                       {own && pending &&
                         successes(e.result.roll.dice).map((g) => (
                           <button
