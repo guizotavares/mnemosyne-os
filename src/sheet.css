@@ -96,7 +96,7 @@
   flex: none;
   width: 54px;
   border-radius: 0;
-  --identity: var(--violet);
+  --identity: var(--sheet-accent, var(--violet));
   font: 700 24px Oswald;
   text-transform: uppercase;
 }
@@ -127,7 +127,7 @@
   overflow: hidden;
 }
 .identity .motto {
-  border-left: 2px solid var(--violet);
+  border-left: 2px solid var(--sheet-accent, var(--violet));
   padding-left: 10px;
 }
 .identity .motto p {
@@ -393,9 +393,9 @@
   font-weight: 400;
 }
 .sheet nav [aria-pressed=true] {
-  background: #282137;
-  color: var(--violet);
-  border-color: var(--violet);
+  background: color-mix(in srgb, var(--sheet-accent, var(--violet)) 10%, var(--surface));
+  color: var(--sheet-accent, var(--violet));
+  border-color: var(--sheet-accent, var(--violet));
   font-weight: 700;
 }
 .columns {
@@ -409,7 +409,7 @@
   grid-template-columns: minmax(0,1fr);
 }
 .sheetbox h3 {
-  color: var(--violet);
+  color: var(--sheet-accent, var(--violet));
   border-bottom: 1px solid var(--line);
   padding: 0 0 9px 10px;
   position: relative;
@@ -421,7 +421,7 @@
   left: 0;
   top: 3px;
   height: 20px;
-  border-left: 3px solid var(--violet);
+  border-left: 3px solid var(--sheet-accent, var(--violet));
 }
 .sheetbox h3 button,
 .sheet .pencil {
@@ -482,7 +482,7 @@
 }
 .recordhead > span:first-child {
   font-size: 18px;
-  color: var(--violet);
+  color: var(--sheet-accent, var(--violet));
 }
 .recordhead strong {
   flex: 1;
@@ -870,7 +870,7 @@ body:has(.drawer[open]) {
   --section: var(--cyan);
 }
 .sheetbox h3 {
-  color: var(--section,var(--violet));
+  color: var(--section,var(--sheet-accent, var(--violet)));
 }
 .sheetbox h3:before {
   border-color: currentColor;
@@ -1304,7 +1304,7 @@ body:has(.drawer[open]) {
 .sheet .recordhead small { border-radius: var(--ui-radius-control); }
 .sheet .record p { line-height: 1.55; color: var(--ui-text-muted); margin-block: 8px 0; }
 .sheet .stats .compact:first-of-type b { font-size: 17px; }
-.sheet .stats .compact:first-of-type output { color: var(--violet); }
+.sheet .stats .compact:first-of-type output { color: var(--sheet-accent, var(--violet)); }
 .sheet .stats .compact:not(:first-of-type) b { color: var(--ui-text-muted); }
 .sheet .stats .affected { border-left-color: var(--red); }
 .sheet .pencil { border-radius: var(--ui-radius-control); }
@@ -1593,3 +1593,10 @@ body:has(.drawer[open]) {
   .sheet .record:is(.contact,.companion) .recordhead { grid-template-columns: 34px minmax(0,1fr) auto; }
   .sheet .record:is(.contact,.companion) .recordhead > .record-color-actions { grid-column: 3; }
 }
+
+/* Character accents are scoped to decorative sheet elements, not resource tones. */
+.sheet .dashboard { --edge: var(--sheet-accent, #9677c9); }
+.sheet .identity :is(.biotop,.motto) small { color: var(--sheet-accent, var(--violet)); }
+.sheet .stats .meter { --tone: var(--sheet-accent, var(--violet)); }
+.sheet .identity-palette { flex: none; }
+.sheet .identity-palette .mn-palette-trigger { width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; }
