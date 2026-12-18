@@ -252,10 +252,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     min-height: 36px;
   }
 }
-.scene-card.counter .track button.lit {
-  background: color-mix(in srgb,var(--counter) 48%,transparent);
-  border-color: var(--counter);
-}
+
 .scene-image {
   display: block;
   width: min(100%,420px);
