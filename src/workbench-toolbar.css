@@ -35,3 +35,8 @@
 @media (prefers-reduced-motion: reduce) {
   .topline .header-undo button { transition: none; }
 }
+
+/* Keep the toolbar interactive inside the fixed mobile header. */
+.topline .header-undo { position: relative; z-index: 2; pointer-events: auto; }
+.topline .header-undo button { position: relative; pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+.topline .header-undo .toolbar-status { pointer-events: none; }
