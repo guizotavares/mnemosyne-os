@@ -196,7 +196,7 @@
 .sheet nav button,
 .sheet .call,
 .stats section > .compact:first-of-type b {
-  font: 700 15px/1.35 Oswald,sans-serif;
+  font: 700 var(--ui-font-resource-size)/1.35 var(--ui-font-heading);
   letter-spacing: .03em;
   text-transform: uppercase;
   color: color-mix(in srgb,var(--tone,var(--violet)) 85%,white);
@@ -1272,7 +1272,7 @@ body:has(.drawer[open]) {
 .sheet .ego-options .check:last-child { color: var(--ui-danger); }
 
 .sheet .sheetbox > h3 {
-  font-size: clamp(18px, 1.5vw, 21px);
+  font-size: var(--ui-font-section-size);
   line-height: 1.25;
   gap: var(--ui-space-2);
 }
@@ -1648,6 +1648,6 @@ body:has(.drawer[open]) {
 .sheet .resources > .chambers > .call { margin-bottom: auto; }
 
 .sheet .breath-reminders { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
-.sheet :is(.breath-reminders > span,.neural-options .check) { font: 400 13px/1.4 var(--ui-font); min-height: 28px; padding: 4px 0; }
+.sheet :is(.breath-reminders > span,.neural-options .check) { font: 400 var(--ui-font-secondary-size)/1.4 var(--ui-font); min-height: 28px; padding: 4px 0; }
 .sheet .breath-reminders > span { display: flex; align-items: center; color: var(--ui-text); }
 @media (pointer: coarse) { .sheet :is(.breath-reminders > span,.neural-options .check) { min-height: 44px; } }
