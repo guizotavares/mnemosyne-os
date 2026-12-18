@@ -14,7 +14,6 @@ export const hasVehicle = (f: Record<string, Value>) =>
   !f.vehicleHidden &&
   [
     "vehicle",
-    "vehicleIcon",
     "vehicleType",
     "vehicleMods",
     "speed",
@@ -146,4 +145,10 @@ export function VehicleStatus(
       />
     </div>
   );
+}
+
+export function VehicleTypeIcon({type}: {type:string}) {
+  const t = type.toLowerCase();
+  const id = /moto/.test(t) ? 317 : /barco|embarca/.test(t) ? 1959 : /aero|helic|avião/.test(t) ? 1148 : /pesado|caminh|tanque/.test(t) ? 2180 : /auto|carro/.test(t) ? 660 : null;
+  return id === null ? null : <Icon value={"gi" + id}/>;
 }
