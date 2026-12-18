@@ -1178,7 +1178,7 @@ export function Sheet(
               <button
                 type="button"
                 className="remove"
-                onClick={() => {
+                onClick={async () => {
                   if (await confirmAction("Remover esta entrada da ficha?")) {
                     put(panel, null);
                     show("");
