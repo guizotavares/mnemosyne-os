@@ -1439,7 +1439,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
       const nav = document.querySelector(".mesa-nav");
       const rect = nav?.getBoundingClientRect();
       const bottom = rect && getComputedStyle(nav!).position === "fixed" && rect.top > el.getBoundingClientRect().top ? h - rect.top : 0;
-      el.style.height = Math.max(0,h - el.getBoundingClientRect().top - bottom - 8) + "px";
+      el.style.height = Math.max(240,h - Math.max(0,el.getBoundingClientRect().top) - bottom - 8) + "px";
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -1456,9 +1456,9 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
       {m.description && <button type="button" aria-expanded={infoOpen} onClick={()=>showInfo(v=>!v)}>Informações</button>}
     </div>
     {infoOpen && <div className="net-workspace-info"><SceneFact m={m} field="description"/></div>}
-    <Suspense fallback={<p>Abrindo mapa…</p>}>
+    <div className="net-workspace-canvas"><Suspense fallback={<p>Abrindo mapa…</p>}>
       <Network key={m.id} memory={roster.sheets.scope} moduleId={m.id} seq={scene.seq} graph={m as Graph} director={director} write={m.control ? write(m) : undefined}/>
-    </Suspense>
+    </Suspense></div>
     {m.states.trace && <div className="net-workspace-trace"><LiveState field="trace" state={m.states.trace} send={change(m,"trace")}/></div>}
   </div>;
 }
