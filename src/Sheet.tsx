@@ -65,7 +65,7 @@ function LongText(props: ComponentPropsWithoutRef<"textarea">) {
       if (lastWidth === width) return;
       lastWidth = width;
       if (!width) return;
-      el.style.height = "auto";
+      el.style.height = el.closest(".ally-editor-fields, .ally-editor-specialty") ? "0px" : "auto";
       el.style.height = el.scrollHeight + 4 + "px";
     }
     fit();
