@@ -1,3 +1,4 @@
+import { confirmAction } from "./confirmAction";
 import { usePending } from "./useAppLifecycle";
 import { EpisodeNotes } from "./EpisodeNotes";
 import { useLayerBack } from "./useLayerBack";
@@ -116,7 +117,7 @@ export function Session(
     if (
       busy ||
       (["end", "cancel"].includes(action) &&
-        !confirm(
+        !await confirmAction(
           action === "cancel"
             ? "Cancelar o teste? Os resultados permanecem registrados."
             : "Encerrar agora?",
