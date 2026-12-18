@@ -354,9 +354,9 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   padding: 6px 8px;
   border: 1px solid var(--net-line);
   border-radius: 5px;
-  background: #1d2633;
+  background: color-mix(in srgb, var(--net-panel) 65%, var(--net-bg));
 }
-.node-facts dt { color: #a9caff; font-size: .73rem; font-weight: 600; }
+.node-facts dt { color: var(--net-muted); font-size: .73rem; font-weight: 600; }
 .node-facts dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .node-facts .node-attack { background: #34202a; }
 .node-facts .node-attack dt { color: #ff9ca6; }
