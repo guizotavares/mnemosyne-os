@@ -654,3 +654,14 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 }
 .net-workspace-canvas > .net-map:not(.net-full) > .net-body { min-width: 0; }
 .net-map .net-list { box-sizing: border-box; }
+
+/* Compact, mutually exclusive node states. */
+.net-map .node-access.node-access-buttons { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+.net-map .net-detail .node-access-buttons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 52px; padding: 5px 2px; font-size: 11px; line-height: 1.2; background: var(--net-bg); color: var(--net-muted); border: 1px solid var(--net-line); }
+.net-map .node-access-buttons svg { width: 19px; height: 19px; flex: none; }
+.net-map .node-access-buttons > button[data-access=hacked] { --state: #65cdb5; }
+.net-map .node-access-buttons > button[data-access=available] { --state: #b49dfa; }
+.net-map .node-access-buttons > button[data-access=locked] { --state: #ef969e; }
+.net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); border-color: var(--state); background: color-mix(in srgb,var(--state) 15%,var(--net-bg)); font-weight: 700; opacity: 1; }
+.net-map .node-access-buttons > button:focus-visible { outline: 2px solid var(--net-accent); outline-offset: 2px; }
+.net-map .node-access-buttons > button:disabled:not([aria-pressed=true]) { opacity: .55; }
