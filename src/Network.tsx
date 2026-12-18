@@ -463,28 +463,6 @@ function Board(
     [expanded, expand] = useState(false),
     [inspecting, inspect] = useState(false);
   const [collapsed, collapse] = useState(false);
-  const viewport = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-    const resize = () => {
-      const height = window.visualViewport?.height ?? window.innerHeight;
-      const top = Math.max(0, el.getBoundingClientRect().top);
-      el.style.setProperty("--net-available", Math.max(180, height - top - 12) + "px");
-    };
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(document.body);
-    window.addEventListener("resize", resize);
-    window.addEventListener("scroll", resize, { passive: true });
-    window.visualViewport?.addEventListener("resize", resize);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", resize);
-      window.visualViewport?.removeEventListener("resize", resize);
-    };
-  }, [expanded]);
   useLayerBack(expanded, () => { inspect(false); expand(false); });
   const [category, template] = useState<Category>("node");
   const [guide, setGuide] = useState<{ x?: number; y?: number; px: number; py: number } | null>(null);
@@ -744,7 +722,6 @@ function Board(
   const selected = nodes.find((n) => n.id === source);
   return (
     <div
-      ref={viewport}
       className={"net-map " + (expanded ? "net-full" : "") + (inspecting ? " net-inspecting" : "")}
       onKeyDown={(event) => {
         // Os campos da rede ficam dentro do formulário de cena.
