@@ -126,7 +126,6 @@ export function LayoutGrip({ id, label, scope, order, move, hover }: {
 }
 
 export function LayoutToolbar({ apply, cancel, reset }: {
-  columns: Columns; setColumns: (value: Columns) => void;
   apply: () => void; cancel: () => void; reset: () => void;
 }) {
   return <div className="scene-layout-toolbar" role="group" aria-label="Organização da cena">
