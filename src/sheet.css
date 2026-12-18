@@ -254,18 +254,23 @@
   border-color: #fff;
   filter: brightness(1.25);
 }
-/* Vehicle armor uses the same meter interaction with a shield silhouette. */
-.meter.meter-shield .track button {
-  display: grid; place-items: center; background: transparent; border-color: transparent;
-  color: var(--muted); min-height: 34px;
-}
-.meter.meter-shield .track button svg { width: min(100%,30px); height: 30px; pointer-events: none; }
+/* Shared vehicle meters: compact shields and ascending tachometer segments. */
+.vehicle-status { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; container-type: inline-size; }
+.vehicle-status > .meter:only-child { grid-column: 1/-1; }
+.meter.meter-shield .track { justify-content: center; gap: 4px; flex-wrap: wrap; }
+.meter.meter-shield .track button { display: grid; place-items: center; flex: 0 1 40px; min-width: 24px; min-height: 40px; background: transparent; border-color: transparent; color: var(--muted); }
+.meter.meter-shield .track button svg { width: min(100%,36px); height: 36px; pointer-events: none; }
 .meter.meter-shield .shield-body { fill: #2a2538; }
 .meter.meter-shield .track button.lit { color: var(--tone); }
 .meter.meter-shield .track button.lit .shield-body { fill: color-mix(in srgb,var(--tone) 24%,#291f36); }
-.meter.meter-shield .track button:enabled:hover { border-color: transparent; color: var(--tone); }
-.meter.meter-shield .track button:focus-visible { outline: 2px solid var(--tone); outline-offset: -2px; }
-@media (pointer: coarse) { .meter.meter-shield .track button { min-height: 44px; } }
+.meter.meter-speed .track { align-items: end; gap: 3px; flex-wrap: nowrap; }
+.meter.meter-speed .track button { display: flex; align-items: end; flex: 1 1 0; min-width: 0; min-height: 40px; background: transparent; border: 0; }
+.meter.meter-speed .track button span { display: block; width: 100%; height: var(--speed-height); transform: skewX(-10deg); background: #302b3b; border: 1px solid #665977; }
+.meter.meter-speed .track button.lit span { background: color-mix(in srgb,var(--speed-color) 65%,#211e2b); border-color: var(--speed-color); }
+.meter:is(.meter-shield,.meter-speed) .track button:enabled:hover { border-color: transparent; filter: brightness(1.3); }
+.meter:is(.meter-shield,.meter-speed) .track button:focus-visible { outline: 2px solid var(--tone); outline-offset: -2px; }
+@media (max-width: 600px) { .vehicle-status { grid-template-columns: minmax(0,1fr); } }
+@media (pointer: coarse) { .meter:is(.meter-shield,.meter-speed) .track button { min-height: 44px; } }
 .stepper {
   display: inline-flex;
   align-items: center;
