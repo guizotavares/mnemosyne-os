@@ -318,7 +318,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 }
 .workspace .session-panel h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--ui-font-section-size);
   color: var(--ui-text);
 }
 .workspace .session-panel h3 {
@@ -527,7 +527,7 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
   padding-left: .6rem;
   border-left: 3px solid var(--violet);
   color: var(--ui-text);
-  font-size: 1rem;
+  font-size: var(--ui-font-module-size);
 }
 .command-library .action-grid button { text-align: left; }
 .command-library > small { color: var(--muted); }
