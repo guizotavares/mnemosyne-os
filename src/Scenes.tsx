@@ -1439,7 +1439,7 @@ function Projection(
                                 m={m}
                                 roster={roster}
                                 live={!!change}
-                                manage={link && <details className="chase-link-menu"><summary title="Gerenciar veículo" aria-label="Gerenciar veículo"><VehicleTypeIcon type="Automóvel"/></summary><div className="chase-link-panel"><Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} /></div></details>}
+                                manage={link && <details className="chase-link-menu"><summary title="Escolher veículo da equipe" aria-label="Escolher veículo da equipe"><UiIcon name="car-front"/></summary><div className="chase-link-panel"><Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} /></div></details>}
                                 send={m.states.speed?.edit
                                   ? change?.(m, k)
                                   : undefined}
