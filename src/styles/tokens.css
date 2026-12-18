@@ -23,9 +23,9 @@
   --ui-line-body: 1.5;
   --ui-line-heading: 1.25;
   --ui-surface-input: #171520;
-  --ui-radius-modal: 10px;
-  --ui-radius-control: 6px;
-  --ui-radius-card: 8px;
+  --ui-radius-modal: 0px;
+  --ui-radius-control: 0px;
+  --ui-radius-card: 0px;
   --ui-space-1: 4px;
   --ui-space-2: 8px;
   --ui-space-3: 12px;
