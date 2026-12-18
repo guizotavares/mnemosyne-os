@@ -16,7 +16,7 @@ export function paletteStyle(value?: string): CSSProperties {
   return { "--color": value, "--mnemosyne-accent": value } as CSSProperties;
 }
 
-export function ModulePalette({ value, defaultColor, onChange }: { value?: string; defaultColor: string; onChange: (color: string) => void }) {
+export function ModulePalette({ value, defaultColor, onChange, onReset }: { value?: string; defaultColor: string; onChange: (color: string) => void; onReset?: () => void }) {
   const current = /^#[0-9a-f]{6}$/i.test(value ?? "") ? value!.toLowerCase() : defaultColor.toLowerCase();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
@@ -72,7 +72,7 @@ export function ModulePalette({ value, defaultColor, onChange }: { value?: strin
       <label className="mn-palette-custom">Cor personalizada
         <input type="color" aria-label="Cor personalizada" value={current} onChange={e => onChange(e.target.value)} />
       </label>
-      <button type="button" onClick={() => { onChange(defaultColor); close(); }} className="mn-palette-reset">Restaurar padrão</button>
+      <button type="button" onClick={() => { if (onReset) onReset(); else onChange(defaultColor); close(); }} className="mn-palette-reset">Restaurar padrão</button>
     </div>, document.body)}
   </>;
 }
