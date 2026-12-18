@@ -22,8 +22,8 @@ import type { Member } from "./Team";
 import { Meter } from "./Resources";
 import "./scenes.css";
 import "./sceneLayout.css";
-import { LayoutGrip, LayoutToolbar, LayoutWidth } from "./SceneLayoutControls";
-import { moveBlock, moveBetweenRows, reconcileRows, cardSpan, familySpan, moveId, resolveLayout, updateGroup, type LayoutGroup, type SceneLayout } from "./sceneLayout";
+import { LayoutGrip, LayoutToolbar } from "./SceneLayoutControls";
+import { moveBlock, reconcileRows, resolveLayout, type LayoutGroup, type SceneLayout } from "./sceneLayout";
 import { Accordion } from "./ui/Accordion";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Select";
@@ -1214,8 +1214,7 @@ function Projection(
           </Button>}
         </div>
         {organizing && layout && <Button variant="ghost" onClick={() => adjust(current => { const id = "divider:" + crypto.randomUUID(); return { ...current, dividers: { ...current.dividers, [id]: "Nova seção" }, blockRows: [...(current.blockRows ?? []), [id]] }; })}>+ Divisor</Button>}
-        {organizing && layout && <LayoutToolbar columns={layout.columns}
-          setColumns={columns => adjust(current => ({ ...current, columns }))}
+        {organizing && layout && <LayoutToolbar
           apply={() => { onLayoutChange?.(layout); editLayout(undefined); }}
           cancel={() => editLayout(undefined)}
           reset={() => { onLayoutChange?.(undefined); editLayout(undefined); }} />}
@@ -1255,12 +1254,10 @@ function Projection(
           if (!items?.length) return null;
           const closed = !flat && folded.includes(kind);
           const family = layout ? layoutGroups.find(g => g.kind === kind) : undefined;
-          const span = layout && family ? familySpan(layout, family) : undefined;
+          
           const visibleIds = items.map(m => m.id);
           const blockIds = groups.flatMap(g => g.items.map(m => m.id));
           const blockRows = reconcileRows([...blockIds, ...Object.keys(layout?.dividers ?? {})], layout?.blockRows);
-          const rows = reconcileRows(visibleIds, layout?.groups[kind]?.rows);
-          const familyRows = reconcileRows(groups.map(g => g.kind), layout?.rows);
           const position = (rows: string[][], id: string) => {
             const index = rows.findIndex(row => row.includes(id));
             const row = rows[index];
@@ -1273,7 +1270,7 @@ function Projection(
               className={(flat ? "scene-flat-block " : "") + "module-section " + kind + "-section" + (split ? " scene-family" : "")}
               data-layout-family={flat ? undefined : family?.kind}
               data-layout-wide={!flat && family?.wide || undefined}
-              style={flat ? position(blockRows, items[0].id) : span ? { "--family-span": span, ...position(familyRows, kind) } as React.CSSProperties : undefined}
+              style={flat ? position(blockRows, items[0].id) : undefined}
             >
               {!flat && <h3>
                 <button
@@ -1289,18 +1286,11 @@ function Projection(
                   <UiIcon name="chevron" className="scene-fold-chevron" />
                 </button>
               </h3>}
-              {!flat && organizing && layout && family && <div className="scene-layout-family-controls">
-                <LayoutGrip id={kind} label={headings[kind]} scope="family"
-                  order={layout.order.filter(id => groups.some(g => g.kind === id))}
-                  move={(target, side) => adjust(current => ({ ...current, rows: moveBetweenRows(reconcileRows(groups.map(g => g.kind), current.rows), kind, target, side) }))} />
-                {!family.wide && <LayoutWidth label={"Largura de " + headings[kind]} max={layout.columns}
-                  value={span!} onChange={value => adjust(current => updateGroup(current, kind, { span: value }))} />}
-              </div>}
               {!closed && (
-                <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"} style={layout && family && !family.wide && !flat ? {gridTemplateColumns:"repeat(6,minmax(0,1fr))"} : undefined}>
+                <div className={kind === "hack" ? "quickhack-targets" : "scene-section-items"} >
                 {items.map((m) => (
                   <section
-                    style={{ ...moduleColor(m), ...(layout && family && !family.wide && !flat ? position(rows, m.id) : {}) } as React.CSSProperties}
+                    style={moduleColor(m)}
                     data-layout-card={family ? m.id : undefined}
                     className={"scene-card ui-scene-card " + m.kind +
                       (m.visible === false ? " secret" : "")}
@@ -1500,13 +1490,7 @@ function Projection(
                     {organizing && layout && family && (flat || items.length > 1) && <div className="scene-layout-card-controls">
                       <LayoutGrip id={m.id} label={m.name || titles[kind]} scope="card" order={flat ? blockRows.flat() : visibleIds}
                         hover={flat ? (target, side) => previewBlock(m.id, target, side) : undefined}
-                        move={(target, side) => adjust(current => flat ? moveBlock(current, m.id, target, side) : updateGroup(current, kind, {
-                          rows: moveBetweenRows(reconcileRows(visibleIds, current.groups[kind].rows), m.id, target, side),
-                        }))} />
-                      {!flat && !family.wide && <LayoutWidth label={"Largura de " + (m.name || titles[kind])} max={span!}
-                        value={cardSpan(layout, family, m.id)} onChange={value => adjust(current => updateGroup(current, kind, {
-                          widths: { ...current.groups[kind].widths, [m.id]: value },
-                        }))} />}
+                        move={(target, side) => adjust(current => moveBlock(current, m.id, target, side))} />
                     </div>}
                   </section>
                 ))}
