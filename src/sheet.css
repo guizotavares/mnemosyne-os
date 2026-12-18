@@ -1568,3 +1568,5 @@ body:has(.drawer[open]) {
 .inventory-cash .cash { color: var(--section); }
 .inventory-deck { --edge: #4c80ac; --section: #81c4ff; }
 .inventory-vehicle { --edge: #a66b3d; --section: #f5a66b; }
+
+.inventory-armor { --edge: #498b65; --section: #83d6a0; }
