@@ -11,6 +11,12 @@
   --ui-text-muted: #b5aabd;
   --ui-accent: #b49aef;
   --ui-accent-ink: #181622;
+  --ui-accent-hover: #c8b5f5;
+  --ui-danger-hover-bg: #3b2634;
+  --ui-selected-bg: #b49aef22;
+  --ui-scroll-thumb: #51465f;
+  --ui-scroll-thumb-hover: #78668e;
+  --ui-shadow-popover: 0 8px 24px #0008;
   --ui-success: #83c9a7;
   --ui-danger: #ef8d9e;
   --ui-warning: #eac66d;
@@ -41,6 +47,10 @@
   --ui-space-6: 24px;
   --ui-space-8: 32px;
   --ui-control-height: 36px;
+  --ui-command-size: var(--ui-control-height);
+  --ui-command-icon: 18px;
+  --ui-command-stroke: 1.8;
+  --ui-select-trigger-height: max(40px, var(--ui-control-height));
   --surface: var(--ui-surface);
   --line: var(--ui-border);
   --input: var(--ui-surface-input);
