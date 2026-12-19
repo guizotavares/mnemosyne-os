@@ -1,4 +1,4 @@
-import { Children, isValidElement, useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, useLayoutEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./select.css";
 
@@ -26,13 +26,26 @@ export function Select({ className = "", children, ...props }: ComponentPropsWit
     const rect = trigger.current.getBoundingClientRect();
     const below = window.innerHeight - rect.bottom - 8;
     const above = rect.top - 8;
-    const height = Math.min(280, Math.max(above, below), options.length * 36 + 8);
+    const height = Math.min(280, Math.max(above, below), 280);
     const width = Math.min(Math.max(rect.width, 180), window.innerWidth - 16);
     setPosition({ left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)), top: below >= height || below >= above ? rect.bottom + 4 : rect.top - height - 4, width, maxHeight: height });
     const index = options.findIndex(o => o.value === value && !o.disabled);
     setActive(index >= 0 ? index : options.findIndex(o => !o.disabled));
     setOpen(true);
   }
+  useLayoutEffect(() => {
+    if (!open || !menu.current || !trigger.current) return;
+    const rect = trigger.current.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const topEdge = viewport?.offsetTop ?? 0;
+    const bottomEdge = topEdge + (viewport?.height ?? window.innerHeight);
+    const below = Math.max(0, bottomEdge - rect.bottom - 12);
+    const above = Math.max(0, rect.top - topEdge - 12);
+    const natural = menu.current.scrollHeight + 3;
+    const height = Math.min(320, natural, Math.max(above, below));
+    const top = below >= height || below >= above ? rect.bottom + 4 : rect.top - height - 4;
+    setPosition(p => ({ ...p, top, maxHeight: height }));
+  }, [open]);
   function choose(index: number) {
     const option = options[index];
     if (!option || option.disabled) return;
