@@ -514,7 +514,7 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 }
 .module-dock button * { pointer-events: none; width: 20px; height: 20px; }
 .workspace .module-dock button:is(:hover,:focus-visible) {
-  background: #bd9aff18;
+  background: var(--ui-selected-bg);
   color: var(--violet);
   border-color: var(--violet);
 }
@@ -575,7 +575,7 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
   height: 28px;
   padding: 0;
   border: 0;
-  background: linear-gradient(to right,#bd9aff var(--volume),var(--ui-border) var(--volume)) center/100% 5px no-repeat;
+  background: linear-gradient(to right,var(--ui-accent) var(--volume),var(--ui-border) var(--volume)) center/100% 5px no-repeat;
   cursor: pointer;
 }
 .utility-drawer input[type=range]::-webkit-slider-thumb {
@@ -583,9 +583,9 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #d6bdff;
+  background: var(--ui-accent-hover);
 }
-.utility-drawer input[type=range]::-moz-range-thumb { background: #d6bdff; border: none; }
+.utility-drawer input[type=range]::-moz-range-thumb { background: var(--ui-accent-hover); border: none; }
 
 .model-library { color-scheme: dark; }
 .model-library input:not([type=checkbox]), .model-library select {
