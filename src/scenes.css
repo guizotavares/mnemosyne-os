@@ -897,7 +897,7 @@
   font: inherit;
   text-align: left;
 }
-.scene-fold-chevron { transition: transform var(--ui-duration-normal) ease; }
+.scene-fold-chevron { transition: transform var(--ui-duration-normal) var(--ui-ease-out); }
 .scene-fold[aria-expanded=true] .scene-fold-chevron { transform: rotate(90deg); }
 .module-identity {
   display: flex;
