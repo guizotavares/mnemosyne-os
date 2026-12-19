@@ -1088,7 +1088,7 @@ dialog.roller.expanded {
 .roller { border-color: var(--ui-border,#443b54); color: var(--ui-text,#eee9f6); font-family: var(--ui-font,inherit); }
 .roller .deck, .roller .feed { background: var(--ui-bg,var(--ui-surface-input)); }
 .roller .rollerbar { border-color: var(--ui-border,#443b54); }
-.roller .feed .entry { background: var(--ui-surface,var(--ui-surface)); border-color: var(--ui-border,#443b54); border-radius: var(--ui-radius-control,6px); }
+.roller .feed .entry { background: transparent; border-top: 0; border-right: 0; border-bottom: 1px solid var(--ui-border); border-radius: 0; }
 .roller .feed .entry > button:first-child { width: 100%; text-align: left; }
 .roller .feed .entry > button:first-child:hover { background: var(--ui-surface-raised,#211a2e); }
 .roller .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; margin-bottom: 12px; }
