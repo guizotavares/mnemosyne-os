@@ -1643,11 +1643,34 @@
 .scene-reference-preview.scene-reference-full { display: block; padding: 0; border: 0; background: transparent; }
 .scene-reference-full .scene-image { display: block; }
 .scene-reference-preview span { font-size: 12px; }
-.scene-reference-dialog { box-sizing: border-box; width: max-content; max-width: 94vw; max-height: 94dvh; padding: 12px; background: var(--ui-surface,var(--ui-surface)); color: var(--ui-text,#eee); border: 1px solid var(--ui-border,#625477); }
-.scene-reference-dialog::backdrop { background: #090713d9; }
-.scene-reference-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.scene-reference-dialog header button { min-width: 44px; min-height: 44px; font-size: 24px; }
-.scene-reference-dialog img { display: block; max-width: 100%; max-height: 76dvh; object-fit: contain; }
+/* Image viewer: intrinsic image size, isolated from drawer and app header rules. */
+dialog.scene-reference-dialog {
+  position: fixed; inset: 0; margin: auto;
+  box-sizing: border-box; width: max-content; height: fit-content;
+  min-width: 0; min-height: 0; max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px); padding: 8px;
+  overflow: hidden; background: var(--ui-surface);
+  color: var(--ui-text); border: 1px solid var(--ui-border);
+}
+dialog.scene-reference-dialog::backdrop { background: #090713ed; }
+dialog.scene-reference-dialog > header {
+  position: static; inset: auto; display: flex; flex-direction: row;
+  align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; height: auto; min-height: 0; margin: 0 0 8px;
+  padding: 0; background: transparent; border: 0; box-shadow: none;
+}
+dialog.scene-reference-dialog > header > button {
+  flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px;
+  padding: 0; font-size: 24px;
+}
+dialog.scene-reference-dialog > img {
+  display: block; width: auto; height: auto; margin: 0 auto;
+  max-width: 100%; max-height: calc(100dvh - 96px); object-fit: contain;
+}
+@media (max-width: 760px) {
+  dialog.scene-reference-dialog { width: fit-content; height: fit-content; }
+  dialog.scene-reference-dialog > header { justify-content: space-between; }
+}
 
 /* A family owns one heading; its cards share a responsive grid. */
 .scene-grid-compact > .scene-family { min-width: 0; gap: 8px; }
@@ -1689,9 +1712,3 @@
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Bloqueado"] { --hack-tone: #a4a8b3; background: color-mix(in srgb,#a4a8b3 8%,var(--ui-surface)); box-shadow: inset 0 0 0 1px #777b86; }
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Protegido"] { --hack-tone: #a5c4ff; box-shadow: inset 0 0 0 2px #a5c4ff80; }
 .scene-grid .quickhack-targets .scene-card.hack:is([data-hack-status="Hackeado"],[data-hack-status="Interferido"],[data-hack-status="Sabotado"],[data-hack-status="Bloqueado"],[data-hack-status="Protegido"]) .module-name :is(.emblem,.hack-icon) { color: var(--hack-tone); }
-
-/* Reference image viewer is independent of the application header. */
-.scene-reference-dialog { margin: auto; overflow: hidden; padding: 8px; }
-.scene-reference-dialog > header { position: static; inset: auto; width: auto; padding: 0 0 8px; background: transparent; border: 0; }
-.scene-reference-dialog > header > button { flex: none; }
-@media (max-width: 760px) { .scene-reference-dialog { width: 94vw; max-width: 94vw; height: auto; max-height: 90dvh; } .scene-reference-dialog img { width: 100%; max-height: 76dvh; } }
