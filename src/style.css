@@ -622,7 +622,7 @@ main:has(.gate) {
 .gate,
 .workspace .panel {
   border-radius: 1px;
-  background: linear-gradient(135deg,color-mix(in srgb,var(--ui-accent) 16%,var(--ui-surface)),var(--ui-surface) 65%);
+  background: var(--ui-surface);
   border-top: 2px solid var(--violet);
   box-shadow: 0 20px 50px #05040b4d;
 }
