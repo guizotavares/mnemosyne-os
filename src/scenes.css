@@ -1669,3 +1669,9 @@
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Bloqueado"] { --hack-tone: #a4a8b3; background: color-mix(in srgb,#a4a8b3 8%,var(--ui-surface)); box-shadow: inset 0 0 0 1px #777b86; }
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Protegido"] { --hack-tone: #a5c4ff; box-shadow: inset 0 0 0 2px #a5c4ff80; }
 .scene-grid .quickhack-targets .scene-card.hack:is([data-hack-status="Hackeado"],[data-hack-status="Interferido"],[data-hack-status="Sabotado"],[data-hack-status="Bloqueado"],[data-hack-status="Protegido"]) .module-name :is(.emblem,.hack-icon) { color: var(--hack-tone); }
+
+/* Reference image viewer is independent of the application header. */
+.scene-reference-dialog { margin: auto; overflow: hidden; padding: 8px; }
+.scene-reference-dialog > header { position: static; inset: auto; width: auto; padding: 0 0 8px; background: transparent; border: 0; }
+.scene-reference-dialog > header > button { flex: none; }
+@media (max-width: 760px) { .scene-reference-dialog { width: 94vw; max-width: 94vw; height: auto; max-height: 90dvh; } .scene-reference-dialog img { width: 100%; max-height: 76dvh; } }
