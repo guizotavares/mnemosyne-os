@@ -9,7 +9,7 @@
   --surface: var(--ui-surface);
   --line: var(--ui-border);
   --violet: var(--ui-accent);
-  --cyan: #57daca;
+  --cyan: #40dfff;
 }
 * {
   box-sizing: border-box;
@@ -282,9 +282,7 @@ form p {
   --red: #ff4265;
   --yellow: #fbd044;
   --positive: #72d6a3;
-  --input: #242031;
-  --muted: #c7bfd5;
-  --rail: 206px;
+    --rail: 206px;
   --bar: 62px;
   --gutter: clamp(14px,2vw,36px);
 }
@@ -346,14 +344,14 @@ body:has(.workspace) .brand,
 body:has(.workspace) .brand {
   top: 0;
   height: 120px;
-  border-top: 4px solid var(--red);
+  border-top: 4px solid var(--ui-accent);
   padding: 18px;
   display: grid;
   grid-template-columns: 30px 1fr;
   gap: 0 10px;
 }
 body:has(.workspace) .brand svg {
-  color: var(--red);
+  color: var(--ui-accent);
   grid-row: 1/3;
   width: 28px;
 }
@@ -398,9 +396,9 @@ body:has(.workspace) .brand span {
 }
 .mesa-nav button:hover,
 .mesa-nav [aria-pressed=true] {
-  background: #2c233d;
-  border-color: #69557e;
-  color: var(--violet);
+  background: var(--ui-selected-bg);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
 }
 .mesa-nav [aria-pressed=true] {
   box-shadow: inset 2px 0 var(--violet);
@@ -516,8 +514,8 @@ html {
 }
 .workspace label:has(>input[type=checkbox]:checked) {
   border-color: #886ab4;
-  background: #322643;
-  color: #eee2ff;
+  background: var(--ui-selected-bg);
+  color: var(--ui-text);
 }
 .workspace label:has(>input[type=checkbox]):hover {
   border-color: var(--violet);
@@ -624,7 +622,7 @@ main:has(.gate) {
 .gate,
 .workspace .panel {
   border-radius: 1px;
-  background: linear-gradient(135deg,#211c31,#181622 46%);
+  background: linear-gradient(135deg,color-mix(in srgb,var(--ui-accent) 16%,var(--ui-surface)),var(--ui-surface) 65%);
   border-top: 2px solid var(--violet);
   box-shadow: 0 20px 50px #05040b4d;
 }
