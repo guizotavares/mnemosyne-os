@@ -261,8 +261,8 @@
 .teammate .summary-grid .reading {
   display: flex; flex-direction: column; align-items: flex-start;
   gap: 5px; padding: 10px; min-width: 0;
-  background: var(--ui-surface-raised);
-  border: 1px solid var(--ui-border);
+  background: transparent;
+  border: 0;
   border-radius: var(--ui-radius-control);
 }
 .teammate .summary-grid .reading > span { color: var(--ui-text-muted); font-size: 12px; line-height: 1.35; }
@@ -282,10 +282,10 @@
 .teammate .readings { flex: 0 0 auto; }
 .teammate .teamhead { flex: 0 0 auto; }
 .teammate .condition-row .team-condition {
-  background: transparent;
-  border: 0;
+  background: color-mix(in srgb,var(--red) 8%,var(--ui-surface));
+  border: 1px solid color-mix(in srgb,var(--red) 40%,var(--ui-border));
   border-radius: var(--ui-radius-control);
-  color: var(--ui-text-muted); padding: 4px 8px 4px 0;
+  color: var(--ui-text-muted); padding: 5px 8px;
 }
 .teammate .condition-row .team-condition b { color: var(--red); }
 .teammate .ammo { border-top-color: var(--ui-border); }
