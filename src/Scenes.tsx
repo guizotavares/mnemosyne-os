@@ -247,7 +247,7 @@ async function rpc<T>(fn: string, params: Record<string, unknown> = {}) {
         : error.code === "42501"
         ? "Seu acesso mudou. Confira a mesa."
         : error.code === "22023"
-        ? "Confira os nomes, valores e limites da cena."
+        ? (error.message || "Dados da cena inválidos.")
         : !error.code || error.message.includes("fetch")
         ? "Sem resposta do servidor. Confira a conexão e tente novamente."
         : "O servidor recusou a operação de cena (" + error.code + ").",
@@ -598,6 +598,7 @@ function Configure(
     roster,
     menu,
     liveAdd = false,
+    editing = false,
     expanded = true,
     toggle,
   }: {
@@ -606,6 +607,7 @@ function Configure(
     roster: Roster;
     menu?: React.ReactNode;
     liveAdd?: boolean;
+    editing?: boolean;
     m: Module;
     people: Member[];
     patch: (p: Partial<Module>) => void;
@@ -666,9 +668,9 @@ function Configure(
         id={"edit-" + m.id}
         hidden={!expanded}
       >
-        {(m.kind === "companion" || m.kind === "chase") && (
-          <Links m={m} roster={roster} patch={patch} />
-        )}
+        {(m.kind === "companion" || m.kind === "chase") && (editing ? (
+          <small>{m.kind === "chase" ? "Para alterar o vínculo do veículo, use o seletor de veículo no cartão da perseguição ativa." : "O vínculo do companheiro não pode ser alterado neste editor."}</small>
+        ) : <Links m={m} roster={roster} patch={patch} />)}
         <div className="module-identity">
           {m.kind !== "companion" && (
             <Text
@@ -1461,7 +1463,7 @@ function Projection(
                     {m.kind === "enemy" && m.ability && (
                       <div className="enemy-special">
                         <h4><UiIcon name="activity" /> Ações especiais {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
-                        <p>{m.ability}</p>
+                        <RichTextView value={m.ability} />
                       </div>
                     )}
                     {organizing && <div className="scene-layout-card-controls">
@@ -1573,7 +1575,7 @@ function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, e
     <Panel title={(editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
       <form className="scene-form" onSubmit={e => { e.preventDefault(); submit(); }}>
         <fieldset disabled={busy}>
-          <Configure liveAdd m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
+          <Configure liveAdd editing={editing} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
           {error && <p role="alert">{error}</p>}
           <button type="submit" className="accent">{editing ? "Salvar alterações" : "Adicionar à cena"}</button>
         </fieldset>
@@ -1735,7 +1737,7 @@ export default function Scenes(
         timer = setTimeout(() => save(snapshot), 5000);
         return;
       }
-      if (document.querySelector(".composer :invalid")) return;
+      if (document.querySelector(".composer :invalid") || snapshot.modules.some(m => m.kind === "image" && !m.image)) return;
       if (writing.current) {
         timer = setTimeout(() => save(snapshot), 500);
         return;
@@ -2108,6 +2110,7 @@ export default function Scenes(
         tell("Cena publicada.");
         return;
       }
+      if (draft.modules.some(m => m.kind === "image" && !m.image)) throw Error("Selecione e aplique a imagem de cada módulo de imagem antes de salvar a cena.");
       let d = draft;
       if (operation === "copy") {
         d = {
@@ -2240,6 +2243,7 @@ export default function Scenes(
   }
   async function addLive() {
     if (!scene || busy || !addition) return;
+    if (addition.kind === "image" && !addition.image) { fail("Selecione e aplique a imagem antes de adicionar o módulo."); return; }
     if (!scene.source || scene.source !== additionSource.current) {
       fail("A cena mudou em outra janela. Cancele e confira a cena ativa.");
       return;
@@ -2388,14 +2392,12 @@ export default function Scenes(
                         return;
                       }
                       const next = create(
-                        choice === "group"
-                          ? "enemy"
-                          : choice === "countdown"
+                        choice === "countdown"
                           ? "counter"
                           : choice as Kind,
                       );
-                      if (choice === "group") next.name = "Grupo de inimigos";
                       if (choice === "countdown") {
+                        next.name = "Contagem regressiva";
                         next.down = true;
                         next.initial.count = next.capacity;
                       }
@@ -2405,7 +2407,6 @@ export default function Scenes(
                     <option value="" disabled>+ Improvisar</option>
                     {sections.filter((k) => !["npc", "companion"].includes(k))
                       .map((k) => <option key={k} value={k}>{titles[k]}</option>)}
-                    <option value="group">Grupo de inimigos</option>
                     <option value="countdown">Contagem regressiva</option>
                     <option value="model">Biblioteca de modelos</option>
                   </Select>
