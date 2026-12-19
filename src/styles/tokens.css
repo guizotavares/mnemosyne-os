@@ -11,9 +11,9 @@
   --ui-text-muted: #b2b9ce;
   --ui-accent: #b49aef;
   --ui-accent-ink: #181622;
-  --ui-accent-hover: #d0afff;
+  --ui-accent-hover: #d39bff;
   --ui-danger-hover-bg: #402332;
-  --ui-selected-bg: #2c233d;
+  --ui-selected-bg: #352447;
   --ui-module-tint: 9%;
   --ui-scroll-thumb: #505871;
   --ui-scroll-thumb-hover: #858da8;
@@ -39,7 +39,7 @@
   --scene-text: #8582ff;
   --scene-image: #ff5bd1;
   --scene-net: var(--ui-accent);
-  --ui-focus: #d1b0ff;
+  --ui-focus: #d5a2ff;
   --ui-font: "Barlow", system-ui, sans-serif;
   --ui-font-heading: "Chakra Petch", "Barlow", system-ui, sans-serif;
   --ui-font-body-size: 1rem;
