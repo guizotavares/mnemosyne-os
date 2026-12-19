@@ -1136,8 +1136,8 @@ body:has(.drawer[open]) {
 .ally-score {
   margin: 0;
   padding: var(--ui-space-2);
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
+  background: transparent;
+  border: 0;
   min-width: 0;
 }
 .ally-score strong {
