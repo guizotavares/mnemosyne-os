@@ -350,13 +350,13 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .node-facts > div {
   min-width: 0;
   padding: 6px 8px;
-  border: 1px solid var(--net-line);
+  border: 0;
   border-radius: var(--ui-radius-control);
-  background: color-mix(in srgb, var(--net-panel) 65%, var(--net-bg));
+  background: transparent;
 }
 .node-facts dt { color: var(--net-muted); font-size: .73rem; font-weight: 600; }
 .node-facts dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
-.node-facts .node-attack { background: #34202a; }
+.node-facts .node-attack { background: transparent; }
 .node-facts .node-attack dt { color: #ff9ca6; }
 .station .node-facts dt { font-size: 10px; }
 .station .node-facts dd { font-size: 12px; }
