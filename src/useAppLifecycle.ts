@@ -13,11 +13,17 @@ export function useAppLifecycle() {
       clearTimeout(timer);
       if (document.hidden || !navigator.onLine) return;
       const v = ++generation;
-      timer = window.setTimeout(async () => {
-        if (await resumeAuthentication() && live && v === generation && !document.hidden) {
+      const recover = async (delay: number) => {
+        if (!live || v !== generation || document.hidden || !navigator.onLine) return;
+        const ready = await resumeAuthentication();
+        if (!live || v !== generation || document.hidden || !navigator.onLine) return;
+        if (ready) {
           window.dispatchEvent(new Event("mn-sync"));
+        } else {
+          timer = window.setTimeout(() => void recover(Math.min(delay * 2, 15000)), delay);
         }
-      }, 100);
+      };
+      timer = window.setTimeout(() => void recover(1000), 100);
     }
     const signals = ["pageshow", "online", "focus"];
     signals.forEach((k) => window.addEventListener(k, resume));
