@@ -6,35 +6,35 @@ colors:
   surface: "#181b28"
   raised: "#24283a"
   input: "#131622"
-  border: "#41465c"
-  control-border: "#8089a3"
+  border: "#505775"
+  control-border: "#939dbb"
   text: "#edf0fa"
   muted: "#b2b9ce"
-  primary: "#b78aff"
+  primary: "#bf8cff"
   primary-ink: "#181622"
-  primary-hover: "#d0afff"
-  success: "#82d3a3"
-  danger: "#ff8295"
-  warning: "#e6c16f"
-  info: "#79cee6"
-  focus: "#d1b0ff"
-  selected: "#30283f"
+  primary-hover: "#d8b5ff"
+  success: "#50e879"
+  danger: "#ff6481"
+  warning: "#ffc247"
+  info: "#40dfff"
+  focus: "#ddbaff"
+  selected: "#30243f"
   danger-hover: "#402332"
-  game-breath: "#f36b83"
-  game-adrenaline: "#efc45f"
-  game-evolution: "#70ccdf"
-  game-positive: "#72d6a3"
-  game-neural: "#b78aff"
-  scene-enemy: "#f18a9d"
-  scene-hack: "#79cee6"
-  scene-chase: "#8faef0"
-  scene-npc: "#ddb88d"
-  scene-companion: "#82d3a3"
-  scene-counter: "#75d5b1"
-  scene-objective: "#e6c16f"
-  scene-text: "#9bbcf0"
-  scene-image: "#c4adea"
-  scene-net: "#b78aff"
+  game-breath: "#ff6885"
+  game-adrenaline: "#ffd052"
+  game-evolution: "#40dfff"
+  game-positive: "#43f0bc"
+  game-neural: "#bf8cff"
+  scene-enemy: "#ff6481"
+  scene-hack: "#40dfff"
+  scene-chase: "#75aaff"
+  scene-npc: "#ffae70"
+  scene-companion: "#50e879"
+  scene-counter: "#43f0bc"
+  scene-objective: "#ffc247"
+  scene-text: "#80baff"
+  scene-image: "#cf91ff"
+  scene-net: "#bf8cff"
 typography:
   display:
     fontFamily: "Chakra Petch, Barlow, system-ui, sans-serif"
@@ -108,9 +108,9 @@ Fonte de verdade executável: `src/styles/tokens.css` e `src/styles/components.c
 
 ## Colors
 
-O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. São tons moderados; a cor de ação/seleção permanece violeta. Títulos, superfícies, metadados e recursos inativos ficam neutros. O ciano de Netrunning marca seus comandos e a seleção de redes, não altera as cores de nós e conexões. Bordas de controles são mais contrastantes que divisórias estruturais.
+O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. São tons vivos e contrastantes; a cor de ação/seleção permanece violeta. Títulos, superfícies, metadados e recursos inativos ficam neutros. O ciano de Netrunning marca seus comandos e a seleção de redes, não altera as cores de nós e conexões. Bordas de controles são mais contrastantes que divisórias estruturais.
 
-**The Mechanical Color Rule.** Os recursos mantêm suas famílias cromáticas: vermelho para fôlego e balas letais, âmbar para adrenalina, violeta para instabilidade/protagonismo e ciano para evoluções. Usar a cor nos valores, segmentos preenchidos, marcos e ícones mecânicos, não em toda a superfície. As categorias de cenas têm tokens próprios. A cor personalizada armazenada permanece intacta nos acentos e na paleta; texto e indicadores que precisam de contraste misturam 40% da cor com 60% do texto claro. Tintura de módulo de 16%; contornos e ícones decorativos usam a cor escolhida sem mistura. Dados do rolador, estados do mapa, retratos e arte não seguem automaticamente a paleta de interface.
+**The Mechanical Color Rule.** Os recursos mantêm suas famílias cromáticas: vermelho para fôlego e balas letais, âmbar para adrenalina, violeta para instabilidade/protagonismo e ciano para evoluções. Usar a cor nos valores, segmentos preenchidos, marcos, ícones e bordas superiores mecânicas, não em toda a superfície. As categorias de cenas têm tokens próprios. A cor personalizada armazenada permanece intacta nos acentos e na paleta; texto e indicadores que precisam de contraste misturam 40% da cor com 60% do texto claro. Tintura de módulo de 16%; contornos e ícones decorativos usam a cor escolhida sem mistura. Dados do rolador, estados do mapa, retratos e arte não seguem automaticamente a paleta de interface.
 
 Os tokens de texto e estado são testados contra as quatro superfícies de leitura e contra a seleção. Os pares de texto usam mínimo de 4,5:1 e bordas/foco, 3:1. Isso é uma verificação da paleta, não de toda a interface renderizada. A aplicação é escura por intenção; não há tema claro.
 

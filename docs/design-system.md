@@ -12,7 +12,7 @@ Configurações (inclusive seu portal), Cenas e Ficha são consumidores do siste
 ## Coloração operacional
 
 - Superfícies neutras grafite; violeta para ação, seleção e foco. Semântica de interface, categorias de cena e recursos de jogo são papéis independentes.
-- Valores e segmentos ativos retêm a cor mecânica; títulos dos recursos e trilhas vazias são neutros. A paleta personalizável não é regravada; textos sobre cores livres usam mistura de contraste, enquanto bordas e amostras conservam a cor escolhida.
+- Valores, segmentos ativos e bordas superiores retêm a cor mecânica; títulos dos recursos e trilhas vazias são neutros. A paleta personalizável não é regravada; textos sobre cores livres usam mistura de contraste, enquanto bordas e amostras conservam a cor escolhida.
 - `tests/theme.test.ts` verifica os pares de contraste da paleta (inclusive seleção, foco e o pior caso de cor personalizada), e a presença dos indicadores das abas NET. Não substitui a inspeção visual em navegador.
 
 ## Verificação

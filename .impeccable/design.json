@@ -90,7 +90,7 @@
     "rules": [
       {
         "name": "The Mechanical Color Rule",
-        "body": "Os recursos mantêm suas famílias cromáticas: vermelho para fôlego e balas letais, âmbar para adrenalina, violeta para instabilidade/protagonismo e ciano para evoluções. Usar a cor nos valores, segmentos preenchidos, marcos e ícones mecânicos, não em toda a superfície. As categorias de cenas têm tokens próprios. A cor personalizada armazenada permanece intacta nos acentos e na paleta; texto e indicadores que precisam de contraste misturam 40% da cor com 60% do texto claro. Tintura de módulo de 16%; contornos e ícones decorativos usam a cor escolhida sem mistura. Dados do rolador, estados do mapa, retratos e arte não seguem automaticamente a paleta de interface.",
+        "body": "Os recursos mantêm suas famílias cromáticas: vermelho para fôlego e balas letais, âmbar para adrenalina, violeta para instabilidade/protagonismo e ciano para evoluções. Usar a cor nos valores, segmentos preenchidos, marcos, ícones e bordas superiores mecânicas, não em toda a superfície. As categorias de cenas têm tokens próprios. A cor personalizada armazenada permanece intacta nos acentos e na paleta; texto e indicadores que precisam de contraste misturam 40% da cor com 60% do texto claro. Tintura de módulo de 16%; contornos e ícones decorativos usam a cor escolhida sem mistura. Dados do rolador, estados do mapa, retratos e arte não seguem automaticamente a paleta de interface.",
         "section": "colors"
       }
     ],

@@ -1282,7 +1282,7 @@ body:has(.drawer[open]) {
 .sheet .resources > .meter,
 .sheet .resources > .ego {
   border: 1px solid var(--ui-border);
-  border-top: 1px solid color-mix(in srgb, var(--tone, var(--ui-accent)) 40%, var(--ui-border));
+  border-top: 2px solid var(--tone, var(--ui-accent));
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface);
   padding: var(--ui-space-3);
@@ -1609,7 +1609,7 @@ body:has(.drawer[open]) {
 @media (pointer: coarse) { .sheet .neural-options .check { min-height: 44px; } }
 
 /* Conditions and lethal bullets share the final resource row. */
-.sheet .resources > .resource-conditions { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 1px solid color-mix(in srgb,var(--red) 40%,var(--ui-border)); background: var(--ui-surface); clip-path: none; }
+.sheet .resources > .resource-conditions { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 2px solid var(--red); background: var(--ui-surface); clip-path: none; }
 .sheet .resource-conditions::before, .sheet .resource-conditions::after { display: none; }
 .sheet .resource-conditions .condition-heading { flex-wrap: wrap; flex: none; }
 .sheet .resource-conditions .condition-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 148px),1fr)); align-items: stretch; gap: 6px; }
