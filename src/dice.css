@@ -13,12 +13,12 @@
   border-radius: 50%;
   background: radial-gradient(circle at 30% 25%,#584787,#231b38 72%);
   box-shadow: 0 12px 36px #0005,inset 0 0 0 7px #ffffff0b;
-  color: #e2d4ff;
+  color: var(--ui-text);
 }
 .coin-widget.tails {
-  border-color: #64dcc2;
+  border-color: var(--positive);
   background: radial-gradient(circle at 30% 25%,#355651,#101f24 72%);
-  color: #b6f5e8;
+  color: var(--positive);
 }
 .roller .coin-widget > svg {
   display: block;
@@ -110,7 +110,7 @@ button.ticker {
 }
 dialog.roller,
 dialog.theater {
-  color: #eae7f0;
+  color: var(--ui-text);
   background: var(--ui-bg);
   border: 1px solid #514360;
   border-radius: var(--ui-radius-control);
@@ -209,9 +209,9 @@ body:has(dialog[open]) {
   width: 23px;
 }
 .bet[aria-pressed=true] {
-  color: #ff7485;
+  color: var(--ui-danger);
   background: #421925;
-  border-color: #ff4057;
+  border-color: var(--ui-danger);
 }
 .controls .throw {
   min-width: 100px;
@@ -264,12 +264,12 @@ body:has(dialog[open]) {
   width: 65%;
 }
 .die.matched {
-  color: #ded0ff;
+  color: var(--ui-text);
   background: linear-gradient(145deg,#594381,#291e46);
-  border-color: #b99bff;
+  border-color: var(--ui-accent);
 }
 .die.skull {
-  color: #ff687c;
+  color: var(--ui-danger);
 }
 .die.lost {
   opacity: .65;
@@ -280,7 +280,7 @@ body:has(dialog[open]) {
   width: 100%;
   height: 3px;
   transform: rotate(-45deg);
-  background: #ff4057;
+  background: var(--ui-danger);
 }
 .die-number {
   position: absolute;
@@ -336,7 +336,7 @@ body:has(dialog[open]) {
 }
 .entry small {
   display: block;
-  color: #bcb5c7;
+  color: var(--ui-text-muted);
   font-weight: 400;
 }
 .feed textarea {
@@ -484,7 +484,7 @@ dialog.theater {
     overflow: hidden;
   }
   .casting.allin {
-    border-color: #ff4057;
+    border-color: var(--ui-danger);
     box-shadow: 0 0 24px #ff405722 inset;
   }
   .outcome.reveal .die {
@@ -636,7 +636,7 @@ body:has(.roller[open]) .rollnotices {
   min-height: 24px;
 }
 .record-faces .lost {
-  color: #ff798a;
+  color: var(--ui-danger);
   text-decoration: line-through;
 }
 dialog.theater.floating button {
@@ -691,7 +691,7 @@ dialog.roller.expanded {
 }
 .dice-line span {
   min-width: 96px;
-  color: #d9d3e8;
+  color: var(--ui-text);
 }
 .dice-line i {
   font: 700 14px/22px "IBM Plex Mono", monospace;
@@ -713,7 +713,7 @@ dialog.roller.expanded {
   background: #196a60;
 }
 .win span {
-  color: #62e2cb;
+  color: var(--positive);
 }
 .miss i {
   background: #48455a;
@@ -722,7 +722,7 @@ dialog.roller.expanded {
   background: #913347;
 }
 .forfeit span {
-  color: #ff8294;
+  color: var(--ui-danger);
 }
 .entry .record-steps button {
   padding: 7px 10px;
@@ -871,34 +871,34 @@ dialog.roller.expanded {
 .entry .record-steps .act-reroll {
   background: #163632;
   border: 1px solid #439788;
-  color: #8af0d9;
+  color: var(--positive);
 }
 .actions .act-free,
 .entry .record-steps .act-free {
   background: #31244d;
   border: 1px solid #9370d5;
-  color: #dfcaff;
+  color: var(--ui-text);
 }
 .actions .act-allin {
-  border-color: #ff6688;
+  border-color: var(--ui-danger);
 }
 .actions button:hover:not(:disabled) {
   filter: brightness(1.23);
 }
 .result-group[data-level="2"] {
-  --prize: #c2a1ff;
+  --prize: var(--ui-accent);
 }
 .result-group[data-level="3"] {
-  --prize: #60e5ce;
+  --prize: var(--positive);
 }
 .result-group[data-level="4"] {
-  --prize: #75baff;
+  --prize: var(--scene-chase);
 }
 .result-group[data-level="5"] {
-  --prize: #ff90c6;
+  --prize: var(--scene-image);
 }
 .result-group[data-level="6"] {
-  --prize: #ffcf62;
+  --prize: var(--yellow);
 }
 .result-group[data-level] small {
   color: var(--prize);
@@ -912,7 +912,7 @@ dialog.roller.expanded {
   border-color: color-mix(in srgb,var(--prize) 66%,var(--ui-surface-input));
 }
 .die.skull .die-number {
-  color: #ff91a6;
+  color: var(--ui-danger);
 }
 .casting .die.matched {
   overflow: visible;
