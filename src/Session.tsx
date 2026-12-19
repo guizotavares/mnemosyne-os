@@ -1,6 +1,7 @@
 import { confirmAction } from "./confirmAction";
 import { usePending } from "./useAppLifecycle";
 import { EpisodeNotes } from "./EpisodeNotes";
+import { useLayerBack } from "./useLayerBack";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "../supabase/functions/mesa/dice.ts";
 import { db } from "./api";
@@ -32,7 +33,7 @@ type Episode = {
 };
 type Snapshot = { tests: Test[]; episodes: Episode[]; recent: string[] };
 const date = (s: string) => new Date(s).toLocaleString("pt-BR");
-export function Hub(
+export function Session(
   { director, own, sheets, people }: {
     director: boolean;
     own: string | null;
@@ -45,13 +46,14 @@ export function Hub(
     recent: [],
     episodes: [],
   });
-  const [archive, history] = useState(false),
+  const [open, toggle] = useState(false),
+    [archive, history] = useState(false),
     [error, fail] = useState(""),
-    [ready, setReady] = useState(false),
     [busy, lock] = useState(false);
   const [form, set] = useState(""),
     [request, renew] = useState(crypto.randomUUID());
   usePending(sheets, "Teste ou episódio em edição", !!form || busy);
+  useLayerBack(open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const pending = tests.filter((t) => !t.ended);
   const members = people.filter((p) => p.status !== "archived");
@@ -66,11 +68,9 @@ export function Hub(
       });
       if (!mounted || n !== gen.current) return;
       if (error) {
-        setReady(false);
         fail("Painel sem sincronização.");
         return;
       }
-      setReady(true);
       fail((old) => old === "Painel sem sincronização." ? "" : old);
       update(data);
       window.dispatchEvent(
@@ -100,6 +100,15 @@ export function Hub(
     };
   }, [archive]);
 
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        toggle(false);
+      }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
   async function act(
     action: string,
     id: string,
@@ -163,23 +172,34 @@ export function Hub(
     );
   }
   return (
-    <section className="hub-page session-panel" aria-label="Hub da sessão">
-      <div className="hub-heading">
-        <div>
-          <span className="rule" />
-          <p className="hub-kicker">CENTRAL DE OPERAÇÕES</p>
-          <h1>Hub</h1>
-          <p className="hub-description">Acompanhe a sessão, os testes coletivos e os episódios em um só lugar.</p>
+    <>
+      <button
+        type="button"
+        aria-live="polite"
+        className={"session-open" + (pending.length ? " active" : "")}
+        aria-expanded={open}
+        aria-controls="session-panel"
+        title="Testes coletivos e episódios"
+        onClick={() => toggle(!open)}
+      >
+        {pending.length
+          ? "Teste · " + pending.length
+          : active
+          ? "Ep. " + active.number
+          : "Sessão"}
+      </button>
+      <aside
+        hidden={!open}
+        className="session-panel"
+        id="session-panel"
+        aria-label="Testes coletivos e episódios"
+      >
+        <div className="sc-row">
+          <h2>Sessão</h2>
+          <button type="button" onClick={() => toggle(false)}>Recolher</button>
         </div>
-        <div className={"hub-live" + (error ? " is-error" : "")}><span aria-hidden="true" /> {error || (ready ? "Sessão sincronizada" : "Conectando...")}</div>
-      </div>
-      <div className="hub-overview" aria-label="Resumo da sessão">
-        <article><small>TESTES ATIVOS</small><strong>{pending.length}</strong><span>{pending.length === 1 ? "teste em andamento" : "testes em andamento"}</span></article>
-        <article><small>EPISÓDIO ATUAL</small><strong>{active ? String(active.number).padStart(2, "0") : "—"}</strong><span>{active ? active.name || "Em andamento" : "Nenhum episódio ativo"}</span></article>
-        <article><small>PARTICIPANTES</small><strong>{members.length}</strong><span>{recent.length} com sinal recente</span></article>
-      </div>
         {director && (
-          <nav className="session-tabs hub-tabs" aria-label="Área da sessão">
+          <nav className="session-tabs" aria-label="Área da sessão">
             <button
               type="button"
               aria-pressed={!archive}
@@ -197,7 +217,7 @@ export function Hub(
           </nav>
         )}
         {director && !form && !archive && (
-          <div className="action-grid hub-actions">
+          <div className="action-grid">
             <button
               type="button"
               className="accent"
@@ -220,17 +240,18 @@ export function Hub(
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const description = String(f.get("description") ?? "").trim();
-              void act(
-                form,
-                request,
-                form === "test"
-                  ? { description }
-                  : {
-                    name: f.get("name"),
-                    number: f.get("number"),
-                    people: f.getAll("person"),
-                  },
-              );
+              const short = description.length <= 160 &&
+                !description.includes("\n");
+              void act(form, request, {
+                name: form === "episode"
+                  ? f.get("name")
+                  : short
+                  ? description
+                  : "Teste coletivo",
+                description: short ? null : description,
+                number: f.get("number"),
+                people: f.getAll("person"),
+              });
             }}
           >
             {form === "episode" && (
@@ -249,7 +270,6 @@ export function Hub(
               ? (
                 <label>
                   Descrição
-                  <small>O teste será enviado automaticamente a todos os jogadores vinculados.</small>
                   <textarea
                     required
                     rows={3}
@@ -267,39 +287,37 @@ export function Hub(
                   Nome do episódio<input name="name" maxLength={160} />
                 </label>
               )}
-            {form === "episode" && (
-              <fieldset className="participants">
-                <legend>Participantes</legend>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    const list = Array.from(
-                      e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
-                        "[name=person]",
-                      ),
-                    );
-                    const all = list.every((x) => x.checked);
-                    list.forEach((x) => x.checked = !all);
-                  }}
-                >
-                  Todos / Nenhum
-                </button>
-                {members.map((p) => (
-                  <label key={p.id}>
-                    <input
-                      type="checkbox"
-                      defaultChecked={p.status === "linked"}
-                      value={p.id}
-                      name="person"
-                    />
-                    {p.name}{" "}
-                    {recent.includes(p.id) && (
-                      <small>· Ativo nos últimos 90 s</small>
-                    )}
-                  </label>
-                ))}
-              </fieldset>
-            )}
+            <fieldset className="participants">
+              <legend>Participantes</legend>
+              <button
+                type="button"
+                onClick={(e) => {
+                  const list = Array.from(
+                    e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
+                      "[name=person]",
+                    ),
+                  );
+                  const all = list.every((x) => x.checked);
+                  list.forEach((x) => x.checked = !all);
+                }}
+              >
+                Todos / Nenhum
+              </button>
+              {members.map((p) => (
+                <label key={p.id}>
+                  <input
+                    type="checkbox"
+                    defaultChecked={p.status === "linked"}
+                    value={p.id}
+                    name="person"
+                  />
+                  {p.name}{" "}
+                  {recent.includes(p.id) && (
+                    <small>· Ativo nos últimos 90 s</small>
+                  )}
+                </label>
+              ))}
+            </fieldset>
             <button type="submit" disabled={busy} className="accent">
               {form === "test" ? "Solicitar teste" : "Iniciar"}
             </button>
@@ -481,6 +499,7 @@ export function Hub(
             </button>
           </article>
         ))}
-    </section>
+      </aside>
+    </>
   );
 }

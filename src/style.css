@@ -468,9 +468,6 @@ html {
   .mesa-nav .prepare-link {
     display: none;
   }
-  .mesa-nav .hub-director-link {
-    display: flex;
-  }
   .workspace button.launch {
     top: 8px;
     height: 36px;
@@ -485,7 +482,7 @@ html {
     bottom: 0;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(7,minmax(0,1fr));
+    grid-template-columns: repeat(6,minmax(0,1fr));
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     border-top: 1px solid #786196;
     z-index: 6;
