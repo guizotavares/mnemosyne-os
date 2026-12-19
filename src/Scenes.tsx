@@ -1797,16 +1797,22 @@ export default function Scenes(
     return () => window.removeEventListener("keydown", save);
   }, [active, mode]);
   const seen = useRef(-1);
+  const snapshotRequest = useRef(0);
+  const snapshotSettled = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++snapshotRequest.current;
     try {
       const s = await rpc<Scene>("scene_snapshot");
-      if (s.seq >= seen.current) {
-        seen.current = s.seq;
-        show(s);
-        warn("");
-      }
+      if (request < snapshotSettled.current || s.seq < seen.current) return;
+      snapshotSettled.current = request;
+      seen.current = s.seq;
+      show(s);
+      warn("");
     } catch (e) {
-      // Never retain a projection after an authorization or snapshot failure.
+      // A request overtaken by a newer response cannot invalidate that response.
+      if (request < snapshotSettled.current) return;
+      snapshotSettled.current = request;
+      // Never retain a projection after a current authorization or snapshot failure.
       show(undefined);
       warn(message(e));
       throw e;
@@ -1822,6 +1828,16 @@ export default function Scenes(
     },
     [],
   );
+  // A successful RPC has already committed. A separate read failure must
+  // never be presented as if the mutation itself had failed.
+  async function syncConfirmed(notice?: string, library = false) {
+    const results = await Promise.allSettled(library ? [refresh(), reload()] : [refresh()]);
+    const pending = "Alteração confirmada. Atualização da tela pendente.";
+    if (results.some(result => result.status === "rejected")) {
+      tell(notice ? notice + " Atualização da tela pendente." : pending);
+    } else if (notice) tell(notice);
+    else tell(previous => previous === pending ? "" : previous);
+  }
   useEffect(() => {
     if (!active) {
       return;
@@ -1879,7 +1895,7 @@ export default function Scenes(
       throw e;
     }
     if (m.owner && k === "speed") await sheets.refresh();
-    await refresh();
+    await syncConfirmed();
   };
   const write = (m: Card): WriteNode => async (n, update) => {
     try {
@@ -1895,7 +1911,7 @@ export default function Scenes(
       await refresh().catch(() => {});
       throw e;
     }
-    await refresh();
+    await syncConfirmed();
   };
   function navigate(where: typeof mode) {
     tab(where);
@@ -1926,8 +1942,8 @@ export default function Scenes(
         project(undefined);
         mark(false);
       }
-      tell("Cena excluída.");
-      if (live) await refresh();
+      if (live) await syncConfirmed("Cena excluída.");
+      else tell("Cena excluída.");
     } catch (e) {
       fail(message(e));
       await Promise.allSettled([reload(), refresh()]);
@@ -2193,8 +2209,7 @@ export default function Scenes(
         p_module: id,
         p_owner: owner ?? null,
       });
-      tell(owner ? "Veículo vinculado." : "Velocidade manual restaurada.");
-      await Promise.all([refresh(), reload()]);
+      await syncConfirmed(owner ? "Veículo vinculado." : "Velocidade manual restaurada.", true);
     } catch (e) {
       fail(message(e));
       void refresh().catch(() => {});
@@ -2219,8 +2234,7 @@ export default function Scenes(
     try {
       await rpc("edit_live_module", { p_revision: liveEdit.revision, p_module: liveEdit.module.id, p_config: liveEdit.module });
       setLiveEdit(undefined);
-      tell("Módulo atualizado.");
-      await Promise.all([refresh(), reload()]);
+      await syncConfirmed("Módulo atualizado.", true);
     } catch (e) { fail(message(e)); }
     finally { lock(false); }
   }
@@ -2239,12 +2253,12 @@ export default function Scenes(
         p_module: addition,
       });
       add(undefined);
-      tell(
+      await syncConfirmed(
         ["npc", "companion"].includes(addition.kind)
           ? "Aliado adicionado à cena."
           : "Módulo adicionado à cena.",
+        true,
       );
-      await Promise.all([refresh(), reload()]);
     } catch (e) {
       fail(message(e));
     } finally {
@@ -2298,8 +2312,7 @@ export default function Scenes(
         p_name: form.get("name"),
       });
       setNetworkCopy(undefined);
-      tell("Rede duplicada.");
-      await Promise.all([refresh(), reload()]);
+      await syncConfirmed("Rede duplicada.", true);
     } catch (e) {
       fail(message(e));
       void refresh().catch(() => {});
