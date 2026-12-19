@@ -1670,8 +1670,8 @@ body:has(.drawer[open]) {
 .image-adjust-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
 
 /* Compact metadata and mobile vehicle layout. */
-.sheet .record .recordhead > small { background: transparent; border: 0; padding: 0; font-size: 12px; font-weight: 500; color: var(--accent, var(--ui-text-muted)); }
-.sheet .record .recordhead > small::before { content: ""; display: inline-block; width: 5px; height: 5px; background: currentColor; margin-right: 6px; vertical-align: 2px; }
+.sheet .record .recordhead > small { background: transparent; border: 0; padding: 0; font-size: 12px; font-weight: 500; color: var(--accent, var(--ui-text-muted)); line-height: 1.25; }
+
 .sheet .item-storage { display: inline-grid; place-items: center; width: 44px; min-height: 44px; color: var(--accent, var(--violet)); background: transparent; border: 1px solid var(--line); margin-top: 8px; }
 .sheet .item-storage svg { width: 21px; height: 21px; }
 .sheet .item-storage[aria-pressed=true] svg { fill: currentColor; }
@@ -1679,3 +1679,15 @@ body:has(.drawer[open]) {
 @keyframes item-arrive { from { opacity: .45; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 760px) { .sheet .vehicle-dashboard { grid-template-columns: minmax(0,1fr); } .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto auto; align-items: center; justify-items: center; padding: 8px; } .sheet .vehicle-initial > b { justify-self: start; } }
 @media (max-width: 360px) { .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto; } .sheet .vehicle-initial > :last-child { grid-column: 1 / -1; } }
+
+.sheet .item-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.sheet .item-controls .item-storage { margin: 0 0 0 auto; }
+.sheet .item-controls .stepper { margin: 0; }
+.sheet .item-quantity-label { color: var(--ui-text-muted); font-size: 12px; }
+@media (max-width: 760px) {
+  .sheet .record .recordhead { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; column-gap: 8px; row-gap: 2px; }
+  .sheet .record .recordhead > strong { min-width: 0; overflow-wrap: anywhere; }
+  .sheet .record .recordhead > .record-color-actions { grid-column: 3; grid-row: 1; justify-self: end; }
+  .sheet .record .recordhead > small { grid-column: 2 / -1; justify-self: start; margin: 0; }
+  .sheet .item-controls { gap: 6px; }
+}
