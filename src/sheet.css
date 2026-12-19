@@ -51,14 +51,14 @@
   inset: auto auto 5px -4px;
 }
 .dashboard {
-  grid-template-columns: minmax(200px,30%) minmax(0,1fr);
+  grid-template-columns: minmax(220px,28%) minmax(0,1fr);
   --edge: #9677c9;
   gap: var(--pad);
 }
 .identity {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ui-space-4);
   min-width: 0;
   border-right: 1px solid var(--line);
   padding-right: var(--pad);
@@ -503,10 +503,13 @@
   color: var(--sheet-accent, var(--violet));
 }
 .recordhead strong {
-  flex: 1;
+  flex: 1 1 100px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .recordhead {
   flex-wrap: wrap;
+  gap: var(--ui-space-2);
 }
 .record p,
 .sheetbox > p {
@@ -1062,9 +1065,6 @@ body:has(.drawer[open]) {
   align-items: center;
   font-size: 14px;
 }
-.record.item .recordhead strong {
-  min-width: 75px;
-}
 .record.item .check {
   margin-top: 8px;
 }
@@ -1344,15 +1344,14 @@ body:has(.drawer[open]) {
 @media (max-width:760px), (pointer:coarse) {
   .sheet .pencil { width: 44px; min-height: 44px; }
   .sheet .recordhead { min-height: 44px; }
-  .sheet .record:not(.item) .recordhead {
+  .sheet .record .recordhead {
     display: grid;
     grid-template-columns: 34px minmax(0,1fr) auto;
+    column-gap: var(--ui-space-2);
+    row-gap: 2px;
   }
-  .sheet .record:not(.item) .recordhead > .record-color-actions { grid-column: 3; grid-row: 1; justify-self: end; }
-  .sheet .record:not(.item) .recordhead > small {
-    grid-column: 2;
-    justify-self: start;
-  }
+  .sheet .record .recordhead > .record-color-actions { grid-column: 3; grid-row: 1; justify-self: end; }
+  .sheet .record .recordhead > small { grid-column: 2 / -1; justify-self: start; margin: 0; }
   .sheet .stepper button { min-width: 36px; min-height: 36px; }
   .sheet .sheet-drawer .panelactions button { min-height: 44px; }
   .sheet .resources .limits { min-height: 44px; }
@@ -1681,14 +1680,12 @@ body:has(.drawer[open]) {
 @media (max-width: 760px) { .sheet .vehicle-dashboard { grid-template-columns: minmax(0,1fr); } .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto auto; align-items: center; justify-items: center; padding: 8px; } .sheet .vehicle-initial > b { justify-self: start; } }
 @media (max-width: 360px) { .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto; } .sheet .vehicle-initial > :last-child { grid-column: 1 / -1; } }
 
-.sheet .item-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
-.sheet .item-controls .item-storage { margin: 0 0 0 auto; }
+.sheet .item-controls { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: var(--ui-space-2); margin-top: var(--ui-space-3); padding-top: var(--ui-space-2); border-top: 1px solid var(--ui-border); }
+.sheet .item-controls .item-storage { margin: 0; justify-self: end; }
 .sheet .item-controls .stepper { margin: 0; }
 .sheet .item-quantity-label { color: var(--ui-text-muted); font-size: 12px; }
 @media (max-width: 760px) {
-  .sheet .record .recordhead { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; column-gap: 8px; row-gap: 2px; }
-  .sheet .record .recordhead > strong { min-width: 0; overflow-wrap: anywhere; }
-  .sheet .record .recordhead > .record-color-actions { grid-column: 3; grid-row: 1; justify-self: end; }
-  .sheet .record .recordhead > small { grid-column: 2 / -1; justify-self: start; margin: 0; }
-  .sheet .item-controls { gap: 6px; }
+  .sheet .item-controls { grid-template-columns: minmax(0,1fr) auto; }
+  .sheet .item-controls .stepper { grid-column: 1; grid-row: 2; justify-self: start; }
+  .sheet .item-controls .item-storage { grid-column: 2; grid-row: 1 / 3; }
 }
