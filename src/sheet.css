@@ -97,7 +97,7 @@
   width: 54px;
   border-radius: 0;
   --identity: var(--sheet-accent, var(--violet));
-  font: 700 24px Oswald;
+  font: 700 24px var(--ui-font-heading);
   text-transform: uppercase;
 }
 .identity h2 {
@@ -1213,7 +1213,7 @@ body:has(.drawer[open]) {
 }
 
 /* Mercenary sheet: opt in to shared tokens without restyling scene/party meters.
-   Keep the angular outer panels, Oswald headings and segmented resources. */
+   Keep the angular outer panels, shared headings and segmented resources. */
 .sheet .resources {
   align-items: stretch;
   gap: var(--ui-space-3);
@@ -1260,7 +1260,7 @@ body:has(.drawer[open]) {
   gap: var(--ui-space-2);
 }
 .sheet .ego-heading > b {
-  font: 700 15px/1.35 Oswald,sans-serif;
+  font: 700 15px/1.35 var(--ui-font-heading);
   color: var(--cyan);
 }
 .sheet .ego-options {
@@ -1427,7 +1427,7 @@ body:has(.drawer[open]) {
 .sheet .record-form-identity:has(.gi-panel) > .gi-picker > button { width: 84px; }
 .sheet .record-form-section {
   margin: 8px 0 0; padding: 0 0 6px; display: flex; align-items: center; gap: 10px;
-  color: var(--violet); font: 600 13px/1.4 Oswald,sans-serif;
+  color: var(--violet); font: 600 13px/1.4 var(--ui-font-heading);
   letter-spacing: .08em; text-transform: uppercase;
 }
 .sheet .record-form-section::after { content: ""; flex: 1; height: 1px; background: var(--ui-border); }
@@ -1538,11 +1538,11 @@ body:has(.drawer[open]) {
 .identity-drawer .identity-name { padding: 12px; background: var(--ui-surface-raised); border-left: 3px solid var(--ui-accent); }
 .identity-drawer .identity-name form { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 8px; }
 .identity-drawer .identity-name form label { min-width: 0; }
-.identity-drawer .identity-name input { font-family: Oswald, sans-serif; font-size: 22px; font-weight: 600; min-height: 44px; }
+.identity-drawer .identity-name input { font-family: var(--ui-font-heading); font-size: 22px; font-weight: 600; min-height: 44px; }
 .identity-drawer .identity-name form button { width: auto; min-height: 44px; padding: 8px 12px; background: transparent; color: var(--ui-accent); border: 0; white-space: nowrap; }
 .identity-drawer .identity-name form button:hover { background: var(--ui-surface-input); }
 .identity-drawer .identity-name [role=alert] { grid-column: 1/-1; }
-.identity-drawer .identity-section { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--ui-border); color: var(--ui-accent); font-family: Oswald, sans-serif; font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.identity-drawer .identity-section { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--ui-border); color: var(--ui-accent); font-family: var(--ui-font-heading); font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .identity-drawer .formgrid :is(input:not([type=file]),select,textarea) { border-color: transparent; border-bottom: 1px solid var(--ui-border-control); background: var(--ui-surface-input); }
 .identity-drawer .formgrid :is(input,select,textarea):focus { border-color: var(--ui-focus); }
 .identity-drawer .formgrid textarea { resize: vertical; }
@@ -1615,7 +1615,7 @@ body:has(.drawer[open]) {
 /* Vehicle dashboard: static specification beside live resources. */
 .vehicle-dashboard { display:grid; grid-template-columns: 90px minmax(0,1fr); gap:8px; align-items:stretch; margin-top:8px; }
 .vehicle-initial { display:grid; justify-items:center; align-content:center; gap:3px; border:1px solid var(--line); padding:6px; color:var(--accent,var(--violet)); }
-.vehicle-initial > b { font:700 12px Oswald,sans-serif; text-transform:uppercase; }
+.vehicle-initial > b { font:700 12px var(--ui-font-heading); text-transform:uppercase; }
 .vehicle-gauge { position:relative; width:64px; height:58px; display:grid; place-items:center; }
 .vehicle-gauge svg { position:absolute; inset:0; width:100%; height:100%; opacity:.7; }
 .vehicle-gauge strong { font:700 28px "IBM Plex Mono",monospace; }
@@ -1629,7 +1629,7 @@ body:has(.drawer[open]) {
 @media(max-width:600px) { .vehicle-dashboard { grid-template-columns: 78px minmax(0,1fr); } }
 
 .vehicle-description { margin-top:12px; padding-top:8px; border-top:1px solid var(--line); }
-.vehicle-description h4 { margin:0 0 6px; font:700 13px Oswald,sans-serif; text-transform:uppercase; color:var(--accent,var(--violet)); }
+.vehicle-description h4 { margin:0 0 6px; font:700 13px var(--ui-font-heading); text-transform:uppercase; color:var(--accent,var(--violet)); }
 
 /* Symbol resources share meter interactions and glyph styling. */
 .meter:is(.meter-lightning,.meter-sparkle) .track button,
