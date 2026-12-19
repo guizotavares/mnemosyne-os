@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap");
 
 /* Mnemosyne shared visual foundation. Semantic resource colors remain independent. */
 :root {
@@ -23,7 +23,7 @@
   --ui-info: #74cfc7;
   --ui-focus: #c6a6ff;
   --ui-font: "Barlow", system-ui, sans-serif;
-  --ui-font-heading: Oswald, sans-serif;
+  --ui-font-heading: "Chakra Petch", "Barlow", system-ui, sans-serif;
   --ui-font-body-size: 14px;
   --ui-font-label-size: 12px;
   --ui-font-module-size: 18px;
