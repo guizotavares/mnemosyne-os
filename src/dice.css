@@ -172,8 +172,9 @@ body:has(dialog[open]) {
   border-color: transparent;
 }
 .modes [aria-pressed=true] {
-  border-color: #a78bfa;
-  background: #31244f;
+  border-color: var(--ui-accent);
+  background: var(--ui-selected-bg);
+  color: var(--ui-accent);
 }
 .controls {
   margin: 16px 0;
