@@ -78,7 +78,7 @@
 .ui-accordion-trigger::marker { content: ""; }
 .ui-accordion .ui-accordion-chevron {
   color: var(--ui-text-muted);
-  transition: transform var(--ui-duration-normal) ease;
+  transition: transform var(--ui-duration-normal) var(--ui-ease-out);
 }
 .ui-accordion[open] > .ui-accordion-trigger .ui-accordion-chevron { transform: rotate(90deg); }
 .ui-accordion-content {
@@ -86,6 +86,10 @@
   min-width: 0;
   gap: var(--ui-space-2);
   padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-accordion[open] > .ui-accordion-content { animation: ui-disclose var(--ui-duration-normal) var(--ui-ease-out); }
+  @keyframes ui-disclose { from { opacity: .65; } to { opacity: 1; } }
 }
 
 .ui-select {
@@ -264,6 +268,7 @@ body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-i
   border: 1px solid transparent;
   border-radius: var(--ui-radius-control);
   background: transparent; color: var(--ui-text-muted);
+  transition: background-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease;
 }
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) > svg:not(.gi) {
   width: var(--ui-command-icon); height: var(--ui-command-icon); flex: none;
