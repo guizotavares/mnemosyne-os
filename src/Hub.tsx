@@ -249,6 +249,7 @@ export function Hub(
               ? (
                 <label>
                   Descrição
+                  <small>O teste será enviado automaticamente a todos os jogadores vinculados.</small>
                   <textarea
                     required
                     rows={3}
