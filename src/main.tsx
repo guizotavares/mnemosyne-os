@@ -1,5 +1,12 @@
+import { confirmAction } from "./confirmAction";
+import {useAppLifecycle, useKeyboardViewport} from "./useAppLifecycle";
+import { Hub } from "./Hub";
+import { persist, read } from "./local";
+import { Workbench } from "./Workbench";
+import "./v2.css";
 import { LinkEmail, Restore } from "./Continuity";
-import { SaveState, Sheet } from "./Sheet";
+import { SaveState } from "./SheetStatus";
+import { Sheet } from "./Sheet";
 import { useSheets } from "./useSheets";
 import { InviteControls, type Member, Team } from "./Team";
 import { Roller } from "./Roller";
@@ -25,6 +32,8 @@ import {
 } from "./api";
 import { recovering, Recovery } from "./Recovery";
 import "./style.css";
+import "./styles/tokens.css";
+import "./styles/components.css";
 
 function Brand() {
   return (
@@ -424,6 +433,7 @@ const paths = {
   Cena: "M3 10h18v11H3z M3 10 2 6l18-4 1 4z M7 5l3 3M13 4l3 3",
   Netrunning: "M2 9h6v6H2z M16 2h6v6h-6z M16 16h6v6h-6z M8 12l8-7M8 12l8 7",
   Histórico: "M4 6v5h5 M4 11a9 9 0 1 1 2 7 M12 7v6l4 2",
+  Hub: "M3 4h18v16H3z M7 8h4v3H7z M13 8h4M13 12h4M7 15h10",
   Dados: "M3 3h18v18H3z M7 7h1M16 7h1M11 12h2M7 17h1M16 17h1",
   "Preparar cena": "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
 };
@@ -447,12 +457,15 @@ function NavIcon({ name }: { name: keyof typeof paths }) {
     </>
   );
 }
-function Table({ access, onRevoke, pending, uid }: {
+function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
   uid: string;
   access: Access;
   onRevoke: () => void;
+  onLeave: () => Promise<void>;
+  leaving: boolean;
   pending: RefObject<() => boolean>;
 }) {
+  useAppLifecycle();
   const sheets = useSheets(uid, access.character_id);
   const sceneDirty = useRef(false);
   const nameDirty = useRef(false);
@@ -466,16 +479,18 @@ function Table({ access, onRevoke, pending, uid }: {
   }, []);
   useEffect(() => {
     pending.current = () =>
-      sceneDirty.current || nameDirty.current || sheets.edits.size > 0;
+      sceneDirty.current || nameDirty.current || sheets.edits.size > 0 || sheets.inProgress.size > 0;
     return () => {
       pending.current = () => false;
     };
   }, [sheets, pending]);
-  const [area, setArea] = useState<"table" | "scene">("table");
+  const [area, setArea] = useState<"table" | "scene" | "hub">("table");
   const [destination, go] = useState<{ page: "net" | "live" | "prepare" }>({
     page: "live",
   });
-  const [last, remember] = useState<string | null>(null);
+  const [last, remember] = useState<string | null>(() =>
+    read("mn.last." + sheets.scope, null)
+  );
   const [visited, visit] = useState(false);
   const [people, setPeople] = useState<Member[]>([]),
     [selected, select] = useState<string | null>(access.character_id),
@@ -535,19 +550,17 @@ function Table({ access, onRevoke, pending, uid }: {
       setSync("Offline");
     };
     const resume = () => {
-      void refresh();
+      if (!document.hidden && navigator.onLine) void refresh();
     };
     void refresh();
     const timer = setInterval(resume, 15000);
-    window.addEventListener("online", resume);
     window.addEventListener("offline", offline);
-    window.addEventListener("focus", resume);
+    window.addEventListener("mn-sync", resume);
     return () => {
       seq.current++;
       clearInterval(timer);
-      window.removeEventListener("online", resume);
       window.removeEventListener("offline", offline);
-      window.removeEventListener("focus", resume);
+      window.removeEventListener("mn-sync", resume);
       void db!.removeChannel(channel);
     };
   }, [refresh]);
@@ -558,7 +571,9 @@ function Table({ access, onRevoke, pending, uid }: {
     people.find((c) => c.id === last && c.status !== "archived")?.id ??
     people.find((c) => c.status !== "archived")?.id;
   const scene = area === "scene";
-  const where = scene
+  const where = area === "hub"
+    ? "Hub"
+    : scene
     ? (destination.page === "net"
       ? "Netrunning"
       : destination.page === "prepare"
@@ -574,21 +589,54 @@ function Table({ access, onRevoke, pending, uid }: {
     if (page !== destination.page || page === "prepare") go({ page });
   }
   useEffect(() => {
-    if (person) remember(person.id);
-    window.scrollTo(0, 0);
-  }, [person?.id, area, destination]);
+    if (person) {
+      remember(person.id);
+      persist("mn.last." + sheets.scope, person.id);
+    }
+    // NET is a fixed-height workspace, never restore a previous page scroll.
+    if (where === "Netrunning") {
+      window.scrollTo(0, 0);
+      const frame = requestAnimationFrame(() => window.scrollTo(0, 0));
+      return () => cancelAnimationFrame(frame);
+    }
+    const k = "mn.scroll." + sheets.scope + "." + where + "." +
+      (person?.id ?? "");
+    let timer = 0, y: number | undefined;
+    const save = () => {
+      clearTimeout(timer);
+      y = window.scrollY;
+      timer = window.setTimeout(() => persist(k, y), 100);
+    };
+    const frame = requestAnimationFrame(() => window.scrollTo(0, read(k, 0)));
+    window.addEventListener("scroll", save);
+    return () => {
+      window.removeEventListener("scroll", save);
+      cancelAnimationFrame(frame);
+      if (y !== undefined) persist(k, y);
+      clearTimeout(timer);
+    };
+  }, [person?.id, where, sheets.online]);
   return (
     <section className="workspace">
       <div className="topline">
-        <span>
-          Mnemosyne / <b>{where}</b>
-        </span>
-        {sheets.confirmed && !sheets.edits.size && !sheets.failed && !sync && (
-          <small>✓ Salvo</small>
+
+        <Workbench
+          store={sheets}
+          director={director}
+          sync={sync}
+          blocked={() => pending.current()}
+          onLeave={onLeave}
+          leaving={leaving}
+        />
+        {sheets.confirmed && !sheets.edits.size && !sheets.inProgress.size && !sheets.failed && !sync && (
+          <small className="save-status">✓ Salvo</small>
         )}
       </div>
       <div>
         <Roller
+          sheets={sheets}
+          people={people}
+          own={access.character_id}
           uid={uid}
           director={director}
           bullets={access.character_id
@@ -660,11 +708,33 @@ function Table({ access, onRevoke, pending, uid }: {
               >
                 <NavIcon name="Preparar cena" />
               </button>
+              <button
+                type="button"
+                className="prepare-link hub-director-link"
+                aria-pressed={where === "Hub"}
+                onClick={() => {
+                  if (!director || !canCloseName()) return;
+                  setArea("hub");
+                  add(false);
+                }}
+              >
+                <NavIcon name="Hub" />
+              </button>
             </>
           )}
         </nav>
       </div>
-      <SaveState store={sheets} />
+      {director && (
+        <div hidden={area !== "hub"}>
+          <Hub
+            director={director}
+            people={people}
+            own={access.character_id}
+            sheets={sheets}
+          />
+        </div>
+      )}
+      <SaveState store={sheets} people={people} />
       {visited && (
         <div hidden={area !== "scene"}>
           <SceneBoundary>
@@ -683,7 +753,7 @@ function Table({ access, onRevoke, pending, uid }: {
           </SceneBoundary>
         </div>
       )}
-      <div hidden={area === "scene"}>
+      <div hidden={area !== "table"}>
         {!person && (
           <div className="title team-title">
             <div>
@@ -780,6 +850,7 @@ function Table({ access, onRevoke, pending, uid }: {
   );
 }
 function App() {
+  useKeyboardViewport();
   const [inviting, setInviting] = useState(invite !== undefined),
     [access, setAccess] = useState<Access | null>(null),
     [user, setUser] = useState<string | null>(null),
@@ -792,14 +863,14 @@ function App() {
   async function leave() {
     if (
       anonymous && access &&
-      !confirm(
+      !await confirmAction(
         "Acesso sem e-mail. Ao sair, será necessário outro convite do Diretor. Sair mesmo assim?",
       )
     ) return;
     if (
       leaving ||
       (pending.current() &&
-        !confirm("Há alterações pendentes. Sair sem salvar?"))
+        !await confirmAction("Há alterações pendentes. Sair sem salvar?"))
     ) return;
     setLeaving(true);
     setExitFailure(false);
@@ -880,7 +951,7 @@ function App() {
             {access.role === "director" ? "Diretor" : "Jogador"}
           </span>
         )}
-        {user && !inviting && (
+        {user && !inviting && (!access || loading || recovering || !!error) && (
           <button type="button" onClick={leave} disabled={leaving}>
             Sair
           </button>
@@ -934,6 +1005,8 @@ function App() {
               pending={pending}
               access={access}
               onRevoke={revoke}
+              onLeave={leave}
+              leaving={leaving}
             />
           )
           : user
@@ -953,3 +1026,17 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
+if (
+  "serviceWorker" in navigator && window.isSecureContext &&
+  location.protocol !== "file:"
+) {
+  window.addEventListener(
+    "load",
+    () =>
+      void navigator.serviceWorker.register("/sw.js", {
+        updateViaCache: "none",
+      }).catch(() => {}),
+    { once: true },
+  );
+}

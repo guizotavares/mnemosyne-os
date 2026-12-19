@@ -1,8 +1,16 @@
+import { usePending } from "./useAppLifecycle";
+import { type Packet, pendingRoll } from "./rollRequests";
+import { useLayerBack } from "./useLayerBack";
+import { combination, Picker, type PickRoll, useFilters } from "./RollTools";
+import type { Store } from "./useSheets";
+import type { Member } from "./Team";
+import { campaign, persist, read } from "./local";
 import { FunctionRegion } from "@supabase/supabase-js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { db } from "./api";
 import {
   available,
+  better,
   can,
   type Die,
   type Face,
@@ -21,7 +29,7 @@ import type {
 } from "../supabase/functions/mesa/dice.ts";
 import "./dice.css";
 import { useRollSound } from "./useRollSound";
-import { groupRolls } from "./rollHistory";
+import { useRollSearch } from "./useRollSearch";
 import { resolve } from "../supabase/functions/mesa/dice.ts";
 type ReadyCall = {
   id: string;
@@ -222,7 +230,7 @@ const stages: Record<string, string> = {
   allin: "Tudo ou Nada",
   lose: "Perda",
 };
-function label(r: Result) {
+export function label(r: Result) {
   switch (r.kind) {
     case "mnemosyne":
       return summary(r.roll.dice) +
@@ -236,16 +244,17 @@ function label(r: Result) {
   }
 }
 function DiceLine(
-  { title, values, tone = "", symbols = true }: {
+  { title, values, tone = "", symbols = true, outcome }: {
     symbols?: boolean;
     title: string;
     values: number[];
     tone?: string;
+    outcome?: boolean;
   },
 ) {
   return (
     <span className={"dice-line " + tone}>
-      <span>{title}</span>
+      <span>{title}{outcome !== undefined && <span className={"step-feedback " + (outcome ? "positive" : "negative")} title={outcome ? "Resultado melhorado" : "Sem melhora"} aria-label={outcome ? "Sucesso" : "Falha"}>{outcome ? " ✓" : " ×"}</span>}</span>
       {values.map((v, i) => (
         <i key={i} title={symbols ? v + " · " + faces[v] : String(v)}>
           {symbols && <SymbolFace face={v as Face} />}
@@ -262,11 +271,12 @@ function Timeline({ steps }: { steps: Row[] }) {
 
   return (
     <>
-      {steps.map((x) =>
+      {steps.map((x, i) =>
         x.result.kind === "mnemosyne" && x.step !== "lose" && (
           <DiceLine
             key={x.seq}
             title={x.step === "mnemosyne" ? "Rolagem" : stages[x.step]}
+            outcome={i > 0 && ["reroll","free","allin"].includes(x.step) ? (() => { const previous = steps[i-1].result; return previous.kind === "mnemosyne" && x.result.kind === "mnemosyne" ? better(x.result.roll.dice, previous.roll.dice) : undefined; })() : undefined}
             values={x.result.roll.dice.map((d) => d.face).sort((a, b) => a - b)}
           />
         )
@@ -276,7 +286,7 @@ function Timeline({ steps }: { steps: Row[] }) {
     </>
   );
 }
-function Breakdown({ result }: { result: Result }) {
+export function Breakdown({ result }: { result: Result }) {
   if (result.kind === "coin") {
     return (
       <span className="coin-mini">
@@ -437,6 +447,7 @@ function Spin(
       d.close();
     };
   }, []);
+
   if (row.result.kind !== "roulette") return null;
   return (
     <dialog
@@ -478,7 +489,7 @@ function Outcome(
   const r = row.result;
   const [offset] = useState(() => Math.max(0, delay));
   const [fresh] = useState(() =>
-    offset < row.duration &&
+    offset < row.duration && document.documentElement.dataset.motion !== "2" &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches
   );
   const [motion, animate] = useState(fresh);
@@ -611,28 +622,49 @@ function ThrowMotion(
   );
 }
 
-type Packet = { request: string; params: Params; action: "roll" };
 export function Roller(
-  { bullets, uid, director }: {
+  { bullets, uid, director, sheets, people, own }: {
+    sheets: Store;
+    people: Member[];
+    own: string | null;
     bullets?: number;
     uid: string;
     director: boolean;
   },
 ) {
   const [call, announce] = useState<ReadyCall | null>(null),
-    [alertRow, notify] = useState<Row | null>(null),
+    [notices, setNotices] = useState<{ row: Row; until: number }[]>([]),
     [contingency, local] = useState<Result>();
   const firstSeq = useRef<number | undefined>(undefined);
-  const requestKey = "mn.jogada." + uid;
+  const requestKey = "mn.roll." + campaign() + "." + uid + ".";
+  function notify(row: Row | null) {
+    if (!row) {
+      setNotices([]);
+      return;
+    }
+    if (
+      row.step === "roulette" || Math.abs(Date.parse(row.at) - now()) > 20000 ||
+      document.documentElement.dataset.quiet === "1"
+    ) return;
+    setNotices((list) =>
+      [
+        { row, until: Date.now() + 7000 },
+        ...list.filter((x) => x.row.roll_id !== row.roll_id),
+      ].slice(0, 3)
+    );
+  }
   const [ignored, ignore] = useState("");
   const opening = useRef(false);
   const noticeSeq = useRef(-1);
   useEffect(() => {
-    if (!alertRow) return;
-    const t = setTimeout(() => notify(null), 6500);
-    return () => clearTimeout(t);
-  }, [alertRow]);
-
+    if (!notices.length) return;
+    const id = setTimeout(
+      () =>
+        setNotices((items) => items.filter((item) => item.until > Date.now())),
+      Math.max(1, notices.at(-1)!.until - Date.now()),
+    );
+    return () => clearTimeout(id);
+  }, [notices]);
   const dialog = useRef<HTMLDialogElement>(null),
     locked = useRef(false),
     clock = useRef(0),
@@ -641,7 +673,31 @@ export function Roller(
   const [events, setEvents] = useState<Row[]>([]),
     [mine, setMine] = useState<Row | null>(null),
     [spin, setSpin] = useState<Row | null>(null);
+  const [activeTests, allow] = useState<string[]>();
+  const [visible, opened] = useState(false);
+  useLayerBack(visible, () => dialog.current?.close());
+  useEffect(() => {
+    const el = dialog.current!;
+    const observer = new MutationObserver(() => opened(el.open));
+    observer.observe(el, { attributes: true, attributeFilter: ["open"] });
+    const tests = (e: Event) => allow((e as CustomEvent).detail);
+    window.addEventListener("mn-open-tests", tests);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("mn-open-tests", tests);
+    };
+  }, []);
+  const rerollable = !mine?.test_id || !activeTests ||
+    activeTests.includes(mine.test_id);
   const sound = useRollSound(mine);
+  const filters = useFilters(people, history, sheets.scope);
+  const configKey = "mn.lastRoll." + sheets.scope;
+  const [pick, configure] = useState<PickRoll>();
+  const combo = pick && combination(pick, sheets);
+  useEffect(() => {
+    if (combo && !pick?.manual) setCount(Math.min(9, Math.max(2, combo.total)));
+  }, [combo?.total, pick]);
+
   const [casting, cast] = useState<
     { params: Params; previous: Row | null } | null
   >(null);
@@ -649,13 +705,14 @@ export function Roller(
     [ready, setReady] = useState(false),
     [more, setMore] = useState(false);
   const [error, fail] = useState(""),
-    [retry, setRetry] = useState<Packet | null>(() => {
-      try {
-        return JSON.parse(sessionStorage.getItem(requestKey) || "null");
-      } catch {
-        return null;
-      }
-    });
+    [retry, setRetry] = useState<Packet | null>(() =>
+      pendingRoll(requestKey, uid)
+    );
+  usePending(sheets, "Rolagem sem confirmação", busy || !!retry);
+  function complete(packet: Packet) {
+    persist(requestKey + packet.request, undefined);
+    setRetry(pendingRoll(requestKey, uid));
+  }
   const [mode, select] = useState<RollerKind>("mnemosyne"),
     [count, setCount] = useState(5),
     [bet, setBet] = useState(false),
@@ -663,9 +720,7 @@ export function Roller(
   useEffect(() => {
     if (bullets !== undefined) setRisk(bullets);
   }, [bullets]);
-  const [copy, setCopy] = useState(""),
-    [manual, setManual] = useState(""),
-    [view, inspect] = useState<Row | null>(null);
+  const [view, inspect] = useState<Row | null>(null);
   const tabs = useRef<HTMLButtonElement[]>([]),
     hold = useRef<number>(0),
     long = useRef(false);
@@ -709,7 +764,8 @@ export function Roller(
       else if (
         rows[0] && rows[0].seq > noticeSeq.current && rows[0].seq > top.current
       ) {
-        notify(rows[0]);
+        rows.filter((r) => r.seq > Math.max(top.current, noticeSeq.current))
+          .reverse().forEach(notify);
         noticeSeq.current = rows[0].seq;
       }
       last.current = t;
@@ -755,6 +811,7 @@ export function Roller(
       if (
         e.seq > top.current && top.current >= 0 && e.seq > noticeSeq.current
       ) {
+        if (e.actor !== uid) sound.table(e.result);
         notify(e);
         noticeSeq.current = e.seq;
       }
@@ -793,19 +850,26 @@ export function Roller(
     const disconnected = () => setOffline(true);
     const connected = () => {
       setOffline(false);
-      refresh();
     };
     window.addEventListener("offline", disconnected);
     window.addEventListener("online", connected);
-    window.addEventListener("focus", refresh);
+    window.addEventListener("mn-sync", refresh);
     return () => {
       clearInterval(tick);
       void db!.removeChannel(ch);
       window.removeEventListener("offline", disconnected);
       window.removeEventListener("online", connected);
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("mn-sync", refresh);
     };
   }, [load, uid]);
+  const search = useRollSearch(history, events, filters);
+  const heads = React.useMemo(() => {
+    const latest = new Map<string, string>();
+    for (const row of events) {
+      if (!latest.has(row.actor)) latest.set(row.actor, row.id);
+    }
+    return latest;
+  }, [events]);
   const roll = mine?.result.kind === "mnemosyne" ? mine.result.roll : null;
   const pending = roll?.phase === "choose-loss",
     blocked = busy || !!retry || !ready || offline;
@@ -819,36 +883,59 @@ export function Roller(
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
-    try {
-      sessionStorage.setItem(requestKey, JSON.stringify(packet));
-    } catch {
-      // In-memory retry still uses the same request in storage-restricted browsers.
-    }
+    const stored = persist(requestKey + packet.request, {
+      packet,
+      time: Date.now(),
+    });
     cast({ params: packet.params, previous: mine });
-    setManual("");
     fail("");
     inspect(null);
     try {
-      const { error, data } = await db!.functions.invoke("mesa", {
-        // Keep the Auth and database round trips local to this installation.
-        region: window.MNEMOSYNE_CONFIG?.url ===
-            "https://runrlqtrnaamjaxkcjap.supabase.co"
-          ? FunctionRegion.UsWest2
-          : FunctionRegion.Any,
-        body: packet,
-        timeout: 12000,
-      });
+      let confirmed: Row | null = null;
+      if (retry?.request === packet.request) {
+        const check = await db!.rpc("my_roll_receipt", {
+          p_request: packet.request,
+          p_params: packet.params,
+        }).abortSignal(AbortSignal.timeout(12000));
+        if (check.error) throw check.error;
+        confirmed = check.data;
+      }
+      if (!confirmed && packet.context) {
+        const { error } = await db!.rpc("session_action", {
+          p_action: "plan",
+          p_id: packet.request,
+          p_data: packet.context,
+        }).abortSignal(AbortSignal.timeout(12000));
+        if (error) {
+          if (["22023", "42501"].includes(error.code)) {
+            complete(packet);
+            fail("Participação indisponível. Atualize o teste.");
+            return;
+          }
+          throw error;
+        }
+      }
+      const { error, data } = confirmed
+        ? { error: null, data: { event: confirmed } }
+        : await db!.functions.invoke("mesa", {
+          // Keep the Auth and database round trips local to this installation.
+          region: window.MNEMOSYNE_CONFIG?.url ===
+              "https://runrlqtrnaamjaxkcjap.supabase.co"
+            ? FunctionRegion.UsWest2
+            : FunctionRegion.Any,
+          body: {
+            action: "roll",
+            request: packet.request,
+            params: packet.params,
+          },
+          timeout: 12000,
+        });
       if (error) {
         sound.cancel();
         const cause = await error.context?.json?.().catch(() => null);
         if (!cause || error.context.status >= 500) throw error;
         fail(cause.error || "Confira a sessão.");
-        setRetry(null);
-        try {
-          sessionStorage.removeItem(requestKey);
-        } catch {
-          // A stale receipt can be safely reconciled with the same request ID.
-        }
+        complete(packet);
         void load();
       } else {
         const e: Row = data.event;
@@ -860,24 +947,41 @@ export function Roller(
           seen.current = e.seq;
           setSpin(e);
         }
-        if (packet.params.step === "mnemosyne") setBet(false);
+        if (packet.params.step === "mnemosyne") {
+          setBet(false);
+          configure(undefined);
+        }
+        if (["mnemosyne", "d6", "coin"].includes(packet.params.step)) {
+          const x = packet.picker;
+          persist(configKey, {
+            ...packet.params,
+            picker: x
+              ? {
+                id: x.id,
+                i: x.i,
+                skill: x.skill,
+                modifier: x.modifier,
+                manual: x.manual,
+              }
+              : undefined,
+          });
+        }
+        if (e.test_id) window.dispatchEvent(new Event("mn-tests"));
         setMine((old) => old && old.seq > e.seq ? old : e);
         setEvents((prev) =>
           [e, ...prev.filter((x) => x.id !== e.id)].sort((a, b) =>
             b.seq - a.seq
           )
         );
-        setRetry(null);
-        try {
-          sessionStorage.removeItem(requestKey);
-        } catch {
-          // A stale receipt can be safely reconciled with the same request ID.
-        }
+        complete(packet);
       }
     } catch {
       sound.cancel();
       setRetry(packet);
-      fail("Sem confirmação. Consulte a mesma jogada.");
+      if (!stored) {
+        fail("Não feche esta janela. Armazenamento local indisponível.");
+      }
+      if (stored) fail("Sem confirmação. Consulte a mesma jogada.");
     } finally {
       cast(null);
       locked.current = false;
@@ -890,6 +994,10 @@ export function Roller(
     void send({
       action: "roll",
       request: crypto.randomUUID(),
+      picker: step === "mnemosyne" ? pick : undefined,
+      context: step === "mnemosyne" && pick && combo
+        ? { test: pick.test, label: combo.label }
+        : undefined,
       params: { step, expected: mine?.seq ?? 0, ...fields },
     });
   }
@@ -897,6 +1005,7 @@ export function Roller(
     max = mode === "roulette" ? 6 : 9;
   const n = mode === "roulette" ? risk : count;
   function change(v: number) {
+    if (pick) configure({ ...pick, manual: true });
     (mode === "roulette" ? setRisk : setCount)(Math.max(min, Math.min(max, v)));
   }
   const dial = async (amount: number, cancel = false) => {
@@ -944,15 +1053,62 @@ export function Roller(
       toggleHistory(true);
       notify(null);
     };
+    const skill = (event: Event) => {
+      if (busy || pending) return;
+      const x = (event as CustomEvent<PickRoll>).detail;
+      if (
+        !x || !people.some((c) => c.id === x.id) || (!director && x.id !== own)
+      ) return;
+      configure(x);
+      select("mnemosyne");
+      inspect(null);
+      toggleHistory(false);
+      show();
+    };
+    const repeat = () => {
+      if (busy || pending) return;
+      const prev = read<(Params & { picker?: PickRoll }) | null>(
+        configKey,
+        null,
+      );
+      if (!prev || !["mnemosyne", "coin", "d6"].includes(prev.step)) return;
+      const saved = prev.picker;
+      const usable = saved && prev.step === "mnemosyne" && people.some((p) =>
+        p.id === saved.id && p.status !== "archived"
+      ) && (director || saved.id === own) && Number.isInteger(saved.i) &&
+        saved.i >= 0 && saved.i <= 4 && /^stat[0-4][1-4]$/.test(saved.skill) &&
+        Number.isInteger(saved.modifier ?? 0);
+      configure(
+        usable
+          ? {
+            id: saved.id,
+            i: saved.i,
+            skill: saved.skill,
+            modifier: saved.modifier,
+            manual: saved.manual,
+          }
+          : undefined,
+      );
+      select(prev.step as RollerKind);
+      setCount(prev.count ?? 5);
+      setBet(!!prev.bet);
+      inspect(null);
+      toggleHistory(false);
+      show();
+    };
+    window.addEventListener("mn-collective", skill);
+    window.addEventListener("mn-repeat", repeat);
     window.addEventListener("mn-history", past);
     window.addEventListener("mn-dice", show);
     window.addEventListener("mn-roulette", fromSheet);
     return () => {
+      window.removeEventListener("mn-collective", skill);
+      window.removeEventListener("mn-repeat", repeat);
       window.removeEventListener("mn-history", past);
       window.removeEventListener("mn-dice", show);
       window.removeEventListener("mn-roulette", fromSheet);
     };
-  }, []);
+  }, [busy, pending, people]);
   const callPanel = call && ignored !== call.id && (
     <div className="callbox" role="status">
       <b>Roleta da Morte · {call.author}</b>
@@ -1019,39 +1175,49 @@ export function Roller(
     : null;
   const shown = loss ??
     (pending ? mine : inspected ?? (mine?.result.kind === mode ? mine : watch));
-  async function clip(e: Row) {
-    const r = e.result;
-    const text = e.author + " · " + stages[e.step] + "\n" +
-      (r.kind === "mnemosyne" ? share(r.roll) : label(r) + " " + detail(r));
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopy(e.id);
-      setManual("");
-    } catch {
-      setManual(text);
-    }
-  }
   return (
     <>
       <div className="rollnotices">
         {callPanel}
-        {alertRow && !dialog.current?.open && (
-          <button
-            type="button"
-            className="rollalert"
-            role="status"
-            onClick={() => {
-              if (!dialog.current?.open) dialog.current?.showModal();
-              inspect(alertRow);
-              toggleHistory(true);
-              notify(null);
-            }}
-          >
-            {alertRow.author} · {stages[alertRow.step]} ·{" "}
-            {label(alertRow.result)}
-            <Breakdown result={alertRow.result} />
-          </button>
-        )}
+        {!dialog.current?.open &&
+          notices.map(({ row: alertRow }) => (
+            <div className="notice-row" key={alertRow.roll_id}>
+              <button
+                type="button"
+                className="rollalert"
+                role="status"
+                onClick={() => {
+                  if (!dialog.current?.open) {
+                    dialog.current?.showModal();
+                  }
+                  inspect(alertRow);
+                  window.dispatchEvent(
+                    new CustomEvent("mn-show-roll", {
+                      detail: alertRow.roll_id,
+                    }),
+                  );
+                  toggleHistory(true);
+                  notify(null);
+                }}
+              >
+                {alertRow.author} · {stages[alertRow.step]} ·{" "}
+                {label(alertRow.result)}
+                <Breakdown result={alertRow.result} />
+              </button>
+              <button
+                type="button"
+                aria-label="Dispensar aviso"
+                onClick={() =>
+                  setNotices((items) =>
+                    items.filter((i) =>
+                      i.row.id !== alertRow.id
+                    )
+                  )}
+              >
+                ×
+              </button>
+            </div>
+          ))}
       </div>
       <button
         type="button"
@@ -1064,6 +1230,7 @@ export function Roller(
       <dialog
         className={history ? "roller expanded" : "roller"}
         onClose={() => {
+          configure(undefined);
           toggleHistory(false);
           inspect(null);
         }}
@@ -1136,6 +1303,7 @@ export function Roller(
                   aria-pressed={mode === k}
                   disabled={busy || pending}
                   onClick={() => {
+                    configure(undefined);
                     select(k);
                     inspect(null);
                     if (k === "mnemosyne") setCount((c) => Math.max(2, c));
@@ -1146,6 +1314,14 @@ export function Roller(
                 </button>
               ))}
             </div>
+            {pick && mode === "mnemosyne" && (
+              <Picker value={pick} set={configure} sheets={sheets} />
+            )}
+            {combo && !pick?.manual && (combo.total < 2 || combo.total > 9) && (
+              <small>
+                {combo.total} dados · reserva ajustada ao limite de 2 a 9
+              </small>
+            )}
             <div className="controls">
               {mode !== "coin" && (
                 <div>
@@ -1283,7 +1459,8 @@ export function Roller(
             )}
             {casting && (mine?.seq ?? 0) <= casting.params.expected &&
                 casting.params.step !== "lose" &&
-                casting.params.step !== "roulette"
+                casting.params.step !== "roulette" &&
+                document.documentElement.dataset.motion !== "2"
               ? <ThrowMotion {...casting} />
               : shown
               ? (
@@ -1333,7 +1510,7 @@ export function Roller(
               : mode === "mnemosyne" && roll && (
                 <div className="actions">
                   {(["reroll", "free", "allin"] as const).map((a) =>
-                    can(roll, a) && (
+                    rerollable && can(roll, a) && (
                       <button
                         type="button"
                         className={"act-" + a}
@@ -1354,9 +1531,7 @@ export function Roller(
               )}
           </div>
           <aside className="feed" id="roll-history" hidden={!history}>
-            <h3>
-              <Icon name="history" />Histórico da mesa
-            </h3>
+            <div className="history-heading"><h3><Icon name="history" />Histórico da mesa</h3>{filters.ui}</div>
             {history && error && (
               <p role="alert">
                 {error} {retry && (
@@ -1370,25 +1545,22 @@ export function Roller(
                 )}
               </p>
             )}
-            {manual && (
-              <textarea
-                readOnly
-                value={manual}
-                aria-label="Resultado para copiar"
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
             {!latest && ready && <small>Aguardando a primeira rolagem.</small>}
-            {groupRolls(events).map((steps) => {
+            {search.loading && (
+              <small role="status">Buscando no histórico…</small>
+            )}
+            {filters.active && !search.loading && !search.failed &&
+              !search.groups.length &&
+              <small>Nenhuma rolagem encontrada.</small>}
+            {search.groups.map((steps) => {
               const e = steps.at(-1)!;
               const own = e.id === mine?.id;
               return (
                 <article
                   className={"entry" +
                     (e.result.kind === "mnemosyne" &&
-                        can(e.result.roll, "allin") && events.find((x) =>
-                          x.actor === e.actor
-                        )?.id === e.id
+                        can(e.result.roll, "allin") &&
+                        heads.get(e.actor) === e.id
                       ? " risk-now"
                       : "")}
                   key={e.roll_id}
@@ -1405,7 +1577,9 @@ export function Roller(
                     }}
                   >
                     <small>
-                      {e.author} · {stages[e.step]} ·{" "}
+                      {e.author} · {e.test_id ? "Coletivo · " : ""}
+                      {e.skill_label && e.skill_label + " · "}
+                      {stages[e.step]} ·{" "}
                       {new Date(steps[0].at).toLocaleTimeString("pt-BR")}
                     </small>
                     <b>{label(e.result)}</b>
@@ -1415,16 +1589,10 @@ export function Roller(
                         <small>{detail(e.result)}</small>
                       )}
                   </button>
-                  <button
-                    type="button"
-                    aria-label="Copiar resultado"
-                    onClick={() => clip(e)}
-                  >
-                    {copy === e.id ? "✓" : <Icon name="copy" />}
-                  </button>
                   {e.result.kind === "mnemosyne" && (
                     <div className="record-steps">
                       {history && <Timeline steps={steps} />}
+                      {heads.get(e.actor) === e.id && (!e.test_id || activeTests?.includes(e.test_id)) && (() => { const roll = e.result.roll; const options = (["reroll","free","allin"] as const).filter(a => can(roll,a)); return <div className="history-options">{roll.phase === "choose-loss" ? "Pendente: escolher sucesso para perder" : options.length ? "Disponível: " + options.map(a => stages[a]).join(" · ") : "Sem ações restantes"}</div>; })()}
                       {own && pending &&
                         successes(e.result.roll.dice).map((g) => (
                           <button
@@ -1437,43 +1605,47 @@ export function Roller(
                             Perder {g.face}
                           </button>
                         ))}
-                      {own && (["reroll", "free", "allin"] as const).map((a) =>
-                        e.result.kind === "mnemosyne" &&
-                        can(e.result.roll, a) && (
-                          <button
-                            type="button"
-                            className={"act-" + a}
-                            key={a}
-                            disabled={!own || blocked}
-                            onClick={() => run(a, { roll: e.roll_id })}
-                          >
-                            {a === "free"
-                              ? "Rerrolar grátis"
-                              : a === "allin"
-                              ? "Tudo ou Nada"
-                              : "Rerrolar"}
-                          </button>
-                        )
-                      )}
+                      {own && rerollable &&
+                        (["reroll", "free", "allin"] as const).map((a) =>
+                          e.result.kind === "mnemosyne" &&
+                          can(e.result.roll, a) && (
+                            <button
+                              type="button"
+                              className={"act-" + a}
+                              key={a}
+                              disabled={!own || blocked}
+                              onClick={() => run(a, { roll: e.roll_id })}
+                            >
+                              {a === "free"
+                                ? "Rerrolar grátis"
+                                : a === "allin"
+                                ? "Tudo ou Nada"
+                                : "Rerrolar"}
+                            </button>
+                          )
+                        )}
                     </div>
                   )}
                 </article>
               );
             })}
-            {pageError && (
+            {(filters.active ? search.failed : pageError) && (
               <p role="alert">
                 Não foi possível carregar jogadas anteriores. Tente novamente.
               </p>
             )}
-            {more && events.length > 0 && (
+            {(filters.active ? search.hasMore : more && events.length > 0) && (
               <button
                 type="button"
-                disabled={paging}
+                disabled={filters.active ? search.loading : paging}
                 onClick={() => {
-                  if (oldest.current !== null) void load(oldest.current);
+                  if (filters.active) search.more();
+                  else if (oldest.current !== null) void load(oldest.current);
                 }}
               >
-                Mais antigas
+                {filters.active && search.failed
+                  ? "Tentar novamente"
+                  : "Mais antigas"}
               </button>
             )}
           </aside>

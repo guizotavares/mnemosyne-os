@@ -28,7 +28,7 @@ export function InviteControls(
     if (!visible) setConfirm("");
   }, [visible]);
   useEffect(() => {
-    setConfirm("");
+    if (!(person.status === "invited" && link)) setConfirm("");
     setCleared(false);
     if (person.status !== "invited") {
       setLink("");
@@ -257,13 +257,7 @@ export function Team(
             weapons = Object.entries(f).filter(([k]) =>
               k.startsWith("weapon:")
             ) as [string, Card][];
-          const accent = [
-            "#b39aff",
-            "#72d8c4",
-            "#f9b781",
-            "#86bbff",
-            "#f19eba",
-          ][parseInt(c.id.slice(0, 4), 16) % 5];
+          const accent = typeof f.identityColor === "string" && /^#[0-9a-f]{6}$/i.test(f.identityColor) ? f.identityColor : "#bf9bff";
           const edit = tool === c.id + "edit",
             manage = tool === c.id + "manage";
           const limit = Number(f.limit ?? 12);

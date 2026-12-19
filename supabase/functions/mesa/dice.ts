@@ -21,6 +21,10 @@ export type Result =
   | { kind: "coin"; side: "cara" | "coroa" }
   | { kind: "roulette"; count: number; face: Face | null; failed: boolean };
 export type EventRow = {
+  test_id?: string;
+  episode_id?: string;
+  character_id?: string;
+  skill_label?: string;
   seq: number;
   id: string;
   actor: string;

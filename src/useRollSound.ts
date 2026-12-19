@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import type { EventRow, Result } from "../supabase/functions/mesa/dice.ts";
 import { successes } from "../supabase/functions/mesa/engine.ts";
 
-const key = "mn.dados.som";
 const notes = [392, 493.88, 587.33, 783.99, 987.77];
 function melody(r: Result) {
   if (r.kind === "coin") return r.side === "cara" ? [880, 1320] : [784, 1175];
@@ -16,18 +15,19 @@ function melody(r: Result) {
   return [262];
 }
 
-// Only a local gesture can arm a cue. History, reconnects and remote rolls stay silent.
 export function useRollSound(mine: EventRow | null) {
-  const [enabled, setEnabled] = useState(() => {
-    try {
-      return localStorage.getItem(key) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const settings = document.documentElement.dataset;
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const update = () => setEnabled(Number(settings.audio) > 0);
+    update();
+    window.addEventListener("mn-preferences", update);
+    return () => window.removeEventListener("mn-preferences", update);
+  }, []);
   const context = useRef<AudioContext | null>(null);
   const pending = useRef<number | null>(null);
   function play(pitches: number[]) {
+    if (settings.volume === "0") return;
     try {
       const audio = context.current ??= new AudioContext();
       if (audio.state === "suspended") void audio.resume().catch(() => {});
@@ -40,7 +40,10 @@ export function useRollSound(mine: EventRow | null) {
         voice.frequency.setValueAtTime(pitch * 1.03, t);
         voice.frequency.exponentialRampToValueAtTime(pitch, t + .03);
         env.gain.setValueAtTime(0, t);
-        env.gain.linearRampToValueAtTime(.047, t + .006);
+        env.gain.linearRampToValueAtTime(
+          .047 * Number(settings.volume ?? 60) / 60,
+          t + .006,
+        );
         env.gain.exponentialRampToValueAtTime(.0001, t + .18);
         voice.connect(env).connect(audio.destination);
         voice.start(t);
@@ -54,9 +57,9 @@ export function useRollSound(mine: EventRow | null) {
     setEnabled(!enabled);
     pending.current = null;
     if (!enabled) play([523, 784]);
-    try {
-      localStorage.setItem(key, enabled ? "0" : "1");
-    } catch { /* Session only. */ }
+    window.dispatchEvent(
+      new CustomEvent("mn-audio", { detail: enabled ? 0 : 1 }),
+    );
   }
   function start() {
     if (!enabled) return;
@@ -77,6 +80,11 @@ export function useRollSound(mine: EventRow | null) {
     context.current = null;
   }, []);
   return {
+    table: (r: Result) => {
+      if (settings.audio === "2" && !document.hidden && r.kind !== "roulette") {
+        play(melody(r));
+      }
+    },
     enabled,
     toggle,
     start,

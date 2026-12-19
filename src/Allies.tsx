@@ -1,5 +1,7 @@
+import { Icon, Portrait } from "./Icons";
+import { RichTextView } from "./RichTextView";
 import { Meter } from "./Resources";
-import type { Card, Value } from "./useSheets";
+import type { Card, Value, ResourceChange } from "./useSheets";
 
 export const traits = ["Físico", "Reflexos", "Presença", "Foco", "Instinto"];
 export const baseTraits: Card = {
@@ -13,10 +15,8 @@ export const hasVehicle = (f: Record<string, Value>) =>
   !f.vehicleHidden &&
   [
     "vehicle",
-    "vehicleIcon",
     "vehicleType",
-    "vehicleCapacity",
-    "vehicleMods",
+    "vehicleDescription",
     "speed",
     "shield",
   ].some((k) =>
@@ -78,6 +78,9 @@ export function Ally(
 ) {
   return (
     <div className="ally-content">
+      <div className={"ally-profile" + (data.portrait ? " has-portrait" : "")}>
+        {!!data.portrait && <Portrait value={data.portrait} fallback={String(data.name ?? "").charAt(0)} />}
+        <div className="ally-relations">
       {Object.entries({
         bond: "Vínculo",
         aid: "Auxílio",
@@ -88,11 +91,13 @@ export function Ally(
           ? (
             <div key={k}>
               <small>{title}</small>
-              <p>{data[k]}</p>
+              <RichTextView value={String(data[k])} />
             </div>
           )
           : null
       )}
+        </div>
+      </div>
       {companion && (
         <>
           <Traits data={data} />
@@ -110,7 +115,8 @@ export function Ally(
 }
 
 export function VehicleStatus(
-  { data, change, hideSpeed }: {
+  { data, change, hideSpeed, recent }: {
+    recent?: (field:string) => ResourceChange | undefined;
     hideSpeed?: boolean;
     data: Record<string, Value>;
     change?: (k: string, v: Value) => void;
@@ -118,10 +124,12 @@ export function VehicleStatus(
 ) {
   const shield = (data.shield ?? {}) as Card;
   return (
-    <>
+    <div className="vehicle-status">
       {!hideSpeed && (
         <Meter
           title="Velocidade atual"
+          variant="speed"
+          recent={recent?.("vehicleSpeed")}
           max={6}
           tint="mint"
           value={typeof data.vehicleSpeed === "number"
@@ -132,6 +140,8 @@ export function VehicleStatus(
       )}
       <Meter
         title="Blindagem perdida"
+        variant="shield"
+        recent={recent?.("shield")}
         max={Number(shield.maximum ?? (shield.armored ? 6 : 3))}
         value={Number(shield.loss ?? 0)}
         tint="red"
@@ -139,6 +149,12 @@ export function VehicleStatus(
           ? (v) => change("shield", { ...shield, loss: v })
           : undefined}
       />
-    </>
+    </div>
   );
+}
+
+export function VehicleTypeIcon({type}: {type:string}) {
+  const t = type.toLowerCase();
+  const id = /moto/.test(t) ? 317 : /barco|embarca/.test(t) ? 1959 : /aero|helic|avião/.test(t) ? 1148 : /pesado|caminh|tanque/.test(t) ? 2180 : /auto|carro/.test(t) ? 660 : null;
+  return id === null ? null : <Icon value={"gi" + id}/>;
 }

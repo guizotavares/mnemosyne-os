@@ -116,7 +116,7 @@ export function Recovery({ initialEmail = "" }: { initialEmail?: string }) {
           <label>Confirme a nova senha<input readOnly={busy} name="repeat" type="password" autoComplete="new-password" minLength={8} required /></label>
         </>}
         {error && <p role="alert">{error}</p>}
-        <button className="accent" disabled={busy}>{busy ? "Aguarde…" :
+        <button type="submit" className="accent" disabled={busy}>{busy ? "Aguarde…" :
           step === "email" ? "Enviar link" : step === "link" ? "Verificar link" : "Salvar nova senha"}</button>
         {step === "email" && <button type="button" disabled={busy} onClick={() => {setError("");setStep("link");}}>Já tenho o link</button>}
         {step === "link" && <button type="button" disabled={busy} onClick={() => {setError("");setStep("email");}}>Solicitar outro link</button>}

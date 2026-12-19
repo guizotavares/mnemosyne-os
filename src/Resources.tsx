@@ -1,4 +1,4 @@
-import type { Card, Value } from "./useSheets";
+import type { Card, Value, ResourceChange } from "./useSheets";
 
 export const capacities = {
   breathMax: 12,
@@ -61,6 +61,19 @@ export function Counter(
     </span>
   );
 }
+export function RecentChange({title, recent}: {title:string; recent?: ResourceChange}) {
+  if (!recent) return null;
+  const at = new Date(recent.time);
+  return <details className="recent">
+    <summary aria-label={"Última alteração de " + title} title={"Última alteração de " + title}>↶</summary>
+    <small>
+      {recent.before} → {recent.after}
+      <time dateTime={at.toISOString()}>
+        {at.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+      </time>
+    </small>
+  </details>;
+}
 export function Meter(
   {
     title,
@@ -71,9 +84,13 @@ export function Meter(
     note,
     limit = max,
     compact = false,
+    variant = "default",
+    roll,
+    recent,
     setLimit,
     min = 0,
     unbounded = false,
+    children,
   }: {
     title: string;
     value: number;
@@ -83,33 +100,51 @@ export function Meter(
     note?: string;
     limit?: number;
     compact?: boolean;
+    variant?: "default" | "shield" | "speed" | "lightning" | "sparkle";
+    roll?: () => void;
+    recent?: ResourceChange;
     setLimit?: Setter;
     min?: number;
     unbounded?: boolean;
+    children?: import("react").ReactNode;
   },
 ) {
   const breath = title === "Fôlego perdido" && tint.includes("breath");
+  const segments = unbounded ? Math.max(max, value) : max;
   return (
-    <div className={"meter " + tint + (compact ? " compact" : "")}>
+    <div className={"meter " + tint + (compact ? " compact" : "") + (variant !== "default" ? " meter-" + variant : "")}>
       <div>
-        <b>{title}</b>
+        {roll
+          ? (
+            <button
+              type="button"
+              className="roll-stat"
+              title={"Rolar " + title}
+              onClick={roll}
+            >
+              {title}
+            </button>
+          )
+          : <b>{title}</b>}
+        <RecentChange title={title} recent={recent} />
         <output>{value}{!compact && <span>/ {limit}</span>}</output>
       </div>
       <div
         role="group"
         aria-label={title}
-        className={"track" + (max > 15 ? " long" : "")}
+        className={"track" + (segments > 15 ? " long" : "")}
       >
-        {Array.from({ length: max }, (_, i) => {
+        {Array.from({ length: segments }, (_, i) => {
           const n = i + 1;
           const marks = breath
             ? [n === 8 ? "L" : "", n === max ? "G" : ""].join("")
             : "";
-          const cut = n > limit;
+          const cut = n > limit && variant !== "sparkle";
           return (
             <button
               type="button"
               key={n}
+              style={variant === "speed" ? { "--speed-height": `${13 + 23 * Math.pow(i / 5, 1.7)}px`, "--speed-color": ["#70c77c","#a9ce66","#e4cf59","#f0a34e","#ef7754","#ef5266"][i] } as import("react").CSSProperties : undefined}
               disabled={!change}
               aria-label={title + " " + n}
               aria-pressed={n === value}
@@ -138,39 +173,33 @@ export function Meter(
                 : undefined}
               onClick={() => change?.(n <= value ? Math.max(min, n - 1) : n)}
             >
-              {marks || (cut ? "×" : "")}
+              {variant === "sparkle" ? <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M16 2 20 12 30 16 20 20 16 30 12 20 2 16 12 12Z"/></svg> : variant === "lightning" ? <svg aria-hidden="true" viewBox="0 0 24 32" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M14 2 3 18h9l-2 12 11-17h-9l2-11Z"/></svg> : variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 6v6c0 5-5 8-9 10-4-2-9-5-9-10V6z"/>{n <= value && <path d="M3 3 21 21" strokeWidth="2" />}</svg> : variant === "speed" ? <span aria-hidden="true" /> : marks || (cut ? "×" : "")}
             </button>
           );
         })}
       </div>
       {breath && (
-        <small>
-          {max >= 8 && "L · Limite (8)"}
-          <span>G · Último Gás ({max})</span>
-        </small>
+        <>
+          <small>{max >= 8 && "L · Limite (8)"}<span>G · Último Gás ({max})</span></small>
+          <div className="breath-reminders">
+            {max >= 8 && <span>+1 Condição</span>}
+            <span>+2 Adrenalina</span>
+          </div>
+        </>
       )}
       {note && <small>{note}</small>}
-      {change && !compact && (
-        <div className={"precision" + (unbounded ? " always" : "")}>
-          <Counter
-            title={title}
-            value={value}
-            min={min}
-            change={change}
-            max={unbounded ? undefined : max}
-          />
-        </div>
-      )}
+      {children}
     </div>
   );
 }
 export function Chambers(
-  { value, change }: { value: number; change?: Setter },
+  { value, change, recent }: { value: number; change?: Setter; recent?: ResourceChange },
 ) {
   return (
     <div className="meter red chambers">
       <div>
         <b>Balas Letais</b>
+        <RecentChange title="Balas Letais" recent={recent} />
         <output>
           {value}
           <span>/ 6</span>

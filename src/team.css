@@ -2,9 +2,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,354px),1fr));
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
 .teammate {
+  display: flex;
+  flex-direction: column;
   --pad: clamp(14px,2vw,22px);
   overflow-wrap: anywhere;
   min-width: 0;
@@ -234,3 +236,69 @@
     grid-template-columns: minmax(0,1fr);
   }
 }
+
+
+/* Team tactical overview: shared tokens, scoped to roster cards. */
+.teamgrid { gap: var(--ui-space-4,16px); }
+.teammate {
+  --pad: clamp(12px,1.5vw,20px);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-top: 2px solid var(--identity);
+  border-radius: var(--ui-radius-control);
+  box-shadow: none;
+}
+.teammate .teamhead {
+  background: color-mix(in srgb,var(--identity) 6%,var(--ui-surface-raised));
+  border-bottom-color: var(--ui-border);
+  min-height: 72px;
+}
+.teammate .teamhead:hover { background: color-mix(in srgb,var(--identity) 12%,var(--ui-surface-raised)); }
+.teammate .teamhead strong { font: 600 clamp(20px,2vw,26px)/1.2 Oswald,sans-serif; letter-spacing: 0; }
+.teammate .teamhead small { color: var(--ui-text-muted); line-height: 1.4; }
+.teammate .seal { border-radius: var(--ui-radius-control); }
+.teammate .summary-grid { gap: 8px; }
+.teammate .summary-grid .reading {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 5px; padding: 10px; min-width: 0;
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+}
+.teammate .summary-grid .reading > span { color: var(--ui-text-muted); font-size: 12px; line-height: 1.35; }
+.teammate .summary-grid .reading b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.teammate .summary-grid .reading:nth-child(-n+2) {
+  border-top: 2px solid var(--fill);
+  background: color-mix(in srgb,var(--fill) 5%,var(--ui-surface-raised));
+}
+.teammate .summary-grid .reading:nth-child(-n+2) b { font-size: 25px; }
+.teammate .summary-grid .ego-count {
+  grid-column: 1/-1; padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised);
+}
+.teammate .condition-row { padding-top: 4px; align-content: flex-start; align-items: flex-start; }
+.teammate .readings { flex: 0 0 auto; }
+.teammate .teamhead { flex: 0 0 auto; }
+.teammate .condition-row .team-condition {
+  background: color-mix(in srgb,var(--red) 8%,var(--ui-surface));
+  border-color: color-mix(in srgb,var(--red) 40%,var(--ui-border));
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-muted);
+}
+.teammate .condition-row .team-condition b { color: var(--red); }
+.teammate .ammo { border-top-color: var(--ui-border); }
+.teammate .ammo span { color: var(--ui-text-muted); }
+.teammate .teamtools { margin-top: auto; }
+.teammate .teamtools button {
+  min-height: 44px; border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised); border-color: var(--ui-border-control);
+}
+.teammate .teamtools [aria-expanded=true] { border-color: var(--ui-accent); background: color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface)); }
+.teammate :is(button,summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+@container (max-width:370px) {
+  .teammate .summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .teammate .summary-grid .reading { padding: 8px; }
+}
+

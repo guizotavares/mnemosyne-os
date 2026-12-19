@@ -1,3 +1,5 @@
+import { Select } from "./ui/Select";
+import { RichTextView } from "./RichTextView";
 import type { Card } from "./useSheets";
 export const colors: Record<string, string> = {
   Violeta: "#bf9bff",
@@ -21,7 +23,6 @@ const values = [
   "+1",
   "+2",
   "+3",
-  "A",
   "-3A",
   "-2A",
   "-1A",
@@ -47,22 +48,22 @@ export function Ranges(
   return (
     <div className="ranges wide">
       {["CC", "C", "M", "L"].map((label) => {
-        const key = label.toLowerCase(), v = String(card[key] ?? "");
+        const key = label.toLowerCase(), raw = String(card[key] ?? "").trim();
+        const v = !raw || raw === "A" || raw === "—" || raw === "–" || raw === "-" ? "0" : raw;
         return (
           <label key={key}>
             {label}
-            <select
+            <Select
               aria-label={label}
               className={tone(v)}
               disabled={!change}
               value={v}
               onChange={(e) => change?.(key, e.target.value)}
             >
-              <option value="">—</option>
               {(v && !values.includes(v) ? [...values, v] : values).map((x) => (
                 <option className={tone(x)} key={x}>{x}</option>
               ))}
-            </select>
+            </Select>
           </label>
         );
       })}
@@ -72,6 +73,7 @@ export function Ranges(
 export function Mods(
   { value, change }: { value: string; change?: (v: string) => void },
 ) {
+  if (!change && value.startsWith("mn-rich:v1:")) return <div className="modlines wide"><strong>Modificações</strong><RichTextView value={value} /></div>;
   const rows = value.split("\n");
   while (rows.length < 2) rows.push("");
   if (!change && !value.trim()) return null;
@@ -171,7 +173,7 @@ export function Neural(
       </h3>
       <div className="loadbar">
         {Array.from(
-          { length: 6 },
+          { length: Math.max(4, load) },
           (_, i) => (
             <i key={i} className={i < load ? i < 4 ? "safe" : "excess" : ""} />
           ),

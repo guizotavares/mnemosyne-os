@@ -1,0 +1,62 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap");
+
+/* Mnemosyne shared visual foundation. Semantic resource colors remain independent. */
+:root {
+  --ui-bg: #14121c;
+  --ui-surface: #1d1a27;
+  --ui-surface-raised: #252130;
+  --ui-border: #393342;
+  --ui-border-control: #746783;
+  --ui-text: #e9e4f0;
+  --ui-text-muted: #b5aabd;
+  --ui-accent: #b49aef;
+  --ui-accent-ink: #181622;
+  --ui-success: #83c9a7;
+  --ui-danger: #ef8d9e;
+  --ui-warning: #eac66d;
+  --ui-info: #74cfc7;
+  --ui-focus: #c6a6ff;
+  --ui-font: "Barlow", system-ui, sans-serif;
+  --ui-font-heading: Oswald, sans-serif;
+  --ui-font-body-size: 14px;
+  --ui-font-label-size: 12px;
+  --ui-font-module-size: 18px;
+  --ui-character-portrait-width: 180px;
+  --ui-character-portrait-ratio: 3 / 4;
+  --ui-font-resource-size: 16px;
+  --ui-font-secondary-size: 13px;
+  --ui-font-caption-size: 11px;
+  --ui-font-numeric: "IBM Plex Mono", monospace;
+  --ui-font-section-size: clamp(18px, 1.5vw, 21px);
+  --ui-line-body: 1.5;
+  --ui-line-heading: 1.25;
+  --ui-surface-input: #171520;
+  --ui-radius-modal: 0px;
+  --ui-radius-control: 0px;
+  --ui-radius-card: 0px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-control-height: 36px;
+  --surface: var(--ui-surface);
+  --line: var(--ui-border);
+  --input: var(--ui-surface-input);
+  --muted: var(--ui-text-muted);
+  --violet: var(--ui-accent);
+  --ui-duration-fast: 120ms;
+  --ui-duration-normal: 180ms;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  :root { --ui-control-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-duration-fast: 0ms;
+    --ui-duration-normal: 0ms;
+  }
+}

@@ -1,0 +1,228 @@
+import { Select } from "./ui/Select";
+import { useEffect, useState } from "react";
+import { attributes } from "./stats";
+import type { Store } from "./useSheets";
+import type { Member } from "./Team";
+import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
+import type { EventRow as Row } from "../supabase/functions/mesa/dice.ts";
+import { persist, read } from "./local";
+import { db } from "./api";
+export const skills = attributes.flatMap((group, i) =>
+  group.slice(1).map((name, j) => ({ name, key: "stat" + i + (j + 1) }))
+);
+export type PickRoll = {
+  id: string;
+  i: number;
+  skill: string;
+  modifier?: number;
+  test?: string;
+  name?: string;
+  manual?: boolean;
+};
+export function combination(x: PickRoll, sheets: Store) {
+  const fields = sheets.rows(x.id),
+    attr = Number(fields["stat" + x.i + "0"] ?? 2),
+    score = Number(fields[x.skill] ?? 1);
+  const mod = x.modifier ?? 0;
+  return {
+    total: attr + score + mod,
+    label: x.manual ? "Manual" : attributes[x.i][0] + " · " +
+      skills.find((s) => s.key === x.skill)?.name +
+      (mod ? " " + (mod > 0 ? "+" : "") + mod : ""),
+  };
+}
+export function Picker(
+  { value, set, sheets }: {
+    value: PickRoll;
+    set: (x?: PickRoll) => void;
+    sheets: Store;
+  },
+) {
+  const f = sheets.rows(value.id);
+  return (
+    <section className="skill-choice">
+      <div className="sc-row">
+        <strong>{value.name || "Teste de perícia"}</strong>
+        <button type="button" onClick={() => set()}>Sair do teste</button>
+      </div>
+      {!value.manual && !value.test && (
+        <div className="action-grid">
+          <label>
+            Atributo<Select
+              value={value.i}
+              onChange={(e) => set({ ...value, i: Number(e.target.value) })}
+            >
+              {attributes.map(([name], i) => (
+                <option key={name} value={i}>
+                  {name} · {Number(f["stat" + i + "0"] ?? 2)}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label>
+            Perícia<Select
+              value={value.skill}
+              onChange={(e) => set({ ...value, skill: e.target.value })}
+            >
+              {skills.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.name} · {Number(f[s.key] ?? 1)}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label>
+            Modificador<input
+              type="number"
+              onBlur={(e) => {
+                e.target.value = String(value.modifier ?? 0);
+              }}
+              min="-9"
+              max="9"
+              defaultValue={value.modifier ?? 0}
+              onChange={(e) =>
+                set({
+                  ...value,
+                  modifier: Math.max(
+                    -9,
+                    Math.min(9, Math.trunc(+e.target.value)),
+                  ),
+                })}
+            />
+          </label>
+        </div>
+      )}
+      {!value.test && (
+        <button
+          type="button"
+          onClick={() => set({ ...value, manual: !value.manual })}
+        >
+          {value.manual ? "Usar perícia" : "Quantidade manual"}
+        </button>
+      )}
+    </section>
+  );
+}
+type Episode = { id: string; number: number; name: string };
+export function useFilters(people: Member[], history: boolean, scope: string) {
+  const key = "mn.filters." + scope;
+  const [filter, set] = useState<Record<string, string>>(() =>
+      read(key, {}) || {}
+    ),
+    [focusRoll, focus] = useState(""),
+    [episodes, list] = useState<Episode[]>([]);
+  useEffect(() => {
+    persist(key, filter);
+  }, [key, filter]);
+  useEffect(() => {
+    if (!history) {
+      focus("");
+      return;
+    }
+    let active = true;
+    void db!.rpc("session_view").then(({ data }) => {
+      if (active && data) {
+        list(data.episodes);
+        set((f) => {
+          const person = f.person && f.person !== "director" && people.length &&
+            !people.some((p) => p.id === f.person);
+          const episode = f.episode && f.episode !== "none" &&
+            !data.episodes.some((e: Episode) => e.id === f.episode);
+          return person || episode
+            ? {
+              ...f,
+              person: person ? "" : f.person,
+              episode: episode ? "" : f.episode,
+            }
+            : f;
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [history]);
+  useEffect(() => {
+    const episode = (e: Event) => set({ episode: (e as CustomEvent).detail });
+    const showRoll = (e: Event) => focus((e as CustomEvent<string>).detail);
+    window.addEventListener("mn-episode", episode);
+    window.addEventListener("mn-show-roll", showRoll);
+    return () => {
+      window.removeEventListener("mn-episode", episode);
+      window.removeEventListener("mn-show-roll", showRoll);
+    };
+  }, []);
+  function select(k: string, name: string, items: string[][]) {
+    return (
+      <label>
+        {name}
+        <Select
+          value={filter[k] ?? ""}
+          onChange={(e) => set({ ...filter, [k]: e.target.value })}
+        >
+          <option value="">Todos</option>
+          {items.map(([id, label]) => (
+            <option key={id} value={id}>{label}</option>
+          ))}
+        </Select>
+      </label>
+    );
+  }
+  const active = !!focusRoll || Object.values(filter).some(Boolean);
+  function match(steps: Row[]) {
+    const e = steps.at(-1)!, r = e.result;
+    if (focusRoll) return e.roll_id === focusRoll;
+    return (!filter.person ||
+      (e.character_id || "director") === filter.person) &&
+      (!filter.episode || filter.episode === (e.episode_id || "none")) &&
+      (!filter.kind || r.kind === filter.kind) &&
+      (!filter.bet ||
+        r.kind === "mnemosyne" && String(r.roll.bet) === filter.bet) &&
+      (!filter.level ||
+        r.kind === "mnemosyne" &&
+          successes(r.roll.dice).some((g) => g.level === +filter.level));
+  }
+  const ui = focusRoll
+    ? (
+      <button type="button" onClick={() => focus("")}>
+        Voltar ao histórico
+      </button>
+    )
+    : (
+      <details className="history-filter">
+        <summary
+          className="filter-toggle"
+          aria-label="Filtros de rolagem"
+          title="Filtros de rolagem"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>{active && <span className="filter-active" aria-label="Filtros ativos">•</span>}
+        </summary>
+        <div className="history-filter-panel">
+        {select("person", "Personagem", [
+          ["director", "Diretor"],
+          ...people.map((c) => [c.id, c.name]),
+        ])}
+        {select("episode", "Episódio", [
+          ["none", "Sem episódio"],
+          ...episodes.map((e) => [e.id, "#" + e.number + " " + e.name]),
+        ])}
+        {select("kind", "Tipo", [["mnemosyne", "Mnemosyne"], ["d6", "D6"], [
+          "coin",
+          "Moeda",
+        ], ["roulette", "Roleta da Morte"]])}
+        {select("bet", "Aposta", [["true", "Com aposta"], [
+          "false",
+          "Sem aposta",
+        ]])}
+        {select(
+          "level",
+          "Sucesso",
+          Object.entries(NAMES).map(([i, [label]]) => [i, label]),
+        )}
+        <button type="button" onClick={() => set({})}>Limpar filtros</button>
+        </div>
+      </details>
+    );
+  const query = JSON.stringify(focusRoll ? { roll: focusRoll } : filter);
+  return { active, match, ui, query };
+}

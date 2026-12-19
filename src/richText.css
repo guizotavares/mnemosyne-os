@@ -1,0 +1,36 @@
+.rich-text-editor { min-width: 0; border: 1px solid var(--ui-border-control); background: var(--ui-surface-input); }
+.rich-text-editor:focus-within { border-color: var(--ui-focus); }
+.rich-text-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-bottom: 1px solid var(--ui-border); }
+.rich-text-toolbar button { min-width: 32px; min-height: 32px; padding: 0 6px; border: 0; border-radius: 0; background: transparent; color: var(--ui-text); font-size: 14px; }
+.rich-text-toolbar button:hover { background: var(--ui-surface-raised); }
+.rich-text-toolbar button[aria-pressed="true"] { color: var(--ui-accent); background: var(--ui-surface-raised); }
+.rich-text-toolbar [data-mark="bold"] { font-weight: 700; }
+.rich-text-toolbar [data-mark="italic"] { font-style: italic; }
+.rich-text-toolbar [data-mark="underline"] { text-decoration: underline; }
+.rich-text-toolbar [data-mark="strike"] { text-decoration: line-through; }
+.rich-text-editor .tiptap { min-height: 72px; padding: 8px 10px; outline: none; font: 400 14px/1.5 var(--ui-font); overflow-wrap: anywhere; white-space: pre-wrap; }
+.rich-text-view { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.rich-text-editor .tiptap p, .rich-text-view p { margin: 0 0 4px; }
+.rich-text-editor .tiptap p:last-child, .rich-text-view p:last-child { margin-bottom: 0; }
+.rich-text-editor .tiptap ul, .rich-text-editor .tiptap ol, .rich-text-view ul, .rich-text-view ol { padding-inline-start: 1.4em; margin: 4px 0; }
+@media (pointer: coarse) { .rich-text-toolbar button { min-width: 44px; min-height: 44px; } }
+
+.rich-text-editor .tiptap, .rich-text-editor .tiptap * { cursor: text !important; user-select: text; -webkit-user-select: text; }
+.rich-text-editor .tiptap { touch-action: auto; }
+.rich-text-editor .rich-text-toolbar button { cursor: pointer; }
+
+.rich-text-editor .tiptap { font-weight: 400; text-transform: none; letter-spacing: normal; }
+.rich-text-editor .tiptap p { font-weight: 400; }
+.rich-text-editor .tiptap strong { font-weight: 700; }
+.rich-text-editor .rich-text-toolbar [data-mark="italic"] { font-family: inherit; font-style: italic; font-weight: 400; }
+
+.rich-text-toolbar button { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+
+/* iOS focus zoom: keep editable text at least 16 CSS pixels. */
+@media (max-width: 760px), (pointer: coarse) {
+  body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select, [contenteditable=true]) { font-size: 16px !important; }
+  .rich-text-editor .tiptap { font-size: 16px; }
+  .rich-text-editor .tiptap :is(p,li,strong,em,u,s) { font-size: inherit; }
+  .rich-text-editor .rich-text-toolbar { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 0; }
+  body .rich-text-editor .rich-text-toolbar button { width: 100%; min-width: 0; min-height: 36px; padding: 0; }
+}

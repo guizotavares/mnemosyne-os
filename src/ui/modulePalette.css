@@ -1,0 +1,14 @@
+.mn-palette-trigger { color: var(--mnemosyne-accent, currentColor); }
+.mn-palette-popover { position: fixed; z-index: 10000; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--ui-border, #454052); background: var(--ui-surface, #201d2a); color: var(--ui-text, #eeeaf4); box-shadow: 0 8px 28px #0008; }
+.mn-palette-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.mn-palette-swatch { display: grid; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 10px; cursor: pointer; }
+.mn-palette-chip { background: var(--mnemosyne-accent); color: #181622; border-radius: 4px; height: 24px; display: grid; place-items: center; }
+.mn-palette-swatch[aria-pressed="true"] .mn-palette-chip { outline: 2px solid var(--ui-text, #eeeaf4); outline-offset: 2px; }
+.mn-palette-custom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ui-border, #454052); font-size: 12px; }
+.mn-palette-custom input[type="color"] { appearance: none; width: 56px; min-width: 56px; height: 26px; padding: 2px; border: 1px solid var(--ui-border, #454052); border-radius: 5px; background: transparent; cursor: pointer; }
+.mn-palette-custom input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.mn-palette-custom input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 3px; }
+.mn-palette-custom input[type="color"]::-moz-color-swatch { border: 0; border-radius: 3px; }
+.mn-palette-popover .mn-palette-reset { display: block; width: 100%; margin-top: 8px; padding: 6px; min-height: 0; border: 0; background: transparent; color: var(--ui-text-muted, #b4afc0); font: inherit; font-size: 12px; text-align: center; cursor: pointer; }
+.mn-palette-popover .mn-palette-reset:hover { color: var(--ui-text, #eeeaf4); background: var(--ui-surface-raised, #302b3a); border-radius: 4px; }
+.mn-palette-popover button:focus-visible, .mn-palette-popover input:focus-visible { outline: 2px solid var(--ui-focus, #b49aef); outline-offset: 2px; }

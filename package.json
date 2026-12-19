@@ -1,11 +1,11 @@
 {
   "name": "mnemosyne-os",
-  "version": "1.3.0",
+  "version": "2.0.0-beta.3",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && esbuild src/emergency.ts --bundle --minify --outfile=dist/emergency.js",
     "preview": "vite preview",
     "test": "node --test --test-isolation=none tests/*.test.ts",
     "check": "npm test && npm run build"
@@ -14,7 +14,22 @@
     "@supabase/supabase-js": "^2.95.0",
     "@xyflow/react": "^13.1.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/core": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/extension-document": "3.35.2",
+    "@tiptap/extension-paragraph": "3.35.2",
+    "@tiptap/extension-text": "3.35.2",
+    "@tiptap/extension-bold": "3.35.2",
+    "@tiptap/extension-italic": "3.35.2",
+    "@tiptap/extension-underline": "3.35.2",
+    "@tiptap/extension-strike": "3.35.2",
+    "@tiptap/extension-bullet-list": "3.35.2",
+    "@tiptap/extension-ordered-list": "3.35.2",
+    "@tiptap/extension-list-item": "3.35.2",
+    "@tiptap/extension-list": "3.35.2",
+    "@tiptap/extensions": "3.35.2"
   },
   "devDependencies": {
     "@types/react": "^19.1.0",

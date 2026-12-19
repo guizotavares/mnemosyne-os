@@ -27,6 +27,8 @@ with sync_playwright() as pw:
     def stamp():return datetime.datetime.now(datetime.timezone.utc).isoformat()
     event=dict(id='test',seq=1,roll_id=str(uuid.uuid4()),step='reroll',author='Diretor',version=2,at=stamp(),duration=0,result=dict(kind='mnemosyne',roll=dict(id='test',phase='choose-loss',last='reroll',bet=True,message='Escolha um Sucesso para perder.',dice=[dict(id=i,face=f,lost=False) for i,f in enumerate([1,1,3,3,4])])))
     p.route('**/rpc/roll_feed',lambda r:r.fulfill(json={'events':[event],'mine':event,'now':stamp()}))
+    import copy
+    sample=copy.deepcopy(event)
     responses=['coroa','cara']
     def respond(r):
         data=r.request.post_data_json['params']
@@ -129,3 +131,27 @@ with sync_playwright() as pw:
     assert page_calls==[36,36,6]
     assert p.locator('.entry').evaluate_all("es=>es.every((e,i)=>Number(e.dataset.seq)===65-i)")
     print('PASS delayed loss, centered coin, collapsed history, same receipt after offline, pagination and reconnect')
+
+    button(p,'Fechar rolador').click()
+    p.unroute('**/rpc/roll_feed')
+    # Three players, then two revisions of the same rolls in one feed refresh.
+    rows=[dict(sample,id=f'e{i}',seq=i,roll_id=f'r{i}',author=alias,step="mnemosyne",version=1,at=stamp())
+          for i,alias in [(68,"Evelyn"),(67,"Kenneth"),(66,"Ace")]]
+    p.route('**/rpc/roll_feed',lambda r:r.fulfill(json={'events':rows,'now':stamp()}))
+    p.evaluate("window.dispatchEvent(new Event('mn-sync'))")
+    notices=p.locator('.notice-row')
+    expect(notices).to_have_count(3)
+    rows[:0]=[dict(rows[1],id="e70",seq=70,version=2,step="reroll"),dict(rows[2],id="e69",seq=69,version=2,step="reroll")]
+    p.evaluate("window.dispatchEvent(new Event('mn-sync'))")
+    expect(notices.filter(has_text="Rerrolagem")).to_have_count(2)
+    expect(notices).to_have_count(3)
+    expect(notices.filter(has_text="Ace")).to_have_count(1)
+    p.set_viewport_size({"width":360,"height":800})
+    expect(p.locator(".notice-row:visible")).to_have_count(1)
+    expect(p.locator(".notice-row:visible")).to_contain_text("Kenneth")
+    button(p,"Dispensar aviso").first.click()
+    expect(notices).to_have_count(2)
+    button(p,"Histórico").click()
+    expect(p.locator('.entry[data-seq="70"]')).to_have_count(1)
+    expect(p.locator('.entry[data-seq="69"]')).to_have_count(1)
+    print('PASS concurrent notifications, grouped revisions, dismissal and preserved history')

@@ -1,3 +1,11 @@
+import { ModulePalette } from "./ui/ModulePalette";
+import { Select } from "./ui/Select";
+import { confirmAction } from "./confirmAction";
+import { RichTextEditor } from "./RichTextEditor";
+import { RichTextView } from "./RichTextView";
+import { plainRichText } from "./richText";
+import { useLayerBack } from "./useLayerBack";
+import { persist, read } from "./local";
 import { Icon, Picker } from "./Icons";
 import { Meter } from "./Resources";
 import {
@@ -17,7 +25,7 @@ import {
   type Edge,
   EdgeLabelRenderer,
   type EdgeProps,
-  getStraightPath,
+  getSmoothStepPath,
   Handle,
   type Node,
   type NodeProps,
@@ -25,12 +33,19 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useNodesState,
+  ViewportPortal,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "./network.css";
 import {
   captions,
   type Category,
+  clonePoint,
+  defaultNodeColor,
+  DEFAULT_EDGE_COLOR,
+  nodeAccent,
+  organizeGraph,
   type Graph,
   type Link,
   type Point,
@@ -49,7 +64,7 @@ function width(n: Point) {
   return n.width ??
     Math.max(
       n.type === "ice" ? 300 : W,
-      Math.min(440, 180 + Math.max(n.name.length * 7, notes(n).length * 1.4)),
+      Math.min(440, 180 + Math.max(n.name.length * 7, plainRichText(notes(n)).length * 1.4)),
     );
 }
 function health(n: Point) {
@@ -61,6 +76,7 @@ function NodeMeters(
 ) {
   const limit = health(p);
   const controls = p.controls ?? [];
+  if (p.type !== "ice" && !controls.length) return null;
   return (
     <div className="nodrag nowheel node-meters">
       {p.type === "ice" && !limit && <small>Fôlego não definido</small>}
@@ -104,139 +120,144 @@ function NodeOptions(
   const controls = p.controls ?? [];
   return (
     <>
-      <Picker value={p.icon} set={(icon) => patch({ icon })} />
-      <label>
-        Defesa do nó<input
-          maxLength={4000}
-          value={p.defense ?? ""}
-          onChange={(e) => patch({ defense: e.target.value })}
-        />
-      </label>
-      {p.type === "ice" && (
-        <>
-          <label>
-            Ataque do ICE<input
-              maxLength={4000}
-              value={p.attack ?? ""}
-              onChange={(e) => patch({ attack: e.target.value })}
-            />
-          </label>
-          <label>
-            Fôlego do ICE<input
-              type="number"
-              min={1}
-              max={99}
-              value={health(p) ?? ""}
-              onChange={(e) =>
-                patch({
-                  health: e.target.value
-                    ? Math.max(1, Math.min(99, Math.round(+e.target.value)))
-                    : undefined,
-                })}
-            />
-          </label>
-          {p.breath && !health(p) && (
-            <small>Fôlego anterior · {p.breath}</small>
-          )}
-        </>
-      )}
-      <label>
-        Anotações<textarea
-          value={notes(p)}
-          rows={4}
-          maxLength={8100}
-          onChange={(e) => patch({ annotations: e.target.value })}
-        />
-      </label>
-      <details>
-        <summary>Tamanho do nó</summary>
-        {(["width", "height"] as const).map((k) => (
-          <label key={k}>
-            {k === "width" ? "Largura" : "Altura"} · {p[k] ?? "Automática"}
-            <input
-              type="range"
-              min={k === "width" ? 180 : 120}
-              max={1200}
-              step={10}
-              value={p[k] ?? (k === "width" ? width(p) : H)}
-              onChange={(e) => patch({ [k]: Number(e.target.value) })}
-            />
-          </label>
-        ))}
-        <button
-          type="button"
-          onClick={() => patch({ width: undefined, height: undefined })}
-        >
-          Tamanho automático
-        </button>
-      </details>
-      {controls.map((c) => (
-        <div className="node-option" key={c.id}>
-          <label>
-            {c.max === 1 ? "Bloco" : "Barra"}
-            <input
-              maxLength={80}
-              value={c.label}
-              onChange={(e) =>
-                patch({
-                  controls: controls.map((x) =>
-                    x === c ? { ...x, label: e.target.value } : x
-                  ),
-                })}
-            />
-          </label>
-          {c.max > 1 && (
+      <div className="net-section-group">
+        <h4>Descrição</h4>
+        <div className="net-rich-field">
+          Anotações<RichTextEditor label="Anotações do nó" value={notes(p)} onChange={v => patch({ annotations: v })} onBlur={() => {}} />
+        </div>
+      </div>
+      <div className="net-section-group">
+        <h4>Mecânica</h4>
+        <label>
+          Defesa do nó<input
+            maxLength={4000}
+            value={p.defense ?? ""}
+            onChange={(e) => patch({ defense: e.target.value })}
+          />
+        </label>
+        {p.type === "ice" && (
+          <>
             <label>
-              Máximo<input
+              Ataque do ICE<input
+                maxLength={4000}
+                value={p.attack ?? ""}
+                onChange={(e) => patch({ attack: e.target.value })}
+              />
+            </label>
+            <label>
+              Fôlego do ICE<input
                 type="number"
-                min={2}
+                min={1}
                 max={99}
-                value={c.max}
+                value={health(p) ?? ""}
+                onChange={(e) =>
+                  patch({
+                    health: e.target.value
+                      ? Math.max(1, Math.min(99, Math.round(+e.target.value)))
+                      : undefined,
+                  })}
+              />
+            </label>
+            {p.breath && !health(p) && (
+              <small>Fôlego anterior · {p.breath}</small>
+            )}
+          </>
+        )}
+      </div>
+      <div className="net-section-group">
+        <h4>Controles</h4>
+        {controls.map((c) => (
+          <div className="node-option" key={c.id}>
+            <label>
+              {c.max === 1 ? "Bloco" : "Barra"}
+              <input
+                maxLength={80}
+                value={c.label}
                 onChange={(e) =>
                   patch({
                     controls: controls.map((x) =>
-                      x === c
-                        ? {
-                          ...x,
-                          max: Math.min(
-                            99,
-                            Math.max(2, Math.round(+e.target.value)),
-                          ),
-                        }
-                        : x
+                      x === c ? { ...x, label: e.target.value } : x
                     ),
                   })}
               />
             </label>
-          )}
-          <button
-            type="button"
-            aria-label={"Remover " + c.label}
-            onClick={() => patch({ controls: controls.filter((x) => x !== c) })}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-      <div className="net-bar">
-        {[1, 4].map((max) => (
-          <button
-            type="button"
-            key={max}
-            disabled={controls.length >= 40}
-            onClick={() =>
-              patch({
-                controls: [...controls, {
-                  id: crypto.randomUUID(),
-                  max,
-                  label: "",
-                }],
-              })}
-          >
-            {max === 1 ? "+ Bloco" : "+ Barra"}
-          </button>
+            {c.max > 1 && (
+              <label>
+                Máximo<input
+                  type="number"
+                  min={2}
+                  max={99}
+                  value={c.max}
+                  onChange={(e) =>
+                    patch({
+                      controls: controls.map((x) =>
+                        x === c
+                          ? {
+                            ...x,
+                            max: Math.min(
+                              99,
+                              Math.max(2, Math.round(+e.target.value)),
+                            ),
+                          }
+                          : x
+                      ),
+                    })}
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              aria-label={"Remover " + c.label}
+              onClick={() => patch({ controls: controls.filter((x) => x !== c) })}
+            >
+              ×
+            </button>
+          </div>
         ))}
+        <div className="net-bar">
+          {[1, 4].map((max) => (
+            <button
+              type="button"
+              key={max}
+              disabled={controls.length >= 40}
+              onClick={() =>
+                patch({
+                  controls: [...controls, {
+                    id: crypto.randomUUID(),
+                    max,
+                    label: "",
+                  }],
+                })}
+            >
+              {max === 1 ? "+ Bloco" : "+ Barra"}
+            </button>
+          ))}
+        </div>
       </div>
+      <details className="net-section-group net-node-appearance">
+        <summary>Tamanho do nó</summary>
+        
+          {(["width", "height"] as const).map((k) => (
+            <label key={k}>
+              {k === "width" ? "Largura" : "Altura"} · {p[k] ?? "Automática"}
+              <input type="number" aria-label={k === "width" ? "Largura exata" : "Altura exata"} min={k === "width" ? 180 : 120} max={1200} defaultValue={p[k] ?? (k === "width" ? width(p) : H)} key={p.id + k + p[k]} onBlur={e => { const v = e.target.valueAsNumber; if (Number.isFinite(v)) patch({ [k]: Math.min(1200, Math.max(k === "width" ? 180 : 120, v)) }); }} />
+              <input
+                type="range"
+                min={k === "width" ? 180 : 120}
+                max={1200}
+                step={10}
+                value={p[k] ?? (k === "width" ? width(p) : H)}
+                onChange={(e) => patch({ [k]: Number(e.target.value) })}
+              />
+            </label>
+          ))}
+          <button
+            type="button"
+            onClick={() => patch({ width: undefined, height: undefined })}
+          >
+            Tamanho automático
+          </button>
+      </details>
     </>
   );
 }
@@ -266,43 +287,45 @@ function Glyph({ kind }: { kind: Category }) {
   );
 }
 type MapNode = Node<
-  { p: Point; highlight: boolean; origin: boolean },
+  { p: Point; origin: boolean },
   "station"
 >;
-type MapEdge = Edge<{ e: Link; highlight: boolean; pick?: () => void }, "wire">;
+type MapEdge = Edge<{ e: Link; pick?: () => void }, "wire">;
+function NodeFacts({ p }: { p: Point }) {
+  if (!p.defense && !(p.type === "ice" && p.attack)) return null;
+  return (
+    <dl className="node-facts">
+      {p.defense && <div className="node-defense"><dt>Defesa</dt><dd>{p.defense}</dd></div>}
+      {p.type === "ice" && p.attack && <div className="node-attack"><dt>Ataque</dt><dd>{p.attack}</dd></div>}
+    </dl>
+  );
+}
 const Station = memo(
   function Station({ data, isConnectable }: NodeProps<MapNode>) {
-    const { p, highlight, origin } = data;
+    const { p, origin } = data;
     return (
       <div
         className={"station " + (p.type === "ice" ? "black-ice " : "") +
-          (highlight ? "focus " : "") +
           (origin ? "origin " : "") + (p.visible ? "" : "private")}
         style={{
-          "--node": p.visible && p.access === "locked" ? "#a0a1ac" : p.color,
+          "--node": nodeAccent(p),
         } as CSSProperties}
-        title={[p.name, p.defense, notes(p)].filter(
+        title={[p.name, p.defense, plainRichText(notes(p))].filter(
           Boolean,
         ).join(" · ")}
       >
-        <div>
-          {p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}
-          <small>
-            {types[p.type]}
-            {p.type === "ice" && !!p.marks?.alert && " · Alerta"}
-          </small>
+        <div className="station-heading">
+          <span className="station-icon">{p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
+          <div className="station-title">
+            <small>{types[p.type]}{p.type === "ice" && !!p.marks?.alert && " · Alerta"}</small>
+            <b>{p.name.trim() || "Sem título"}</b>
+          </div>
         </div>
-        <b>{p.name.trim() || "Sem título"}</b>
-        <section className="node-info nowheel nodrag">
-          {p.defense && <div>Defesa · {p.defense}</div>}
-          {p.type === "ice" && (
-            <>
-              {p.attack && <div>Ataque · {p.attack}</div>}
-            </>
-          )}
-          <div className="node-notes">{notes(p)}</div>
+        <div className="node-info nowheel nodrag">
+          {notes(p) && <div className="node-notes"><RichTextView value={notes(p)} /></div>}
+          <NodeFacts p={p} />
           <NodeMeters p={p} />
-        </section>
+        </div>
         <span className={"access net-" + p.access}>
           {p.visible && p.access === "locked" && (
             <svg
@@ -339,8 +362,34 @@ const Station = memo(
   },
 );
 function Wire(props: EdgeProps<MapEdge>) {
-  const { e, highlight } = props.data!;
-  const [path, x, y] = getStraightPath(props);
+  const { e } = props.data!;
+  const flow = useReactFlow<MapNode, MapEdge>();
+  const a = flow.getInternalNode(props.source);
+  const b = flow.getInternalNode(props.target);
+  let { sourceX, sourceY, targetX, targetY } = props;
+  // Slide the visual attachment along facing borders when their spans overlap.
+  // Keep the actual connection IDs and handles unchanged.
+  if (a && b) {
+    const ap = a.internals.positionAbsolute, bp = b.internals.positionAbsolute;
+    const aw = a.measured.width ?? a.width ?? 0;
+    const ah = a.measured.height ?? a.height ?? 0;
+    const bw = b.measured.width ?? b.width ?? 0;
+    const bh = b.measured.height ?? b.height ?? 0;
+    const horizontal = (props.sourcePosition === Position.Right && props.targetPosition === Position.Left && sourceX <= targetX) ||
+      (props.sourcePosition === Position.Left && props.targetPosition === Position.Right && sourceX >= targetX);
+    const vertical = (props.sourcePosition === Position.Bottom && props.targetPosition === Position.Top && sourceY <= targetY) ||
+      (props.sourcePosition === Position.Top && props.targetPosition === Position.Bottom && sourceY >= targetY);
+    if (horizontal && ah > 0 && bh > 0) {
+      const lo = Math.max(ap.y, bp.y) + 12;
+      const hi = Math.min(ap.y + ah, bp.y + bh) - 12;
+      if (lo <= hi) sourceY = targetY = Math.max(lo, Math.min(hi, (sourceY + targetY) / 2));
+    } else if (vertical && aw > 0 && bw > 0) {
+      const lo = Math.max(ap.x, bp.x) + 12;
+      const hi = Math.min(ap.x + aw, bp.x + bw) - 12;
+      if (lo <= hi) sourceX = targetX = Math.max(lo, Math.min(hi, (sourceX + targetX) / 2));
+    }
+  }
+  const [path, x, y] = getSmoothStepPath({ ...props, sourceX, sourceY, targetX, targetY, borderRadius: 6, offset: 16 });
   return (
     <>
       <BaseEdge
@@ -348,10 +397,7 @@ function Wire(props: EdgeProps<MapEdge>) {
         interactionWidth={22}
         style={{
           stroke: e.color,
-          strokeWidth: highlight ? 4 : 2.4,
-          filter: highlight
-            ? "drop-shadow(0 0 4px " + e.color + ")"
-            : undefined,
+          strokeWidth: 2.4,
         }}
       />
       {e.label && (
@@ -375,6 +421,9 @@ function Wire(props: EdgeProps<MapEdge>) {
 }
 const nodeTypes = { station: Station }, edgeTypes = { wire: Wire };
 type Props = {
+  memory: string;
+  moduleId: string;
+  seq?: number;
   graph: Graph;
   update?: (g: Graph) => void;
   write?: WriteNode;
@@ -387,21 +436,78 @@ export default function Network(props: Props) {
     </ReactFlowProvider>
   );
 }
-function Board({ graph, update, write, director }: Props) {
+function Board(
+  { graph, update: modify, write, director, memory, moduleId }: Props,
+) {
+  const pref = "mn.net." + memory + "." + moduleId;
+  const [locked, setLock] = useState(() => read("mn.read." + memory, false));
+  const update = locked ? undefined : modify;
   const { nodes, edges } = graph, editing = !!update;
+  const [initial] = useState(() =>
+    read<{ x: number; y: number; zoom: number; id?: string } | undefined>(
+      pref,
+      undefined,
+    )
+  );
+  const camera =
+    initial && Number.isFinite(initial.x) && Number.isFinite(initial.y) &&
+      initial.zoom > 0 && initial.zoom <= 2.2 &&
+      nodes.some((n) => n.id === initial.id)
+      ? initial
+      : undefined;
   const mapId = useId();
   const flow = useReactFlow<MapNode, MapEdge>();
-  const [chosen, pick] = useState(nodes[0]?.id ?? ""),
+  const [chosen, pick] = useState(camera?.id ?? nodes[0]?.id ?? ""),
     [source, link] = useState(""),
     [search, filter] = useState("");
   const [mode, display] = useState<"map" | "list">("map"),
-    [expanded, expand] = useState(false);
+    [expanded, expand] = useState(false),
+    [inspecting, inspect] = useState(false);
+  const [collapsed, collapse] = useState(false);
+  useLayerBack(expanded, () => { inspect(false); expand(false); });
   const [category, template] = useState<Category>("node");
-  const [moving, move] = useState<{ id: string; x: number; y: number } | null>(
-    null,
-  );
+  const [guide, setGuide] = useState<{ x?: number; y?: number; px: number; py: number } | null>(null);
+  function alignDrag(n: MapNode) {
+    const current = flow.getInternalNode(n.id);
+    const w = current?.measured.width ?? n.width ?? width(n.data.p);
+    const h = current?.measured.height ?? n.height ?? H;
+    const tolerance = Math.max(9, Math.min(24, 10 / flow.getZoom()));
+    let x = n.position.x, y = n.position.y;
+    let bestX = tolerance, bestY = tolerance;
+    const lines: { x?: number; y?: number } = {};
+    for (const other of nodes) {
+      if (other.id === n.id) continue;
+      const measured = flow.getInternalNode(other.id)?.measured;
+      const ow = measured?.width ?? width(other), oh = measured?.height ?? other.height ?? H;
+      if (Math.abs(other.x - x) > 900 || Math.abs(other.y - y) > 900) continue;
+      // Compare corresponding centers and edges, not a center to an edge.
+      for (const a of [.5, 0, 1]) {
+        const b = a;
+        const gx = other.x + ow * b, gy = other.y + oh * b;
+        const dx = gx - (n.position.x + w * a), dy = gy - (n.position.y + h * a);
+        if (Math.abs(dx) < bestX) { bestX = Math.abs(dx); x = n.position.x + dx; lines.x = gx; }
+        if (Math.abs(dy) < bestY) { bestY = Math.abs(dy); y = n.position.y + dy; lines.y = gy; }
+      }
+    }
+    return { x, y, lines };
+  }
+  useEffect(() => {
+    const clear = () => setGuide(null);
+    window.addEventListener("pointercancel", clear);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("pointercancel", clear);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
+  useEffect(() => { setGuide(null); }, [mode, expanded, editing]);
   const [hint, say] = useState("");
   const detail = useRef<HTMLDivElement>(null);
+  const netRoot = useRef<HTMLDivElement>(null);
+  const clipboard = useRef<Point | null>(null);
+  const sheetDrag = useRef<{ y: number; pointer: number } | null>(null);
+  const centerFrame = useRef<number | null>(null);
+  useEffect(() => () => { if (centerFrame.current !== null) cancelAnimationFrame(centerFrame.current); }, []);
   const title = useRef<HTMLInputElement>(null);
   const pending = useRef<"editing" | "saving" | null>(null);
   const untitled = editing && nodes.find((n) => !n.name.trim());
@@ -411,6 +517,7 @@ function Board({ graph, update, write, director }: Props) {
     link("");
     say("");
     center(untitled);
+    inspect(true);
     requestAnimationFrame(() => {
       title.current?.focus();
       title.current?.select();
@@ -432,33 +539,47 @@ function Board({ graph, update, write, director }: Props) {
   );
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const duration = reduced ? 0 : 180;
+  function organize() {
+    if (!update || nodes.length < 2) return;
+    const next = organizeGraph(graph, (n) => {
+      const measured = flow.getInternalNode(n.id)?.measured;
+      return { width: measured?.width ?? width(n), height: measured?.height ?? n.height ?? H };
+    });
+    update(next);
+  }
   function fit() {
     void flow.fitView({ padding: "6%", duration, maxZoom: 1.12 });
   }
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded && !inspecting) return;
     const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") expand(false);
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        if (inspecting && detail.current && getComputedStyle(detail.current.querySelector(".net-sheet-close") ?? detail.current).display !== "none") inspect(false);
+        else if (expanded) { inspect(false); expand(false); }
+      }
     };
     window.addEventListener("keydown", close);
     return () => {
       window.removeEventListener("keydown", close);
     };
-  }, [expanded]);
+  }, [expanded, inspecting]);
   function center(n: Point) {
     display("map");
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
+    inspect(false);
+    if (centerFrame.current !== null) cancelAnimationFrame(centerFrame.current);
+    centerFrame.current = requestAnimationFrame(() => {
+      centerFrame.current = requestAnimationFrame(() => {
+        centerFrame.current = null;
         void flow.setCenter(n.x + width(n) / 2, n.y + (n.height ?? H) / 2, {
           zoom: 1,
           duration,
-        })
-      )
-    );
+        });
+      });
+    });
   }
   function connect(a: string, b: string) {
     link("");
-    if (!editing || a === b || !byId.has(a) || !byId.has(b)) return;
+    if (!update || a === b || !byId.has(a) || !byId.has(b)) return;
     const found = edges.find((e) =>
       e.source === a && e.target === b || e.source === b && e.target === a
     );
@@ -470,11 +591,11 @@ function Board({ graph, update, write, director }: Props) {
     const edge = {
       source: a,
       target: b,
-      color: "#9785cb",
+      color: DEFAULT_EDGE_COLOR,
       label: "",
       id: crypto.randomUUID(),
     };
-    update!({ nodes, edges: [...edges, edge] });
+    update({ nodes, edges: [...edges, edge] });
     pick(edge.id);
     say("");
   }
@@ -488,8 +609,9 @@ function Board({ graph, update, write, director }: Props) {
     }
     return true;
   }
-  function add(copy = false) {
-    const from = copy && p ? p : undefined;
+  function add(copy = false, connected = false, copied?: Point) {
+    if (!update) return;
+    const from = copied ?? (copy && p ? p : undefined);
     const anchor = p ?? byId.get(e?.target ?? "") ?? nodes.at(-1);
     const x = anchor ? anchor.x + width(anchor) + 80 : 0;
     let y = anchor?.y ?? 0;
@@ -497,18 +619,18 @@ function Board({ graph, update, write, director }: Props) {
     while (column.some((n) => Math.abs(n.y - y) < H + 20)) y += H + 24;
     const n = from
       ? {
-        ...from,
+        ...clonePoint(from),
         x,
         y,
-        id: crypto.randomUUID(),
         name: (from.name + " · Cópia").slice(0, 160),
       }
       : point(category, x, y);
-    update!({ nodes: [...nodes, n], edges });
+    update({ nodes: [...nodes, n], edges: connected && p ? [...edges, { id: crypto.randomUUID(), source: p.id, target: n.id, color: DEFAULT_EDGE_COLOR, label: "" }] : edges });
     pick(n.id);
     link("");
     say("");
     center(n);
+    inspect(true);
   }
   function changeNode(id: string, patch: Partial<Point>) {
     update?.({
@@ -522,9 +644,10 @@ function Board({ graph, update, write, director }: Props) {
       edges: edges.map((l) => l.id === chosen ? { ...l, ...patch } : l),
     });
   }
-  function remove() {
-    if (
-      !confirm(
+  async function remove(immediate = false) {
+    if (!update || !chosen) return;
+    if (!immediate &&
+      !await confirmAction(
         p
           ? "Excluir este nó e suas conexões do rascunho?"
           : "Desconectar estes nós?",
@@ -538,22 +661,54 @@ function Board({ graph, update, write, director }: Props) {
     pick(e?.source ?? next[0]?.id ?? "");
     link("");
   }
-  const mapNodes: MapNode[] = useMemo(() =>
+  useEffect(() => {
+    if (!editing || !update) return;
+    function shortcuts(ev: KeyboardEvent) {
+      const target = ev.target;
+      if (!(target instanceof HTMLElement) || !netRoot.current?.contains(target) || target.closest("input,textarea,select,button,[contenteditable],.gi-panel") || ev.repeat || ev.defaultPrevented) return;
+      const key = ev.key.toLowerCase(), mod = ev.ctrlKey || ev.metaKey;
+      if (mod && key === "c" && p && !window.getSelection()?.toString()) { clipboard.current = clonePoint(p); }
+      else if (mod && key === "v" && clipboard.current) add(true, false, clipboard.current);
+      else if (mod && key === "d" && p) add(true);
+      else if (key === "delete" || key === "backspace") { if (!p && !e) return; remove(true); }
+      else if (key === "n" && !mod && !ev.altKey) add(false, ev.shiftKey);
+      else if (key === "c" && !mod && !ev.altKey && p) link(p.id);
+      else return;
+      ev.preventDefault(); ev.stopPropagation();
+    }
+    window.addEventListener("keydown", shortcuts, true);
+    return () => window.removeEventListener("keydown", shortcuts, true);
+  });
+  const modelNodes: MapNode[] = useMemo(() =>
     nodes.map((n) => ({
       id: n.id,
       type: "station",
-      position: moving?.id === n.id
-        ? { x: moving.x, y: moving.y }
-        : { x: n.x, y: n.y },
+      position: { x: n.x, y: n.y },
       width: width(n),
       height: n.height,
-      data: { p: n, highlight: n.id === chosen, origin: n.id === source },
+      data: { p: n, origin: n.id === source },
+      selected: n.id === chosen,
       ariaLabel: (n.name.trim() || "Sem título") +
         (n.access ? ", " + captions[n.access] : ""),
-      selected: n.id === chosen,
-    })), [nodes, chosen, source, moving]);
+    })), [nodes, chosen, source]);
+  const [mapNodes, setMapNodes, onNodesChange] = useNodesState<MapNode>(modelNodes);
+  // Preserve React Flow's measured dimensions and transient drag state.
+  useEffect(() => {
+    setMapNodes((current) => {
+      const previous = new Map(current.map((node) => [node.id, node]));
+      return modelNodes.map((node) => {
+        const old = previous.get(node.id);
+        if (!old) return node;
+        return {
+          ...old,
+          ...node,
+          position: old.dragging ? old.position : node.position,
+        };
+      });
+    });
+  }, [modelNodes, setMapNodes]);
   const mapEdges: MapEdge[] = useMemo(() =>
-    edges.map((edge) => {
+    edges.filter((edge) => byId.has(edge.source) && byId.has(edge.target)).map((edge) => {
       const a = byId.get(edge.source)!, b = byId.get(edge.target)!;
       const dx = b.x - a.x, dy = b.y - a.y;
       const dirs = Math.abs(dx) > Math.abs(dy) * 1.4
@@ -568,7 +723,6 @@ function Board({ graph, update, write, director }: Props) {
         type: "wire",
         data: {
           e: edge,
-          highlight: edge.id === chosen,
           pick: () => {
             if (!canLeaveNode()) return;
             pick(edge.id);
@@ -578,11 +732,11 @@ function Board({ graph, update, write, director }: Props) {
         },
         ariaLabel: edge.label || a.name + " — " + b.name,
       };
-    }), [byId, edges, chosen]);
+    }), [byId, edges]);
   const connected = p
     ? edges.filter((l) => l.source === p.id || l.target === p.id)
     : [];
-  if (editing && !expanded) {
+  if (modify && !expanded) {
     return (
       <button
         type="button"
@@ -596,7 +750,8 @@ function Board({ graph, update, write, director }: Props) {
   const selected = nodes.find((n) => n.id === source);
   return (
     <div
-      className={"net-map " + (expanded ? "net-full" : "")}
+      ref={netRoot} tabIndex={0} onPointerDown={ev => { if (!(ev.target as HTMLElement).closest("input,textarea,select,button,[contenteditable],.gi-panel")) netRoot.current?.focus({preventScroll:true}); }}
+      className={"net-map " + (expanded ? "net-full" : "") + (inspecting ? " net-inspecting" : "")}
       onKeyDown={(event) => {
         // Os campos da rede ficam dentro do formulário de cena.
         if (
@@ -605,71 +760,57 @@ function Board({ graph, update, write, director }: Props) {
         ) {
           event.preventDefault();
           if (event.target.type === "search" && list.length === 1) {
-            select(list[0].id);
+            if (select(list[0].id) && !source) inspect(true);
           }
         }
       }}
     >
-      <div className="net-bar">
-        <div>
-          <button
-            type="button"
-            aria-pressed={mode === "map"}
-            onClick={() => display("map")}
-          >
-            Mapa
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "list"}
-            onClick={() => display("list")}
-          >
-            Lista · {nodes.length}
-          </button>
+      <div className="net-toolbar">
+        <div className="net-toolbar-main">
+          <div className="net-switch" role="group" aria-label="Visualização da rede">
+            <button type="button" className="net-icon-button" aria-label="Mapa" title="Mapa" aria-pressed={mode === "map"} onClick={() => { display("map"); inspect(false); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/></svg></button>
+            <button type="button" className="net-icon-button" aria-label={`Lista de nós (${nodes.length})`} title={`Lista de nós (${nodes.length})`} aria-pressed={mode === "list"} onClick={() => { display("list"); inspect(false); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></svg></button>
+          </div>
+          <div className="net-toolbar-actions">
+            <button type="button" className="net-detail-toggle net-icon-button" aria-expanded={!collapsed} aria-controls={mapId + "-detail"} aria-label={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} title={collapsed ? "Abrir painel lateral" : "Recolher painel lateral"} onClick={() => collapse(v => !v)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"}/></svg>
+            </button>
+            {modify && (
+              <button type="button" aria-pressed={locked} title={locked ? "Desbloquear edição" : "Ativar modo leitura"} aria-label={locked ? "Desbloquear edição" : "Ativar modo leitura"} onClick={() => {
+                setLock(!locked);
+                persist("mn.read." + memory, !locked);
+                link("");
+              }}>
+                {locked ? "Leitura" : "Edição"}
+              </button>
+            )}
+            <button type="button" className="net-expand net-icon-button" aria-label={modify ? "Voltar à cena" : expanded ? "Sair da tela cheia" : "Ampliar"} title={modify ? "Voltar à cena" : expanded ? "Sair da tela cheia" : "Ampliar"} onClick={() => { inspect(false); expand(!expanded); }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded ? "M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6" : "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"}/></svg>
+            </button>
+          </div>
         </div>
-        <button type="button" onClick={() => expand(!expanded)}>
-          {editing ? "Voltar à cena" : expanded ? "Recolher" : "Ampliar"}
-        </button>
-      </div>
-      {editing && (
-        <div className="net-tools">
-          <select
-            aria-label="Modelo de nó"
-            value={category}
-            onChange={(ev) => template(ev.target.value as Category)}
-          >
-            {Object.entries(types).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
-            ))}
-          </select>
-          <button className="accent" type="button" onClick={() => add()}>
-            + Nó
-          </button>
-          <button
-            type="button"
-            aria-pressed={!!source}
-            disabled={!p && !source}
-            onClick={() => {
+        {editing && (
+          <div className="net-tools">
+            <Select aria-label="Modelo de nó" value={category} onChange={(ev) => template(ev.target.value as Category)}>
+              {Object.entries(types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </Select>
+            <button className="accent" type="button" onClick={() => add()}>+ Nó</button>
+            <button type="button" aria-pressed={!!source} disabled={!p && !source} onClick={() => {
               link(source ? "" : chosen);
+              inspect(false);
               say("");
-            }}
-          >
-            {source ? "Cancelar" : "Conectar"}
-          </button>
-        </div>
-      )}
+            }}>{source ? "Cancelar" : "Conectar"}</button>
+          </div>
+        )}
+      </div>
       {untitled && (
         <div className="net-hint" role="alert">
           Há um nó sem título.{" "}
           <button type="button" onClick={fixTitle}>Corrigir título</button>
         </div>
       )}
-      {editing && !selected && !untitled && (
-        <p className="net-guide">
-          {nodes.some((n) => n.visible && n.type === "entry")
-            ? "A Entrada e os nós hackeados liberam os vizinhos diretos. Selecione uma linha para editar a cor e o texto."
-            : "Sem Entrada visível, a equipe não tem por onde começar."}
-        </p>
+      {editing && !selected && !untitled && !nodes.some((n) => n.visible && n.type === "entry") && (
+        <p className="net-guide">Sem Entrada visível, a equipe não tem por onde começar.</p>
       )}
       {selected && (
         <p className="net-hint">
@@ -677,7 +818,13 @@ function Board({ graph, update, write, director }: Props) {
         </p>
       )}
       {hint && <p className="net-hint">{hint}</p>}
-      <div className="net-body">
+      <div className={"net-body" + (collapsed ? " net-detail-collapsed" : "")}>
+        <div className="net-mobile-inspector">
+          <button type="button" aria-expanded={inspecting} aria-controls={mapId + "-detail"} onClick={() => inspect(!inspecting)}>
+            <span>{inspecting ? "‹ Voltar à rede" : p ? p.name.trim() || "Sem título" : e ? "Conexão selecionada" : "Detalhes"}</span>
+            {!inspecting && <span className="net-inspector-action">{editing ? "Editar" : "Ver"} ›</span>}
+          </button>
+        </div>
         <div className="net-view">
           {mode === "map"
             ? (
@@ -689,21 +836,24 @@ function Board({ graph, update, write, director }: Props) {
                   nodeTypes={nodeTypes}
                   edgeTypes={edgeTypes}
                   elevateEdgesOnSelect={false}
+                  elevateNodesOnSelect={false}
                   nodesDraggable={editing}
                   nodesConnectable={editing}
                   connectionMode={ConnectionMode.Loose}
                   onConnect={(c) => connect(c.source, c.target)}
-                  onNodeClick={(_, n) => select(n.id)}
-                  onEdgeClick={(_, l) => select(l.id)}
-                  onNodeDrag={(_, n) => move({ id: n.id, ...n.position })}
-                  onNodeDragStop={(_, n) => {
-                    move(null);
-                    changeNode(n.id, {
-                      x: Math.round(n.position.x),
-                      y: Math.round(n.position.y),
-                    });
+                  onNodeClick={(_, n) => { if (select(n.id) && !source) inspect(true); }}
+                  onEdgeClick={(_, l) => { if (select(l.id) && !source) inspect(true); }}
+                  onNodesChange={onNodesChange}
+                  onNodeDrag={(_, n) => {
+                    const { lines } = alignDrag(n);
+                    setGuide({ ...lines, px: n.position.x, py: n.position.y });
                   }}
-                  onNodeDoubleClick={(_, n) => center(byId.get(n.id)!)}
+                  onNodeDragStop={(_, n) => {
+                    const { x, y } = alignDrag(n);
+                    setGuide(null);
+                    changeNode(n.id, { x: Math.round(x), y: Math.round(y) });
+                  }}
+                  onNodeDoubleClick={(_, n) => { const node = byId.get(n.id); if (node) center(node); }}
                   zoomOnDoubleClick={false}
                   snapToGrid
                   snapGrid={[16, 16]}
@@ -711,10 +861,18 @@ function Board({ graph, update, write, director }: Props) {
                   minZoom={.001}
                   maxZoom={2.2}
                   onlyRenderVisibleElements={nodes.length > 75}
-                  fitView
+                  defaultViewport={camera}
+                  onMoveEnd={(_, v) => persist(pref, { ...v, id: chosen })}
+                  fitView={!camera}
                   fitViewOptions={{ padding: "6%", maxZoom: 1.06 }}
                 >
-                  <Background gap={22} size={1.3} color="#3d3853" />
+                  <Background gap={16} size={1.3} color="#3d3853" />
+                  {editing && guide && (
+                    <ViewportPortal>
+                      {guide.x !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: guide.x, top: guide.py - 1000, height: 2000, borderLeft: "1px dashed #d0bbfa", pointerEvents: "none" }} />}
+                      {guide.y !== undefined && <div aria-hidden="true" style={{ position: "absolute", top: guide.y, left: guide.px - 1000, width: 2000, borderTop: "1px dashed #d0bbfa", pointerEvents: "none" }} />}
+                    </ViewportPortal>
+                  )}
                 </ReactFlow>
                 {!nodes.length && (
                   <div className="net-empty">
@@ -727,6 +885,7 @@ function Board({ graph, update, write, director }: Props) {
                   <button
                     type="button"
                     aria-label="Reduzir mapa"
+                    title="Reduzir mapa"
                     onClick={() => flow.zoomOut({ duration })}
                   >
                     −
@@ -734,11 +893,13 @@ function Board({ graph, update, write, director }: Props) {
                   <button
                     type="button"
                     aria-label="Aproximar mapa"
+                    title="Aproximar mapa"
                     onClick={() => flow.zoomIn({ duration })}
                   >
                     +
                   </button>
-                  <button type="button" onClick={fit}>Enquadrar</button>
+                  <button type="button" className="net-fit" onClick={fit} aria-label="Enquadrar mapa" title="Enquadrar mapa"><span>Enquadrar</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  {editing && <button type="button" disabled={nodes.length < 2} onClick={organize}>Organizar</button>}
                 </div>
               </div>
             )
@@ -747,7 +908,7 @@ function Board({ graph, update, write, director }: Props) {
                 <input
                   type="search"
                   placeholder="Buscar nó ou estado"
-                  aria-label="Buscar nó"
+                  aria-label="Buscar nó ou estado"
                   value={search}
                   onChange={(ev) => filter(ev.target.value)}
                 />
@@ -755,15 +916,15 @@ function Board({ graph, update, write, director }: Props) {
                   <button
                     key={n.id}
                     type="button"
-                    aria-pressed={n.id === chosen}
-                    onClick={() => select(n.id)}
+                    aria-current={n.id === chosen}
+                    onClick={() => { if (select(n.id) && !source) inspect(true); }}
                   >
-                    <span style={{ color: n.color }}>
+                    <span style={{ color: nodeAccent(n) }}>
                       {n.icon
                         ? <Icon value={n.icon} />
                         : <Glyph kind={n.type} />}
                     </span>
-                    <b>{n.name.trim() || "Sem título"}</b>
+                    <span className="net-list-name"><b>{n.name.trim() || "Sem título"}</b><small>{types[n.type]}</small></span>
                     <span className={"access net-" + n.access}>
                       {!n.visible
                         ? "Privado"
@@ -773,71 +934,80 @@ function Board({ graph, update, write, director }: Props) {
                     </span>
                   </button>
                 ))}
-                {!list.length && <p>Nenhum nó encontrado.</p>}
+                {!list.length && <p className="net-list-empty" role="status">{search.trim() ? "Nenhum nó corresponde à pesquisa." : "Nenhum nó disponível."}</p>}
               </div>
             )}
         </div>
-        <div ref={detail} className="net-detail">
+        {inspecting && <button type="button" className="net-sheet-backdrop" aria-label="Fechar detalhes" onClick={() => inspect(false)} />}
+        <div ref={detail} className="net-detail" id={mapId + "-detail"} role="region" aria-label="Detalhes da rede">
+          <button type="button" className="net-sheet-close" aria-label="Fechar detalhes" title="Arraste para baixo ou toque para fechar"
+            onClick={() => inspect(false)}
+            onPointerDown={ev => { if (!ev.isPrimary || ev.button !== 0) return; sheetDrag.current = { y: ev.clientY, pointer: ev.pointerId }; ev.currentTarget.setPointerCapture(ev.pointerId); }}
+            onPointerMove={ev => { const drag = sheetDrag.current; if (!drag || drag.pointer !== ev.pointerId) return; detail.current?.style.setProperty("--sheet-offset", Math.max(0, ev.clientY - drag.y) + "px"); }}
+            onPointerUp={ev => { const drag = sheetDrag.current; if (!drag || drag.pointer !== ev.pointerId) return; sheetDrag.current = null; detail.current?.style.removeProperty("--sheet-offset"); if (ev.clientY - drag.y > 65) inspect(false); }}
+            onPointerCancel={() => { sheetDrag.current = null; detail.current?.style.removeProperty("--sheet-offset"); }}
+            onLostPointerCapture={() => { sheetDrag.current = null; detail.current?.style.removeProperty("--sheet-offset"); }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           {p
             ? (
               <>
                 <div className="net-focus">
-                  {p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}
-                  <strong>{p.name.trim() || "Sem título"}</strong>
+                  <span className="net-focus-icon" style={{ "--node": nodeAccent(p) } as CSSProperties}>{editing ? <Picker value={p.icon} set={icon => changeNode(p.id, { icon })} /> : p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
+                  <div className="net-focus-title"><small>{types[p.type]}</small><strong title={p.name}>{p.name.trim() || "Sem título"}</strong></div>
                   <button type="button" onClick={() => center(p)}>
                     Localizar
                   </button>
+                  {editing && <ModulePalette key={p.id} label="Cor do nó" value={p.color} defaultColor={defaultNodeColor(p.type)} onChange={color => changeNode(p.id, { color })} />}
                 </div>
                 {editing
                   ? (
                     <>
-                      <label>
-                        Título do nó<input
-                          ref={title}
-                          aria-invalid={!p.name.trim()}
-                          aria-label="Título do nó"
-                          maxLength={160}
-                          value={p.name}
-                          onChange={(ev) =>
-                            changeNode(p.id, { name: ev.target.value })}
-                        />
-                      </label>
-                      <label>
-                        Tipo<select
-                          aria-label="Tipo de nó"
-                          value={p.type}
-                          onChange={(ev) =>
-                            changeNode(p.id, {
-                              type: ev.target.value as Category,
-                            })}
-                        >
-                          {Object.entries(types).map(([k, v]) => (
-                            <option key={k} value={k}>{v}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <Color
-                        title="Cor do nó"
-                        value={p.color}
-                        set={(color) => changeNode(p.id, { color })}
-                      />
-                      <label className="sc-check">
-                        <input
-                          type="checkbox"
-                          checked={p.visible}
-                          onChange={(ev) =>
-                            changeNode(p.id, { visible: ev.target.checked })}
-                        />Revelar nó
-                      </label>
+                      <div className="net-section-group net-node-identity">
+                        <h4>Identidade</h4>
+                        <label>
+                          Título do nó<input
+                            ref={title}
+                            aria-invalid={!p.name.trim()}
+                            aria-label="Título do nó"
+                            maxLength={160}
+                            value={p.name}
+                            onChange={(ev) =>
+                              changeNode(p.id, { name: ev.target.value })}
+                          />
+                        </label>
+                        <label>
+                          Tipo<Select
+                            aria-label="Tipo de nó"
+                            value={p.type}
+                            onChange={(ev) =>
+                              changeNode(p.id, {
+                                type: ev.target.value as Category,
+                              })}
+                          >
+                            {Object.entries(types).map(([k, v]) => (
+                              <option key={k} value={k}>{v}</option>
+                            ))}
+                          </Select>
+                        </label>
+                        <label className="sc-check">
+                          <input
+                            type="checkbox"
+                            checked={p.visible}
+                            onChange={(ev) =>
+                              changeNode(p.id, { visible: ev.target.checked })}
+                          />Revelar nó
+                        </label>
+                      </div>
                       <NodeOptions
                         p={p}
                         patch={(patch) => changeNode(p.id, patch)}
                       />
-                      <div className="net-bar">
+                      <div className="net-node-actions">
                         <button type="button" onClick={() => add(true)}>
                           Duplicar nó
                         </button>
-                        <button type="button" onClick={remove}>
+                        <button className="net-danger" type="button" onClick={() => remove()}>
                           Excluir nó
                         </button>
                       </div>
@@ -854,7 +1024,7 @@ function Board({ graph, update, write, director }: Props) {
                   )}
                 {connected.length > 0 && (
                   <div className="net-links">
-                    <small>Conexões</small>
+                    <h4>Conexões <span>{connected.length}</span></h4>
                     {connected.map((l) => {
                       const next = byId.get(
                         l.source === p.id ? l.target : l.source,
@@ -867,7 +1037,7 @@ function Board({ graph, update, write, director }: Props) {
                               if (select(next.id)) center(next);
                             }}
                           >
-                            <i style={{ background: l.color }} />
+                            <span className="net-connected-icon" style={{ color: nodeAccent(next) }}>{next.icon ? <Icon value={next.icon} /> : <Glyph kind={next.type} />}</span>
                             {next.name}
                             {l.label && <small>{l.label}</small>}
                           </button>
@@ -890,7 +1060,7 @@ function Board({ graph, update, write, director }: Props) {
             : e
             ? (
               <>
-                <strong>Conexão</strong>
+                <div className="net-focus"><div className="net-focus-title"><small>Vínculo</small><strong>Conexão</strong></div>{editing && <ModulePalette key={e.id} label="Cor da linha" value={e.color} defaultColor={DEFAULT_EDGE_COLOR} onChange={color => changeEdge({ color })} />}</div>
                 {[e.source, e.target].map((id) => (
                   <button
                     key={id}
@@ -914,12 +1084,7 @@ function Board({ graph, update, write, director }: Props) {
                             changeEdge({ label: ev.target.value })}
                         />
                       </label>
-                      <Color
-                        title="Cor da linha"
-                        value={e.color}
-                        set={(color) => changeEdge({ color })}
-                      />
-                      <button type="button" onClick={remove}>
+                      <button type="button" onClick={() => void remove()}>
                         Desconectar
                       </button>
                     </>
@@ -931,25 +1096,6 @@ function Board({ graph, update, write, director }: Props) {
         </div>
       </div>
     </div>
-  );
-}
-function Color(
-  { title, value, set }: {
-    title: string;
-    value: string;
-    set: (v: string) => void;
-  },
-) {
-  return (
-    <label className="net-color">
-      {title}
-      <input
-        aria-label={title}
-        type="color"
-        value={value}
-        onChange={(ev) => set(ev.target.value)}
-      />
-    </label>
   );
 }
 function NodeDetail(
@@ -977,45 +1123,45 @@ function NodeDetail(
   }
   return (
     <>
-      <strong>{p.name}</strong>
-      <div>
-        {types[p.type]} · {captions[p.access!]}
-        {p.override ? " · Manual" : ""}
+      <div className="net-section-group">
+        <h4>Estado</h4>
+        {(p.access === "entry" || !p.visible || p.override) && <span className={"access net-" + p.access}>
+          {!p.visible ? "Só Diretor" : p.access === "entry" ? captions.entry : "Manual"}
+        </span>}
+        {p.access !== "entry" && (
+          <div className="node-access node-access-buttons" role="group" aria-label="Estado do nó">
+            {(["hacked", "available", "locked"] as const).map((a) => (
+              <button type="button" key={a} data-access={a} aria-pressed={p.access === a}
+                disabled={!write || busy || (!director && (a !== "hacked" || p.access === "locked"))}
+                title={p.access === a && director ? "Voltar ao acesso automático" : captions[a]}
+                onClick={() => save(p.access === a ? "auto" : a)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {a === "available" ? <><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-3-3 3-3m-6 0 3-3"/></> : <><rect x="5" y="11" width="14" height="10" rx="2"/>{a === "locked" ? <path d="M8 11V7a4 4 0 0 1 8 0v4"/> : <path d="M8 11V7a4 4 0 0 1 8 0"/>}<path d="M12 15v2"/></>}
+                </svg>
+                <span>{captions[a]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {p.type === "ice" && (
+          <label className="sc-check">
+            <input
+              type="checkbox"
+              disabled={!write || busy}
+              checked={!!p.marks?.alert}
+              onChange={(e) => save("alert", Number(e.target.checked))}
+            />Alerta
+          </label>
+        )}
       </div>
-      {p.access !== "entry" && (
-        <div className="node-access">
-          {(["hacked", "available", "locked"] as const).map((a) => (
-            <label className="sc-check" key={a}>
-              <input
-                type="checkbox"
-                checked={p.access === a}
-                disabled={!write || busy ||
-                  (!director && (a !== "hacked" || p.access === "locked"))}
-                onChange={(e) =>
-                  save(e.target.checked ? a : "auto")}
-              />
-              {captions[a]}
-            </label>
-          ))}
-          {director && (
-            <small>Desmarque para voltar ao acesso automático.</small>
-          )}
+      {notes(p) && <div className="net-section-group"><h4>Descrição</h4><div className="net-description"><RichTextView value={notes(p)} /></div></div>}
+      {(p.defense || (p.type === "ice" && p.attack) || p.type === "ice" || !!p.controls?.length) && (
+        <div className="net-section-group">
+          <h4>Mecânica</h4>
+          <NodeFacts p={p} />
+          <NodeMeters p={p} set={write && !busy ? save : undefined} />
         </div>
       )}
-      {p.type === "ice" && (
-        <label className="sc-check">
-          <input
-            type="checkbox"
-            disabled={!write || busy}
-            checked={!!p.marks?.alert}
-            onChange={(e) => save("alert", Number(e.target.checked))}
-          />Alerta
-        </label>
-      )}
-      {p.defense && <p>Defesa · {p.defense}</p>}
-      {p.type === "ice" && p.attack && <p>Ataque · {p.attack}</p>}
-      <p>{notes(p)}</p>
-      <NodeMeters p={p} set={write && !busy ? save : undefined} />
       {error && <p role="alert">{error}</p>}
     </>
   );

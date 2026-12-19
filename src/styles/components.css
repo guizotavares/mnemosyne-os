@@ -1,0 +1,282 @@
+/* Explicit opt-in classes; no global element resets or legacy theme overrides. */
+.ui-button,
+.ui-accordion > .ui-accordion-trigger,
+.ui-select {
+  box-sizing: border-box;
+  font: inherit;
+  min-height: var(--ui-control-height);
+  color: var(--ui-text);
+  border-radius: var(--ui-radius-control);
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  padding: 6px var(--ui-space-3);
+  border: 1px solid var(--ui-border-control);
+  background: var(--ui-surface-raised);
+  text-align: center;
+  line-height: 1.35;
+  transition: background-color var(--ui-duration-fast) ease,
+    color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease;
+}
+.ui-button.ui-button--primary {
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  border-color: transparent;
+}
+.ui-button.ui-button--secondary:enabled:hover { border-color: var(--ui-accent); }
+.ui-button.ui-button--primary:enabled:hover { background: #c8b5f5; }
+.ui-button.ui-button--ghost,
+.ui-button.ui-button--danger,
+.ui-button.ui-button--row {
+  border-color: transparent;
+  background: transparent;
+}
+.ui-button.ui-button--danger { color: var(--ui-danger); }
+.ui-button:is(.ui-button--ghost,.ui-button--row):enabled:hover,
+.ui-accordion > .ui-accordion-trigger:hover {
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+.ui-button.ui-button--danger:enabled:hover { background: #3b2634; }
+.ui-button:disabled { opacity: .58; cursor: default; }
+
+.ui-button.ui-button--row,
+.ui-accordion > .ui-accordion-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ui-space-3);
+  width: 100%;
+  padding: var(--ui-space-2);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ui-button--row > svg,
+.ui-accordion-trigger > svg { color: var(--ui-accent); flex: none; }
+.ui-button--row > span,
+.ui-accordion-trigger > span { flex: 1; min-width: 0; }
+
+.ui-accordion {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.ui-accordion > .ui-accordion-trigger {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background-color var(--ui-duration-fast) ease;
+}
+.ui-accordion-trigger::-webkit-details-marker { display: none; }
+.ui-accordion-trigger::marker { content: ""; }
+.ui-accordion .ui-accordion-chevron {
+  color: var(--ui-text-muted);
+  transition: transform var(--ui-duration-normal) ease;
+}
+.ui-accordion[open] > .ui-accordion-trigger .ui-accordion-chevron { transform: rotate(90deg); }
+.ui-accordion-content {
+  display: grid;
+  min-width: 0;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-3);
+}
+
+.ui-select {
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 30px 6px var(--ui-space-3);
+  border: 1px solid var(--ui-border-control);
+  background: var(--ui-surface-raised)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b5aabd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 9px center;
+  text-overflow: ellipsis;
+}
+.ui-select:enabled:hover { border-color: var(--ui-accent); }
+.ui-button:focus-visible,
+.ui-select:focus-visible,
+.ui-accordion > .ui-accordion-trigger:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .ui-select { font-size: max(16px, 1em); }
+}
+
+/* Form controls opt in independently of their surrounding module. */
+.ui-field {
+  display: grid;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  color: var(--ui-text-muted);
+  font: 500 13px/1.4 var(--ui-font);
+}
+.ui-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ui-control-height);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  font: 400 var(--ui-font-body-size)/1.45 var(--ui-font);
+}
+.ui-input:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .ui-input { font-size: max(16px, 1em); }
+}
+.ui-icon-button {
+  width: var(--ui-control-height);
+  min-width: var(--ui-control-height);
+  min-height: var(--ui-control-height);
+  padding: 0;
+}
+
+/* Shared finish. Scoped exceptions preserve tactical controls, color-coded
+   modules, full-screen edges and the geometry of the dice and resource tracks. */
+:root { font-family: var(--ui-font); color: var(--ui-text); background: var(--ui-bg); line-height: var(--ui-line-body); }
+body { font-family: var(--ui-font); }
+h1,h2,h3 { font-family: var(--ui-font-heading); line-height: var(--ui-line-heading); letter-spacing: .025em; }
+:where(button,input,select,textarea,summary) { font-family: var(--ui-font); }
+:where(label) { line-height: 1.4; }
+body :is(.gate,.panel,.person,.avatar) { border-radius: var(--ui-radius-card); }
+body :is(.gate,.panel,.person) { background: var(--ui-surface); border-color: var(--ui-border); }
+body .gate { border-top-color: var(--ui-accent); }
+body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) { border-radius: var(--ui-radius-control); }
+body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea) { background-color: var(--ui-surface-input); }
+body :is(.gate,.panel) :is(button,summary) { border-radius: var(--ui-radius-control); }
+.workspace :is(.sheetbox,.identity,.dashboard,.teammate,.ally-score,.model-card,.library-item,.preview-panel,.scene-basics,.module-palette,.composer-empty) { border-radius: var(--ui-radius-card); }
+.workspace .sheet :is(.record,.stats section,.resources > .meter,.resources > .ego) { border-radius: var(--ui-radius-card); }
+.workspace .sheet .sheetbox { background-color: var(--ui-surface); }
+.workspace .sheet .sheetbox > h3 { font-family: var(--ui-font-heading); font-size: var(--ui-font-section-size); line-height: var(--ui-line-heading); }
+.workspace .sheet .recordhead strong { line-height: 1.35; }
+.workspace .teammate .teamhead { border-radius: 0; }
+.workspace .teammate :is(.summary-grid .reading,.summary-grid .ego-count,.seal) { border-radius: var(--ui-radius-control); }
+.workspace .teamgrid { gap: var(--ui-space-4); }
+.workspace :is(.drawer,.session-panel,.gi-panel,.module-actions,.undo-toast) { border-radius: var(--ui-radius-modal); }
+.workspace :is(.drawer,.session-panel,.gi-panel) { background-color: var(--ui-surface); }
+.workspace .session-panel :is(article,form) { border-radius: var(--ui-radius-card); }
+.workspace :is(.work-toggle,.session-open,.header-undo button,.mesa-nav button,.model-chips button,.archive-toggle,.panelactions button) { border-radius: var(--ui-radius-control); }
+.workspace .model-library :is(.model-chips button,.archive-toggle) { border-radius: var(--ui-radius-control); }
+.workspace .scenes :is(.module-edit input:not([type=checkbox],[type=color]),.module-edit textarea,.module-edit select,.scene-basics input,.scene-basics textarea) { border-radius: var(--ui-radius-control); }
+.workspace .scenes :is(.scene-card,.quickhack-targets) { border-radius: var(--ui-radius-card); }
+.workspace .scenes .quickhack-targets .scene-card.hack { border-radius: 0; }
+.workspace .net-map { --net-bg: var(--ui-bg); --net-panel: var(--ui-surface-raised); --net-line: var(--ui-border); }
+.workspace .net-map:not(.net-full) { border-radius: var(--ui-radius-card); }
+.workspace .net-map .station { border-radius: var(--ui-radius-card); }
+.workspace .net-map :is(.node-facts > div,.net-switch,.net-focus-icon,.station-icon,.wire-text,.node-option) { border-radius: var(--ui-radius-control); }
+.workspace .net-map .net-zoom { border-radius: var(--ui-radius-card); }
+dialog.roller { border-radius: var(--ui-radius-modal); }
+.roller :is(.outcome,.idle,.feed .entry,.history-filter-panel) { border-radius: var(--ui-radius-card); }
+.roller :is(.actions button,.entry .record-steps button,.history-filter > summary) { border-radius: var(--ui-radius-control); }
+.roller .feed h3 { font-family: var(--ui-font-heading); font-size: var(--ui-font-section-size); }
+.roller .feed .entry small { color: var(--ui-text-muted); line-height: 1.4; }
+.mn-sync .mn-sync-card { border-radius: var(--ui-radius-modal); }
+.mn-sync .mn-sync-note { border-radius: var(--ui-radius-card); }
+.mn-sync .mn-sync-choice { border-radius: var(--ui-radius-control); }
+:where(.sheet,.teammate,.scenes,.net-map,.roller) :is(output,.reading b,.meter output) { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select) { font-size: max(16px, 1em); }
+  .workspace .teamgrid { gap: var(--ui-space-3); }
+}
+
+/* Finish legacy controls missed by the first pass. Keep mechanical segments,
+   circular dials, joined headers and full-screen canvas edges unchanged. */
+body button:not(.die,.coin-widget,.track button,.dial button,.teamhead,.net-mobile-inspector button),
+body summary,
+body :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace button.launch,
+body .workspace .sheet :is(button:not(.track button,.dial button),summary,input:not([type=range],[type=checkbox],[type=radio]),textarea,select),
+body .workspace .team-actions button {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace .sheet :is(.check,.condition,.biotop .seal,.recordhead > span:first-child) {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace .sheet :is(.modlines,.ally-score,.record,.sheetbox) {
+  border-radius: var(--ui-radius-card);
+}
+body .workspace .sheet .check input[type=checkbox] {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace .meter:not(.meter-shield):not(.meter-speed) .track button { border-radius: 0; }
+
+/* Shared checkbox geometry: center the mark in its own fixed-size box. */
+body .workspace label:has(> input[type=checkbox]) {
+  border-radius: var(--ui-radius-control);
+}
+body .workspace label input[type=checkbox] {
+  box-sizing: border-box;
+  position: relative;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 17px;
+  flex: 0 0 17px;
+  padding: 0;
+  margin: 0;
+  border-radius: var(--ui-radius-control);
+}
+body .workspace .sheet .check input[type=checkbox] { border-radius: var(--ui-radius-control); }
+body .workspace label input[type=checkbox]:checked::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8l2.5 2.5L12 5' fill='none' stroke='%23211831' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+body .workspace .net-map .net-detail :is(label:has(> input[type=checkbox]),details,summary,.node-option) {
+  border-radius: var(--ui-radius-control);
+}
+
+/* Shared unobtrusive scrollbars, including nested scroll containers. */
+html, body, body * { scrollbar-width: thin; scrollbar-color: #51465f transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #51465f; border-radius: var(--ui-radius-control); }
+::-webkit-scrollbar-thumb:hover { background: #78668e; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Shared command-button family. Gameplay tokens, dice, icon art and drag handles
+   are deliberately excluded. Local layout (position, width of text buttons) stays intact. */
+:root { --ui-command-size: 36px; --ui-command-icon: 18px; --ui-command-stroke: 1.8; }
+@media (max-width:760px), (pointer:coarse) { :root { --ui-command-size: 44px; } }
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) {
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--ui-command-size); min-width: var(--ui-command-size);
+  height: var(--ui-command-size); min-height: var(--ui-command-size);
+  padding: 0; flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-control);
+  background: transparent; color: var(--ui-text-muted);
+}
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) > svg:not(.gi) {
+  width: var(--ui-command-icon); height: var(--ui-command-icon); flex: none;
+}
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):is([aria-pressed=true],[aria-expanded=true],.is-visible),
+body .roller .history-filter[open] > summary {
+  color: var(--ui-accent); border-color: transparent;
+  background: color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface));
+}
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):hover:not(:disabled) { background: var(--ui-surface-raised); color: var(--ui-text); }
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button):disabled { opacity: .45; cursor: default; }
+body .workspace button.ui-icon-button.ui-button--danger { color: var(--ui-danger); }
+body .workspace .header-undo { border: 0; background: transparent; border-radius: 0; }
+body .workspace .net-map .net-toolbar :is(.net-switch,.net-toolbar-actions) { border: 0; border-radius: 0; background: transparent; }

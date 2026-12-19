@@ -1,0 +1,103 @@
+/* Local director layout controls. Automatic and player layouts are untouched. */
+.scene-projection-heading {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 16px; margin: 12px 0 26px; min-width: 0;
+}
+.scene-projection-heading h2 { margin: 0; font-size: clamp(1.75rem,4vw,2.55rem); min-width: 0; overflow-wrap: anywhere; }
+.scene-projection-heading .scene-organize-button { flex: none; gap: 6px; color: var(--ui-text-muted); }
+.scene-layout-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 16px; margin: -12px 0 20px; padding: 10px;
+  background: var(--ui-surface); border: 1px solid var(--ui-accent);
+  border-radius: var(--ui-radius-card);
+}
+.scene-layout-settings, .scene-layout-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
+}
+.scene-layout-card-controls {
+  display: flex; align-items: center; justify-content: space-between;
+  grid-column: 1 / -1; padding-top: 4px; border-top: 1px solid var(--ui-border);
+}
+.scene-layout-grip {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--ui-control-height); min-height: var(--ui-control-height);
+  padding: 4px; touch-action: none; cursor: grab;
+  background: transparent; color: var(--ui-accent); border: 1px solid var(--ui-border);
+}
+.scene-layout-grip:active { cursor: grabbing; }
+.scene-layout-grip:hover, .scene-layout-grip:focus-visible { border-color: var(--ui-accent); background: var(--ui-surface-raised); }
+
+/* Geometry owns placement; the actual cards remain direct siblings with stable keys. */
+.projection .scene-grid-recursive { position: relative; display: block; min-width: 0; }
+.scene-grid-recursive > [data-recursive-block] { position: absolute; box-sizing: border-box; margin: 0; min-width: 0; }
+.scene-grid-recursive > .scene-flat-block { display: block; }
+.scene-grid-recursive > [hidden] { display: none; }
+.scene-grid-recursive > .scene-flat-block > :is(.scene-section-items,.quickhack-targets) {
+  display: grid; grid-template-columns: minmax(0,1fr); min-width: 0;
+}
+.scene-grid-recursive > .scene-flat-block .scene-card { grid-column: 1/-1; min-width: 0; }
+
+/* Custom section headers share the typography and accent rail of family titles. */
+.scene-flat-divider {
+  --section: var(--ui-text-muted);
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 6px 0 6px 10px;
+  border-left: 3px solid var(--section);
+}
+.scene-flat-divider h3 {
+  flex: 1; min-width: 0; margin: 0;
+  color: var(--section); font: 700 18px/1.45 Oswald, sans-serif;
+  text-transform: uppercase; overflow-wrap: anywhere;
+}
+.scene-flat-divider .scene-fold { gap: 12px; padding-right: 8px; text-transform: inherit; }
+.scene-flat-divider .scene-fold:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
+.scene-divider-meta { display: flex; align-items: center; flex: none; gap: 10px; }
+.scene-divider-meta small { font: 500 12px/1.4 var(--ui-font); text-transform: none; color: var(--ui-text-muted); }
+.scene-flat-divider input {
+  flex: 1; width: 0; min-width: 0;
+  font: 700 18px/1.45 Oswald, sans-serif; color: var(--section);
+  text-transform: uppercase;
+}
+.scene-flat-divider:focus-within { border-left-color: var(--section); }
+.scene-flat-divider .mn-palette-trigger { flex: none; }
+.scene-flat-divider .mn-palette-trigger:focus-visible { outline-color: var(--section); }
+.scene-flat-divider .scene-fold:hover { color: var(--ui-text); }
+@media (max-width: 480px) {
+  .scene-flat-divider input { font-size: 16px; }
+  .scene-flat-divider .ui-button { padding-inline: 8px; }
+}
+
+/* Pointer feedback is outside the projection: no clipping or hit interference. */
+.scene-layout-preview {
+  position: fixed; z-index: 2147483647; pointer-events: none;
+  display: flex; align-items: center; gap: 8px;
+  width: max-content; max-width: min(220px, calc(100vw - 16px));
+  box-sizing: border-box; padding: 8px 12px;
+  background: var(--ui-surface-raised, #25232e);
+  color: var(--ui-text, #eee); border: 1px solid var(--ui-accent, #a58be8);
+  border-radius: var(--ui-radius-card, 8px);
+  box-shadow: 0 8px 24px #0006; opacity: .92;
+  overflow-wrap: anywhere;
+}
+.scene-layout-preview :is(svg,[data-drag-icon]) { flex: none; color: var(--ui-accent); width: 18px; height: 18px; }
+.scene-layout-preview strong { font-size: 13px; min-width: 0; }
+.scene-layout-marker {
+  position: fixed; pointer-events: none; z-index: 2147483646;
+  border-radius: 2px; background: var(--ui-accent,#a58be8);
+}
+.projection [data-layout-dragging] { opacity: .45; }
+
+/* Keep the board stationary while a confirmed layout is being written. */
+.scene-layout-saving [data-scene-drag-handle] { pointer-events: none; }
+
+/* The existing dock and store controls share the same pointer gesture. */
+[data-scene-drag-handle] { touch-action: none; cursor: grab; user-select: none; }
+.module-name .store-module[data-scene-drag-handle] { cursor: grab; }
+[data-scene-drag-handle]:active, .module-name .store-module[data-scene-drag-handle]:active { cursor: grabbing; }
+[data-scene-drag-handle]:disabled { cursor: default; }
+.module-dock { min-height: 48px; align-items: center; }
+.module-dock-empty { color: var(--ui-text-muted); font-size: 12px; padding: 0 8px; }
+.scene-layout-zone-marker {
+  border: 2px solid var(--ui-accent, #a58be8); background: transparent; box-sizing: border-box;
+}
+.projection:has([data-layout-dock]) .scene-grid-custom { min-height: 100px; }

@@ -1,0 +1,134 @@
+/* Settings is the first consumer of the design system, including its portal. */
+dialog.settings-drawer {
+  inset: var(--bar, 62px) 0 auto auto;
+  width: min(420px, 100%);
+  max-width: 100%;
+  max-height: calc(100dvh - var(--bar, 62px));
+  margin: 0 0 0 auto;
+  padding: 0 var(--ui-space-4) max(var(--ui-space-4), env(safe-area-inset-bottom));
+  border: 1px solid var(--ui-border);
+  border-radius: 0 0 0 var(--ui-radius-card);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: -10px 12px 30px #09071355;
+  font-family: var(--ui-font);
+}
+.settings-drawer .panelhead {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  margin-bottom: var(--ui-space-3);
+  padding: var(--ui-space-2) 0;
+}
+.settings-drawer .panelhead h2 {
+  font: 600 18px/1.35 var(--ui-font);
+  color: var(--ui-text);
+  text-transform: none;
+  letter-spacing: -.02em;
+}
+.settings-drawer .panelhead button {
+  min-width: var(--ui-control-height);
+  min-height: var(--ui-control-height);
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-muted);
+}
+.settings-drawer .panelhead button:hover {
+  color: var(--ui-text);
+  background: var(--ui-surface-raised);
+}
+.settings-panel {
+  display: grid;
+  gap: var(--ui-space-4);
+  min-width: 0;
+  color: var(--ui-text);
+  font: 400 14px/1.5 var(--ui-font);
+}
+.settings-panel .settings-section {
+  display: grid;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  padding-bottom: var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-border);
+}
+.settings-panel h3 {
+  margin: 0 0 var(--ui-space-1);
+  padding: 0;
+  border: 0;
+  color: var(--ui-text-muted);
+  font: 600 12px/1.4 var(--ui-font);
+  letter-spacing: .025em;
+  text-transform: none;
+}
+.settings-panel .settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-control-height);
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.settings-panel .settings-row select { width: 100%; }
+.settings-panel .settings-volume { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; }
+.settings-panel .settings-volume input {
+  min-width: 0;
+  min-height: var(--ui-control-height);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  accent-color: var(--ui-accent);
+}
+.settings-panel output { font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+.settings-panel .settings-tools { gap: 0; padding-bottom: var(--ui-space-2); }
+.settings-panel .settings-tools > * + * { border-top: 1px solid var(--ui-border); }
+.settings-tools > .ui-button.ui-button--row { border-top-color: var(--ui-border); }
+.settings-panel .ui-accordion-content > p { margin: 0; color: var(--ui-text-muted); }
+.settings-panel .settings-shortcuts { margin: 0; }
+.settings-panel .settings-shortcuts div { display: flex; justify-content: space-between; gap: var(--ui-space-2); padding: 6px 0; }
+.settings-panel dd { margin: 0; flex: none; }
+.settings-panel kbd {
+  font-size: 11px;
+  border: 1px solid var(--ui-border-control);
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.settings-panel .diagnostics { overflow-wrap: anywhere; }
+.settings-panel .diagnostics ul { margin: 0 0 var(--ui-space-2); padding-left: var(--ui-space-4); }
+.settings-panel .ui-accordion-content > section { display: grid; gap: var(--ui-space-2); min-width: 0; }
+.settings-panel .ui-accordion-content > section p { margin: 0; }
+.settings-panel .ui-accordion-content > section input { max-width: 100%; min-width: 0; }
+.settings-panel .settings-account { display: grid; gap: var(--ui-space-1); }
+.settings-panel .settings-account .ui-button { justify-content: flex-start; padding-inline: var(--ui-space-2); }
+.settings-panel .settings-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+.settings-panel [data-connected="true"] { color: var(--ui-success); }
+.settings-drawer :is(button,select,summary,input):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  dialog.settings-drawer { border-radius: 0; }
+}
+html[data-size="1"] .settings-panel { font-size: 17px; }
+html[data-size="2"] .settings-panel { font-size: 19px; }
+@media (max-width: 480px) {
+  .settings-panel .settings-row:not(.settings-volume) {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr);
+  }
+}
+@media (max-width: 359px) {
+  .settings-panel .settings-row:not(.settings-volume) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-1);
+  }
+}

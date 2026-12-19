@@ -71,7 +71,7 @@ button.launch,
 .ticker,
 .modes button,
 .controls button,
-.counter,
+.roller .counter,
 .actions,
 .rollerbar,
 .entry,
@@ -90,7 +90,7 @@ button.launch {
   bottom: calc(18px + env(safe-area-inset-bottom));
   background: #bba6ff;
   color: #171125;
-  border-radius: 28px;
+  border-radius: var(--ui-radius-control);
   box-shadow: 0 5px 22px #08071288;
   z-index: 2;
   padding: 13px 22px;
@@ -113,7 +113,7 @@ dialog.theater {
   color: #eae7f0;
   background: #131119;
   border: 1px solid #514360;
-  border-radius: 16px;
+  border-radius: var(--ui-radius-control);
   padding: 0;
   width: min(980px,96vw);
   max-width: 100%;
@@ -185,20 +185,20 @@ body:has(dialog[open]) {
 .theater small {
   display: block;
   color: #c5b2f3;
-  font: 600 12px/1.7 monospace;
+  font: 600 12px/1.7 "IBM Plex Mono", monospace;
   text-align: center;
   letter-spacing: .07em;
   text-transform: uppercase;
 }
-.counter {
+.roller .counter {
   gap: 2px;
 }
-.counter button {
+.roller .counter button {
   font-size: 21px;
   padding: 3px;
   min-width: 44px;
 }
-.counter .orb {
+.roller .counter .orb {
   color: #cdbbff;
   background: #2d2247;
   font-size: 24px;
@@ -219,7 +219,7 @@ body:has(dialog[open]) {
 .outcome,
 .idle {
   border: 1px solid #352d45;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-control);
   min-height: 242px;
   background: radial-gradient(ellipse at top,#231b33,#0e0d14 75%);
   padding: 22px 10px;
@@ -251,7 +251,7 @@ body:has(dialog[open]) {
   height: 52px;
   background: linear-gradient(145deg,#393446,#17151f);
   border: 1px solid #696178;
-  border-radius: 13px;
+  border-radius: 8px;
   box-shadow: 0 3px 0 #07060a;
   font-size: 1.4rem;
   font-weight: 700;
@@ -285,7 +285,7 @@ body:has(dialog[open]) {
   min-width: 16px;
   background: #17151f;
   border: 1px solid #786399;
-  border-radius: 5px;
+  border-radius: var(--ui-radius-control);
   font-size: 12px;
   line-height: 16px;
 }
@@ -673,7 +673,7 @@ dialog.roller.expanded {
   background: #191722;
   border: 1px solid #443b54;
   border-left: 3px solid #b79aff;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-control);
   padding: 4px 10px;
   margin: 8px 0;
   gap: 4px;
@@ -693,9 +693,11 @@ dialog.roller.expanded {
   color: #d9d3e8;
 }
 .dice-line i {
-  font: 700 14px/22px monospace;
+  font: 700 14px/22px "IBM Plex Mono", monospace;
   text-align: center;
   width: 21px;
+  height: 21px;
+  line-height: 21px;
   background: #426cab;
   color: white;
   border-radius: 4px;
@@ -724,7 +726,7 @@ dialog.roller.expanded {
 .entry .record-steps button {
   padding: 7px 10px;
   margin: 8px 6px 0 0;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-control);
   background: #276352;
   color: white;
 }
@@ -766,6 +768,8 @@ dialog.roller.expanded {
   }
   .dice-line i {
     width: 18px;
+    height: 18px;
+    line-height: 18px;
   }
 }
 .face-art {
@@ -791,7 +795,7 @@ dialog.roller.expanded {
 .rollalert {
   text-align: left;
   overflow-wrap: anywhere;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-control);
 }
 .rollalert .dice-line {
   font-size: 12px;
@@ -800,17 +804,23 @@ dialog.roller.expanded {
   display: block;
 }
 .dice-line i:has(.face-art) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  gap: 4px;
-  font-size: 13px;
-  line-height: 26px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 0;
+  line-height: 0;
+  border-radius: 5px;
 }
 .dice-line .face-art {
   width: 17px;
   height: 17px;
+  display: block;
+  margin: 0;
+  flex: none;
 }
 .casting {
   flex-direction: column;
@@ -820,13 +830,17 @@ dialog.roller.expanded {
 }
 @media (max-width:420px) {
   .dice-line i:has(.face-art) {
-    width: 34px;
-    gap: 3px;
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
   }
   .dice-line .face-art {
     width: 15px;
     height: 15px;
-  }
+    display: block;
+  margin: 0;
+  flex: none;
+}
   .dice-line span {
     min-width: 76px;
   }
@@ -845,7 +859,7 @@ dialog.roller.expanded {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 3px;
+  border-radius: var(--ui-radius-control);
 }
 .actions button svg.icon {
   width: 16px;
@@ -1028,7 +1042,7 @@ dialog.roller.expanded {
   .roller .die {
     width: 40px;
     height: 40px;
-    border-radius: 9px;
+    border-radius: 8px;
   }
   .roller .actions {
     margin: 9px 0 0;
@@ -1068,4 +1082,47 @@ dialog.roller.expanded {
   .roller .actions button {
     font-size: 12px;
   }
+}
+
+/* History and roller: shared visual language, unchanged roller geometry. */
+.roller { border-color: var(--ui-border,#443b54); color: var(--ui-text,#eee9f6); font-family: var(--ui-font,inherit); }
+.roller .deck, .roller .feed { background: var(--ui-bg,#15131d); }
+.roller .rollerbar { border-color: var(--ui-border,#443b54); }
+.roller .feed .entry { background: var(--ui-surface,#191722); border-color: var(--ui-border,#443b54); border-radius: var(--ui-radius-control,6px); }
+.roller .feed .entry > button:first-child { width: 100%; text-align: left; }
+.roller .feed .entry > button:first-child:hover { background: var(--ui-surface-raised,#211a2e); }
+.roller .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; margin-bottom: 12px; }
+.roller .history-heading h3 { margin: 0; }
+.roller .history-filter { position: relative; flex: none; margin: 0; padding: 0; border: 0; background: transparent; }
+.roller .history-filter > summary { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 8px; list-style: none; border: 1px solid var(--ui-border,#443b54); border-radius: var(--ui-radius-control); cursor: pointer; }
+.roller .history-filter > summary::-webkit-details-marker { display: none; }
+.roller .history-filter-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: min(300px,calc(100vw - 56px)); padding: 12px; display: grid; gap: 8px; background: var(--ui-surface-raised,#201c2a); border: 1px solid var(--ui-border,#51435f); border-radius: var(--ui-radius-control); box-shadow: 0 8px 20px #0005; }
+.roller .history-filter-panel label { display: grid; gap: 4px; font-size: 12px; }
+.roller .history-filter-panel select { width: 100%; min-height: 36px; font-size: 14px; }
+.roller .history-filter-panel button { min-height: 36px; }
+.roller .filter-active { color: var(--ui-accent,#b49aef); }
+.roller .step-feedback { font-weight: 700; margin-left: 4px; }
+.roller .step-feedback.positive { color: #72d69c; }
+.roller .step-feedback.negative { color: #ff8198; }
+.roller .history-options { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ui-border,#443b54); color: var(--ui-text-muted,#bfb7cc); font-size: 12px; }
+
+/* History geometry is independent of the number of roll entries. */
+dialog.roller.expanded[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(680px, 88dvh);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.roller.expanded .rollerbar { flex: none; }
+.roller.expanded .console { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.roller.expanded .feed { flex: 1; min-height: 0; max-height: none; overflow-y: auto; box-sizing: border-box; }
+.roller.expanded .history-filter-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(300px, calc(96vw - 48px));
+  max-height: min(460px, calc(88dvh - 150px));
+  overflow-y: auto;
+  box-sizing: border-box;
 }

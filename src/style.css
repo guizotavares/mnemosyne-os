@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   font:
-    14px/1.5 "Inter",
+    14px/1.5 "Barlow",
     system-ui,
     sans-serif;
   color: #f1edf7;
@@ -41,7 +41,7 @@ header {
   letter-spacing: 0.07em;
 }
 .brand span {
-  font: 600 0.76rem monospace;
+  font: 600 0.76rem "IBM Plex Mono", monospace;
   color: var(--violet);
 }
 .role {
@@ -344,7 +344,7 @@ body:has(.workspace) header button {
   color: #fff;
 }
 .topline small {
-  font: 12px monospace;
+  font: 12px "IBM Plex Mono", monospace;
   color: var(--positive);
 }
 body:has(.workspace) .brand,
@@ -389,7 +389,7 @@ body:has(.workspace) .brand span {
 .mesa-nav small {
   display: block;
   padding: 24px 8px 9px;
-  font: 700 11px monospace;
+  font: 700 11px "IBM Plex Mono", monospace;
   text-transform: uppercase;
   color: var(--violet);
   letter-spacing: .08em;
@@ -468,6 +468,9 @@ html {
   .mesa-nav .prepare-link {
     display: none;
   }
+  .mesa-nav .hub-director-link {
+    display: flex;
+  }
   .workspace button.launch {
     top: 8px;
     height: 36px;
@@ -482,7 +485,7 @@ html {
     bottom: 0;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(6,minmax(0,1fr));
+    grid-template-columns: repeat(7,minmax(0,1fr));
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     border-top: 1px solid #786196;
     z-index: 6;
