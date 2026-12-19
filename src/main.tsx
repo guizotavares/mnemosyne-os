@@ -28,6 +28,7 @@ import {
   command,
   db,
   identify,
+  resumeAuthentication,
   invite,
 } from "./api";
 import { recovering, Recovery } from "./Recovery";
@@ -836,6 +837,7 @@ function App() {
     [user, setUser] = useState<string | null>(null),
     [loading, setLoading] = useState(!!db),
     [error, setError] = useState("");
+  const retryAccess = useRef<() => void>(() => {});
   const pending = useRef(() => false);
   const [anonymous, anonymousNow] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -913,11 +915,15 @@ function App() {
       }, 0);
     });
     const retry = () => {
-      if (currentUser) void load(currentUser);
+      void resumeAuthentication().then((ok) => {
+        if (live && ok && currentUser) void load(currentUser);
+      });
     };
+    retryAccess.current = retry;
     window.addEventListener("online", retry);
     return () => {
       live = false;
+      retryAccess.current = () => {};
       window.removeEventListener("online", retry);
       data.subscription.unsubscribe();
     };
@@ -972,7 +978,7 @@ function App() {
           ? (
             <section className="gate">
               <p role="alert">{error}</p>
-              <button type="button" onClick={() => location.reload()}>
+              <button type="button" onClick={() => retryAccess.current()}>
                 Tentar novamente
               </button>
             </section>
