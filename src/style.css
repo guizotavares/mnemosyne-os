@@ -99,7 +99,7 @@ h3 {
 }
 p,
 .muted {
-  color: #cbc4d6;
+  color: var(--ui-text-muted);
 }
 .title {
   display: flex;
@@ -121,7 +121,7 @@ label {
   display: grid;
   gap: 7px;
   font-size: 0.88rem;
-  color: #dcd5e4;
+  color: var(--ui-text);
 }
 input,
 button,
@@ -156,8 +156,8 @@ button:disabled {
   cursor: wait;
 }
 .accent {
-  background: #b49dfa;
-  color: #191322;
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
   border-color: transparent;
 }
 :focus-visible {
