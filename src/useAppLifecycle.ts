@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { resumeAuthentication } from "./api";
 import type { Store } from "./useSheets";
 
 // One wake-up can emit visibilitychange, pageshow, online and focus together.
@@ -6,17 +7,23 @@ import type { Store } from "./useSheets";
 export function useAppLifecycle() {
   useEffect(() => {
     let timer = 0;
+    let live = true;
+    let generation = 0;
     function resume() {
       clearTimeout(timer);
       if (document.hidden || !navigator.onLine) return;
-      timer = window.setTimeout(() => {
-        window.dispatchEvent(new Event("mn-sync"));
+      const v = ++generation;
+      timer = window.setTimeout(async () => {
+        if (await resumeAuthentication() && live && v === generation && !document.hidden) {
+          window.dispatchEvent(new Event("mn-sync"));
+        }
       }, 100);
     }
     const signals = ["pageshow", "online", "focus"];
     signals.forEach((k) => window.addEventListener(k, resume));
     document.addEventListener("visibilitychange", resume);
     return () => {
+      live = false;
       clearTimeout(timer);
       signals.forEach((k) => window.removeEventListener(k, resume));
       document.removeEventListener("visibilitychange", resume);
