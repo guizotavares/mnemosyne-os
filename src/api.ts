@@ -8,6 +8,7 @@ declare global {
 }
 const config = window.MNEMOSYNE_CONFIG;
 let renewal: Promise<string | null> | null = null;
+let lastRenewal: { rejected: string; fresh: string } | null = null;
 
 // One recovery per client; never replay an ambiguous write or switch accounts.
 async function renewRejectedToken(rejected: string): Promise<string | null> {
@@ -15,12 +16,16 @@ async function renewRejectedToken(rejected: string): Promise<string | null> {
   const before = await db.auth.getSession();
   const session = before.data.session;
   if (before.error || !session) return null;
-  if (session.access_token !== rejected) return null;
+  if (session.access_token !== rejected) {
+    return lastRenewal?.rejected === rejected && lastRenewal.fresh === session.access_token
+      ? session.access_token : null;
+  }
   if (!renewal) {
     renewal = (async () => {
       const { data, error } = await db!.auth.refreshSession();
-      return !error && data.session?.user.id === session.user.id
-        ? data.session.access_token : null;
+      if (error || !data.session || data.session.user.id !== session.user.id) return null;
+      lastRenewal = { rejected, fresh: data.session.access_token };
+      return data.session.access_token;
     })().finally(() => { renewal = null; });
   }
   return renewal;
@@ -32,12 +37,15 @@ const authenticatedFetch: typeof fetch = async (input, init) => {
   const token = request.headers.get("Authorization");
   const rest = config && url.origin === new URL(config.url).origin &&
     url.pathname.startsWith("/rest/v1/");
-  if (!rest || !token?.startsWith("Bearer ")) return fetch(request);
+  const mesa = config && url.origin === new URL(config.url).origin &&
+    url.pathname === "/functions/v1/mesa";
+  if ((!rest && !mesa) || !token?.startsWith("Bearer ")) return fetch(request);
   const retry = request.clone();
   const response = await fetch(request);
   if (response.status !== 401 || request.signal.aborted) return response;
   const failure = await response.clone().json().catch(() => null);
-  if (!["PGRST301", "PGRST303"].includes(failure?.code)) return response;
+  if (rest ? !["PGRST301", "PGRST303"].includes(failure?.code)
+    : !["Sessão expirada.", "Sessão inválida.", "Sessão necessária."].includes(failure?.error)) return response;
   // These PostgREST errors reject the JWT before executing the SQL operation.
   try {
     const fresh = await renewRejectedToken(token.slice(7));
@@ -46,9 +54,8 @@ const authenticatedFetch: typeof fetch = async (input, init) => {
     if (current.error || current.data.session?.access_token !== fresh) return response;
     const headers = new Headers(retry.headers);
     headers.set("Authorization", "Bearer " + fresh);
-    const result = await fetch(new Request(retry, { headers }));
-    window.dispatchEvent(new Event("mn-sync"));
-    return result;
+    window.setTimeout(() => window.dispatchEvent(new Event("mn-sync")), 0);
+    return fetch(new Request(retry, { headers }));
   } catch {
     return response;
   }
@@ -60,6 +67,16 @@ export const db =
         global: { fetch: authenticatedFetch },
       })
     : null;
+// The SDK owns session storage and automatic refresh; wake-up waits for it.
+export async function resumeAuthentication(): Promise<boolean> {
+  if (!db) return false;
+  try {
+    const { data, error } = await db.auth.getSession();
+    return !error && !!data.session;
+  } catch {
+    return false;
+  }
+}
 export const invite = window.mnemosyneInvite;
 delete window.mnemosyneInvite;
 export interface Character {
