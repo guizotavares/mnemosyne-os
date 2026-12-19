@@ -139,7 +139,7 @@ body:has(dialog[open]) {
 .rollerbar span,
 .roller .icon,
 .feed b {
-  color: #c2aaff;
+  color: var(--ui-accent);
 }
 .rollerbar button,
 .entry button {
@@ -186,7 +186,7 @@ body:has(dialog[open]) {
 .outcome small,
 .theater small {
   display: block;
-  color: #c5b2f3;
+  color: var(--ui-text-muted);
   font: 600 12px/1.7 "IBM Plex Mono", monospace;
   text-align: center;
   letter-spacing: .07em;
@@ -201,8 +201,8 @@ body:has(dialog[open]) {
   min-width: 44px;
 }
 .roller .counter .orb {
-  color: #cdbbff;
-  background: #2d2247;
+  color: var(--ui-text);
+  background: var(--ui-surface-raised);
   font-size: 24px;
 }
 .bet svg {
@@ -222,7 +222,7 @@ body:has(dialog[open]) {
 }
 .outcome,
 .idle {
-  border: 1px solid #352d45;
+  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-control);
   min-height: 242px;
   background: radial-gradient(ellipse at top,#231b33,#0e0d14 75%);
@@ -603,7 +603,7 @@ body:has(.roller[open]) .rollnotices {
   padding: 7px;
 }
 .offline-result {
-  border-color: #fbd044;
+  border-color: var(--yellow);
 }
 .feed .entry {
   flex-wrap: wrap;
@@ -740,7 +740,7 @@ dialog.roller.expanded {
   color: white;
 }
 .feed .entry.risk-now {
-  border-color: #ff4265;
+  border-color: var(--red);
   background: #301722;
 }
 @keyframes riskPulse {
@@ -853,7 +853,7 @@ dialog.roller.expanded {
 }
 .rollerbar .sound-toggle:hover,
 .rollerbar .history-arrow:hover {
-  background: #2c263c;
+  background: var(--ui-surface-raised);
 }
 .actions button {
   display: inline-flex;
@@ -1103,8 +1103,8 @@ dialog.roller.expanded {
 .roller .history-filter-panel button { min-height: 36px; }
 .roller .filter-active { color: var(--ui-accent,#b49aef); }
 .roller .step-feedback { font-weight: 700; margin-left: 4px; }
-.roller .step-feedback.positive { color: #72d69c; }
-.roller .step-feedback.negative { color: #ff8198; }
+.roller .step-feedback.positive { color: var(--ui-success); }
+.roller .step-feedback.negative { color: var(--ui-danger); }
 .roller .history-options { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ui-border,#443b54); color: var(--ui-text-muted,#bfb7cc); font-size: 12px; }
 
 /* History geometry is independent of the number of roll entries. */

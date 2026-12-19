@@ -89,5 +89,5 @@
 /* Mechanical categories retain their established colors. */
 .ui-select-menu [role=option].positive { color: #72d6a3; }
 .ui-select-menu [role=option].negative { color: #ff6580; }
-.ui-select-menu [role=option].bet { color: #fbd044; }
+.ui-select-menu [role=option].bet { color: var(--yellow); }
 .ui-select-menu [role=option].blocked { color: #d3ccde; }
