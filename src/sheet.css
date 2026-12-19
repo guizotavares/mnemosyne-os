@@ -60,6 +60,7 @@
   flex-direction: column;
   gap: var(--ui-space-4);
   min-width: 0;
+  container-type: inline-size;
   border-right: 1px solid var(--line);
   padding-right: var(--pad);
 }
@@ -82,11 +83,11 @@
   min-width: 0;
 }
 .identity-profile { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.identity-profile h2 { font-size: var(--ui-font-identity-size); line-height: 1.12; }
+.identity-profile h2 { font-size: clamp(22px, 10cqi, 36px); line-height: 1.12; overflow-wrap: break-word; word-break: normal; }
 .identity-age { font-size: 12px; }
 .identity-job { margin-top: 8px; }
 .identity-job small { display: block; }
-.identity .biotop .seal:has(img) { width: clamp(88px, 9vw, 128px); max-width: 42%; height: auto; aspect-ratio: 3/4; align-self: flex-start; }
+.identity .biotop .seal:has(img) { width: clamp(72px, 30cqi, 128px); max-width: 34%; height: auto; aspect-ratio: 3/4; align-self: flex-start; }
 .identity .biotop .seal img { object-fit: cover; object-position: center 30%; }
 @media (max-width:760px) {
   .identity .biotop .seal:has(img) { width: 112px; }
@@ -1601,7 +1602,13 @@ body:has(.drawer[open]) {
 .sheet .dashboard { --edge: var(--sheet-accent, #9677c9); }
 .sheet .identity :is(.biotop,.motto) small { color: var(--sheet-accent, var(--violet)); }
 .sheet .stats .meter { --tone: var(--sheet-accent, var(--violet)); }
-.sheet .identity-palette { flex: none; }
+.sheet .identity-palette { position: absolute; inset: 0 0 auto auto; }
+.sheet .biotop { position: relative; }
+.sheet .biotop:has(.identity-palette) .identity-profile > small { display: block; padding-inline-end: 36px; }
+@container (max-width: 240px) {
+  .identity .biotop { flex-wrap: wrap; }
+  .identity .biotop .identity-profile { flex-basis: 100%; }
+}
 .sheet .identity-palette .mn-palette-trigger { width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; }
 
 /* Decorative sections share character identity; semantic resources keep their tones. */
@@ -1672,17 +1679,23 @@ body:has(.drawer[open]) {
 /* Compact metadata and mobile vehicle layout. */
 .sheet .record .recordhead > small { background: transparent; border: 0; padding: 0; font-size: var(--ui-font-label-size); font-weight: 500; color: var(--accent, var(--ui-text-muted)); line-height: 1.25; }
 
-.sheet .item-storage { display: inline-grid; place-items: center; width: 44px; min-height: 44px; color: var(--accent, var(--violet)); background: transparent; border: 1px solid var(--line); margin-top: 8px; }
-.sheet .item-storage svg { width: 21px; height: 21px; }
+.sheet .item-storage { display: inline-grid; place-items: center; width: 30px; min-height: 28px; padding: 0; color: var(--accent, var(--violet)); background: transparent; border: 0; }
+.sheet .item-storage:hover { background: var(--ui-surface); }
+.sheet .item-storage:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.sheet .item-storage svg { width: 17px; height: 17px; }
 .sheet .item-storage[aria-pressed=true] svg { fill: currentColor; }
 @media (prefers-reduced-motion: no-preference) { .sheet .itemset .record.item { animation: item-arrive 180ms ease-out; } }
 @keyframes item-arrive { from { opacity: .45; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 760px) { .sheet .vehicle-dashboard { grid-template-columns: minmax(0,1fr); } .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto auto; align-items: center; justify-items: center; padding: 8px; } .sheet .vehicle-initial > b { justify-self: start; } }
 @media (max-width: 360px) { .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto; } .sheet .vehicle-initial > :last-child { grid-column: 1 / -1; } }
 
-.sheet .item-controls { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: var(--ui-space-2); margin-top: var(--ui-space-3); padding-top: var(--ui-space-2); border-top: 1px solid var(--ui-border); }
+.sheet .item-controls { display: grid; grid-template-columns: auto auto minmax(0,1fr); align-items: center; gap: var(--ui-space-2); margin-top: var(--ui-space-2); padding-top: var(--ui-space-1); border-top: 1px solid var(--ui-border); }
 .sheet .item-controls .item-storage { margin: 0; justify-self: end; }
 .sheet .item-controls .stepper { margin: 0; }
+.sheet .item-controls .stepper button { min-width: 24px; min-height: 24px; padding: 0; }
+@media (pointer: coarse) {
+  .sheet .item-controls .stepper button, .sheet .item-storage { min-width: 44px; min-height: 44px; }
+}
 .sheet .item-quantity-label { color: var(--ui-text-muted); font-size: 12px; }
 @media (max-width: 760px) {
   .sheet .item-controls { grid-template-columns: minmax(0,1fr) auto; }
