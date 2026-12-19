@@ -204,7 +204,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-focus-title { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; flex: 1 1 0; min-width: 0; }
 .net-focus-title small { color: var(--net-muted); font-size: .73rem; }
 .net-focus-title strong {
-  font: 600 1.25rem/1.2 Oswald, sans-serif;
+  font: 600 1.25rem/1.2 var(--ui-font-heading);
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -319,7 +319,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-map .station-title b {
   color: #faf7ff;
-  font: 600 18px/1.2 Oswald, system-ui, sans-serif;
+  font: 600 18px/1.2 var(--ui-font-heading);
   white-space: normal;
   overflow-wrap: anywhere;
 }
