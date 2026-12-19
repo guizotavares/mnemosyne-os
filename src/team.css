@@ -45,21 +45,21 @@
 }
 .teamhead small {
   display: block;
-  color: #c5bfce;
+  color: var(--ui-text-muted);
   font-size: .82rem;
   font-weight: 450;
   margin-top: 4px;
 }
 .teamhead .openarrow {
   font-size: 22px;
-  color: var(--identity);
+  color: color-mix(in srgb,var(--identity) 30%,var(--ui-text));
 }
 .seal {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
   font: 700 18px monospace;
-  color: var(--identity);
+  color: color-mix(in srgb,var(--identity) 30%,var(--ui-text));
   background: color-mix(in srgb,var(--identity) 12%,#15131c);
   border: 1px solid color-mix(in srgb,var(--identity) 45%,#15131c);
   border-radius: 15px 5px;
@@ -149,12 +149,12 @@
 .teamtools button {
   flex: 1;
   font-size: .88rem;
-  color: #e3d9fa;
+  color: var(--ui-text);
 }
 .teamtools [aria-expanded=true] {
-  color: #d2bfff;
-  border-color: #a78bfa;
-  background: #302649;
+  color: var(--ui-accent);
+  border-color: var(--ui-accent);
+  background: var(--ui-selected-bg);
 }
 .management .invite-actions {
   margin-top: 0;
@@ -169,7 +169,7 @@
   margin: 12px 0;
 }
 .management .archive {
-  color: #ff96a3;
+  color: var(--ui-danger);
 }
 .archives {
   margin-top: 24px;
@@ -249,7 +249,7 @@
   box-shadow: none;
 }
 .teammate .teamhead {
-  background: color-mix(in srgb,var(--identity) 6%,var(--ui-surface-raised));
+  background: color-mix(in srgb,var(--identity) var(--ui-module-tint),var(--ui-surface-raised));
   border-bottom-color: var(--ui-border);
   min-height: 72px;
 }
@@ -286,7 +286,7 @@
 .teammate .summary-grid .reading b { font-family: var(--ui-font-numeric); }
 .teammate .summary-grid .reading b span { font-family: var(--ui-font-numeric); }
 .teammate .condition-row .team-condition {
-  background: color-mix(in srgb,var(--red) 8%,var(--ui-surface));
+  background: var(--ui-surface-raised);
   border: 1px solid color-mix(in srgb,var(--red) 40%,var(--ui-border));
   border-radius: var(--ui-radius-control);
   color: var(--ui-text-muted); padding: 5px 8px;

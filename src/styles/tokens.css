@@ -13,15 +13,32 @@
   --ui-accent-ink: #181622;
   --ui-accent-hover: #d0afff;
   --ui-danger-hover-bg: #402332;
-  --ui-selected-bg: #b78aff22;
+  --ui-selected-bg: #30283f;
   --ui-module-tint: 4%;
   --ui-scroll-thumb: #505871;
   --ui-scroll-thumb-hover: #8089a3;
   --ui-shadow-popover: 0 8px 24px #0008;
-  --ui-success: #50e879;
-  --ui-danger: #ff5268;
-  --ui-warning: #ffc247;
-  --ui-info: #40dfff;
+  --ui-success: #82d3a3;
+  --ui-danger: #ff8295;
+  --ui-warning: #e6c16f;
+  --ui-info: #79cee6;
+  /* Game indicators: same established hues, independent of UI feedback. */
+  --red: #f36b83;
+  --yellow: #efc45f;
+  --positive: #72d6a3;
+  --cyan: #70ccdf;
+  --game-neural: #b78aff;
+  /* Scene category identity: used in the library, cards and sections. */
+  --scene-enemy: #f18a9d;
+  --scene-hack: #79cee6;
+  --scene-chase: #8faef0;
+  --scene-npc: #ddb88d;
+  --scene-companion: #82d3a3;
+  --scene-counter: #75d5b1;
+  --scene-objective: #e6c16f;
+  --scene-text: #9bbcf0;
+  --scene-image: #c4adea;
+  --scene-net: var(--ui-accent);
   --ui-focus: #d1b0ff;
   --ui-font: "Barlow", system-ui, sans-serif;
   --ui-font-heading: "Chakra Petch", "Barlow", system-ui, sans-serif;

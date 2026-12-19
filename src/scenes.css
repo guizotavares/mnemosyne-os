@@ -143,11 +143,11 @@
 }
 .scene-card.enemy,
 .sc-tools .enemy {
-  --color: #ff5268;
+  --color: var(--scene-enemy);
 }
 .scene-card.chase,
 .sc-tools .chase {
-  --color: #43f0bc;
+  --color: var(--scene-chase);
 }
 
 .scene-card.secret {
@@ -176,7 +176,7 @@
 }
 .emblem {
   flex: none;
-  color: var(--color,#c7afff);
+  color: var(--color,var(--ui-accent));
 }
 .module-name .emblem {
   box-sizing: content-box;
@@ -410,12 +410,7 @@
   color: var(--ui-text-muted);
   font: 700 18px var(--ui-font-heading);
 }
-.enemy-section {
-  --section: #ff617e;
-}
-.net-section {
-  --section: var(--violet);
-}
+.net-section { --section: var(--scene-net); }
 .scene-grid .module-section:is(.net-section,.hack-section) {
   grid-column: 1/-1;
 }
@@ -594,29 +589,17 @@
   height: 16px;
 }
 :is(.module-tags,.module-palette) .enemy {
-  --color: #ff718a;
+  --color: var(--scene-enemy);
 }
-:is(.module-tags,.module-palette) .hack {
-  --color: var(--cyan);
-}
-:is(.module-tags,.module-palette) .chase,
-.chase-section {
-  --color: #579bff;
-  --section: #579bff;
-}
-:is(.module-tags,.module-palette) .npc,
-.npc-section {
-  --color: #ffc247;
-  --section: #ffc247;
-}
-:is(.module-tags,.module-palette) .companion,
-.companion-section {
-  --color: #50e879;
-  --section: #50e879;
-}
-:is(.module-tags,.module-palette) .net {
-  --color: var(--violet);
-}
+:is(.module-tags,.module-palette) .hack { --color: var(--scene-hack); }
+:is(.module-tags,.module-palette) .chase { --color: var(--scene-chase); }
+:is(.module-tags,.module-palette) .npc { --color: var(--scene-npc); }
+:is(.module-tags,.module-palette) .companion { --color: var(--scene-companion); }
+:is(.module-tags,.module-palette) .net { --color: var(--scene-net); }
+:is(.module-tags,.module-palette) .counter { --color: var(--scene-counter); }
+:is(.module-tags,.module-palette) .objective { --color: var(--scene-objective); }
+:is(.module-tags,.module-palette) .text { --color: var(--scene-text); }
+:is(.module-tags,.module-palette) .image { --color: var(--scene-image); }
 .scene-basics,
 .module-palette,
 .composer-empty {
@@ -1219,15 +1202,15 @@
 
 /* Operational scene cards — consistent surfaces, meaningful color, compact rows. */
 .scene-section-items { display: grid; gap: var(--ui-space-3); min-width: 0; }
-.counter-section { --section: #5dd5d1; }
-.hack-section { --section: #67cbea; }
-.enemy-section { --section: #fb7185; }
-.chase-section { --section: #82a9f5; }
-.npc-section { --section: #e8bc65; }
-.companion-section { --section: #72d69c; }
-.objective-section { --section: #a78bfa; }
-.text-section { --section: #adb5ca; }
-.image-section { --section: #e879c5; }
+.counter-section { --section: var(--scene-counter); }
+.hack-section { --section: var(--scene-hack); }
+.enemy-section { --section: var(--scene-enemy); }
+.chase-section { --section: var(--scene-chase); }
+.npc-section { --section: var(--scene-npc); }
+.companion-section { --section: var(--scene-companion); }
+.objective-section { --section: var(--scene-objective); }
+.text-section { --section: var(--scene-text); }
+.image-section { --section: var(--scene-image); }
 
 .module-section .ui-scene-card.counter,
 .module-stack .ui-scene-card.counter {
@@ -1238,7 +1221,7 @@
 .ui-scene-card.counter .module-edit {
   border-color: color-mix(in srgb, var(--color) 25%, var(--ui-border));
 }
-.ui-scene-card.counter .meter > div:first-child { color: color-mix(in srgb, var(--color) 65%, var(--ui-text)); }
+.ui-scene-card.counter .meter > div:first-child { color: var(--ui-text); }
 .ui-scene-card.counter progress { accent-color: var(--color); }
 .scenes .module-color-picker {
   display: grid;
@@ -1415,7 +1398,7 @@
 }
 
 
-.ui-scene-card.counter .meter { --tone: var(--color); }
+.ui-scene-card.counter .meter { --tone: color-mix(in srgb,var(--color) 30%,var(--ui-text)); }
 .ui-scene-card .live-status-readonly {
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   font-size: 12px; color: var(--ui-text-muted);
@@ -1469,7 +1452,7 @@
 
 /* Enemy dossier: restrained crimson accents, distinct tactical surfaces. */
 .scene-grid .module-section .ui-scene-card.enemy {
-  --enemy-accent: #ff617e;
+  --enemy-accent: var(--scene-enemy);
   border-color: color-mix(in srgb, var(--enemy-accent) 38%, var(--ui-border));
 }
 .ui-scene-card.enemy .module-name > div > small,
@@ -1483,20 +1466,19 @@
 .ui-scene-card.enemy .enemy-combat .sc-fact {
   background: transparent;
 }
-.ui-scene-card.enemy .enemy-combat .fact-defense small { color: #ff8198; }
+.ui-scene-card.enemy .enemy-combat .fact-defense small { color: var(--red); }
 .ui-scene-card.enemy .enemy-combat .fact-attack {
   background: transparent;
 }
-.ui-scene-card.enemy .enemy-combat .fact-attack p { color: #ff8198; }
-.ui-scene-card:is(.enemy,.npc,.companion) .meter:not(.compact) > div:first-child,
-.ui-scene-card:is(.enemy,.npc,.companion) .meter output { color: #ff8198; }
+.ui-scene-card.enemy .enemy-combat .fact-attack p { color: var(--red); }
+.ui-scene-card:is(.enemy,.npc,.companion) .meter output { color: var(--red); }
 .ui-scene-card.enemy .enemy-advantage {
   padding: var(--ui-space-2) var(--ui-space-3);
   border-radius: var(--ui-radius-card);
   background: var(--ui-surface-raised);
 }
 .ui-scene-card.enemy .advantage-icon {
-  color: #ff8198;
+  color: var(--red);
   background: transparent;
   border: 0;
 }
@@ -1691,7 +1673,7 @@ dialog.scene-reference-dialog > img {
   border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border));
 }
 .ui-scene-card.module-colored :is(.module-heading,.module-name) h3 { color: var(--ui-text); }
-.ui-scene-card.module-colored .module-name > :is(.emblem,.hack-icon) { color: var(--color); }
+.ui-scene-card.module-colored :is(.module-name > :is(.emblem,.hack-icon),.module-symbol,.module-symbol .emblem,.enemy-advantages h4,.enemy-advantage strong,.module-name > div > small) { color: color-mix(in srgb,var(--color) 30%,var(--ui-text)); }
 .scene-grid .module-section .ui-scene-card.enemy.module-colored { border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border)); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack.module-colored,
 .module-stack .quickhack-edit .scene-card.hack.module-colored { background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface)); }
@@ -1703,7 +1685,7 @@ dialog.scene-reference-dialog > img {
   background: color-mix(in srgb, var(--ability-accent) 6%, var(--ui-surface-raised));
 }
 .ui-scene-card.enemy .enemy-advantage.ability-accent :is(strong,.advantage-icon),
-.ui-scene-card .ability-accent .ability-toggle { color: color-mix(in srgb, var(--ability-accent) 82%, var(--ui-text)); }
+.ui-scene-card .ability-accent .ability-toggle { color: color-mix(in srgb, var(--ability-accent) 30%, var(--ui-text)); }
 
 /* State presentation never changes saved identity or mechanical permissions. */
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Hackeado"] { --hack-tone: #7dcb99; box-shadow: inset 0 0 0 1px var(--hack-tone); }

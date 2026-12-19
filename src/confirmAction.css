@@ -1,10 +1,12 @@
-dialog.mn-confirm { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 32px)); max-height: 90dvh; padding: 22px; border: 1px solid #655580; border-radius: 0; background: #211d2c; color: #eee8f8; box-shadow: 0 16px 60px #0008; }
+dialog.mn-confirm { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 32px)); max-height: 90dvh; padding: 22px; border: 1px solid var(--ui-border-control); border-radius: 0; background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 16px 60px #0008; }
 dialog.mn-confirm::backdrop { background: #090710b8; }
-.mn-confirm h2 { font-family: Oswald, sans-serif; font-size: 21px; text-transform: uppercase; margin: 0 0 12px; color: #b49dfa; }
+.mn-confirm h2 { font-family: var(--ui-font-heading); font-size: 21px; text-transform: uppercase; margin: 0 0 12px; color: var(--ui-text); }
 .mn-confirm p { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .mn-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .mn-confirm-actions button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.mn-confirm-actions button:hover { background: #36294a; }
-.mn-confirm-actions button.danger { background: #852543; color: white; }
-.mn-confirm-actions button.accept { background: #7155a5; color: white; }
-.mn-confirm-actions button:focus-visible { outline: 2px solid #b49dfa; outline-offset: 2px; }
+.mn-confirm-actions button:hover { background: var(--ui-surface-raised); }
+.mn-confirm-actions button.danger { background: var(--ui-danger); color: var(--ui-accent-ink); }
+.mn-confirm-actions button.accept { background: var(--ui-accent); color: var(--ui-accent-ink); }
+.mn-confirm-actions button.danger:hover { background: color-mix(in srgb,var(--ui-danger) 85%,var(--ui-text)); }
+.mn-confirm-actions button.accept:hover { background: var(--ui-accent-hover); }
+.mn-confirm-actions button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }

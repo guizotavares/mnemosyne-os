@@ -13,11 +13,28 @@ colors:
   primary: "#b78aff"
   primary-ink: "#181622"
   primary-hover: "#d0afff"
-  success: "#50e879"
-  danger: "#ff5268"
-  warning: "#ffc247"
-  info: "#40dfff"
+  success: "#82d3a3"
+  danger: "#ff8295"
+  warning: "#e6c16f"
+  info: "#79cee6"
   focus: "#d1b0ff"
+  selected: "#30283f"
+  danger-hover: "#402332"
+  game-breath: "#f36b83"
+  game-adrenaline: "#efc45f"
+  game-evolution: "#70ccdf"
+  game-positive: "#72d6a3"
+  game-neural: "#b78aff"
+  scene-enemy: "#f18a9d"
+  scene-hack: "#79cee6"
+  scene-chase: "#8faef0"
+  scene-npc: "#ddb88d"
+  scene-companion: "#82d3a3"
+  scene-counter: "#75d5b1"
+  scene-objective: "#e6c16f"
+  scene-text: "#9bbcf0"
+  scene-image: "#c4adea"
+  scene-net: "#b78aff"
 typography:
   display:
     fontFamily: "Chakra Petch, Barlow, system-ui, sans-serif"
@@ -91,9 +108,11 @@ Fonte de verdade executável: `src/styles/tokens.css` e `src/styles/components.c
 
 ## Colors
 
-O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. Bordas de controles são mais contrastantes que divisórias estruturais.
+O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. São tons moderados; a cor de ação/seleção permanece violeta. Títulos, superfícies, metadados e recursos inativos ficam neutros. O ciano de Netrunning marca seus comandos e a seleção de redes, não altera as cores de nós e conexões. Bordas de controles são mais contrastantes que divisórias estruturais.
 
-**The Mechanical Color Rule.** Cores de recursos, dados, condições, trilhas e módulos personalizados não são substituídas pelos tokens semânticos de interface. Preservar as paletas de personagens e cenas; a fundação prevê tintura de módulo de 4%.
+**The Mechanical Color Rule.** Os recursos mantêm suas famílias cromáticas: vermelho para fôlego e balas letais, âmbar para adrenalina, violeta para instabilidade/protagonismo e ciano para evoluções. Usar a cor nos valores, segmentos preenchidos, marcos e ícones mecânicos, não em toda a superfície. As categorias de cenas têm tokens próprios. A cor personalizada armazenada permanece intacta nos acentos e na paleta; texto e indicadores que precisam de contraste misturam 30% da cor com 70% do texto claro. Tintura de módulo de 4%. Dados do rolador, estados do mapa, retratos e arte não seguem automaticamente a paleta de interface.
+
+Os tokens de texto e estado são testados contra as quatro superfícies de leitura e contra a seleção. Os pares de texto usam mínimo de 4,5:1 e bordas/foco, 3:1. Isso é uma verificação da paleta, não de toda a interface renderizada. A aplicação é escura por intenção; não há tema claro.
 
 ## Typography
 

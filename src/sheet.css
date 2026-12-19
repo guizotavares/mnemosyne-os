@@ -144,8 +144,7 @@
   letter-spacing: .08em;
   color: var(--muted);
 }
-.identity :is(.biotop,.motto) small,
-.mesa-nav small {
+.identity :is(.biotop,.motto) small {
   color: var(--violet);
 }
 .identity p {
@@ -166,11 +165,11 @@
   font-weight: 400;
 }
 .identity .flaw p,
-.ailments h3,
 .ailments b,
 .team-condition b {
-  color: #ff637e;
+  color: var(--red);
 }
+.ailments h3 { color: var(--ui-text); }
 .identity-actions {
   display: flex;
   align-items: center;
@@ -207,7 +206,7 @@
   justify-self: end;
 }
 .meter {
-  --tone: var(--violet);
+  --tone: var(--game-neural);
   min-width: 0;
 }
 .meter.red,
@@ -244,11 +243,12 @@
   font: 700 var(--ui-font-resource-size)/1.35 var(--ui-font-heading);
   letter-spacing: .03em;
   text-transform: uppercase;
-  color: color-mix(in srgb,var(--tone,var(--violet)) 85%,white);
+  color: var(--ui-text);
   flex-wrap: wrap;
 }
 .meter output {
   font: 700 16px/1.3 "IBM Plex Mono", monospace;
+  color: var(--tone);
 }
 .meter output span,
 .meter small {
@@ -276,7 +276,7 @@
   padding: 0;
   background: var(--ui-surface-raised);
   border: 1px solid var(--ui-border-control);
-  color: var(--tone);
+  color: var(--ui-text-muted);
   font: 700 11px "IBM Plex Mono", monospace;
   border-radius: 0;
   opacity: 1;
@@ -290,10 +290,17 @@
   border-color: var(--tone);
   box-shadow: inset 0 0 0 1px var(--tone);
 }
-.meter .track button.cut {
+.meter .track button.boundary:not(.lit) { color: var(--tone); }
+.meter .track button.cut:not(.lit) {
   background-image: repeating-linear-gradient(135deg,transparent 0 4px,#09061570
     4px 6px);
   color: #fff;
+}
+/* A crossed segment can also be filled. Keep its mark dark against the
+   resource color; the hatching remains visible without obscuring the value. */
+.meter .track button.cut.lit {
+  background-image: repeating-linear-gradient(135deg,transparent 0 4px,#00000014 4px 6px);
+  color: var(--ui-bg);
 }
 .meter .track button:enabled:hover {
   border-color: #fff;
@@ -349,7 +356,7 @@
   gap: 8px 16px;
 }
 .ego label:last-child {
-  color: #ff768d;
+  color: var(--red);
 }
 .chambers {
   order: 1;
@@ -420,8 +427,9 @@
 }
 .sheet .call {
   font-size: 13px;
-  border-color: #ae3758;
-  background: #1e1726;
+  border-color: var(--red);
+  background: var(--ui-surface);
+  color: var(--red);
 }
 .ailments {
   --edge: #ca3456;
@@ -445,7 +453,7 @@
 }
 .sheet nav {
   display: flex;
-  border-bottom: 1px solid #655580;
+  border-bottom: 1px solid var(--ui-border);
 }
 .sheet nav button {
   color: var(--muted);
@@ -457,8 +465,8 @@
 }
 .sheet nav [aria-pressed=true] {
   background: color-mix(in srgb, var(--sheet-accent, var(--violet)) var(--ui-module-tint), var(--surface));
-  color: var(--sheet-accent, var(--violet));
-  border-color: var(--sheet-accent, var(--violet));
+  color: color-mix(in srgb,var(--sheet-accent,var(--violet)) 30%,var(--ui-text));
+  border-color: color-mix(in srgb,var(--sheet-accent,var(--violet)) 30%,var(--ui-text));
   font-weight: 700;
 }
 .columns {
@@ -472,7 +480,7 @@
   grid-template-columns: minmax(0,1fr);
 }
 .sheetbox h3 {
-  color: var(--sheet-accent, var(--violet));
+  color: color-mix(in srgb,var(--sheet-accent,var(--violet)) 30%,var(--ui-text));
   border-bottom: 1px solid var(--line);
   padding: 0 0 9px 10px;
   position: relative;
@@ -501,7 +509,7 @@
 }
 .sheetbox h3 button:hover,
 .sheet .pencil:hover {
-  background: #36294a;
+  background: var(--ui-surface-raised);
 }
 .stats {
   margin-top: 12px;
@@ -545,7 +553,7 @@
 }
 .recordhead > span:first-child {
   font-size: 18px;
-  color: var(--sheet-accent, var(--violet));
+  color: color-mix(in srgb,var(--sheet-accent,var(--violet)) 30%,var(--ui-text));
 }
 .recordhead strong {
   flex: 1 1 100px;
@@ -814,7 +822,7 @@ body:has(.drawer[open]) {
 .condition .signal {
   display: inline-block;
   min-width: 16px;
-  color: #ff8799;
+  color: var(--red);
   font: 700 16px "IBM Plex Mono", monospace;
   animation: condition-beat 6s ease-in-out infinite;
 }
@@ -938,7 +946,7 @@ body:has(.drawer[open]) {
   --section: var(--cyan);
 }
 .sheetbox h3 {
-  color: var(--section,var(--sheet-accent, var(--violet)));
+  color: var(--ui-text);
 }
 .sheetbox h3:before {
   border-color: currentColor;
@@ -978,7 +986,7 @@ body:has(.drawer[open]) {
   place-items: center;
   width: 34px;
   height: 34px;
-  color: var(--accent);
+  color: color-mix(in srgb,var(--accent) 30%,var(--ui-text));
   border: 1px solid color-mix(in srgb,var(--accent) 55%,transparent);
   background: color-mix(in srgb,var(--accent) 10%,transparent);
 }
@@ -987,7 +995,7 @@ body:has(.drawer[open]) {
   background: color-mix(in srgb,var(--accent) var(--ui-module-tint),var(--surface));
 }
 .record:is(.advantage,.experience,.implant,.record-colored) .recordhead small {
-  color: var(--accent);
+  color: color-mix(in srgb,var(--accent) 30%,var(--ui-text));
 }
 .sheet .ranges label {
   text-align: center;
@@ -1005,20 +1013,20 @@ body:has(.drawer[open]) {
 .sheet .ranges .ui-select-trigger > svg { display: none; }
 .sheet .ranges .ui-select-value { text-align: center; }
 .sheet .ranges .positive > .ui-select-trigger {
-  color: #72d6a3;
+  color: var(--positive);
   background: #203632;
 }
 .sheet .ranges .negative > .ui-select-trigger {
-  color: #ff6580;
+  color: var(--red);
   background: #431f30;
 }
 .sheet .ranges .bet > .ui-select-trigger {
-  color: #fbd044;
+  color: var(--yellow);
   background: #403420;
 }
 .sheet .ranges .blocked > .ui-select-trigger {
   background: repeating-linear-gradient(135deg,#3d364b 0 6px,#262032 6px 12px);
-  color: #d3ccde;
+  color: var(--ui-text-muted);
 }
 .modlines {
   background: transparent;
@@ -1141,13 +1149,13 @@ body:has(.drawer[open]) {
   padding: 5px 9px;
   font: 600 12px "Barlow", system-ui, sans-serif;
   letter-spacing: 0;
-  color: var(--section,var(--sheet-accent,var(--violet)));
+  color: var(--ui-text);
   border: 1px solid color-mix(in srgb,currentColor 38%,transparent);
 }
 .scene-card.companion,
 .companion-section {
   --edge: #36978f;
-  --section: var(--cyan);
+  --section: var(--scene-companion);
 }
 .ally-empty {
   color: var(--muted);
@@ -1163,7 +1171,7 @@ body:has(.drawer[open]) {
   overflow-wrap: anywhere;
 }
 .ally-content small {
-  color: var(--accent, var(--cyan));
+  color: color-mix(in srgb,var(--accent,var(--cyan)) 30%,var(--ui-text));
   font-weight: 600;
 }
 .ally-content p {
@@ -1274,9 +1282,9 @@ body:has(.drawer[open]) {
 .sheet .resources > .meter,
 .sheet .resources > .ego {
   border: 1px solid var(--ui-border);
-  border-top: 2px solid color-mix(in srgb, var(--tone, var(--ui-accent)) 65%, var(--ui-border));
+  border-top: 1px solid color-mix(in srgb, var(--tone, var(--ui-accent)) 40%, var(--ui-border));
   border-radius: var(--ui-radius-control);
-  background: color-mix(in srgb, var(--tone, var(--ui-accent)) 4%, var(--ui-surface));
+  background: var(--ui-surface);
   padding: var(--ui-space-3);
   min-width: 0;
 }
@@ -1338,7 +1346,7 @@ body:has(.drawer[open]) {
   display: inline-flex;
   border: 1px solid var(--ui-border-control);
   border-radius: var(--ui-radius-control);
-  color: var(--section,var(--sheet-accent,var(--ui-accent)));
+  color: var(--ui-text);
   background: var(--ui-surface-raised);
   font: 500 12px/1.3 var(--ui-font);
   padding: 4px 8px;
@@ -1364,7 +1372,7 @@ body:has(.drawer[open]) {
 .sheet .recordhead small { border-radius: var(--ui-radius-control); }
 .sheet .record p { font-size: var(--ui-font-body-size); line-height: 1.55; color: var(--ui-text-muted); margin-block: 8px 0; }
 .sheet .stats .compact:first-of-type b { font-size: 17px; }
-.sheet .stats .compact:first-of-type output { color: var(--sheet-accent, var(--violet)); }
+.sheet .stats .compact:first-of-type output { color: color-mix(in srgb,var(--sheet-accent,var(--violet)) 30%,var(--ui-text)); }
 .sheet .stats .compact:not(:first-of-type) b { color: var(--ui-text-muted); }
 .sheet .stats .affected { border-left-color: var(--red); }
 .sheet .pencil { border-radius: var(--ui-radius-control); }
@@ -1522,12 +1530,12 @@ body:has(.drawer[open]) {
 .sheet .record.implant .implant-meta { white-space: normal; }
 .sheet .record.implant .implant-body { min-width: 0; }
 .sheet .record.implant .implant-body p { overflow-wrap: anywhere; }
-.sheet .record.implant .implant-mods > small { color: var(--accent); font-size: 11px; }
+.sheet .record.implant .implant-mods > small { color: color-mix(in srgb,var(--accent) 30%,var(--ui-text)); font-size: 11px; }
 .sheet .record.implant .implant-mods { margin-top: 8px; }
 .sheet .record.implant .implant-mods p { margin-top: 2px; }
 .sheet .record.implant .implant-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .sheet .record.implant .implant-status > .check { width: auto; margin: 0; }
-.sheet .record.implant .implant-jailbreak { color: var(--accent); font-size: 12px; }
+.sheet .record.implant .implant-jailbreak { color: color-mix(in srgb,var(--accent) 30%,var(--ui-text)); font-size: 12px; }
 
 /* Item inventory: one column, consistent control heights. */
 .sheet .record-form-inventory { display: grid; gap: 8px; }
@@ -1563,11 +1571,11 @@ body:has(.drawer[open]) {
 .sheet .ailments { display: grid; gap: 10px; min-width: 0; }
 .condition-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sheet .condition-add, .panel .condition-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; color: var(--violet); min-height: 36px; padding: 4px 8px; }
-.sheet .condition-add:hover, .panel .condition-add:hover { background: #36294a; }
+.sheet .condition-add:hover, .panel .condition-add:hover { background: var(--ui-surface-raised); }
 .condition-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; min-width: 0; }
-.sheet .condition-list .condition { display: flex; align-items: center; text-align: left; gap: 9px; padding: 7px 10px; min-height: 44px; min-width: 0; border: 0; border-left: 2px solid #ff637e; background: #2c1d2d; }
+.sheet .condition-list .condition { display: flex; align-items: center; text-align: left; gap: 9px; padding: 7px 10px; min-height: 44px; min-width: 0; border: 0; border-left: 1px solid var(--red); background: var(--ui-surface-raised); }
 .sheet .condition-list .condition.collapse { background: #761633; }
-.condition-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; color: #ff8799; }
+.condition-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; color: var(--red); }
 .condition-icon :is(svg,img) { width: 20px; height: 20px; object-fit: contain; }
 .condition-copy { display: grid; gap: 2px; min-width: 0; }
 .condition-copy small { font-weight: 400; color: var(--muted); line-height: 1.3; }
@@ -1601,7 +1609,7 @@ body:has(.drawer[open]) {
 @media (pointer: coarse) { .sheet .neural-options .check { min-height: 44px; } }
 
 /* Conditions and lethal bullets share the final resource row. */
-.sheet .resources > .resource-conditions { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 2px solid color-mix(in srgb,var(--red) 65%,var(--ui-border)); background: color-mix(in srgb,var(--red) 4%,var(--ui-surface)); clip-path: none; }
+.sheet .resources > .resource-conditions { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; min-height: 0; padding: var(--ui-space-3); border: 1px solid var(--ui-border); border-top: 1px solid color-mix(in srgb,var(--red) 40%,var(--ui-border)); background: var(--ui-surface); clip-path: none; }
 .sheet .resource-conditions::before, .sheet .resource-conditions::after { display: none; }
 .sheet .resource-conditions .condition-heading { flex-wrap: wrap; flex: none; }
 .sheet .resource-conditions .condition-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 148px),1fr)); align-items: stretch; gap: 6px; }
@@ -1624,28 +1632,28 @@ body:has(.drawer[open]) {
 .sheet .record-form-identity > label { align-self: center; }
 
 .inventory > div { align-content: start; }
-.inventory-cash .cash { color: #fbd044; }
+.inventory-cash .cash { color: var(--yellow); }
 
 
 /* Shared palette accents; mechanical indicators retain their own colors. */
 .sheet .record-color-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; flex: none; }
 .sheet .record-color-actions .mn-palette-trigger { width: 30px; min-height: 28px; padding: 0; border: 0; background: transparent; }
 .sheet .inventory-vehicle .vehicle-colored { --edge: var(--accent); --section: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) var(--ui-module-tint), var(--ui-surface)); }
-.sheet .inventory-vehicle .vehicle-colored h3 { color: color-mix(in srgb, var(--accent) 82%, var(--ui-text)); }
+.sheet .inventory-vehicle .vehicle-colored h3 { color: var(--ui-text); }
 @media (max-width:760px), (pointer:coarse) {
   .sheet .record-color-actions .mn-palette-trigger { width: 44px; min-height: 44px; }
 }
 
 .sheet .inventory-vehicle h3 { justify-content: flex-start; }
 .sheet .vehicle-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sheet .record-colored .ally-score output { color: var(--accent); }
+.sheet .record-colored .ally-score output { color: color-mix(in srgb,var(--accent) 30%,var(--ui-text)); }
 .sheet .record-colored .ally-score i { background: var(--accent); }
 .sheet .record-color-actions .pencil { position: static; }
 
 /* Character accents are scoped to decorative sheet elements, not resource tones. */
 .sheet .dashboard { --edge: color-mix(in srgb,var(--sheet-accent,var(--ui-accent)) 38%,var(--ui-border)); }
-.sheet .identity :is(.biotop,.motto) small { color: var(--sheet-accent, var(--violet)); }
-.sheet .stats .meter { --tone: var(--sheet-accent, var(--violet)); }
+.sheet .identity :is(.biotop,.motto) small { color: color-mix(in srgb,var(--sheet-accent,var(--violet)) 30%,var(--ui-text)); }
+.sheet .stats .meter { --tone: color-mix(in srgb,var(--sheet-accent,var(--violet)) 30%,var(--ui-text)); }
 
 /* Decorative sections share character identity; semantic resources keep their tones. */
 .sheet .sheetbox:not(.ego-inventory):not(.vehicle-colored) {
@@ -1657,7 +1665,7 @@ body:has(.drawer[open]) {
 
 /* Vehicle dashboard: static specification beside live resources. */
 .vehicle-dashboard { display:grid; grid-template-columns: 90px minmax(0,1fr); gap:8px; align-items:stretch; margin-top:8px; }
-.vehicle-initial { display:grid; justify-items:center; align-content:center; gap:3px; border:1px solid var(--line); padding:6px; color:var(--accent,var(--violet)); }
+.vehicle-initial { display:grid; justify-items:center; align-content:center; gap:3px; border:1px solid var(--line); padding:6px; color:color-mix(in srgb,var(--accent,var(--violet)) 30%,var(--ui-text)); }
 .vehicle-initial > b { font:700 12px var(--ui-font-heading); text-transform:uppercase; }
 .vehicle-gauge { position:relative; width:64px; height:58px; display:grid; place-items:center; }
 .vehicle-gauge svg { position:absolute; inset:0; width:100%; height:100%; opacity:.7; }
@@ -1667,12 +1675,12 @@ body:has(.drawer[open]) {
 .vehicle-type-picker { display:grid; grid-template-columns:repeat(auto-fit,minmax(78px,1fr)); gap:6px; }
 .vehicle-type-picker button { display:grid; justify-items:center; align-content:center; gap:4px; min-height:58px; padding:6px; font-size:11px; }
 .vehicle-type-picker svg { width:30px; height:30px; }
-.vehicle-type-picker button[aria-pressed="true"] { color:var(--accent,var(--violet)); border-color:currentColor; }
+.vehicle-type-picker button[aria-pressed="true"] { color:color-mix(in srgb,var(--accent,var(--violet)) 30%,var(--ui-text)); border-color:currentColor; }
 .meter.meter-speed .track button span { border-radius: 5px 2px 0 0; }
 @media(max-width:600px) { .vehicle-dashboard { grid-template-columns: 78px minmax(0,1fr); } }
 
 .vehicle-description { margin-top:12px; padding-top:8px; border-top:1px solid var(--line); }
-.vehicle-description h4 { margin:0 0 6px; font:700 13px var(--ui-font-heading); text-transform:uppercase; color:var(--accent,var(--violet)); }
+.vehicle-description h4 { margin:0 0 6px; font:700 13px var(--ui-font-heading); text-transform:uppercase; color:color-mix(in srgb,var(--accent,var(--violet)) 30%,var(--ui-text)); }
 
 /* Symbol resources share meter interactions and glyph styling. */
 .meter:is(.meter-lightning,.meter-sparkle) .track button,
@@ -1713,9 +1721,9 @@ body:has(.drawer[open]) {
 .image-adjust-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
 
 /* Compact metadata and mobile vehicle layout. */
-.sheet .record .recordhead > small { background: transparent; border: 0; padding: 0; font-size: var(--ui-font-label-size); font-weight: 500; color: var(--accent, var(--ui-text-muted)); line-height: 1.25; }
+.sheet .record .recordhead > small { background: transparent; border: 0; padding: 0; font-size: var(--ui-font-label-size); font-weight: 500; color: color-mix(in srgb,var(--accent,var(--ui-text-muted)) 30%,var(--ui-text)); line-height: 1.25; }
 
-.sheet .item-storage { display: inline-grid; place-items: center; width: 30px; min-height: 28px; padding: 0; color: var(--accent, var(--violet)); background: transparent; border: 0; }
+.sheet .item-storage { display: inline-grid; place-items: center; width: 30px; min-height: 28px; padding: 0; color: color-mix(in srgb,var(--accent,var(--violet)) 30%,var(--ui-text)); background: transparent; border: 0; }
 .sheet .item-storage:hover { background: var(--ui-surface); }
 .sheet .item-storage:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .sheet .item-storage svg { width: 17px; height: 17px; }
