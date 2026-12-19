@@ -7,7 +7,7 @@
   --net-panel: var(--ui-surface-raised, #1c1926);
   --net-line: var(--ui-border, #433750);
   --net-muted: var(--ui-text-muted, #bfb5cf);
-  --net-accent: var(--ui-accent, #b49dfa);
+  --net-accent: var(--ui-info);
   min-width: 0;
   isolation: isolate;
   container-type: inline-size;
@@ -563,7 +563,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-workspace-tabs > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .net-workspace-tabs > button > svg { flex: none; width: 16px; height: 16px; }
 .net-workspace-tabs > button:hover { background: var(--ui-surface-raised); color: #fff; }
-.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: var(--ui-text); border-color: #665580; box-shadow: inset 0 2px 0 var(--ui-accent, #b49dfa); }
+.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: var(--ui-text); border-color: var(--net-accent); box-shadow: inset 0 2px 0 var(--net-accent); }
 .net-workspace-tabs > button:focus-visible { outline: 2px solid var(--ui-accent, #b49dfa); outline-offset: -3px; }
 .net-workspace-tabs-fallback { display: none; }
 @media (max-width: 600px) {
