@@ -835,18 +835,21 @@ export function Sheet(
       <section className="dashboard">
         <div className="identity">
           <div className="biotop">
+            <div className="identity-nameblock">
+              <small>{str("archetype") || "Mercenário"}</small>
+              <h2>{person.name}</h2>
+            </div>
             <Portrait
               value={f.portrait}
               fallback={Array.from(person.name)[0]}
             />
-            <div className="identity-profile">
-              <small>{str("archetype") || "Mercenário"}</small>
-              <h2>{person.name}</h2>
-              {str("profile") && <div>{str("profile")}</div>}
-              {str("age") && <div className="identity-age">{str("age")}</div>}
-              {str("job") && <div className="identity-job"><small>Profissão</small><div>{str("job")}</div></div>}
-            </div>
-            {editable && <div className="identity-palette"><ModulePalette value={identityColor} defaultColor="#bf9bff" onChange={color => put("identityColor", color)} onReset={() => put("identityColor", "")} /></div>}
+            {(str("profile") || str("age") || str("job")) && (
+              <div className="identity-profile">
+                {str("profile") && <div>{str("profile")}</div>}
+                {str("age") && <div className="identity-age">{str("age")}</div>}
+                {str("job") && <div className="identity-job"><small>Profissão</small><div>{str("job")}</div></div>}
+              </div>
+            )}
           </div>
           {[["motto", "Lema"], ["flaw", "Defeito"]].map((
             [k, t],
@@ -865,11 +868,12 @@ export function Sheet(
             </div>
           )}
           {res("evolution", "Evoluções", "mint")}
-          <div className="flex">
+          <div className="identity-actions">
             <Pencil
               label={editable ? "Editar identidade" : "Consultar identidade"}
               edit={() => show("identity")}
             />
+            {editable && <ModulePalette value={identityColor} defaultColor="#bf9bff" onChange={color => put("identityColor", color)} onReset={() => put("identityColor", "")} label="Alterar cor da identidade" />}
             {!editable && <small>Somente leitura</small>}
           </div>
         </div>
