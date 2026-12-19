@@ -876,3 +876,18 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .net-detail .net-focus-title strong { font-size: 1.4rem; }
 .net-map .net-detail .node-facts > div { border: 0; border-left: 2px solid var(--net-line); padding: 6px 10px; }
 @media (pointer: coarse) { .net-map .net-detail .net-links button:first-child { min-height: 44px; } }
+
+/* Keep React Flow coordinates and the touch sheet's drag transform untouched. */
+@media (prefers-reduced-motion: no-preference) {
+  .net-map .station { transition: background-color var(--ui-duration-normal) ease, border-color var(--ui-duration-normal) ease; }
+  .net-map .react-flow__node.selected .station { animation: net-acquire 280ms var(--ui-ease-out); }
+  .net-workspace-info { animation: net-info-reveal var(--ui-duration-normal) var(--ui-ease-out); }
+  .net-workspace-tabs > button, .net-map .node-access-buttons > button { transition: background-color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease; }
+  @keyframes net-acquire { from { outline-offset: 9px; } to { outline-offset: 3px; } }
+  @keyframes net-info-reveal { from { opacity: .4; } to { opacity: 1; } }
+  @container (max-width: 760px) {
+    .net-map.net-inspecting .net-body > .net-detail { animation: net-inspector-in var(--ui-duration-overlay) var(--ui-ease-out); }
+    .net-map.net-inspecting .net-sheet-backdrop { animation: net-info-reveal var(--ui-duration-normal) ease-out; }
+  }
+  @keyframes net-inspector-in { from { opacity: .5; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+}
