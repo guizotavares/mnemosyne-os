@@ -2,27 +2,27 @@
 
 /* Mnemosyne shared visual foundation. Semantic resource colors remain independent. */
 :root {
-  --ui-bg: #101116;
-  --ui-surface: #191b22;
-  --ui-surface-raised: #22252e;
-  --ui-border: #343842;
-  --ui-border-control: #707887;
-  --ui-text: #ebedf2;
-  --ui-text-muted: #aab0bd;
-  --ui-accent: #b49aef;
+  --ui-bg: #0e1018;
+  --ui-surface: #181b28;
+  --ui-surface-raised: #24283a;
+  --ui-border: #41465c;
+  --ui-border-control: #8089a3;
+  --ui-text: #edf0fa;
+  --ui-text-muted: #b2b9ce;
+  --ui-accent: #b78aff;
   --ui-accent-ink: #181622;
-  --ui-accent-hover: #c8b5f5;
-  --ui-danger-hover-bg: #3b2634;
-  --ui-selected-bg: #b49aef22;
+  --ui-accent-hover: #d0afff;
+  --ui-danger-hover-bg: #402332;
+  --ui-selected-bg: #b78aff22;
   --ui-module-tint: 4%;
-  --ui-scroll-thumb: #454b57;
-  --ui-scroll-thumb-hover: #707887;
+  --ui-scroll-thumb: #505871;
+  --ui-scroll-thumb-hover: #8089a3;
   --ui-shadow-popover: 0 8px 24px #0008;
-  --ui-success: #83c9a7;
-  --ui-danger: #ef8d9e;
-  --ui-warning: #eac66d;
-  --ui-info: #74cfc7;
-  --ui-focus: #c6a6ff;
+  --ui-success: #50e879;
+  --ui-danger: #ff5268;
+  --ui-warning: #ffc247;
+  --ui-info: #40dfff;
+  --ui-focus: #d1b0ff;
   --ui-font: "Barlow", system-ui, sans-serif;
   --ui-font-heading: "Chakra Petch", "Barlow", system-ui, sans-serif;
   --ui-font-body-size: 1rem;
@@ -41,7 +41,7 @@
   --ui-font-section-size: 1.25rem;
   --ui-line-body: 1.5;
   --ui-line-heading: 1.25;
-  --ui-surface-input: #14161c;
+  --ui-surface-input: #131622;
   --ui-radius-modal: 0px;
   --ui-radius-control: 0px;
   --ui-radius-card: 0px;
