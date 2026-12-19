@@ -1729,7 +1729,7 @@ body:has(.drawer[open]) {
 .sheet .item-storage svg { width: 17px; height: 17px; }
 .sheet .item-storage[aria-pressed=true] svg { fill: currentColor; }
 @media (prefers-reduced-motion: no-preference) { .sheet .itemset .record.item { animation: item-arrive var(--ui-duration-normal) var(--ui-ease-out); } }
-@keyframes item-arrive { from { opacity: .65; } to { opacity: 1; } }
+@keyframes item-arrive { from { opacity: .4; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 @media (max-width: 760px) { .sheet .vehicle-dashboard { grid-template-columns: minmax(0,1fr); } .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto auto; align-items: center; justify-items: center; padding: 8px; } .sheet .vehicle-initial > b { justify-self: start; } }
 @media (max-width: 360px) { .sheet .vehicle-initial { grid-template-columns: minmax(0,1fr) auto; } .sheet .vehicle-initial > :last-child { grid-column: 1 / -1; } }
 
@@ -1745,4 +1745,13 @@ body:has(.drawer[open]) {
   .sheet .item-controls { grid-template-columns: minmax(0,1fr) auto; }
   .sheet .item-controls .stepper { grid-column: 1; grid-row: 2; justify-self: start; }
   .sheet .item-controls .item-storage { grid-column: 2; grid-row: 1 / 3; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-page-enter { animation: sheet-page-in 240ms var(--ui-ease-out); }
+  .sheet .item-storage svg { animation: storage-in var(--ui-duration-normal) var(--ui-ease-out); }
+  .meter .track button, .meter.meter-speed .track button span { transition: background-color var(--ui-duration-normal) ease, border-color var(--ui-duration-normal) ease, color var(--ui-duration-normal) ease; }
+  .meter.meter-shield .shield-body { transition: fill var(--ui-duration-normal) ease; }
+  @keyframes sheet-page-in { from { opacity: .45; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes storage-in { from { opacity: .35; scale: .78; } to { opacity: 1; scale: 1; } }
 }
