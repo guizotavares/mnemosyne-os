@@ -139,7 +139,7 @@ Controles, cartões e modais compartilhados são angulares (0px). Preservar silh
 - Inventário: quantidade e armazenamento agrupados; mão representa carregado, caixa representa guardado.
 - Navegação: estado ativo evidente, navegação inferior no celular. Não duplicar comandos desktop em modais móveis.
 - Rolador: preservar dados, cores de resultado, animações e transações; priorizar reserva, aposta e ação de rolar.
-- Movimento: fundação usa 120ms e 180ms; ambos zerados com prefers-reduced-motion. Novas microinterações devem comunicar mudança real, sem bloquear operações.
+- Movimento: fundação usa 120ms e 180ms; ambos zerados com prefers-reduced-motion. Curva de chegada compartilhada cubic-bezier(.16,1,.3,1). Acordeões e inventário usam revelação breve por opacidade; condições e risco têm pulsos finitos. O mapa não interpola a largura do canvas ao recolher o inspetor. O resultado do rolador permanece o momento expressivo principal. Novas microinterações devem comunicar mudança real, sem bloquear operações.
 
 ## Do's and Don'ts
 
