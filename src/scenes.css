@@ -408,7 +408,7 @@
   border-left: 3px solid;
   margin: 6px 0;
   color: var(--ui-text-muted);
-  font: 700 18px Oswald;
+  font: 700 18px var(--ui-font-heading);
 }
 .enemy-section {
   --section: #ff617e;
