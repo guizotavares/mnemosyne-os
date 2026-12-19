@@ -271,7 +271,7 @@ body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-i
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):is([aria-pressed=true],[aria-expanded=true],.is-visible),
 body .roller .history-filter[open] > summary {
   color: var(--ui-accent); border-color: transparent;
-  background: var(--ui-selected-bg);
+  background: color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface));
 }
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):hover:not(:disabled) { background: var(--ui-surface-raised); color: var(--ui-text); }
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }

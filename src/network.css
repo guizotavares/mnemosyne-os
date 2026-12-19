@@ -1,6 +1,6 @@
 /* NET workspace — local styles; graph geometry and interaction stay in Network.tsx. */
 .scene-grid .scene-card.net { grid-column: 1/-1; }
-.scene-card.net { --color: var(--scene-net); }
+.scene-card.net { --color: #a78bfa; }
 
 .net-map {
   --net-bg: var(--ui-bg);
@@ -110,7 +110,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   border-bottom: 1px solid var(--net-line);
   color: var(--net-muted);
 }
-.net-map .net-hint[role=alert] { color: var(--ui-danger); }
+.net-map .net-hint[role=alert] { color: #ff9ca6; }
 .net-map .net-hint button { margin-inline-start: 6px; }
 .net-body {
   display: grid;
@@ -131,7 +131,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .flow-frame .react-flow {
   color-scheme: dark;
   --xy-background-color: var(--ui-bg);
-  --xy-connectionline-stroke: var(--ui-accent);
+  --xy-connectionline-stroke: #c0acff;
 }
 .flow-frame .react-flow__edges { z-index: 0; }
 .flow-frame .react-flow__edgelabel-renderer { z-index: 1; }
@@ -167,7 +167,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-detail, .net-list {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: var(--ui-scroll-thumb) transparent;
+  scrollbar-color: #534566 transparent;
 }
 .net-detail {
   display: flex;
@@ -249,7 +249,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-detail details[open] > * + * { margin-top: 8px; }
 .net-bar, .net-node-actions { flex-wrap: wrap; }
 .net-bar button, .net-node-actions button { flex: 1 1 auto; }
-.net-map .net-danger { color: var(--ui-danger); border-color: #774155; }
+.net-map .net-danger { color: #ff9ca6; border-color: #774155; }
 .net-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: .9rem; }
 .net-links > div { display: flex; align-items: center; gap: 6px; }
 .net-links button:first-child { display: flex; align-items: center; gap: 10px; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -312,13 +312,13 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .station-title > :is(small,b) { display: block; min-width: 0; max-width: 100%; }
 .station-icon { width: 34px; height: 34px; }
 .net-map .station-title small {
-  color: color-mix(in srgb,var(--node) 30%,var(--ui-text));
+  color: var(--node);
   font: 600 12px/1.25 system-ui, sans-serif;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
 .net-map .station-title b {
-  color: var(--ui-text);
+  color: #faf7ff;
   font: 600 18px/1.2 var(--ui-font-heading);
   white-space: normal;
   overflow-wrap: anywhere;
@@ -331,7 +331,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   min-height: 0;
   overflow: auto;
   font: 12px/1.45 system-ui, sans-serif;
-  color: var(--ui-text);
+  color: #ded9e6;
   overflow-wrap: anywhere;
 }
 .station .node-info:empty { display: none; }
@@ -357,7 +357,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .node-facts dt { color: var(--net-muted); font-size: .73rem; font-weight: 600; }
 .node-facts dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .node-facts .node-attack { background: transparent; }
-.node-facts .node-attack dt { color: var(--ui-danger); }
+.node-facts .node-attack dt { color: #ff9ca6; }
 .station .node-facts dt { font-size: 10px; }
 .station .node-facts dd { font-size: 12px; }
 .net-detail .node-facts dd { font-size: 1.1rem; }
@@ -365,7 +365,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--ui-text-muted);
+  color: #c4bbd0;
   font: 500 12px/1.3 system-ui, sans-serif;
 }
 .net-map .station > .access {
@@ -412,7 +412,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   background: var(--net-bg);
 }
 .node-option:has(label:nth-child(2)) { grid-template-columns: minmax(0,1fr) minmax(60px,24%) auto; }
-.net-map .node-option button { color: var(--ui-danger); }
+.net-map .node-option button { color: #ff9ca6; }
 .net-map .node-blocks button { overflow-wrap: anywhere; }
 .net-map .station .node-blocks button { min-height: 25px; padding: 4px 6px; font-size: 11px; opacity: 1; }
 .net-map .node-blocks button[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
@@ -563,8 +563,8 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-workspace-tabs > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .net-workspace-tabs > button > svg { flex: none; width: 16px; height: 16px; }
 .net-workspace-tabs > button:hover { background: var(--ui-surface-raised); color: #fff; }
-.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: var(--ui-text); border-color: var(--ui-info); box-shadow: inset 0 2px 0 var(--ui-info); }
-.net-workspace-tabs > button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -3px; }
+.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: var(--ui-text); border-color: var(--net-accent); box-shadow: inset 0 2px 0 var(--net-accent); }
+.net-workspace-tabs > button:focus-visible { outline: 2px solid var(--ui-accent, #b49dfa); outline-offset: -3px; }
 .net-workspace-tabs-fallback { display: none; }
 @media (max-width: 600px) {
   .net-workspace-tabs > button { padding-inline: 7px; gap: 4px; }
@@ -845,7 +845,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .net-detail .sc-check { border: 0; background: transparent; padding-inline: 0; min-height: 32px; }
 .net-map .net-detail .net-node-appearance > summary { border: 0; background: transparent; padding-inline: 0; font-weight: 700; color: var(--net-muted); }
 .net-map .net-appearance-row { display: flex; align-items: center; gap: 12px; }
-.net-map .net-detail .net-node-actions .net-danger { color: var(--ui-danger); }
+.net-map .net-detail .net-node-actions .net-danger { color: #fb7185; }
 @media (pointer: coarse) {
   .net-map .net-detail .rich-text-toolbar button { min-width: 44px; min-height: 44px; }
   .net-map .net-detail .sc-check { min-height: 44px; }

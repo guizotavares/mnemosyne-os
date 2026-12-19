@@ -9,12 +9,6 @@ A migração visual é incremental. Os estilos antigos permanecem ativos até a 
 
 Configurações (inclusive seu portal), Cenas e Ficha são consumidores do sistema. O mapa, nós e lógica do React Flow não foram migrados. Use `Button`, `Accordion` e `Select` ao migrar a próxima área. Prefira variantes existentes a sobrescritas contextuais; mantenha rótulos acessíveis e foco visível. Cores mecânicas e dimensões dos nós NET ficam fora desta etapa.
 
-## Coloração operacional
-
-- Superfícies neutras grafite; violeta para ação, seleção e foco. Semântica de interface, categorias de cena e recursos de jogo são papéis independentes.
-- Valores, segmentos ativos e bordas superiores retêm a cor mecânica; títulos dos recursos e trilhas vazias são neutros. A paleta personalizável não é regravada; textos sobre cores livres usam mistura de contraste, enquanto bordas e amostras conservam a cor escolhida.
-- `tests/theme.test.ts` verifica os pares de contraste da paleta (inclusive seleção, foco e o pior caso de cor personalizada), e a presença dos indicadores das abas NET. Não substitui a inspeção visual em navegador.
-
 ## Verificação
 
 `npm run check` executa testes, TypeScript e build. O teste visual isolado não usa banco, configuração de produção ou contas:
@@ -36,7 +30,7 @@ Não adicione dependências de interface apenas para reproduzir controles simple
 
 ### Ficha do mercenário
 
-- Preservar contorno angular dos painéis, títulos Chakra Petch com marcador lateral, cores mecânicas, barras segmentadas, tambor da roleta e mapa corporal.
+- Preservar contorno angular dos painéis, títulos Oswald com marcador lateral, cores mecânicas, barras segmentadas, tambor da roleta e mapa corporal.
 - Usar tokens compartilhados nas superfícies internas, bordas, espaçamento, foco e controles de ação. Os refinamentos específicos são delimitados por `.sheet`, evitando modificar os medidores compartilhados por Cenas e Equipe.
 - Valores de recursos ganham destaque tipográfico; EGO reúne quantidade e estado do episódio. Cartões de vantagens/experiências preservam suas cores; armas, equipamentos, implantes e aliados seguem a mesma hierarquia de ícone, nome, edição e descrição.
 - Nenhuma alteração de persistência, permissões, regras de jogo ou esquema de dados.
