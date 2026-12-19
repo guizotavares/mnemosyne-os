@@ -51,6 +51,8 @@ class Sheets {
   confirmed = false;
   scope: string;
   lastSync = 0;
+  // Local write receipts are not a full refresh of the table.
+  lastRefresh = 0;
   corrupt = new Map<string, string>();
   alternatives = new Map<string, Draft[]>();
   private legacy: string;
@@ -211,24 +213,28 @@ class Sheets {
     this.saved.set(k, r);
   };
   refresh = async () => {
+    if (this.disposed) return;
     const request = ++this.refreshId;
     const rows: Row[] = [];
-    for (;;) {
-      const { data, error } = await db!.from("sheet_fields").select("*").order(
-        "character_id",
-      ).order("field").range(rows.length, rows.length + 999)
-        .abortSignal(timeoutSignal(15000));
-      if (request !== this.refreshId) return;
-      if (error) {
-        this.failed = true;
-        this.render();
-        return;
+    try {
+      for (;;) {
+        const { data, error } = await db!.from("sheet_fields").select("*").order(
+          "character_id",
+        ).order("field").range(rows.length, rows.length + 999)
+          .abortSignal(timeoutSignal(15000));
+        if (this.disposed || request !== this.refreshId) return;
+        if (error || !data) throw error ?? Error("Resposta vazia da mesa");
+        rows.push(...data);
+        if (data.length < 1000) break;
       }
-      rows.push(...data);
-      if (data.length < 1000) break;
+    } catch {
+      if (this.disposed || request !== this.refreshId) return;
+      this.failed = true;
+      this.render();
+      return;
     }
     rows.forEach(this.merge);
-    this.lastSync = Date.now();
+    this.lastRefresh = this.lastSync = Date.now();
     this.failed = false;
     for (const [k, d] of this.edits) {
       if (
@@ -368,36 +374,54 @@ class Sheets {
       return;
     }
     d.running = true;
-    const { data, error } = await db!.rpc(
-      r.revive ? "restore_card" : "save_sheet",
-      {
-        p_id: r.character_id,
-        p_field: r.field,
-        p_value: r.value,
-        p_version: r.version,
-      },
-    ).abortSignal(timeoutSignal(15000));
-    if (error?.code === "40001") {
-      // Keep the write lock until the current version is known. A failed
-      // reread must allow retry, never offer to overwrite an unknown value.
-      const current = await db!.from("sheet_fields").select("*")
-        .eq("character_id", r.character_id).eq("field", r.field)
-        .abortSignal(timeoutSignal(10000)).maybeSingle();
-      if (current.data) this.merge(current.data);
-      const remote = this.saved.get(k);
-      d.running = false;
-      if (!remote || remote.version <= r.version) {
-        d.error = "Falha ao consultar o valor da mesa";
-      } else if (sameValue(remote.value, d.row.value)) {
-        this.finish(k, d, d.row, remote);
-      } else if (sameValue(remote.value, r.value)) {
-        this.finish(k, d, r, remote);
-      } else d.error = "Conflito";
-    } else {
-      d.running = false;
-      if (error) {
-        d.error = error.code === "22023" ? "Valor inválido" : "Falha ao salvar";
-      } else this.finish(k, d, r, Array.isArray(data) ? data[0] : data);
+    let rereading = false;
+    try {
+      const { data, error } = await db!.rpc(
+        r.revive ? "restore_card" : "save_sheet",
+        {
+          p_id: r.character_id,
+          p_field: r.field,
+          p_value: r.value,
+          p_version: r.version,
+        },
+      ).abortSignal(timeoutSignal(15000));
+      if (error?.code === "40001") {
+        rereading = true;
+        // Keep the write lock until the current version is known. A failed
+        // reread must allow retry, never offer to overwrite an unknown value.
+        const current = await db!.from("sheet_fields").select("*")
+          .eq("character_id", r.character_id).eq("field", r.field)
+          .abortSignal(timeoutSignal(10000)).maybeSingle();
+        if (current.data) this.merge(current.data);
+        const remote = this.saved.get(k);
+        d.running = false;
+        if (current.error || !current.data || !remote || remote.version <= r.version) {
+          d.error = "Falha ao consultar o valor da mesa";
+        } else if (sameValue(remote.value, d.row.value)) {
+          this.finish(k, d, d.row, remote);
+        } else if (sameValue(remote.value, r.value)) {
+          this.finish(k, d, r, remote);
+        } else d.error = "Conflito";
+      } else {
+        d.running = false;
+        if (error) {
+          d.error = error.code === "22023" ? "Valor inválido" : "Falha ao salvar";
+        } else {
+          const receipt = Array.isArray(data) ? data[0] : data;
+          if (!receipt || receipt.character_id !== r.character_id ||
+            receipt.field !== r.field || receipt.version !== r.version + 1) {
+            throw Error("Recibo inválido da mesa");
+          }
+          this.finish(k, d, r, receipt);
+        }
+      }
+    } catch {
+      // An exception must not leave the field permanently locked or remove
+      // its journal entry. The normal retry still uses the original version.
+      if (this.edits.get(k) === d) {
+        d.running = false;
+        d.error = rereading ? "Falha ao consultar o valor da mesa" : "Falha ao salvar";
+      }
     }
     this.render();
   }
@@ -480,7 +504,7 @@ export function useSheets(uid: string, own: string | null) {
     const poll = async () => {
       if (
         !document.hidden && navigator.onLine &&
-        (store.failed || Date.now() - store.lastSync >= 30000)
+        (store.failed || Date.now() - store.lastRefresh >= 30000)
       ) await store.refresh();
       wait = store.failed ? Math.min(30000, wait * 2) : 3000;
       if (!store.disposed) tick = window.setTimeout(poll, wait);
