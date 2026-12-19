@@ -465,7 +465,7 @@
 }
 .sheet nav [aria-pressed=true] {
   background: color-mix(in srgb, var(--sheet-accent, var(--violet)) var(--ui-module-tint), var(--surface));
-  color: var(--sheet-accent,var(--violet));
+  color: var(--ui-text);
   border-color: var(--sheet-accent,var(--violet));
   font-weight: 700;
 }
@@ -987,7 +987,7 @@ body:has(.drawer[open]) {
   width: 34px;
   height: 34px;
   color: var(--accent);
-  border: 1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  border: 1px solid color-mix(in srgb,var(--accent) var(--ui-accent-edge),transparent);
   background: color-mix(in srgb,var(--accent) 10%,transparent);
 }
 .record:is(.advantage,.experience,.implant,.record-colored) {
@@ -995,7 +995,7 @@ body:has(.drawer[open]) {
   background: color-mix(in srgb,var(--accent) var(--ui-module-tint),var(--surface));
 }
 .record:is(.advantage,.experience,.implant,.record-colored) .recordhead small {
-  color: var(--accent);
+  color: var(--ui-text-muted);
 }
 .sheet .ranges label {
   text-align: center;
@@ -1530,12 +1530,12 @@ body:has(.drawer[open]) {
 .sheet .record.implant .implant-meta { white-space: normal; }
 .sheet .record.implant .implant-body { min-width: 0; }
 .sheet .record.implant .implant-body p { overflow-wrap: anywhere; }
-.sheet .record.implant .implant-mods > small { color: var(--accent); font-size: 11px; }
+.sheet .record.implant .implant-mods > small { color: var(--ui-text-muted); font-size: 11px; }
 .sheet .record.implant .implant-mods { margin-top: 8px; }
 .sheet .record.implant .implant-mods p { margin-top: 2px; }
 .sheet .record.implant .implant-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .sheet .record.implant .implant-status > .check { width: auto; margin: 0; }
-.sheet .record.implant .implant-jailbreak { color: var(--accent); font-size: 12px; }
+.sheet .record.implant .implant-jailbreak { color: var(--ui-text-muted); font-size: 12px; }
 
 /* Item inventory: one column, consistent control heights. */
 .sheet .record-form-inventory { display: grid; gap: 8px; }
@@ -1658,7 +1658,7 @@ body:has(.drawer[open]) {
 /* Decorative sections share character identity; semantic resources keep their tones. */
 .sheet .sheetbox:not(.ego-inventory):not(.vehicle-colored) {
   --section: var(--sheet-accent, var(--violet));
-  --edge: color-mix(in srgb, var(--section) 55%, var(--line));
+  --edge: color-mix(in srgb, var(--section) var(--ui-accent-edge), var(--line));
 }
 .sheet .sheetbox h3:before { border-left-color: var(--section, var(--sheet-accent, var(--violet))); }
 
@@ -1721,7 +1721,7 @@ body:has(.drawer[open]) {
 .image-adjust-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
 
 /* Compact metadata and mobile vehicle layout. */
-.sheet .record .recordhead > small { background: transparent; border: 0; padding: 0; font-size: var(--ui-font-label-size); font-weight: 500; color: var(--accent,var(--ui-text-muted)); line-height: 1.25; }
+.sheet .record .recordhead > small { background: transparent; border: 0; padding: 0; font-size: var(--ui-font-label-size); font-weight: 500; color: var(--ui-text-muted); line-height: 1.25; }
 
 .sheet .item-storage { display: inline-grid; place-items: center; width: 30px; min-height: 28px; padding: 0; color: var(--accent,var(--violet)); background: transparent; border: 0; }
 .sheet .item-storage:hover { background: var(--ui-surface); }
