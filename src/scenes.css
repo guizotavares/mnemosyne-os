@@ -18,11 +18,11 @@
   white-space: pre-wrap;
 }
 .scenes [role=alert] {
-  color: #ff9ca6;
+  color: var(--ui-danger);
   margin-block: 12px;
 }
 .scenes [role=status] {
-  color: #79e1c8;
+  color: var(--ui-success);
   margin-bottom: 10px;
 }
 .sc-row,
@@ -103,8 +103,8 @@
 .preview-panel {
   display: grid;
   gap: 10px;
-  border-color: #605083;
-  background: #211b30;
+  border-color: var(--ui-border-control);
+  background: var(--ui-surface-raised);
 }
 .onair {
   display: inline-flex;
@@ -112,14 +112,14 @@
   gap: 9px;
   font-size: 14px;
   font-weight: 650;
-  color: #8ae5cd;
+  color: var(--ui-success);
 }
 .onair:before {
   content: '';
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #65dec3;
+  background: var(--ui-success);
   box-shadow: 0 0 12px #64dcc270;
 }
 .projection > h2 {
@@ -1312,7 +1312,7 @@
 .advantage-icon {
   display: grid; place-items: center; width: 28px; height: 28px;
   border-radius: var(--ui-radius-control); color: #b49aef;
-  background: color-mix(in srgb, #b49aef 12%, var(--ui-surface));
+  background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-surface));
 }
 .enemy-advantage strong { color: var(--ui-text); font-size: 14px; font-weight: 600; }
 .enemy-advantage p, .enemy-special p { font-size: 13px; line-height: 1.5; color: var(--ui-text-muted); }
