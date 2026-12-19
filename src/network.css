@@ -46,12 +46,12 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   background: var(--net-panel);
   border: 1px solid var(--net-line);
 }
-.net-map button.accent { background: var(--net-accent); color: #1a1327; }
+.net-map button.accent { background: var(--net-accent); color: var(--ui-accent-ink); }
 .net-map button:hover:not(:disabled), .net-map summary:hover {
   border-color: var(--net-accent);
 }
 .net-map button[aria-pressed=true], .net-map button[aria-current=true] {
-  color: #eee6ff;
+  color: var(--ui-text);
   background: color-mix(in srgb, var(--net-accent) 16%, var(--net-bg));
   border-color: var(--net-accent);
 }
@@ -59,7 +59,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   outline: 2px solid var(--ui-focus, #c5afff);
   outline-offset: -2px;
 }
-.net-map input[aria-invalid=true] { border-color: #ff9ca6; }
+.net-map input[aria-invalid=true] { border-color: var(--ui-danger); }
 
 .net-toolbar {
   display: flex;
@@ -563,7 +563,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-workspace-tabs > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .net-workspace-tabs > button > svg { flex: none; width: 16px; height: 16px; }
 .net-workspace-tabs > button:hover { background: var(--ui-surface-raised); color: #fff; }
-.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: #eee6ff; border-color: #665580; box-shadow: inset 0 2px 0 var(--ui-accent, #b49dfa); }
+.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: var(--ui-text); border-color: #665580; box-shadow: inset 0 2px 0 var(--ui-accent, #b49dfa); }
 .net-workspace-tabs > button:focus-visible { outline: 2px solid var(--ui-accent, #b49dfa); outline-offset: -3px; }
 .net-workspace-tabs-fallback { display: none; }
 @media (max-width: 600px) {
