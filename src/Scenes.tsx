@@ -1727,10 +1727,15 @@ export default function Scenes(
     if (mode !== "edit" || conflict || busy || !draft.name.trim()) return;
     let stopped = false;
     async function save(snapshot: Draft) {
-      if (
-        stopped || !navigator.onLine ||
-        document.querySelector(".composer :invalid")
-      ) return;
+      if (stopped || latest.current !== snapshot) return;
+      if (!navigator.onLine) {
+        autoSet(ok ? "Cópia local · sincronização pendente" : "Sem cópia local");
+        // Keep the autosave alive until the connection returns, even if
+        // the director makes no further changes to this draft.
+        timer = setTimeout(() => save(snapshot), 5000);
+        return;
+      }
+      if (document.querySelector(".composer :invalid")) return;
       if (writing.current) {
         timer = setTimeout(() => save(snapshot), 500);
         return;
