@@ -580,7 +580,7 @@ export function Sheet(
             </div>
           </>
         )}
-        {type === "item" && field("stored", "Guardado", "check", k)}
+        {type === "item" && <button type="button" className="item-storage" disabled={!editable} aria-pressed={!!data.stored} aria-label={data.stored ? "Carregar item" : "Guardar item"} title={data.stored ? "Carregar item" : "Guardar item"} onClick={() => put(k, { ...store.rows(id)[k] as Card, stored: !data.stored })}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1c-3 0-4-2-6-5l-3-4a1.7 1.7 0 0 1 2.5-2z"/></svg></button>}
         {type === "implant" && (
           <>
             {(!!data.effect || !!data.mods) && <div className="implant-body">
