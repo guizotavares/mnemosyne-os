@@ -1317,9 +1317,9 @@
 .enemy-advantage strong { color: var(--ui-text); font-size: 14px; font-weight: 600; }
 .enemy-advantage p, .enemy-special p { font-size: 13px; line-height: 1.5; color: var(--ui-text-muted); }
 .enemy-special {
-  border: 1px solid color-mix(in srgb, var(--ui-warning) 35%, var(--ui-border));
-  background: color-mix(in srgb, var(--ui-warning) 5%, var(--ui-surface));
-  padding: 10px; border-radius: var(--ui-radius-control);
+  border: 0; border-top: 1px solid var(--ui-border);
+  background: transparent;
+  padding: 12px 0 0; border-radius: var(--ui-radius-control);
 }
 .enemy-special h4 { color: var(--ui-warning); }
 .enemy-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1461,11 +1461,11 @@
   border: 0;
 }
 .ui-scene-card.enemy .enemy-combat .sc-fact {
-  background: var(--ui-surface-raised);
+  background: transparent;
 }
 .ui-scene-card.enemy .enemy-combat .fact-defense small { color: #ff8198; }
 .ui-scene-card.enemy .enemy-combat .fact-attack {
-  background: color-mix(in srgb, #ff617e 7%, var(--ui-surface-raised));
+  background: transparent;
 }
 .ui-scene-card.enemy .enemy-combat .fact-attack p { color: #ff8198; }
 .ui-scene-card:is(.enemy,.npc,.companion) .meter:not(.compact) > div:first-child,
