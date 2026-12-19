@@ -72,8 +72,9 @@ try {
       "Rascunho privado",
     ),
   );
-  await ok(request(director, "test", test, data));
-  await ok(request(director, "test", test, data));
+  const testData = { description: "Evacuação" };
+  await ok(request(director, "test", test, testData));
+  await ok(request(director, "test", test, testData));
   assert.ok((await request(players[0], "end", test)).error);
   assert.ok((await request(director, "plan", randomUUID(), { test })).error);
   assert.equal((await state(players[4])).entries.length, 5);
@@ -164,7 +165,7 @@ try {
   await ok(request(director, "end", test));
   assert.ok((await state(players[4])).ended);
   const other = randomUUID();
-  await ok(request(director, "test", other, data));
+  await ok(request(director, "test", other, testData));
   await ok(request(director, "cancel", other));
   assert.ok(
     (await ok(director.rpc("session_view", { p_archive: true }))).tests.find(
