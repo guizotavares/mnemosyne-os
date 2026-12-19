@@ -1315,7 +1315,7 @@ function Projection(
                         </h3>
                         {m.kind === "hack" && m.description && <div className="hack-description"><RichTextView value={m.description} />{m.hidden?.includes("description") && <small> · Privado</small>}</div>}
                       </div>
-                      {link && m.kind === "chase" && <details className="chase-link-menu"><summary title="Escolher veículo da equipe" aria-label="Escolher veículo da equipe"><UiIcon name="car-front"/></summary><div className="chase-link-panel"><Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} /></div></details>}
+                      {link && m.kind === "chase" && <details className={"chase-link-menu" + (m.owner ? " is-linked" : "")}><summary title="Escolher veículo da equipe" aria-label="Escolher veículo da equipe"><UiIcon name="car-front"/></summary><div className="chase-link-panel"><Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} /></div></details>}
                       {editLive && <Button variant="ghost" className="ui-icon-button" title="Editar módulo" aria-label={"Editar " + m.name} onClick={() => editLive(m)}><UiIcon name="pencil" /></Button>}
                       {reveal && (
                         <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
