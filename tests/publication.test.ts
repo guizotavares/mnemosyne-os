@@ -5,8 +5,8 @@ test("Publicação compatível com a exigência de WHERE no Supabase", () => {
   const patch = readFileSync(
     new URL("../migrations/007_scene_publication.sql", import.meta.url),
     "utf8",
-  );
-  const setup = readFileSync(new URL("../setup.sql", import.meta.url), "utf8");
+  ).replace(/\r\n/g, "\n");
+  const setup = readFileSync(new URL("../setup.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.ok(setup.includes(patch));
   for (const sql of [patch, setup]) {
     const publish = sql.slice(
