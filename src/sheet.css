@@ -1643,14 +1643,15 @@ body:has(.drawer[open]) {
 .sheet .record-color-actions .pencil { position: static; }
 
 /* Character accents are scoped to decorative sheet elements, not resource tones. */
-.sheet .dashboard { --edge: var(--sheet-accent, #9677c9); }
+.sheet .dashboard { --edge: var(--sheet-accent, var(--ui-accent)); background: color-mix(in srgb,var(--edge) var(--ui-module-tint),var(--ui-surface)); }
 .sheet .identity :is(.biotop,.motto) small { color: var(--sheet-accent, var(--violet)); }
 .sheet .stats .meter { --tone: var(--sheet-accent, var(--violet)); }
 
 /* Decorative sections share character identity; semantic resources keep their tones. */
 .sheet .sheetbox:not(.ego-inventory):not(.vehicle-colored) {
   --section: var(--sheet-accent, var(--violet));
-  --edge: color-mix(in srgb, var(--section) 38%, var(--line));
+  --edge: color-mix(in srgb, var(--section) 60%, var(--line));
+  background: color-mix(in srgb,var(--section) var(--ui-module-tint),var(--ui-surface));
 }
 .sheet .sheetbox h3:before { border-left-color: var(--section, var(--sheet-accent, var(--violet))); }
 
