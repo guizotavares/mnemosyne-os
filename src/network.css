@@ -419,6 +419,13 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .station .node-meters .meter { padding: 2px; border: 0; background: none; }
 .net-map .station .node-meters .track button { min-height: 20px; min-width: 0; padding: 0; opacity: 1; }
 .net-map .node-meters .meter { margin-top: 6px; }
+/* Preserve shared meter state against generic NET button styling. */
+.net-map .node-meters .meter .track button.lit {
+  background: var(--tone);
+  border-color: var(--tone);
+  color: var(--ui-bg);
+  opacity: 1;
+}
 
 
 /* Narrow canvas: full-width workspace and overlay inspector. */
