@@ -275,7 +275,7 @@
 .scene-card.chase .chase-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 12px; }
 .scene-card.chase .chase-facts .sc-fact { min-width: 0; padding: 8px 10px; border-inline-start: 2px solid var(--ui-border); overflow-wrap: anywhere; }
 .scene-card.chase .chase-facts .sc-fact small { display: block; font: 600 11px/1.4 var(--ui-font); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
-.scene-card.chase .chase-facts .sc-fact p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ui-text); }
+.scene-card.chase .chase-facts .sc-fact p { margin: 0; font-size: var(--ui-font-body-size); line-height: 1.5; color: var(--ui-text); }
 .scene-card.chase .chase-facts .sc-fact p + p { margin-top: 6px; }
 .scene-card.chase .chase-facts .fact-objective { border-inline-start-color: var(--color); }
 .scene-card.chase .chase-facts .fact-objective small { color: var(--color); }
@@ -438,7 +438,7 @@
   color: var(--ui-text-muted);
 }
 .module-section .sc-fact p {
-  font-size: 14px;
+  font-size: var(--ui-font-body-size);
 }
 .module-section .setup > .sc-row {
   justify-content: start;
@@ -807,9 +807,9 @@
 .ui-scene-card .module-heading h3,
 .ui-scene-card .module-name h3 {
   color: var(--ui-text);
-  font: 700 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
+  font: 600 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
   letter-spacing: .02em;
-  text-transform: uppercase;
+  text-transform: none;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1419,9 +1419,9 @@
 }
 .module-section > h3 .scene-fold { text-transform: inherit; }
 .module-section .ui-scene-card .module-name h3 {
-  font: 700 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
+  font: 600 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
   color: var(--ui-text);
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: .02em;
 }
 .enemy-combat .fact-attack {
@@ -1516,7 +1516,7 @@
 .quickhack-targets .scene-card.hack .module-name > :is(.emblem,.hack-icon) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; background: transparent; }
 .quickhack-targets .scene-card.hack .module-name > .hack-icon > svg { width: 24px; height: 24px; flex: none; display: block; }
 .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) { flex: 1 1 0; min-width: 0; }
-.module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 700 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading); }
+.module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 600 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading); }
 .quickhack-targets .hack-description { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
 .quickhack-targets .hack-defense .fact-defense { padding: 4px 8px; }
 
@@ -1599,7 +1599,7 @@
 .scene-grid-compact :is(.scene-lane,.scene-family) .ui-scene-card { container: scene-module / inline-size; padding: 12px; gap: 9px; }
 .scene-grid-compact :is(.scene-lane,.scene-family) .module-name { padding-bottom: 8px; }
 .scene-grid-compact :is(.scene-lane,.scene-family) .module-name > div:not(.model-menu) { flex-basis: 70px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .module-name h3 { font-size: 18px; }
+.scene-grid-compact :is(.scene-lane,.scene-family) .module-name h3 { font-size: var(--ui-font-module-size); }
 .scene-grid-compact :is(.scene-lane,.scene-family) .ally-traits:not(:has(button)) { grid-template-columns: repeat(5,minmax(0,1fr)); margin: 0; gap: 5px; }
 .scene-grid-compact :is(.scene-lane,.scene-family) .ally-traits:not(:has(button)) .ally-score { padding: 8px; }
 .scene-grid-compact :is(.scene-lane,.scene-family) .ally-score strong { font-size: 13px; overflow-wrap: anywhere; }
