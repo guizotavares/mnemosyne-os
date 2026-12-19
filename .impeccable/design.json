@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T22:45:53.350Z",
+  "title": "Design System: Mnemosyne OS",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "popover",
+        "value": "0 8px 24px #0008",
+        "purpose": "Sobreposições"
+      }
+    ],
+    "motion": [
+      {
+        "name": "fast",
+        "value": "120ms",
+        "purpose": "Estados de controle"
+      },
+      {
+        "name": "normal",
+        "value": "180ms",
+        "purpose": "Transições; zerar com movimento reduzido"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "1100px"
+      },
+      {
+        "name": "bottom-nav",
+        "value": "900px"
+      },
+      {
+        "name": "touch",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primário",
+      "html": "<button class='ds-primary'>Confirmar</button>",
+      "css": ".ds-primary{font:inherit;min-height:var(--ui-control-height);border-radius:var(--ui-radius-control);padding:6px 12px;background:var(--ui-accent);color:var(--ui-accent-ink);border:1px solid transparent}.ds-primary:hover{background:var(--ui-accent-hover)}.ds-primary:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}"
+    },
+    {
+      "name": "Secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secundário",
+      "html": "<button class='ds-secondary'>Editar</button>",
+      "css": ".ds-secondary{font:inherit;min-height:var(--ui-control-height);border-radius:var(--ui-radius-control);padding:6px 12px;background:var(--ui-surface-raised);color:var(--ui-text);border:1px solid var(--ui-border-control)}.ds-secondary:hover{border-color:var(--ui-accent)}.ds-secondary:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo",
+      "html": "<input class='ds-input' aria-label='Nome' placeholder='Nome'>",
+      "css": ".ds-input{font:inherit;min-height:var(--ui-control-height);border-radius:var(--ui-radius-control);padding:6px 12px;background:var(--ui-surface-raised);color:var(--ui-text);border:1px solid var(--ui-border-control);padding:8px 12px}.ds-input:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}"
+    },
+    {
+      "name": "Cartão",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cartão",
+      "html": "<article class='ds-card'>Ficha de personagem</article>",
+      "css": ".ds-card{background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-border);border-radius:var(--ui-radius-card);padding:16px}"
+    },
+    {
+      "name": "Navegação",
+      "kind": "nav",
+      "description": "Navegação",
+      "html": "<button class='ds-nav' aria-pressed='true'>Ficha</button>",
+      "css": ".ds-nav{font:inherit;min-height:var(--ui-control-height);border-radius:var(--ui-radius-control);padding:6px 12px;background:transparent;color:var(--ui-text-muted);border:1px solid transparent}.ds-nav[aria-pressed=true]{background:var(--ui-selected-bg);color:var(--ui-accent)}.ds-nav:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Tactical Cyberdeck",
+    "overview": "Um cyberdeck tático expressivo, futurista e modular, destinado à operação de mesas de RPG durante sessões prolongadas. A personalidade vem da tipografia técnica, dos símbolos, dos recursos mecânicos e da cor contextual; a estrutura permanece legível e previsível. A profundidade é tonal, não ornamental.",
+    "keyCharacteristics": [
+      "Geometria angular e compacta.",
+      "Hierarquia operacional antes da ornamentação.",
+      "Expressividade localizada em estados, símbolos e recursos.",
+      "Paletas personalizáveis e semântica mecânica independentes."
+    ],
+    "rules": [
+      {
+        "name": "The Mechanical Color Rule",
+        "body": "Cores de recursos, dados, condições, trilhas e módulos personalizados não são substituídas pelos tokens semânticos de interface. Preservar as paletas de personagens e cenas; a fundação prevê tintura de módulo de 4%.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Reutilizar tokens e componentes compartilhados antes de criar variantes.",
+      "Preservar cores mecânicas, paletas personalizadas e geometria dos recursos.",
+      "Validar desktop e celular, nomes longos, foco e movimento reduzido.",
+      "Editar a regra responsável e remover declarações obsoletas; manter mudanças pequenas e reversíveis."
+    ],
+    "donts": [
+      "Não adicionar dependências, CSS duplicado ou código órfão para acabamento visual.",
+      "Não transformar metadados passivos em botões nem encaixotar toda informação.",
+      "Não ocultar ações essenciais nem alterar mecânicas, persistência ou permissões em mudanças visuais.",
+      "Não impor cores decorativas sobre estados mecânicos ou paletas do usuário."
+    ]
+  }
+}
