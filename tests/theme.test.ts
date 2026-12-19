@@ -50,23 +50,17 @@ test("Paleta: bordas de controle e foco permanecem perceptíveis", () => {
     for (const fg of ["--ui-border-control", "--ui-focus", "--ui-accent", "--ui-info"])
       minimum(color(fg), color(bg), 3, `${fg} sobre ${bg}`);
 });
-test("Paleta: texto de cor livre mantém contraste até no pior caso (#000000)", () => {
-  // Mistura sRGB adotada pelas regras de acento: 40% da cor livre, 60% do texto.
-  // Preto minimiza a luminância para qualquer cor RGB personalizada.
-  const darkest = color("--ui-text").map(c => c * .60);
-  for (const bg of surfaces)
-    minimum(darkest, color(bg), 4.5, `Cor livre sobre ${bg}`);
+test("Paleta: texto neutro sobre cartões personalizados mantém contraste", () => {
   const tint = Number(source.match(/--ui-module-tint:\s*(\d+)%/)?.[1]) / 100;
   assert.ok(tint > 0 && tint < 1);
-  // Test the same chosen color in the foreground and tinted card.
-  for (let r = 0; r <= 255; r += 15)
-    for (let g = 0; g <= 255; g += 15)
-      for (let b = 0; b <= 255; b += 15) {
-        const accent = [r, g, b];
-        const ink = color("--ui-text").map((c, i) => c * .60 + accent[i]! * .40);
-        const bg = color("--ui-surface-raised").map((c, i) => c * (1 - tint) + accent[i]! * tint);
-        minimum(ink, bg, 4.5, "Cor livre sobre cartão tingido");
-      }
+  // White maximizes the luminance of the tinted dark surface.
+  for (const surface of ["--ui-surface", "--ui-surface-raised"]) {
+    const brightest = color(surface).map(c => c * (1 - tint) + 255 * tint);
+    for (const fg of ["--ui-text", "--ui-text-muted"])
+      minimum(color(fg), brightest, 4.5, fg + " sobre cartão personalizado");
+  }
+  const sheet = readFileSync(new URL("../src/sheet.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.sheet \.record \.recordhead > small \{[^}]*color: var\(--ui-text-muted\)/);
 });
 test("NET: estado da aba ativa não depende de variável restrita ao mapa", () => {
   const css = readFileSync(new URL("../src/network.css", import.meta.url), "utf8");
