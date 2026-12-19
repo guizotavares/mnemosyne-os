@@ -968,8 +968,9 @@ body:has(.drawer[open]) {
   color: #d3ccde;
 }
 .modlines {
-  background: var(--ui-surface-input);
-  padding: 10px;
+  background: transparent;
+  border-top: 1px solid var(--ui-border);
+  padding: 10px 0;
   margin: 10px 0;
   display: grid;
   gap: 6px;
@@ -982,8 +983,8 @@ body:has(.drawer[open]) {
 }
 .modlines p {
   margin: 0;
-  padding: 4px;
-  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+  border-bottom: 0;
 }
 .modlines input {
   min-height: 34px;
