@@ -93,7 +93,7 @@ Fonte de verdade executável: `src/styles/tokens.css` e `src/styles/components.c
 
 O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. Bordas de controles são mais contrastantes que divisórias estruturais.
 
-**The Mechanical Color Rule.** Cores de recursos, dados, condições, trilhas e módulos personalizados não são substituídas pelos tokens semânticos de interface. Preservar as paletas de personagens e cenas; a fundação prevê tintura de módulo de 4%.
+**The Mechanical Color Rule.** Cores de recursos, dados, condições, trilhas e módulos personalizados não são substituídas pelos tokens semânticos de interface. Preservar as paletas de personagens e cenas; a fundação prevê tintura de módulo de 12%.
 
 ## Typography
 
