@@ -1,0 +1,137 @@
+---
+name: Mnemosyne OS
+description: Cyberdeck tático expressivo para mesas de RPG
+colors:
+  background: "#101116"
+  surface: "#191b22"
+  raised: "#22252e"
+  input: "#14161c"
+  border: "#343842"
+  control-border: "#707887"
+  text: "#ebedf2"
+  muted: "#aab0bd"
+  primary: "#b49aef"
+  primary-ink: "#181622"
+  primary-hover: "#c8b5f5"
+  success: "#83c9a7"
+  danger: "#ef8d9e"
+  warning: "#eac66d"
+  info: "#74cfc7"
+  focus: "#c6a6ff"
+typography:
+  display:
+    fontFamily: "Chakra Petch, Barlow, system-ui, sans-serif"
+    fontSize: "2rem"
+    lineHeight: 1.25
+  headline:
+    fontFamily: "Chakra Petch, Barlow, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    lineHeight: 1.25
+  title:
+    fontFamily: "Chakra Petch, Barlow, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    lineHeight: 1.25
+  body:
+    fontFamily: "Barlow, system-ui, sans-serif"
+    fontSize: "1rem"
+    lineHeight: 1.5
+  label:
+    fontFamily: "Barlow, system-ui, sans-serif"
+    fontSize: ".75rem"
+  numeric:
+    fontFamily: "IBM Plex Mono, monospace"
+    fontSize: "16px"
+rounded:
+  control: "0px"
+  card: "0px"
+  modal: "0px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  xxl: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-ink}"
+    rounded: "{rounded.control}"
+    padding: "6px 12px"
+    height: "36px"
+  button-secondary:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.control}"
+    padding: "6px 12px"
+  input:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.control}"
+    padding: "8px 12px"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+---
+# Design System: Mnemosyne OS
+
+## Overview
+
+**Creative North Star: "Tactical Cyberdeck"**
+
+Um cyberdeck tático expressivo, futurista e modular, destinado à operação de mesas de RPG durante sessões prolongadas. A personalidade vem da tipografia técnica, dos símbolos, dos recursos mecânicos e da cor contextual; a estrutura permanece legível e previsível. A profundidade é tonal, não ornamental.
+
+**Key Characteristics:**
+- Geometria angular e compacta.
+- Hierarquia operacional antes da ornamentação.
+- Expressividade localizada em estados, símbolos e recursos.
+- Paletas personalizáveis e semântica mecânica independentes.
+
+Fonte de verdade executável: `src/styles/tokens.css` e `src/styles/components.css`. Este documento registra a fundação vigente e a direção aprovada, não substitui o CSS nem afirma uniformidade de todas as regras legadas.
+
+## Colors
+
+O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. Bordas de controles são mais contrastantes que divisórias estruturais.
+
+**The Mechanical Color Rule.** Cores de recursos, dados, condições, trilhas e módulos personalizados não são substituídas pelos tokens semânticos de interface. Preservar as paletas de personagens e cenas; a fundação prevê tintura de módulo de 4%.
+
+## Typography
+
+Chakra Petch para títulos e identidade; Barlow para leitura, formulários e comandos; IBM Plex Mono para valores e identificadores técnicos. A escala normativa da fundação está no frontmatter; superfícies legadas podem usar tamanhos locais. Controles usam .875rem, registros 1rem, metadados secundários 13px. Usar números tabulares nos indicadores e permitir quebra de nomes extensos sem comprimir ações.
+
+## Layout
+
+Ritmo de 4, 8, 12, 16, 24 e 32px. Preferir alinhamento, proximidade e largura intrínseca a caixas adicionais. A ficha responde à largura disponível; retrato de referência 180px e proporção 3:4. Navegação lateral passa a inferior em 900px; a barra lateral reduz em 1100px. Controles compartilhados têm mínimo de 36px, passando a 44px em 760px ou ponteiro coarse. Campos móveis usam pelo menos 16px. Modais de imagem preservam proporção e se ajustam ao conteúdo. Netrunning móvel usa inspetor modal, sem comando redundante de recolher painel desktop.
+
+## Elevation & Depth
+
+Separar fundo, superfície, superfície elevada e campos por tonalidade. Sombra de popover: `0 8px 24px #0008`. Reservar elevação para sobreposições; não adicionar brilho permanente a cada cartão.
+
+## Shapes
+
+Controles, cartões e modais compartilhados são angulares (0px). Preservar silhuetas mecânicas, dados, mostradores circulares, trilhas segmentadas e bordas de canvas. Metadados passivos devem parecer texto, não comandos.
+
+## Components
+
+- Botões: primário violeta, secundário elevado, ghost e ações de linha transparentes, perigo com cor semântica. Hover e foco distinguíveis; foco compartilhado de 2px com offset de 2px. Desabilitado com opacidade .58.
+- Comandos de ícone: área de 36/44px, ícone de 18px, sem moldura permanente; seleção contextual.
+- Campos e selects: borda de controle, largura flexível, foco visível; menus acomodam opções e viewport. Campos legados podem usar a superfície input.
+- Cartões: superfície tonal, borda discreta quando estrutural; títulos longos não devem disputar espaço com comandos. Condições da equipe mantêm caixas quando úteis.
+- Inventário: quantidade e armazenamento agrupados; mão representa carregado, caixa representa guardado.
+- Navegação: estado ativo evidente, navegação inferior no celular. Não duplicar comandos desktop em modais móveis.
+- Rolador: preservar dados, cores de resultado, animações e transações; priorizar reserva, aposta e ação de rolar.
+- Movimento: fundação usa 120ms e 180ms; ambos zerados com prefers-reduced-motion. Novas microinterações devem comunicar mudança real, sem bloquear operações.
+
+## Do's and Don'ts
+
+### Do
+- Reutilizar tokens e componentes compartilhados antes de criar variantes.
+- Preservar cores mecânicas, paletas personalizadas e geometria dos recursos.
+- Validar desktop e celular, nomes longos, foco e movimento reduzido.
+- Editar a regra responsável e remover declarações obsoletas; manter mudanças pequenas e reversíveis.
+
+### Don't
+- Não adicionar dependências, CSS duplicado ou código órfão para acabamento visual.
+- Não transformar metadados passivos em botões nem encaixotar toda informação.
+- Não ocultar ações essenciais nem alterar mecânicas, persistência ou permissões em mudanças visuais.
+- Não impor cores decorativas sobre estados mecânicos ou paletas do usuário.
