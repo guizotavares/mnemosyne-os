@@ -135,7 +135,7 @@
 .scene-card {
   display: grid;
   gap: var(--ui-space-3);
-  --color: #b798ff;
+  --color: var(--ui-accent);
   background: var(--ui-surface);
 }
 .scene-card > * {
@@ -143,11 +143,11 @@
 }
 .scene-card.enemy,
 .sc-tools .enemy {
-  --color: #ff7a87;
+  --color: #ff5268;
 }
 .scene-card.chase,
 .sc-tools .chase {
-  --color: #64dcc2;
+  --color: #43f0bc;
 }
 
 .scene-card.secret {
@@ -601,18 +601,18 @@
 }
 :is(.module-tags,.module-palette) .chase,
 .chase-section {
-  --color: #8bbdff;
-  --section: #8bbdff;
+  --color: #579bff;
+  --section: #579bff;
 }
 :is(.module-tags,.module-palette) .npc,
 .npc-section {
-  --color: #f9c375;
-  --section: #f9c375;
+  --color: #ffc247;
+  --section: #ffc247;
 }
 :is(.module-tags,.module-palette) .companion,
 .companion-section {
-  --color: #83dfaa;
-  --section: #83dfaa;
+  --color: #50e879;
+  --section: #50e879;
 }
 :is(.module-tags,.module-palette) .net {
   --color: var(--violet);
@@ -806,7 +806,7 @@
 }
 .ui-scene-card .module-heading h3,
 .ui-scene-card .module-name h3 {
-  color: var(--ui-text);
+  color: var(--color,var(--ui-text));
   font: 600 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
   letter-spacing: .02em;
   text-transform: none;
