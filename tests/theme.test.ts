@@ -51,14 +51,20 @@ test("Paleta: bordas de controle e foco permanecem perceptíveis", () => {
       minimum(color(fg), color(bg), 3, `${fg} sobre ${bg}`);
 });
 test("Paleta: texto de cor livre mantém contraste até no pior caso (#000000)", () => {
-  // Mistura sRGB adotada pelas regras de acento: 30% da cor livre, 70% do texto.
+  // Mistura sRGB adotada pelas regras de acento: 40% da cor livre, 60% do texto.
   // Preto minimiza a luminância para qualquer cor RGB personalizada.
-  const darkest = color("--ui-text").map(c => c * .70);
+  const darkest = color("--ui-text").map(c => c * .60);
   for (const bg of surfaces)
     minimum(darkest, color(bg), 4.5, `Cor livre sobre ${bg}`);
-  // Uma superfície elevada com 6% de branco é o maior clareamento usado nos cartões coloridos.
-  const raisedTint = color("--ui-surface-raised").map(c => c * .94 + 255 * .06);
-  minimum(darkest, raisedTint, 4.5, "Cor livre sobre cartão elevado com tintura");
+  // Test the same chosen color in the foreground and tinted card.
+  for (let r = 0; r <= 255; r += 15)
+    for (let g = 0; g <= 255; g += 15)
+      for (let b = 0; b <= 255; b += 15) {
+        const accent = [r, g, b];
+        const ink = color("--ui-text").map((c, i) => c * .60 + accent[i]! * .40);
+        const bg = color("--ui-surface-raised").map((c, i) => c * .84 + accent[i]! * .16);
+        minimum(ink, bg, 4.5, "Cor livre sobre cartão tingido");
+      }
 });
 test("NET: estado da aba ativa não depende de variável restrita ao mapa", () => {
   const css = readFileSync(new URL("../src/network.css", import.meta.url), "utf8");

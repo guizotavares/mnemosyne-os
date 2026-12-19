@@ -46,7 +46,7 @@
 }
 .scene-flat-divider h3 {
   flex: 1; min-width: 0; margin: 0;
-  color: color-mix(in srgb,var(--section) 30%,var(--ui-text)); font: 700 18px/1.45 var(--ui-font-heading);
+  color: color-mix(in srgb,var(--section) 40%,var(--ui-text)); font: 700 18px/1.45 var(--ui-font-heading);
   text-transform: uppercase; overflow-wrap: anywhere;
 }
 .scene-flat-divider .scene-fold { gap: 12px; padding-right: 8px; text-transform: inherit; }
@@ -55,7 +55,7 @@
 .scene-divider-meta small { font: 500 12px/1.4 var(--ui-font); text-transform: none; color: var(--ui-text-muted); }
 .scene-flat-divider input {
   flex: 1; width: 0; min-width: 0;
-  font: 700 18px/1.45 var(--ui-font-heading); color: color-mix(in srgb,var(--section) 30%,var(--ui-text));
+  font: 700 18px/1.45 var(--ui-font-heading); color: color-mix(in srgb,var(--section) 40%,var(--ui-text));
   text-transform: uppercase;
 }
 .scene-flat-divider:focus-within { border-left-color: var(--section); }

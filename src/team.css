@@ -52,14 +52,14 @@
 }
 .teamhead .openarrow {
   font-size: 22px;
-  color: color-mix(in srgb,var(--identity) 30%,var(--ui-text));
+  color: color-mix(in srgb,var(--identity) 40%,var(--ui-text));
 }
 .seal {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
   font: 700 18px monospace;
-  color: color-mix(in srgb,var(--identity) 30%,var(--ui-text));
+  color: color-mix(in srgb,var(--identity) 40%,var(--ui-text));
   background: color-mix(in srgb,var(--identity) 12%,#15131c);
   border: 1px solid color-mix(in srgb,var(--identity) 45%,#15131c);
   border-radius: 15px 5px;
@@ -253,7 +253,7 @@
   border-bottom-color: var(--ui-border);
   min-height: 72px;
 }
-.teammate .teamhead:hover { background: color-mix(in srgb,var(--identity) 12%,var(--ui-surface-raised)); }
+.teammate .teamhead:hover { background: color-mix(in srgb,var(--identity) 22%,var(--ui-surface-raised)); }
 .teammate .teamhead strong { font: 600 clamp(20px,2vw,26px)/1.2 var(--ui-font-heading); letter-spacing: 0; }
 .teammate .teamhead small { color: var(--ui-text-muted); line-height: 1.4; }
 .teammate .seal { border-radius: var(--ui-radius-control); }

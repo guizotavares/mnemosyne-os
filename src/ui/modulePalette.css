@@ -1,4 +1,4 @@
-.mn-palette-trigger { color: color-mix(in srgb,var(--mnemosyne-accent,var(--ui-accent)) 30%,var(--ui-text)); }
+.mn-palette-trigger { color: var(--mnemosyne-accent,var(--ui-accent)); }
 .mn-palette-popover { position: fixed; z-index: 10000; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--ui-border, #454052); background: var(--ui-surface, #201d2a); color: var(--ui-text, #eeeaf4); box-shadow: 0 8px 28px #0008; }
 .mn-palette-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .mn-palette-swatch { display: grid; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 10px; cursor: pointer; }
