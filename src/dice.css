@@ -316,7 +316,7 @@ body:has(dialog[open]) {
 .entry {
   border-top: 1px solid #302a3a;
   justify-content: space-between;
-  animation: land .4s;
+  animation: none;
 }
 .entry button {
   font-size: 14px;
@@ -507,7 +507,7 @@ dialog.theater {
 }
 @media (prefers-reduced-motion:no-preference) {
   .entry:first-child {
-    animation: land .26s ease-out;
+    animation: land .26s var(--ui-ease-out);
   }
   .entry:first-child b {
     animation: shine .62s ease-out;
@@ -751,7 +751,7 @@ dialog.roller.expanded {
 @media (prefers-reduced-motion:no-preference) {
   .feed .entry.risk-now,
   .actions .act-allin {
-    animation: riskPulse 1.4s ease-in-out infinite;
+    animation: riskPulse 1.4s ease-in-out 2;
   }
 }
 .outcome.reveal:not(:has(.coin-widget)) {
