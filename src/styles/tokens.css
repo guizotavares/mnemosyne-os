@@ -81,6 +81,7 @@
   --violet: var(--ui-accent);
   --ui-duration-fast: 120ms;
   --ui-duration-normal: 180ms;
+  --ui-duration-overlay: 300ms;
   --ui-ease-out: cubic-bezier(.16,1,.3,1);
 }
 
@@ -92,5 +93,6 @@
   :root {
     --ui-duration-fast: 0ms;
     --ui-duration-normal: 0ms;
+    --ui-duration-overlay: 0ms;
   }
 }
