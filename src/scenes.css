@@ -1378,16 +1378,26 @@
 /* Keep the controls beside the title and the segmented resource readable at a glance. */
 .ui-scene-card .module-name { gap: var(--ui-space-2); }
 .ui-scene-card .module-name > div:not(.model-menu) { flex: 1 1 90px; }
-/* Chase has five director commands: keep identity and commands on distinct rows. */
+/* Keep chase identity and commands together whenever the card has room. */
 .scene-grid .ui-scene-card.chase .module-name:has(> .chase-link-menu) {
-  column-gap: 4px;
+  column-gap: var(--ui-space-1);
   row-gap: var(--ui-space-1);
 }
 .scene-grid .ui-scene-card.chase .module-name:has(> .chase-link-menu) > div:not(.model-menu) {
-  flex: 1 1 calc(100% - 52px);
+  flex: 1 1 64px;
+  min-width: 64px;
 }
-.scene-grid .ui-scene-card.chase .module-name > .chase-link-menu {
-  margin-inline-start: auto;
+.scene-grid .ui-scene-card.chase .module-name > :is(.chase-link-menu,.ui-icon-button,.model-menu,.store-module) {
+  flex: none;
+}
+@media (pointer: fine) {
+  .scene-grid .ui-scene-card.chase .module-name > :is(.ui-icon-button,.store-module),
+  .scene-grid .ui-scene-card.chase .module-name > :is(.chase-link-menu,.model-menu) > summary {
+    width: 32px;
+    min-width: 32px;
+    height: 36px;
+    min-height: 36px;
+  }
 }
 .ui-scene-card .module-name .module-visibility { color: var(--ui-text-muted); }
 .ui-scene-card .module-name .module-visibility.is-visible { color: var(--ui-success); }
