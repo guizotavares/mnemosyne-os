@@ -1695,3 +1695,12 @@ dialog.scene-reference-dialog > img {
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Bloqueado"] { --hack-tone: #a4a8b3; background: color-mix(in srgb,#a4a8b3 8%,var(--ui-surface)); box-shadow: inset 0 0 0 1px #777b86; }
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Protegido"] { --hack-tone: #a5c4ff; box-shadow: inset 0 0 0 2px #a5c4ff80; }
 .scene-grid .quickhack-targets .scene-card.hack:is([data-hack-status="Hackeado"],[data-hack-status="Interferido"],[data-hack-status="Sabotado"],[data-hack-status="Bloqueado"],[data-hack-status="Protegido"]) .module-name :is(.emblem,.hack-icon) { color: var(--hack-tone); }
+
+/* Reveal content without moving the measured recursive scene grid. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-flat-block:not([hidden]) .ui-scene-card { animation: scene-card-reveal 240ms var(--ui-ease-out); }
+  .ui-scene-card.editing .module-edit, .module-actions, .chase-link-menu[open] > .chase-link-panel, .hack-status-popover { animation: scene-control-reveal var(--ui-duration-normal) var(--ui-ease-out); }
+  .ui-scene-card .module-visibility, .chase-link-menu > summary { transition: color var(--ui-duration-fast) ease, background-color var(--ui-duration-fast) ease; }
+  @keyframes scene-card-reveal { from { opacity: .35; } to { opacity: 1; } }
+  @keyframes scene-control-reveal { from { opacity: .4; } to { opacity: 1; } }
+}
