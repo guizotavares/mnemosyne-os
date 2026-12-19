@@ -278,18 +278,6 @@ form p {
     width: 26px;
   }
 }
-@font-face {
-  font-family: Oswald;
-  src: url(/fonts/oswald0.woff) format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: Oswald;
-  src: url(/fonts/oswald1.woff) format("woff");
-  font-weight: 700;
-  font-display: swap;
-}
 :root {
   --red: #ff4265;
   --yellow: #fbd044;
@@ -305,8 +293,8 @@ h2,
 h3,
 .brand b,
 .teamhead strong {
-  font-family: Oswald,sans-serif;
-  text-transform: uppercase;
+  font-family: var(--ui-font-heading);
+  text-transform: none;
   letter-spacing: .025em;
 }
 button:disabled {
@@ -371,7 +359,7 @@ body:has(.workspace) .brand svg {
 }
 body:has(.workspace) .brand b,
 body:has(.workspace) .brand span {
-  font: 700 22px/1.1 Oswald;
+  font: 700 22px/1.1 var(--ui-font-heading);
   letter-spacing: .04em;
   align-self: end;
 }
