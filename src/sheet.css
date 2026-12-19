@@ -53,7 +53,7 @@
 }
 .dashboard {
   grid-template-columns: minmax(280px,32%) minmax(0,1fr);
-  --edge: #9677c9;
+  --edge: var(--ui-accent);
   gap: var(--pad);
 }
 .identity {
@@ -393,7 +393,7 @@
 .sheet .dial [aria-pressed=true] {
   color: #fff;
   background: #802039;
-  border-color: #ff7590;
+  border-color: var(--ui-danger);
   box-shadow: 0 0 0 2px #ff426544;
 }
 .dial span:after {
@@ -432,7 +432,7 @@
   color: var(--red);
 }
 .ailments {
-  --edge: #ca3456;
+  --edge: var(--ui-danger);
   padding: 12px 18px;
 }
 .ailments h3,
@@ -664,7 +664,7 @@ body:has(.drawer[open]) {
   color: var(--violet);
 }
 .sheet .remove {
-  color: #ff879e;
+  color: var(--ui-danger);
 }
 .sheet .done {
   margin-top: 20px;
@@ -850,7 +850,7 @@ body:has(.drawer[open]) {
 }
 .stats .affected small {
   display: block;
-  color: #ff92a6;
+  color: var(--ui-danger);
 }
 .in-collapse:after {
   content: "";
@@ -942,7 +942,7 @@ body:has(.drawer[open]) {
 }
 
 .teal {
-  --edge: #36978f;
+  --edge: var(--positive);
   --section: var(--cyan);
 }
 .sheetbox h3 {
@@ -1072,7 +1072,7 @@ body:has(.drawer[open]) {
 .sheet .panelactions .remove {
   background: transparent;
   border-color: #7a3952;
-  color: #ff7890;
+  color: var(--ui-danger);
 }
 .loadbar {
   display: flex;
@@ -1154,7 +1154,7 @@ body:has(.drawer[open]) {
 }
 .scene-card.companion,
 .companion-section {
-  --edge: #36978f;
+  --edge: var(--positive);
   --section: var(--scene-companion);
 }
 .ally-empty {
