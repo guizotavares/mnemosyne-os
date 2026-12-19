@@ -579,7 +579,7 @@ export function Sheet(
             </div>
           </>
         )}
-        {type === "item" && <div className="item-controls"><span className="item-quantity-label">Quantidade</span>{counter("quantity", "Quantidade", 1)}{type === "item" && <button type="button" className="item-storage" disabled={!editable} aria-pressed={!data.stored} aria-label={data.stored ? "Carregar item" : "Guardar item"} title={data.stored ? "Carregar item" : "Guardar item"} onClick={() => put(k, { ...store.rows(id)[k] as Card, stored: !((store.rows(id)[k] as Card).stored) })}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{data.stored ? <><path d="M3 7h18v14H3zM2 3h20v4H2zM9 11h6"/></> : <path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1c-3 0-4-2-6-5l-3-4a1.7 1.7 0 0 1 2.5-2z"/>}</svg></button>}</div>}
+        {type === "item" && <div className="item-controls"><span className="item-quantity-label">Quantidade</span>{counter("quantity", "Quantidade", 1)}{type === "item" && <button type="button" className="item-storage" disabled={!editable} aria-pressed={!data.stored} aria-label={data.stored ? "Carregar item" : "Guardar item"} title={data.stored ? "Carregar item" : "Guardar item"} onClick={() => put(k, { ...store.rows(id)[k] as Card, stored: !((store.rows(id)[k] as Card).stored) })}><svg key={data.stored ? "stored" : "carried"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{data.stored ? <><path d="M3 7h18v14H3zM2 3h20v4H2zM9 11h6"/></> : <path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1c-3 0-4-2-6-5l-3-4a1.7 1.7 0 0 1 2.5-2z"/>}</svg></button>}</div>}
         {type === "implant" && (
           <>
             {(!!data.effect || !!data.mods) && <div className="implant-body">
@@ -940,7 +940,7 @@ export function Sheet(
         ))}
       </nav>
       {page === 0 && (
-        <div className="columns">
+        <div className="columns sheet-page-enter">
           <section className="sheetbox">
             <h3>Atributos e perícias</h3>
             <div className="stats">
@@ -973,7 +973,7 @@ export function Sheet(
         </div>
       )}
       {page === 1 && (
-        <div className="columns inventory">
+        <div className="columns inventory sheet-page-enter">
           <div>
             {list("weapon")}
             <section className="sheetbox inventory-armor">
@@ -1073,7 +1073,7 @@ export function Sheet(
         </div>
       )}
       {page === 2 && (
-        <div className="columns inventory">
+        <div className="columns inventory sheet-page-enter">
           <Neural
             implants={keys("implant").map((k) => f[k] as Card)}
             filter={(v) => filter(category === v ? "" : v)}
@@ -1087,7 +1087,7 @@ export function Sheet(
         </div>
       )}
       {page === 3 && (
-        <div className="columns allies">
+        <div className="columns allies sheet-page-enter">
           {list("contact")}
           {list("companion")}
         </div>
