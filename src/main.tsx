@@ -406,8 +406,8 @@ function Editor({
   );
 }
 const Scenes = lazy(() => import("./Scenes"));
-class SceneBoundary
-  extends Component<{ children: ReactNode }, { failed: boolean }> {
+class ModuleBoundary
+  extends Component<{ children: ReactNode; label: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -416,12 +416,12 @@ class SceneBoundary
     if (!this.state.failed) return this.props.children;
     return (
       <section className="gate">
-        <h2>Não foi possível abrir a cena</h2>
+        <h2>Não foi possível abrir: {this.props.label}</h2>
         <p role="alert">
-          Confira a conexão e salve outras edições antes de recarregar a mesa.
+          As outras áreas da mesa continuam disponíveis. Tente reabrir este módulo.
         </p>
-        <button type="button" onClick={() => location.reload()}>
-          Recarregar mesa
+        <button type="button" onClick={() => this.setState({ failed: false })}>
+          Reabrir módulo
         </button>
       </section>
     );
@@ -617,12 +617,15 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
   return (
     <section className="workspace">
       <div className="topline">
+        <ModuleBoundary label="Sessão">
         <Session
           director={director}
           people={people}
           own={access.character_id}
           sheets={sheets}
         />
+        </ModuleBoundary>
+        <ModuleBoundary label="Ferramentas">
         <Workbench
           store={sheets}
           director={director}
@@ -631,11 +634,13 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
           onLeave={onLeave}
           leaving={leaving}
         />
+        </ModuleBoundary>
         {sheets.confirmed && !sheets.edits.size && !sheets.inProgress.size && !sheets.failed && !sync && (
           <small className="save-status">✓ Salvo</small>
         )}
       </div>
       <div>
+        <ModuleBoundary label="Rolador">
         <Roller
           sheets={sheets}
           people={people}
@@ -646,6 +651,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
             ? Number(sheets.rows(access.character_id).bullets ?? 1)
             : undefined}
         />
+        </ModuleBoundary>
         <nav aria-label="Navegação da mesa" className="mesa-nav">
           <small>Mesa</small>
           <button
@@ -718,7 +724,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
       <SaveState store={sheets} people={people} />
       {visited && (
         <div hidden={area !== "scene"}>
-          <SceneBoundary>
+          <ModuleBoundary label="Cena">
             <Suspense fallback={<p>Abrindo cena…</p>}>
               <Scenes
                 sheets={sheets}
@@ -731,7 +737,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
                 people={people}
               />
             </Suspense>
-          </SceneBoundary>
+          </ModuleBoundary>
         </div>
       )}
       <div hidden={area === "scene"}>
@@ -794,6 +800,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
         {person
           ? (
             <article key={person.id}>
+              <ModuleBoundary label="Ficha">
               <Sheet
                 canClose={canCloseName}
                 person={person}
@@ -807,11 +814,13 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
                   />
                 }
               />
+              </ModuleBoundary>
               {director && <InviteControls person={person} refresh={refresh} />}
             </article>
           )
           : (
-            <Team
+            <ModuleBoundary label="Equipe">
+        <Team
               people={people}
               director={director}
               own={access.character_id}
@@ -825,6 +834,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
               refresh={refresh}
               empty={!sync && !adding}
             />
+        </ModuleBoundary>
           )}
       </div>
     </section>
