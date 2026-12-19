@@ -220,8 +220,6 @@ export function Hub(
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               const description = String(f.get("description") ?? "").trim();
-              const short = description.length <= 160 &&
-                !description.includes("\n");
               void act(
                 form,
                 request,
