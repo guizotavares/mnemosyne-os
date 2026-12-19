@@ -485,7 +485,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   .net-full .net-body { min-height: 140px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .net-map :is(button, select) { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
+  .net-map :is(button, select) { transition: color var(--ui-duration-fast) ease, background-color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease; }
 }
 
 /* Keep toolbar controls at their intrinsic width; wrap groups before clipping. */
@@ -519,9 +519,9 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 /* Desktop inspector collapses without unmounting the network or its selection. */
 .net-map .net-toolbar .net-icon-button.net-detail-toggle { display: none; }
 @container (min-width: 761px) {
-  .net-map .net-body { grid-template-columns: minmax(0,1fr) clamp(255px,30%,416px); transition: grid-template-columns 180ms ease; }
+  .net-map .net-body { grid-template-columns: minmax(0,1fr) clamp(255px,30%,416px);  }
   .net-map.net-full .net-body { grid-template-columns: minmax(0,1fr) clamp(300px,27vw,416px); }
-  .net-map .net-body > .net-detail { transition: opacity 150ms ease, visibility 150ms; }
+  .net-map .net-body > .net-detail { transition: opacity var(--ui-duration-normal) var(--ui-ease-out), visibility var(--ui-duration-normal); }
   .net-map .net-body.net-detail-collapsed { grid-template-columns: minmax(0,1fr) 0px; }
   .net-map .net-detail-collapsed > .net-detail { opacity: 0; visibility: hidden; padding-inline: 0; border-left-width: 0; overflow: hidden; pointer-events: none; }
 }
@@ -765,7 +765,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .net-workspace-tabs > button, .net-workspace-trace .track button {
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    transition: background-color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease;
   }
 }
 @media (prefers-reduced-motion: reduce) {
