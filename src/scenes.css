@@ -1360,7 +1360,7 @@
 .quickhack-targets .module-name .emblem { order: -2; }
 .quickhack-targets .module-name > div:not(.model-menu) { order: -1; }
 .hack-facts { display: grid; grid-template-columns: minmax(0,1fr) minmax(72px,auto); gap: 12px; align-items: start; }
-.hack-facts .fact-defense { grid-column: 2; grid-row: 1; padding: 5px 10px; border-radius: var(--ui-radius-control); background: var(--ui-bg); border: 1px solid var(--ui-border); }
+.hack-facts .fact-defense { grid-column: 2; grid-row: 1; padding: 5px 10px; border-radius: var(--ui-radius-control); background: transparent; border: 0; }
 .hack-facts .fact-defense p { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ui-text); }
 .quickhack-targets .live-control select { border-radius: var(--ui-radius-control); background: var(--ui-surface-raised); border-color: var(--ui-border-control); }
 .quickhack-targets .live-control label { font-size: 12px; color: var(--ui-text-muted); }
@@ -1425,7 +1425,6 @@
   letter-spacing: .02em;
 }
 .enemy-combat .fact-attack {
-  
   background: transparent;
 }
 .enemy-combat .fact-attack small,
