@@ -487,12 +487,11 @@ function Links(
   );
 }
 function Linked(
-  { m, roster, live = false, send, manage }: {
+  { m, roster, live = false, send }: {
     m: Base;
     roster: Roster;
     live?: boolean;
     send?: Send;
-    manage?: React.ReactNode;
   },
 ) {
   const { sheets, people, own, director } = roster;
@@ -525,7 +524,7 @@ function Linked(
       <div className="linked-car-heading"><strong>
         <VehicleTypeIcon type={String(f.vehicleType ?? "")} /> {String(f.vehicle || "Veículo")} ·{" "}
         {person.name}
-      </strong>{manage}</div>
+      </strong></div>
       <VehicleStatus
         data={f}
         change={editable ? (k, v) => sheets.edit(person.id, k, v) : undefined}
@@ -1316,6 +1315,7 @@ function Projection(
                         </h3>
                         {m.kind === "hack" && m.description && <div className="hack-description"><RichTextView value={m.description} />{m.hidden?.includes("description") && <small> · Privado</small>}</div>}
                       </div>
+                      {link && m.kind === "chase" && <details className="chase-link-menu"><summary title="Escolher veículo da equipe" aria-label="Escolher veículo da equipe"><UiIcon name="car-front"/></summary><div className="chase-link-panel"><Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} /></div></details>}
                       {editLive && <Button variant="ghost" className="ui-icon-button" title="Editar módulo" aria-label={"Editar " + m.name} onClick={() => editLive(m)}><UiIcon name="pencil" /></Button>}
                       {reveal && (
                         <Button variant="ghost" className={"ui-icon-button module-visibility" + (m.visible ? " is-visible" : "")}
@@ -1371,7 +1371,7 @@ function Projection(
                       m.image?.startsWith("data:image/jpeg;base64,") && (
                       <SceneReference name={m.name} src={m.image} compact={!!director} />
                     )}
-                    {link && m.kind === "chase" && !m.owner && <Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} />}
+
                     {m.kind === "npc" && (
                       <><CharacterProfile m={m}>{info.npc.map(k => <SceneFact key={k} m={m} field={k} />)}</CharacterProfile><Traits data={m.traits ?? baseTraits} /></>
                     )}
@@ -1434,7 +1434,6 @@ function Projection(
                                 m={m}
                                 roster={roster}
                                 live={!!change}
-                                manage={link && <details className="chase-link-menu"><summary title="Escolher veículo da equipe" aria-label="Escolher veículo da equipe"><UiIcon name="car-front"/></summary><div className="chase-link-panel"><Links m={m} roster={roster} live patch={(v) => link(m.id, v.owner)} /></div></details>}
                                 send={m.states.speed?.edit
                                   ? change?.(m, k)
                                   : undefined}
@@ -2391,23 +2390,12 @@ export default function Scenes(
                         browse(true);
                         return;
                       }
-                      const next = create(
-                        choice === "countdown"
-                          ? "counter"
-                          : choice as Kind,
-                      );
-                      if (choice === "countdown") {
-                        next.name = "Contagem regressiva";
-                        next.down = true;
-                        next.initial.count = next.capacity;
-                      }
-                      add(next);
+                      add(create(choice as Kind));
                     }}
                   >
                     <option value="" disabled>+ Improvisar</option>
                     {sections.filter((k) => !["npc", "companion"].includes(k))
                       .map((k) => <option key={k} value={k}>{titles[k]}</option>)}
-                    <option value="countdown">Contagem regressiva</option>
                     <option value="model">Biblioteca de modelos</option>
                   </Select>
                   {(["npc", "companion"] as const).map((kind) => (
