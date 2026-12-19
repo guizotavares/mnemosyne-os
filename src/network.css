@@ -517,9 +517,8 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 
 /* Desktop inspector collapses without unmounting the network or its selection. */
-.net-map .net-detail-toggle { display: none; }
+.net-map .net-toolbar .net-icon-button.net-detail-toggle { display: none; }
 @container (min-width: 761px) {
-  .net-map .net-detail-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; }
   .net-map .net-body { grid-template-columns: minmax(0,1fr) clamp(255px,30%,416px); transition: grid-template-columns 180ms ease; }
   .net-map.net-full .net-body { grid-template-columns: minmax(0,1fr) clamp(300px,27vw,416px); }
   .net-map .net-body > .net-detail { transition: opacity 150ms ease, visibility 150ms; }
@@ -809,7 +808,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 
 /* Match inspector toggle to the adjacent fullscreen icon button. */
 @container (min-width: 761px) {
-  .net-map .net-toolbar .net-detail-toggle {
+  .net-map .net-toolbar .net-icon-button.net-detail-toggle {
     display: inline-flex; align-items: center; justify-content: center;
     width: 34px; min-width: 34px; height: 34px; min-height: 34px;
     padding: 0; flex: none; box-sizing: border-box;
