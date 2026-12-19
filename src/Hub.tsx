@@ -222,16 +222,17 @@ export function Hub(
               const description = String(f.get("description") ?? "").trim();
               const short = description.length <= 160 &&
                 !description.includes("\n");
-              void act(form, request, {
-                name: form === "episode"
-                  ? f.get("name")
-                  : short
-                  ? description
-                  : "Teste coletivo",
-                description: short ? null : description,
-                number: f.get("number"),
-                people: f.getAll("person"),
-              });
+              void act(
+                form,
+                request,
+                form === "test"
+                  ? { description }
+                  : {
+                    name: f.get("name"),
+                    number: f.get("number"),
+                    people: f.getAll("person"),
+                  },
+              );
             }}
           >
             {form === "episode" && (
@@ -267,37 +268,39 @@ export function Hub(
                   Nome do episódio<input name="name" maxLength={160} />
                 </label>
               )}
-            <fieldset className="participants">
-              <legend>Participantes</legend>
-              <button
-                type="button"
-                onClick={(e) => {
-                  const list = Array.from(
-                    e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
-                      "[name=person]",
-                    ),
-                  );
-                  const all = list.every((x) => x.checked);
-                  list.forEach((x) => x.checked = !all);
-                }}
-              >
-                Todos / Nenhum
-              </button>
-              {members.map((p) => (
-                <label key={p.id}>
-                  <input
-                    type="checkbox"
-                    defaultChecked={p.status === "linked"}
-                    value={p.id}
-                    name="person"
-                  />
-                  {p.name}{" "}
-                  {recent.includes(p.id) && (
-                    <small>· Ativo nos últimos 90 s</small>
-                  )}
-                </label>
-              ))}
-            </fieldset>
+            {form === "episode" && (
+              <fieldset className="participants">
+                <legend>Participantes</legend>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    const list = Array.from(
+                      e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
+                        "[name=person]",
+                      ),
+                    );
+                    const all = list.every((x) => x.checked);
+                    list.forEach((x) => x.checked = !all);
+                  }}
+                >
+                  Todos / Nenhum
+                </button>
+                {members.map((p) => (
+                  <label key={p.id}>
+                    <input
+                      type="checkbox"
+                      defaultChecked={p.status === "linked"}
+                      value={p.id}
+                      name="person"
+                    />
+                    {p.name}{" "}
+                    {recent.includes(p.id) && (
+                      <small>· Ativo nos últimos 90 s</small>
+                    )}
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <button type="submit" disabled={busy} className="accent">
               {form === "test" ? "Solicitar teste" : "Iniciar"}
             </button>
