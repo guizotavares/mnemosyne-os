@@ -484,18 +484,24 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
       pending.current = () => false;
     };
   }, [sheets, pending]);
-  const [area, setArea] = useState<"table" | "scene">("table");
+  const navigationKey = "mn.navigation." + sheets.scope;
+  const [area, setArea] = useState<"table" | "scene">(() => read(navigationKey + ".area", "table") === "scene" ? "scene" : "table");
   const [destination, go] = useState<{ page: "net" | "live" | "prepare" }>({
-    page: "live",
+    page: read<"net" | "live" | "prepare">(navigationKey + ".page", "live"),
   });
   const [last, remember] = useState<string | null>(() =>
     read("mn.last." + sheets.scope, null)
   );
-  const [visited, visit] = useState(false);
+  const [visited, visit] = useState(area === "scene");
   const [people, setPeople] = useState<Member[]>([]),
-    [selected, select] = useState<string | null>(access.character_id),
+    [selected, select] = useState<string | null>(() => access.character_id ?? read(navigationKey + ".selected", null)),
     [adding, add] = useState(false),
     [sync, setSync] = useState("Conectando…");
+  useEffect(() => {
+    persist(navigationKey + ".area", area);
+    persist(navigationKey + ".page", destination.page);
+    persist(navigationKey + ".selected", selected);
+  }, [navigationKey, area, destination.page, selected]);
   const director = access.role === "director",
     seq = useRef(0),
     subscribed = useRef(false);
@@ -613,7 +619,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
       if (y !== undefined) persist(k, y);
       clearTimeout(timer);
     };
-  }, [person?.id, where, sheets.online]);
+  }, [person?.id, where, sheets.scope]);
   return (
     <section className="workspace">
       <div className="topline">
@@ -982,7 +988,7 @@ function App() {
               }}
             />
           )
-          : loading
+          : loading && !access
           ? <p role="status">Abrindo a mesa…</p>
           : error && !access
           ? (
