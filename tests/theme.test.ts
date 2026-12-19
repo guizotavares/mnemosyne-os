@@ -76,7 +76,9 @@ test("NET: estado da aba ativa não depende de variável restrita ao mapa", () =
   assert.match(selected, /box-shadow:[^;]+var\(--ui-info\)/);
 });
 
-test("Paleta: nenhum destaque padrão domina os demais em luminância", () => {
-  const values = ["--ui-accent", ...feedback, ...mechanical, ...categories].map(k => luminance(color(k)));
-  assert.ok(Math.max(...values) / Math.min(...values) <= 1.35);
+test("Paleta: destaques padrão usam as cores aprovadas da Paleta Mnemosyne", () => {
+  const palette = readFileSync(new URL("../src/ui/ModulePalette.tsx", import.meta.url), "utf8").split("] as const;")[0];
+  const approved = new Set(palette.match(/#[0-9a-f]{6}/gi));
+  for (const key of ["--ui-accent", ...feedback, ...mechanical, ...categories])
+    assert.ok(approved.has(tokens.get(key)!), `${key} fora da paleta aprovada`);
 });
