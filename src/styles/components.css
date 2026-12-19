@@ -284,3 +284,14 @@ body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-i
 body .workspace button.ui-icon-button.ui-button--danger { color: var(--ui-danger); }
 body .workspace .header-undo { border: 0; background: transparent; border-radius: 0; }
 body .workspace .net-map .net-toolbar :is(.net-switch,.net-toolbar-actions) { border: 0; border-radius: 0; background: transparent; }
+
+/* Entry motion only: native dialog closing and focus remain immediate. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog:is(.roller,.scene-reference-dialog,.folder-style-dialog)[open] { animation: mn-focus-in var(--ui-duration-overlay) var(--ui-ease-out); }
+  dialog:is(.sheet-drawer,.utility-drawer)[open] { animation: mn-drawer-in var(--ui-duration-overlay) var(--ui-ease-out); }
+  dialog:is(.roller,.scene-reference-dialog,.folder-style-dialog,.sheet-drawer)[open]::backdrop { animation: mn-backdrop-in var(--ui-duration-normal) ease-out; }
+  .session-panel { animation: mn-focus-in var(--ui-duration-overlay) var(--ui-ease-out); }
+  @keyframes mn-focus-in { from { opacity: .25; scale: .975; } to { opacity: 1; scale: 1; } }
+  @keyframes mn-drawer-in { from { opacity: .55; translate: 32px 0; } to { opacity: 1; translate: 0 0; } }
+  @keyframes mn-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+}
