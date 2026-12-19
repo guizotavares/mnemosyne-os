@@ -28,7 +28,7 @@
   border-color: transparent;
 }
 .ui-button.ui-button--secondary:enabled:hover { border-color: var(--ui-accent); }
-.ui-button.ui-button--primary:enabled:hover { background: #c8b5f5; }
+.ui-button.ui-button--primary:enabled:hover { background: var(--ui-accent-hover); }
 .ui-button.ui-button--ghost,
 .ui-button.ui-button--danger,
 .ui-button.ui-button--row {
@@ -41,7 +41,7 @@
   background: var(--ui-surface-raised);
   color: var(--ui-text);
 }
-.ui-button.ui-button--danger:enabled:hover { background: #3b2634; }
+.ui-button.ui-button--danger:enabled:hover { background: var(--ui-danger-hover-bg); }
 .ui-button:disabled { opacity: .58; cursor: default; }
 
 .ui-button.ui-button--row,
@@ -106,7 +106,7 @@
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) {
   .ui-select { font-size: max(16px, 1em); }
 }
 
@@ -119,6 +119,7 @@
   font: 500 13px/1.4 var(--ui-font);
 }
 .ui-input {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: var(--ui-control-height);
@@ -245,17 +246,15 @@ body .workspace .net-map .net-detail :is(label:has(> input[type=checkbox]),detai
 }
 
 /* Shared unobtrusive scrollbars, including nested scroll containers. */
-html, body, body * { scrollbar-width: thin; scrollbar-color: #51465f transparent; }
+html, body, body * { scrollbar-width: thin; scrollbar-color: var(--ui-scroll-thumb) transparent; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #51465f; border-radius: var(--ui-radius-control); }
-::-webkit-scrollbar-thumb:hover { background: #78668e; }
+::-webkit-scrollbar-thumb { background: var(--ui-scroll-thumb); border-radius: var(--ui-radius-control); }
+::-webkit-scrollbar-thumb:hover { background: var(--ui-scroll-thumb-hover); }
 ::-webkit-scrollbar-corner { background: transparent; }
 
 /* Shared command-button family. Gameplay tokens, dice, icon art and drag handles
    are deliberately excluded. Local layout (position, width of text buttons) stays intact. */
-:root { --ui-command-size: 36px; --ui-command-icon: 18px; --ui-command-stroke: 1.8; }
-@media (max-width:760px), (pointer:coarse) { :root { --ui-command-size: 44px; } }
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) {
   box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center;
