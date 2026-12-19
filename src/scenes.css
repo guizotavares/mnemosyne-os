@@ -1294,9 +1294,9 @@
 }
 .enemy-combat .sc-fact {
   padding: 10px 12px;
-  border: 1px solid var(--ui-border);
+  border: 0;
   border-radius: var(--ui-radius-control);
-  background: var(--ui-bg);
+  background: transparent;
 }
 .enemy-combat .sc-fact p { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .enemy-combat .fact-defense small { color: #82a9f5; }
@@ -1425,8 +1425,8 @@
   letter-spacing: .02em;
 }
 .enemy-combat .fact-attack {
-  border-color: #ff617e66;
-  background: #ff617e0d;
+  
+  background: transparent;
 }
 .enemy-combat .fact-attack small,
 .enemy-combat .fact-attack p { color: #ff617e; }
