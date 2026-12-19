@@ -144,7 +144,7 @@
 }
 .age,
 .recordhead small {
-  background: #2b2538;
+  background: var(--ui-surface-raised);
   color: var(--muted);
   font-size: 12px;
   padding: 4px 8px;
@@ -266,8 +266,8 @@
 .meter.meter-speed { display:flex; flex-direction:column; }
 .meter.meter-speed .track { flex:1; align-items: end; gap: 3px; flex-wrap: nowrap; }
 .meter.meter-speed .track button { display: flex; align-items: end; flex: 1 1 0; min-width: 0; min-height: 40px; height:100%; background: transparent; border: 0; }
-.meter.meter-speed .track button span { display: block; width: 100%; height: var(--speed-height); transform: skewX(-10deg); background: #302b3b; border: 1px solid #665977; }
-.meter.meter-speed .track button.lit span { background: color-mix(in srgb,var(--speed-color) 65%,#211e2b); border-color: var(--speed-color); }
+.meter.meter-speed .track button span { display: block; width: 100%; height: var(--speed-height); transform: skewX(-10deg); background: var(--ui-surface-raised); border: 1px solid var(--ui-border-control); }
+.meter.meter-speed .track button.lit span { background: color-mix(in srgb,var(--speed-color) 65%,var(--ui-surface)); border-color: var(--speed-color); }
 .meter:is(.meter-shield,.meter-speed) .track button:enabled:hover { border-color: transparent; filter: brightness(1.3); }
 .meter:is(.meter-shield,.meter-speed) .track button:focus-visible { outline: 2px solid var(--tone); outline-offset: -2px; }
 @media (max-width: 600px) { .vehicle-status { grid-template-columns: minmax(0,1fr); } }
@@ -411,7 +411,7 @@
   font-weight: 400;
 }
 .sheet nav [aria-pressed=true] {
-  background: color-mix(in srgb, var(--sheet-accent, var(--violet)) 10%, var(--surface));
+  background: color-mix(in srgb, var(--sheet-accent, var(--violet)) var(--ui-module-tint), var(--surface));
   color: var(--sheet-accent, var(--violet));
   border-color: var(--sheet-accent, var(--violet));
   font-weight: 700;
@@ -466,7 +466,7 @@
 .stats section,
 .record {
   padding: 12px;
-  background: #221e2e;
+  background: var(--ui-surface-raised);
   border: 1px solid var(--line);
 }
 .stats .compact {
@@ -523,7 +523,7 @@
   margin: 8px 0;
 }
 .ranges > div {
-  background: #181520;
+  background: var(--ui-surface-input);
   padding: 5px;
   text-align: center;
   font: 13px "IBM Plex Mono", monospace;
@@ -623,7 +623,7 @@ body:has(.drawer[open]) {
   max-width: min(92vw,460px);
   max-height: 75dvh;
   overflow: auto;
-  background: #241f32;
+  background: var(--ui-surface-raised);
   padding: 10px;
   color: var(--cyan);
   box-shadow: 0 6px 24px #0005;
@@ -916,7 +916,7 @@ body:has(.drawer[open]) {
   flex-wrap: wrap;
 }
 .palette button {
-  color: #191725;
+  color: var(--ui-surface);
   width: 34px;
   padding: 0;
 }
@@ -931,7 +931,7 @@ body:has(.drawer[open]) {
 }
 .record:is(.advantage,.experience,.implant,.record-colored) {
   border-left: 3px solid var(--accent);
-  background: color-mix(in srgb,var(--accent) 7%,var(--surface));
+  background: color-mix(in srgb,var(--accent) var(--ui-module-tint),var(--surface));
 }
 .record:is(.advantage,.experience,.implant,.record-colored) .recordhead small {
   color: var(--accent);
@@ -968,7 +968,7 @@ body:has(.drawer[open]) {
   color: #d3ccde;
 }
 .modlines {
-  background: #15131f;
+  background: var(--ui-surface-input);
   padding: 10px;
   margin: 10px 0;
   display: grid;
@@ -1307,7 +1307,7 @@ body:has(.drawer[open]) {
 }
 .sheet .record:is(.advantage,.experience,.implant,.record-colored) {
   border-left-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface));
+  background: color-mix(in srgb, var(--accent) var(--ui-module-tint), var(--ui-surface));
 }
 .sheet .recordhead > span:first-child {
   flex: 0 0 34px;
@@ -1585,7 +1585,7 @@ body:has(.drawer[open]) {
 /* Shared palette accents; mechanical indicators retain their own colors. */
 .sheet .record-color-actions { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; flex: none; }
 .sheet .record-color-actions .mn-palette-trigger { width: 30px; min-height: 28px; padding: 0; border: 0; background: transparent; }
-.sheet .inventory-vehicle .vehicle-colored { --edge: var(--accent); --section: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--ui-surface)); }
+.sheet .inventory-vehicle .vehicle-colored { --edge: var(--accent); --section: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) var(--ui-module-tint), var(--ui-surface)); }
 .sheet .inventory-vehicle .vehicle-colored h3 { color: color-mix(in srgb, var(--accent) 82%, var(--ui-text)); }
 @media (max-width:760px), (pointer:coarse) {
   .sheet .record-color-actions .mn-palette-trigger { width: 44px; min-height: 44px; }

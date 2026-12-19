@@ -2,20 +2,21 @@
 
 /* Mnemosyne shared visual foundation. Semantic resource colors remain independent. */
 :root {
-  --ui-bg: #14121c;
-  --ui-surface: #1d1a27;
-  --ui-surface-raised: #252130;
-  --ui-border: #393342;
-  --ui-border-control: #746783;
-  --ui-text: #e9e4f0;
-  --ui-text-muted: #b5aabd;
+  --ui-bg: #101116;
+  --ui-surface: #191b22;
+  --ui-surface-raised: #22252e;
+  --ui-border: #343842;
+  --ui-border-control: #707887;
+  --ui-text: #ebedf2;
+  --ui-text-muted: #aab0bd;
   --ui-accent: #b49aef;
   --ui-accent-ink: #181622;
   --ui-accent-hover: #c8b5f5;
   --ui-danger-hover-bg: #3b2634;
   --ui-selected-bg: #b49aef22;
-  --ui-scroll-thumb: #51465f;
-  --ui-scroll-thumb-hover: #78668e;
+  --ui-module-tint: 4%;
+  --ui-scroll-thumb: #454b57;
+  --ui-scroll-thumb-hover: #707887;
   --ui-shadow-popover: 0 8px 24px #0008;
   --ui-success: #83c9a7;
   --ui-danger: #ef8d9e;
@@ -40,7 +41,7 @@
   --ui-font-section-size: 1.25rem;
   --ui-line-body: 1.5;
   --ui-line-heading: 1.25;
-  --ui-surface-input: #171520;
+  --ui-surface-input: #14161c;
   --ui-radius-modal: 0px;
   --ui-radius-control: 0px;
   --ui-radius-card: 0px;

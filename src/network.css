@@ -130,7 +130,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .flow-frame, .net-list { height: 100%; position: relative; }
 .flow-frame .react-flow {
   color-scheme: dark;
-  --xy-background-color: #100f19;
+  --xy-background-color: var(--ui-bg);
   --xy-connectionline-stroke: #c0acff;
 }
 .flow-frame .react-flow__edges { z-index: 0; }
@@ -382,7 +382,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .access.net-locked { color: #eeeef4; }
 .net-map .access:is(.net-hacked, .net-entry) { color: #64dcc2; }
 .net-map .access.net-available { color: #dec6ff; }
-.station .react-flow__handle { opacity: 0; width: 11px; height: 11px; border: 2px solid #16141c; background: var(--node); }
+.station .react-flow__handle { opacity: 0; width: 11px; height: 11px; border: 2px solid var(--ui-surface-input); background: var(--node); }
 .station .react-flow__handle.connectable:after { content: ""; position: absolute; inset: -7px; }
 .wire-text {
   position: absolute;
@@ -390,7 +390,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   cursor: pointer;
   border: 1px solid;
   border-radius: var(--ui-radius-control);
-  background: #16131f;
+  background: var(--ui-surface-input);
   color: #f1eaff;
   font-size: 12px;
   padding: 4px 7px;
@@ -560,11 +560,11 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-workspace-head { min-width: 0; }
 .net-workspace-head > button { flex: none; }
 .net-workspace-tabs { display: flex; flex: 1 1 0; min-width: 0; align-items: end; gap: 3px; border-bottom: 1px solid var(--ui-border, #433750); }
-.net-workspace-tabs > button { display: flex; align-items: center; justify-content: flex-start; gap: 7px; flex: 1 1 0; max-width: 240px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--ui-radius-control); background: #1b1825; color: var(--ui-text-muted, #bfb5cf); }
+.net-workspace-tabs > button { display: flex; align-items: center; justify-content: flex-start; gap: 7px; flex: 1 1 0; max-width: 240px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-text-muted, #bfb5cf); }
 .net-workspace-tabs > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .net-workspace-tabs > button > svg { flex: none; width: 16px; height: 16px; }
-.net-workspace-tabs > button:hover { background: #30283e; color: #fff; }
-.net-workspace-tabs > button[aria-pressed=true] { background: #30283e; color: #eee6ff; border-color: #665580; box-shadow: inset 0 2px 0 var(--ui-accent, #b49dfa); }
+.net-workspace-tabs > button:hover { background: var(--ui-surface-raised); color: #fff; }
+.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: #eee6ff; border-color: #665580; box-shadow: inset 0 2px 0 var(--ui-accent, #b49dfa); }
 .net-workspace-tabs > button:focus-visible { outline: 2px solid var(--ui-accent, #b49dfa); outline-offset: -3px; }
 .net-workspace-tabs-fallback { display: none; }
 @media (max-width: 600px) {
@@ -601,7 +601,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-workspace:has(.net-full) {
     position: fixed; inset: 0; z-index: 40; height: 100dvh !important;
     padding: env(safe-area-inset-top) 4px env(safe-area-inset-bottom);
-    background: #12111b;
+    background: var(--ui-bg);
   }
   .net-workspace:has(.net-full) > .net-workspace-head,
   .net-workspace:has(.net-full) > .net-workspace-info { display: none; }
@@ -798,7 +798,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
     border-color: var(--net-line);
   }
   .net-workspace-tabs > button:not([aria-pressed=true]):hover:not(:active) {
-    background: #1b1825; color: var(--ui-text-muted, #bfb5cf);
+    background: var(--ui-surface); color: var(--ui-text-muted, #bfb5cf);
   }
 }
 @media (forced-colors: active) {

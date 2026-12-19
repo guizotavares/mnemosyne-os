@@ -70,7 +70,7 @@ summary {
   bottom: 85px;
   left: 50%;
   transform: translateX(-50%);
-  background: #231e31;
+  background: var(--ui-surface);
   border: 1px solid var(--violet);
   padding: 9px;
   min-width: min(270px,90vw);
@@ -114,7 +114,7 @@ summary {
   top: 100%;
   min-width: 135px;
   z-index: 4;
-  background: #2b243b;
+  background: var(--ui-surface-raised);
   padding: 8px;
   color: #fff;
 }
@@ -159,7 +159,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 }
 .skill-choice {
   padding: 12px;
-  background: #242031;
+  background: var(--ui-surface-raised);
   border-left: 2px solid var(--positive);
   margin-block: 10px;
 }
@@ -326,7 +326,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 }
 .workspace .session-panel small {
   display: block;
-  color: #c6bfd5;
+  color: var(--ui-text-muted);
   line-height: 1.5;
 }
 .workspace .session-panel progress {
@@ -339,7 +339,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 }
 .workspace .skill-choice select,
 .workspace .feed details select {
-  background: #2b2537;
+  background: var(--ui-surface-raised);
   color: #f1eefc;
   border: 1px solid #6c5b85;
   min-height: 38px;
@@ -568,7 +568,7 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
   height: 28px;
   padding: 0;
   border: 0;
-  background: linear-gradient(to right,#bd9aff var(--volume),#493e5d var(--volume)) center/100% 5px no-repeat;
+  background: linear-gradient(to right,#bd9aff var(--volume),var(--ui-border) var(--volume)) center/100% 5px no-repeat;
   cursor: pointer;
 }
 .utility-drawer input[type=range]::-webkit-slider-thumb {

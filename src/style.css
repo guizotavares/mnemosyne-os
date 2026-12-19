@@ -4,11 +4,11 @@
     14px/1.5 "Barlow",
     system-ui,
     sans-serif;
-  color: #f1edf7;
-  background: #111119;
-  --surface: #191725;
-  --line: #493e5a;
-  --violet: #bf9bff;
+  color: var(--ui-text);
+  background: var(--ui-bg);
+  --surface: var(--ui-surface);
+  --line: var(--ui-border);
+  --violet: var(--ui-accent);
   --cyan: #57daca;
 }
 * {
@@ -24,7 +24,7 @@ header {
   gap: 16px;
   padding: 16px clamp(18px, 6vw, 96px);
   border-bottom: 1px solid var(--line);
-  background: #0e0d13;
+  background: var(--ui-bg);
 }
 .brand {
   display: flex;
@@ -46,7 +46,7 @@ header {
 }
 .role {
   font-size: 0.88rem;
-  color: #c8c1d4;
+  color: var(--ui-text-muted);
 }
 main {
   max-width: 1100px;
@@ -130,8 +130,8 @@ summary {
   color: inherit;
 }
 input {
-  background: #242031;
-  border: 1px solid #50485d;
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border-control);
   border-radius: 1px;
   min-height: 46px;
   padding: 10px 12px;
@@ -140,8 +140,8 @@ input {
 button,
 summary {
   cursor: pointer;
-  border: 1px solid #50485d;
-  background: #211d2c;
+  border: 1px solid var(--ui-border-control);
+  background: var(--ui-surface);
   min-height: 44px;
   padding: 9px 16px;
   border-radius: 1px;
@@ -308,7 +308,7 @@ body:has(.workspace) header,
   right: 0;
   height: var(--bar);
   z-index: 6;
-  background: #15131e;
+  background: var(--ui-surface-input);
   border-bottom: 1px solid #5a4675;
   justify-content: flex-end;
   padding: 0 calc(115px + var(--gutter)) 0 var(--gutter);
@@ -340,7 +340,7 @@ body:has(.workspace) .brand,
   position: fixed;
   left: 0;
   width: var(--rail);
-  background: #15131e;
+  background: var(--ui-surface-input);
   border-right: 1px solid var(--line);
 }
 body:has(.workspace) .brand {
@@ -508,7 +508,7 @@ html {
   max-width: 100%;
   padding: 7px 10px;
   border: 1px solid #4c425e;
-  background: #211e2c;
+  background: var(--ui-surface);
   color: #dcd6eb;
   font-size: 13px;
   cursor: pointer;
@@ -533,7 +533,7 @@ html {
   flex: 0 0 17px;
   padding: 0;
   margin: 0;
-  background: #13111b;
+  background: var(--ui-bg);
   border: 1px solid #817092;
   display: grid;
   place-items: center;
@@ -652,7 +652,7 @@ main:has(.gate) {
 }
 .gate input {
   font-size: 16px;
-  background: #15131f;
+  background: var(--ui-surface-input);
 }
 .gate button:not(.accent) {
   border-color: transparent;
@@ -716,7 +716,7 @@ main:has(.gate) {
 }
 .workspace .gi-panel {
   border: 1px solid #625075;
-  background: #12111b;
+  background: var(--ui-bg);
   gap: 10px;
   grid-template-columns: minmax(0,1fr) auto;
 }

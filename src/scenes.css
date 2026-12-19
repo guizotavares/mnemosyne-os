@@ -10,7 +10,7 @@
 }
 .scenes small {
   display: block;
-  color: #bdb5cc;
+  color: var(--ui-text-muted);
   line-height: 1.5;
 }
 .scenes p {
@@ -50,13 +50,13 @@
 .scenes textarea {
   width: 100%;
   min-height: 76px;
-  border: 1px solid #51475e;
+  border: 1px solid var(--ui-border-control);
   border-radius: 6px;
   padding: 10px 12px;
   font: 400 16px/1.45 "Barlow", system-ui, sans-serif;
-  color: #ebe7f1;
+  color: var(--ui-text);
   resize: vertical;
-  background: #100f16;
+  background: var(--ui-surface-input);
   field-sizing: content;
 }
 .scenes input:not([type=checkbox]) {
@@ -182,8 +182,8 @@
   box-sizing: content-box;
   padding: 6px;
   border-radius: var(--ui-radius-control);
-  background: color-mix(in srgb,var(--color) 9%,#15131c);
-  border: 1px solid color-mix(in srgb,var(--color) 28%,#15131c);
+  background: color-mix(in srgb,var(--color) var(--ui-module-tint),var(--ui-surface));
+  border: 1px solid color-mix(in srgb,var(--color) 28%,var(--ui-surface));
 }
 .sc-fact p {
   color: #e6e0ed;
@@ -210,7 +210,7 @@
 .config-state {
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #121119;
+  background: var(--ui-bg);
   padding: 4px 14px 14px;
   min-width: 0;
 }
@@ -471,7 +471,7 @@
   color: #ff8699;
 }
 .module-edit .ability {
-  background: #211d2f;
+  background: var(--ui-surface-raised);
   border: 1px solid var(--line);
   padding: 12px;
   margin-bottom: 10px;
@@ -481,7 +481,7 @@
   color: #ff8699;
 }
 .module-edit summary {
-  background: #201c2b;
+  background: var(--ui-surface);
   border-radius: 0;
   font-weight: 500;
 }
@@ -722,7 +722,7 @@
 }
 .module-palette button:hover,
 .module-palette button[aria-current=true] {
-  background: color-mix(in srgb,var(--color) 10%,var(--surface));
+  background: color-mix(in srgb,var(--color) var(--ui-module-tint),var(--surface));
   border-color: var(--color);
 }
 .module-palette .sc-tools span {
@@ -767,7 +767,7 @@
   align-content: center;
   min-height: 370px;
   border: 1px dashed #5a4973;
-  background: radial-gradient(ellipse at center,#241c34,#15141e 76%);
+  background: radial-gradient(ellipse at center,#241c34,var(--ui-bg) 76%);
 }
 .composer-empty svg {
   color: var(--violet);
@@ -820,7 +820,7 @@
   width: 32px;
   height: 32px;
   border-radius: var(--ui-radius-control);
-  background: color-mix(in srgb,var(--color) 12%,var(--ui-surface));
+  background: color-mix(in srgb,var(--color) var(--ui-module-tint),var(--ui-surface));
   color: var(--color);
 }
 .module-symbol .emblem { width: 21px; height: 21px; }
@@ -1231,7 +1231,7 @@
 
 .module-section .ui-scene-card.counter,
 .module-stack .ui-scene-card.counter {
-  background: color-mix(in srgb, var(--color) 7%, var(--ui-surface));
+  background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface));
   border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border));
 }
 .ui-scene-card.counter .module-name,
@@ -1623,7 +1623,7 @@
 .scene-reference-preview.scene-reference-full { display: block; padding: 0; border: 0; background: transparent; }
 .scene-reference-full .scene-image { display: block; }
 .scene-reference-preview span { font-size: 12px; }
-.scene-reference-dialog { box-sizing: border-box; width: max-content; max-width: 94vw; max-height: 94dvh; padding: 12px; background: var(--ui-surface,#211d2a); color: var(--ui-text,#eee); border: 1px solid var(--ui-border,#625477); }
+.scene-reference-dialog { box-sizing: border-box; width: max-content; max-width: 94vw; max-height: 94dvh; padding: 12px; background: var(--ui-surface,var(--ui-surface)); color: var(--ui-text,#eee); border: 1px solid var(--ui-border,#625477); }
 .scene-reference-dialog::backdrop { background: #090713d9; }
 .scene-reference-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .scene-reference-dialog header button { min-width: 44px; min-height: 44px; font-size: 24px; }
@@ -1644,14 +1644,14 @@
 
 /* Explicit module accents affect decorative surfaces, not combat resources. */
 .scene-card.ui-scene-card.module-colored {
-  background: color-mix(in srgb, var(--color) 7%, var(--ui-surface));
+  background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface));
   border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border));
 }
 .ui-scene-card.module-colored :is(.module-heading,.module-name) h3 { color: var(--ui-text); }
 .ui-scene-card.module-colored .module-name > :is(.emblem,.hack-icon) { color: var(--color); }
 .scene-grid .module-section .ui-scene-card.enemy.module-colored { border-color: color-mix(in srgb, var(--color) 42%, var(--ui-border)); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack.module-colored,
-.module-stack .quickhack-edit .scene-card.hack.module-colored { background: color-mix(in srgb, var(--color) 7%, var(--ui-surface)); }
+.module-stack .quickhack-edit .scene-card.hack.module-colored { background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface)); }
 
 /* Ability accents inherit the module unless explicitly customized. */
 .ui-scene-card.enemy .enemy-advantage.ability-accent,
