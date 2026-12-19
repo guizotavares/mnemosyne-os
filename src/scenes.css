@@ -806,7 +806,7 @@
 }
 .ui-scene-card .module-heading h3,
 .ui-scene-card .module-name h3 {
-  color: var(--color,var(--ui-text));
+  color: var(--ui-text);
   font: 600 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
   letter-spacing: .02em;
   text-transform: none;
