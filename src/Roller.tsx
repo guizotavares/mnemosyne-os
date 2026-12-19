@@ -725,7 +725,9 @@ export function Roller(
     hold = useRef<number>(0),
     long = useRef(false);
   const top = useRef(-1),
+    loadSerial = useRef(0),
     last = useRef(0),
+    pageRequest = useRef<number | null>(null),
     snapshotHead = useRef(-1),
     oldest = useRef<number | null>(null);
   const [offline, setOffline] = useState(!navigator.onLine);
@@ -734,70 +736,86 @@ export function Roller(
   const [paging, setPaging] = useState(false);
   const now = () => Date.now() + clock.current;
   const load = useCallback(async (before?: number) => {
+    const isPage = before !== undefined;
+    if (isPage && (pageRequest.current !== null || before !== oldest.current)) return;
+    const request = ++loadSerial.current;
     const t = Date.now();
-    if (before) setPaging(true);
+    if (isPage) {
+      pageRequest.current = request;
+      setPaging(true);
+    }
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 12000);
-    const { data, error } = await db!.rpc("roll_feed", {
-      p_before: before ?? null,
-    }).abortSignal(controller.signal);
-    clearTimeout(timer);
-    if (before) setPaging(false);
-    if (before ? before !== oldest.current : t < last.current) return;
-    if (error || !Array.isArray(data?.events)) {
-      // The last confirmed roll stays playable. The server checks its
-      // version before accepting any action, even during a feed outage.
-      if (before) setPageError(true);
-      else setFeedError(true);
-      return;
-    }
-    const rows: Row[] = data.events;
-    if (!before && (rows[0]?.seq ?? 0) < top.current) return;
-    // A live notification can jump ahead of the previous snapshot. When
-    // two pages no longer overlap, restart the cursor at the new page.
-    const restart = !before && (snapshotHead.current < 0 ||
-      (rows.length === 30 && rows[29].seq > snapshotHead.current));
-    if (before || restart) setPageError(false);
-    if (!before) {
-      announce(data.call ?? null);
-      if (firstSeq.current === undefined) firstSeq.current = rows[0]?.seq ?? 0;
-      else if (
-        rows[0] && rows[0].seq > noticeSeq.current && rows[0].seq > top.current
-      ) {
-        rows.filter((r) => r.seq > Math.max(top.current, noticeSeq.current))
-          .reverse().forEach(notify);
-        noticeSeq.current = rows[0].seq;
+    const stale = () => isPage ? before !== oldest.current : request < last.current;
+    try {
+      const { data, error } = await db!.rpc("roll_feed", {
+        p_before: before ?? null,
+      }).abortSignal(controller.signal);
+      if (stale()) return;
+      if (error || !Array.isArray(data?.events)) throw error ?? Error("Histórico indisponível");
+      const rows: Row[] = data.events;
+      if (!isPage && (rows[0]?.seq ?? 0) < top.current) return;
+      // A live notification can jump ahead of the previous snapshot. When
+      // two pages no longer overlap, restart the cursor at the new page.
+      const restart = !isPage && (snapshotHead.current < 0 ||
+        (rows.length === 30 && rows[29].seq > snapshotHead.current));
+      if (isPage || restart) setPageError(false);
+      if (!isPage) {
+        announce(data.call ?? null);
+        if (firstSeq.current === undefined) firstSeq.current = rows[0]?.seq ?? 0;
+        else if (
+          rows[0] && rows[0].seq > noticeSeq.current && rows[0].seq > top.current
+        ) {
+          rows.filter((r) => r.seq > Math.max(top.current, noticeSeq.current))
+            .reverse().forEach(notify);
+          noticeSeq.current = rows[0].seq;
+        }
+        last.current = request;
+        snapshotHead.current = rows[0]?.seq ?? 0;
+        setFeedError(false);
+        clock.current = Date.parse(data.now) - (t + Date.now()) / 2;
+        const head: Row | null = data.mine;
+        setMine((old) => old && old.seq > (head?.seq ?? 0) ? old : head);
+        const spin: Row | undefined = data.spin;
+        if (spin && spin.seq > seen.current) {
+          setSpin(spin);
+          seen.current = spin.seq;
+        }
+        top.current = rows[0]?.seq ?? 0;
+        setReady(true);
       }
-      last.current = t;
-      snapshotHead.current = rows[0]?.seq ?? 0;
-      setFeedError(false);
-      clock.current = Date.parse(data.now) - (t + Date.now()) / 2;
-      const head: Row | null = data.mine;
-      setMine((old) => old && old.seq > (head?.seq ?? 0) ? old : head);
-      const s: Row | undefined = data.spin;
-      if (s && s.seq > seen.current) {
-        setSpin(s);
-        seen.current = s.seq;
+      setEvents((prev) => {
+        const base = restart
+          ? prev.filter((e) => e.seq > (rows[0]?.seq ?? 0))
+          : prev;
+        return [
+          ...new Map(
+            [...base, ...(data.steps as Row[] ?? []), ...rows].map((
+              e,
+            ) => [e.seq, e]),
+          ).values(),
+        ]
+          .sort((a, b) => b.seq - a.seq);
+      });
+      if (isPage || restart) {
+        oldest.current = rows.at(-1)?.seq ?? null;
+        setMore(rows.length === 30);
       }
-      top.current = rows[0]?.seq ?? 0;
-      setReady(true);
-    }
-    setEvents((prev) => {
-      const base = restart
-        ? prev.filter((e) => e.seq > (rows[0]?.seq ?? 0))
-        : prev;
-      return [
-        ...new Map(
-          [...base, ...(data.steps as Row[] ?? []), ...rows].map((
-            e,
-          ) => [e.seq, e]),
-        ).values(),
-      ]
-        .sort((a, b) => b.seq - a.seq);
-    });
-    if (before || restart) {
-      oldest.current = rows.at(-1)?.seq ?? null;
-      setMore(rows.length === 30);
+    } catch {
+      if (stale()) return;
+      // Keep the last confirmed roll playable; the server verifies the
+      // expected version before accepting any action.
+      if (isPage) setPageError(true);
+      else {
+        last.current = request;
+        setFeedError(true);
+      }
+    } finally {
+      clearTimeout(timer);
+      if (isPage && pageRequest.current === request) {
+        pageRequest.current = null;
+        setPaging(false);
+      }
     }
   }, []);
   useEffect(() => {
@@ -815,7 +833,8 @@ export function Roller(
         notify(e);
         noticeSeq.current = e.seq;
       }
-      if (e.step === "roulette") announce(null);
+      // The event carries no call ID. A delayed event must not close a
+      // different roulette call that the server has opened since then.
       setEvents((prev) =>
         prev.some((r) => r.id === e.id)
           ? prev
@@ -829,7 +848,7 @@ export function Roller(
         setSpin(e);
       }
       if (
-        top.current < 0 || e.seq > top.current + 1 ||
+        top.current < 0 || e.seq > top.current + 1 || e.step === "roulette" ||
         e.result.kind === "mnemosyne" && e.result.roll.phase === "choose-loss"
       ) refresh();
       top.current = Math.max(e.seq, top.current);
@@ -933,13 +952,19 @@ export function Roller(
       if (error) {
         sound.cancel();
         const cause = await error.context?.json?.().catch(() => null);
-        if (!cause || error.context.status >= 500) throw error;
+        // Only a definitive rejection of this command may remove its journal.
+        // Auth, throttling and gateway failures leave the receipt uncertain.
+        if (![400, 409].includes(error.context?.status) ||
+          typeof cause?.error !== "string") throw error;
         fail(cause.error || "Confira a sessão.");
         complete(packet);
         void load();
       } else {
         const e: Row = data.event;
-        if (e.step === "roulette") announce(null);
+        if (e.step === "roulette") {
+          announce((current) => current?.id === packet.request ? null : current);
+          void load();
+        }
         if (
           e.step === "roulette" && e.seq > seen.current &&
           Date.parse(e.at) + e.duration > now()
@@ -1026,6 +1051,9 @@ export function Roller(
             : "Não foi possível confirmar a chamada. Confira a mesa.",
         );
       }
+    } catch {
+      fail("Chamada sem confirmação. Confira a mesa antes de tentar novamente.");
+      void load();
     } finally {
       opening.current = false;
     }
