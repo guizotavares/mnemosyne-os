@@ -1813,8 +1813,11 @@ export default function Scenes(
       // A request overtaken by a newer response cannot invalidate that response.
       if (request < snapshotSettled.current) return;
       snapshotSettled.current = request;
-      // Never retain a projection after a current authorization or snapshot failure.
-      show(undefined);
+      // Keep the last confirmed projection only for transport failures.
+      // Authorization and other server rejections must still clear it.
+      if (message(e) !== "Sem resposta do servidor. Confira a conexão e tente novamente.") {
+        show(undefined);
+      }
       warn(message(e));
       throw e;
     }
