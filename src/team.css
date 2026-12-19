@@ -22,7 +22,7 @@
   border-radius: 0;
   display: grid;
   grid-template-columns: 48px minmax(0,1fr) auto;
-  gap: 14px;
+  gap: var(--ui-space-3);
   align-items: center;
   text-align: left;
   padding: var(--pad);
@@ -193,7 +193,7 @@
   }
 }
 .teamgrid {
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,max(420px,40%)),1fr));
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,420px),1fr));
 }
 .teammate {
   container-type: inline-size;
@@ -257,10 +257,10 @@
 .teammate .teamhead strong { font: 600 clamp(20px,2vw,26px)/1.2 var(--ui-font-heading); letter-spacing: 0; }
 .teammate .teamhead small { color: var(--ui-text-muted); line-height: 1.4; }
 .teammate .seal { border-radius: var(--ui-radius-control); }
-.teammate .summary-grid { gap: 8px; }
+.teammate .summary-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--ui-space-3) var(--ui-space-2); }
 .teammate .summary-grid .reading {
   display: flex; flex-direction: column; align-items: flex-start;
-  gap: 5px; padding: 10px; min-width: 0;
+  gap: var(--ui-space-1); padding: var(--ui-space-2) 0; min-width: 0;
   background: transparent;
   border: 0;
   border-radius: var(--ui-radius-control);
@@ -268,19 +268,23 @@
 .teammate .summary-grid .reading > span { color: var(--ui-text-muted); font-size: 12px; line-height: 1.35; }
 .teammate .summary-grid .reading b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .teammate .summary-grid .reading:nth-child(-n+2) {
+  grid-column: span 2;
   border-bottom: 1px solid var(--ui-border);
+  padding-bottom: var(--ui-space-3);
   background: transparent;
 }
 .teammate .summary-grid .reading:nth-child(-n+2) b { font-size: 25px; }
 .teammate .summary-grid .ego-count {
-  grid-column: 1/-1; padding: 10px;
+  grid-column: 1/-1; padding: var(--ui-space-2) 0;
   border-top: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-control);
   background: transparent;
 }
-.teammate .condition-row { padding-top: 4px; align-content: flex-start; align-items: flex-start; }
+.teammate .condition-row { padding-top: var(--ui-space-1); align-content: flex-start; align-items: flex-start; }
 .teammate .readings { flex: 0 0 auto; }
 .teammate .teamhead { flex: 0 0 auto; }
+.teammate .summary-grid .reading b { font-family: var(--ui-font-numeric); }
+.teammate .summary-grid .reading b span { font-family: var(--ui-font-numeric); }
 .teammate .condition-row .team-condition {
   background: color-mix(in srgb,var(--red) 8%,var(--ui-surface));
   border: 1px solid color-mix(in srgb,var(--red) 40%,var(--ui-border));
@@ -299,6 +303,7 @@
 .teammate :is(button,summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @container (max-width:370px) {
   .teammate .summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .teammate .summary-grid .reading { padding: 8px; }
+  .teammate .summary-grid .reading { padding: var(--ui-space-2) 0; }
+  .teammate .summary-grid .reading:nth-child(-n+2) { grid-column: span 1; }
 }
 
