@@ -88,8 +88,8 @@ button.launch {
   position: fixed;
   right: clamp(14px,4vw,64px);
   bottom: calc(18px + env(safe-area-inset-bottom));
-  background: #bba6ff;
-  color: #171125;
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
   border-radius: var(--ui-radius-control);
   box-shadow: 0 5px 22px #08071288;
   z-index: 2;
@@ -102,8 +102,8 @@ button.ticker {
   width: 100%;
   margin-bottom: 24px;
   justify-content: start;
-  background: #1c1728;
-  color: #d4c6f4;
+  background: var(--ui-surface);
+  color: var(--ui-text);
   animation: land .45s;
   overflow-wrap: anywhere;
   text-align: left;
@@ -671,7 +671,7 @@ dialog.roller.expanded {
 }
 .feed .entry {
   background: var(--ui-surface);
-  border: 1px solid #443b54;
+  border: 1px solid var(--ui-border);
   border-left: 3px solid #b79aff;
   border-radius: var(--ui-radius-control);
   padding: 4px 10px;
