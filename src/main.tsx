@@ -485,7 +485,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
     };
   }, [sheets, pending]);
   const navigationKey = "mn.navigation." + sheets.scope;
-  const [area, setArea] = useState<"table" | "scene">(() => read(navigationKey + ".area", "table") === "scene" ? "scene" : "table");
+  const [area, setArea] = useState<"table" | "scene">(() => read<string>(navigationKey + ".area", "table") === "scene" ? "scene" : "table");
   const [destination, go] = useState<{ page: "net" | "live" | "prepare" }>({
     page: read<"net" | "live" | "prepare">(navigationKey + ".page", "live"),
   });
