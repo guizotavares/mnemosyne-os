@@ -198,7 +198,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   color: var(--node);
   border-radius: var(--ui-radius-control);
   background: color-mix(in srgb, var(--node) 13%, var(--net-bg));
-  border: 1px solid color-mix(in srgb, var(--node) 36%, var(--net-line));
+  border: 1px solid color-mix(in srgb, var(--node) var(--ui-accent-edge), var(--net-line));
 }
 .net-focus-icon .gi, .station-icon .gi { width: 22px; height: 22px; }
 .net-focus-title { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; flex: 1 1 0; min-width: 0; }
@@ -312,7 +312,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .station-title > :is(small,b) { display: block; min-width: 0; max-width: 100%; }
 .station-icon { width: 34px; height: 34px; }
 .net-map .station-title small {
-  color: color-mix(in srgb,var(--node) 30%,var(--ui-text));
+  color: var(--ui-text-muted);
   font: 600 12px/1.25 system-ui, sans-serif;
   letter-spacing: .06em;
   text-transform: uppercase;
