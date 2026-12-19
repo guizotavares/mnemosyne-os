@@ -300,12 +300,12 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .react-flow__node.selected .station { outline: 2px solid #eae2ff; outline-offset: 3px; }
 .net-map .station.origin { outline: 2px dashed #d0bbfa; outline-offset: 4px; }
 .net-map .station.black-ice {
-  background: color-mix(in srgb, #ff6077 10%, var(--ui-surface));
-  border-color: #ff6077;
+  background: color-mix(in srgb, var(--ui-danger) 10%, var(--ui-surface));
+  border-color: var(--ui-danger);
 }
 .net-map .station:not(.private):has(.net-locked) {
   background: #24242d;
-  border-color: #94949f;
+  border-color: var(--ui-border-control);
 }
 .station-heading { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 9px; flex: none; min-width: 0; width: 100%; }
 .net-map .station-title { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; text-align: left; }
@@ -379,9 +379,9 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .access.net-hacked:before, .net-map .access.net-entry:before { background: currentColor; }
 .net-map .access.net-available:before { transform: rotate(45deg); border-radius: 1px; }
 .net-map .access.net-locked:before { display: none; }
-.net-map .access.net-locked { color: #eeeef4; }
-.net-map .access:is(.net-hacked, .net-entry) { color: #64dcc2; }
-.net-map .access.net-available { color: #dec6ff; }
+.net-map .access.net-locked { color: var(--ui-text); }
+.net-map .access:is(.net-hacked, .net-entry) { color: var(--positive); }
+.net-map .access.net-available { color: var(--ui-accent); }
 .station .react-flow__handle { opacity: 0; width: 11px; height: 11px; border: 2px solid var(--ui-surface-input); background: var(--node); }
 .station .react-flow__handle.connectable:after { content: ""; position: absolute; inset: -7px; }
 .wire-text {
@@ -391,7 +391,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   border: 1px solid;
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-input);
-  color: #f1eaff;
+  color: var(--ui-text);
   font-size: 12px;
   padding: 4px 7px;
   max-width: 160px;
@@ -655,9 +655,9 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .node-access.node-access-buttons { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
 .net-map .net-detail .node-access-buttons > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 52px; padding: 6px 2px; font-size: 12px; line-height: 1.2; background: transparent; color: var(--net-muted); border: 0; border-bottom: 2px solid transparent; }
 .net-map .node-access-buttons svg { width: 19px; height: 19px; flex: none; }
-.net-map .node-access-buttons > button[data-access=hacked] { --state: #65cdb5; }
-.net-map .node-access-buttons > button[data-access=available] { --state: #b49dfa; }
-.net-map .node-access-buttons > button[data-access=locked] { --state: #b9b7c5; }
+.net-map .node-access-buttons > button[data-access=hacked] { --state: var(--positive); }
+.net-map .node-access-buttons > button[data-access=available] { --state: var(--ui-accent); }
+.net-map .node-access-buttons > button[data-access=locked] { --state: var(--ui-text-muted); }
 .net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); border-bottom-color: var(--state); background: color-mix(in srgb,var(--state) 10%,transparent); font-weight: 700; opacity: 1; }
 .net-map .node-access-buttons > button:focus-visible { outline: 2px solid var(--net-accent); outline-offset: 2px; }
 .net-map .node-access-buttons > button:disabled:not([aria-pressed=true]) { opacity: .55; }
