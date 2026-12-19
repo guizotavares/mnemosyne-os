@@ -880,10 +880,11 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 /* Keep React Flow coordinates and the touch sheet's drag transform untouched. */
 @media (prefers-reduced-motion: no-preference) {
   .net-map .station { transition: background-color var(--ui-duration-normal) ease, border-color var(--ui-duration-normal) ease; }
-  .net-map .react-flow__node.selected .station { animation: net-acquire 280ms var(--ui-ease-out); }
+  .net-map .react-flow__node.selected .station { animation: net-acquire 280ms var(--ui-ease-out), net-selection-pulse 2.8s ease-in-out 280ms infinite; }
   .net-workspace-info { animation: net-info-reveal var(--ui-duration-normal) var(--ui-ease-out); }
   .net-workspace-tabs > button, .net-map .node-access-buttons > button { transition: background-color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease; }
   @keyframes net-acquire { from { outline-offset: 9px; } to { outline-offset: 3px; } }
+  @keyframes net-selection-pulse { 0%, 100% { outline-offset: 3px; } 50% { outline-offset: 6px; } }
   @keyframes net-info-reveal { from { opacity: .4; } to { opacity: 1; } }
   @container (max-width: 760px) {
     .net-map.net-inspecting .net-body > .net-detail { animation: net-inspector-in var(--ui-duration-overlay) var(--ui-ease-out); }
