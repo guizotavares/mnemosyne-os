@@ -149,7 +149,7 @@ body:has(dialog[open]) {
 }
 .console {
   display: grid;
-  grid-template-columns: minmax(0,1fr) 320px;
+  grid-template-columns: minmax(0,1fr);
 }
 .deck,
 .feed {
@@ -163,7 +163,8 @@ body:has(dialog[open]) {
   align-items: end;
 }
 .modes button {
-  flex: auto;
+  flex: 1 1 0;
+  min-width: 0;
   flex-direction: column;
   font-size: 13px;
   background: var(--ui-surface);
@@ -175,10 +176,10 @@ body:has(dialog[open]) {
   background: #31244f;
 }
 .controls {
-  margin: 22px 0;
+  margin: 16px 0;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
 .controls small,
 .outcome small,
@@ -213,6 +214,8 @@ body:has(dialog[open]) {
 }
 .controls .throw {
   min-width: 100px;
+  flex: 1 1 100px;
+  min-height: 44px;
   text-transform: uppercase;
   letter-spacing: .08em;
 }
@@ -555,9 +558,6 @@ dialog.roller:not(.expanded) {
   display: none;
 }
 @media (max-width:760px) {
-  .roller.expanded .deck {
-    display: none;
-  }
   .rollerbar {
     padding: 8px 10px;
   }
@@ -1013,9 +1013,11 @@ dialog.roller.expanded {
   }
   .roller .controls:has(.bet) {
     display: grid;
-    grid-template-columns: max-content 1fr 1fr;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   }
+  .roller .controls:has(.bet) > div:first-child { grid-column: 1 / -1; }
   .roller .controls :is(.bet,.throw) {
+    min-height: 44px;
     padding: 5px;
     font-size: 12px;
   }
@@ -1023,7 +1025,8 @@ dialog.roller.expanded {
     width: 17px;
   }
   .roller .counter button {
-    min-width: 38px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .roller .outcome {
     padding: 13px 6px;
@@ -1069,9 +1072,6 @@ dialog.roller.expanded {
   .roller .controls .bet svg {
     display: none;
   }
-  .roller .counter button {
-    min-width: 36px;
-  }
   .roller .groups {
     column-gap: 12px;
   }
@@ -1084,7 +1084,7 @@ dialog.roller.expanded {
   }
 }
 
-/* History and roller: shared visual language, unchanged roller geometry. */
+/* History and roller: shared visual language. */
 .roller { border-color: var(--ui-border,#443b54); color: var(--ui-text,#eee9f6); font-family: var(--ui-font,inherit); }
 .roller .deck, .roller .feed { background: var(--ui-bg,var(--ui-surface-input)); }
 .roller .rollerbar { border-color: var(--ui-border,#443b54); }
