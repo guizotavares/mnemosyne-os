@@ -641,17 +641,21 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .hub-tests { min-width: 0; }
 @container (min-width: 48rem) {
   .hub-resources {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(19rem, 1fr) minmax(0, 4fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
   }
-  .hub-special-actions { grid-column: 1 / -1; }
-}
-@container (min-width: 72rem) {
-  .hub-resources { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
-  .hub-special-actions { grid-column: auto; }
+  .hub-resources > .pressure-director { grid-column: 1; grid-row: 1; }
+  .hub-resources > .director-adrenaline { grid-column: 1; grid-row: 2; }
+  .hub-resources > .hub-special-actions { grid-column: 2; grid-row: 1 / 3; align-self: stretch; }
 }
 .hub-special-actions { --heat: var(--ui-warning); min-width: 0; }
-.hub-special-list { display: grid; gap: var(--ui-space-3); max-height: 28rem; overflow-y: auto; }
+.hub-special-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: var(--ui-space-3);
+}
 .hub-special-group { min-width: 0; }
 .hub-special-source { display: block; color: var(--ui-text-muted); overflow-wrap: anywhere; margin-bottom: var(--ui-space-1); }
 .hub-special-group .enemy-actions > h4 { display: none; }
