@@ -1,3 +1,4 @@
+import cyberwareScan from "./assets/cyberware-scan.webp";
 import { Select } from "./ui/Select";
 import { RichTextView } from "./RichTextView";
 import type { Card } from "./useSheets";
@@ -150,126 +151,61 @@ export function Ammo({ card }: { card: Card }) {
     </span>
   );
 }
+// Coordinates follow the original anatomical scan (percentage of its frame).
 const points: [string, number, number][] = [
-  ["Cérebro", 160, 30],
-  ["Olhos", 170, 41],
-  ["Sistema Nervoso", 160, 83],
-  ["Coração", 175, 104],
-  ["Braços", 115, 125],
-  ["Corpo", 172, 148],
-  ["Mãos", 97, 210],
-  ["Pele", 205, 116],
-  ["Pernas", 135, 272],
-  ["Esqueleto", 176, 241],
+  ["Cérebro", 50, 5],
+  ["Olhos", 53, 7.5],
+  ["Sistema Nervoso", 50, 15],
+  ["Coração", 54, 22],
+  ["Braços", 33, 26],
+  ["Corpo", 50, 35],
+  ["Mãos", 19, 47],
+  ["Pele", 66, 19],
+  ["Pernas", 42, 57],
+  ["Esqueleto", 60, 68],
 ];
 export function Neural(
-  { implants, filter }: { implants: Card[]; filter: (name: string) => void },
+  { implants, category, filter }: { implants: Card[]; category: string; filter: (name: string) => void },
 ) {
   const load = implants.reduce((total, c) => total + Number(c.charge ?? 0), 0);
+  const regions = points.map(([name, x, y]) => ({
+    name, x, y, count: implants.filter((c) => c.category === name).length,
+  }));
   return (
     <section className="sheetbox neural">
-      <h3>
-        Carga neural <span>{load} / 4</span>
-      </h3>
-      <div className="loadbar">
-        {Array.from(
-          { length: Math.max(4, load) },
-          (_, i) => (
+      <h3>Cyberware <small>{implants.length} implantes</small></h3>
+      <div className="neural-telemetry">
+        <div><b>Carga neural</b><output className={load > 4 ? "overload" : ""}>{load}<span> / 4</span></output></div>
+        <div className="loadbar" aria-hidden="true">
+          {Array.from({ length: Math.max(4, load) }, (_, i) => (
             <i key={i} className={i < load ? i < 4 ? "safe" : "excess" : ""} />
-          ),
-        )}
-      </div>
-      <small>
-        Carga segura 4 · {load > 4 ? "Excesso +" + (load - 4) : "Sem excesso"}
-      </small>
-      <svg
-        viewBox="0 0 320 355"
-        className="anatomy"
-        aria-label="Mapa corporal de implantes"
-      >
-        <defs>
-          <linearGradient id="shell">
-            <stop stopColor="#30243f" />
-            <stop offset=".55" stopColor="#5b467a" />
-            <stop offset="1" stopColor="#231d30" />
-          </linearGradient>
-          <pattern
-            id="mesh"
-            width="20"
-            height="20"
-            patternUnits="userSpaceOnUse"
-          >
-            <path d="M20 0H0V20" fill="none" stroke="#bf9bff" opacity=".13" />
-          </pattern>
-        </defs>
-        <rect width="320" height="355" fill="url(#mesh)" />
-        <g stroke="#bb9aec" fill="url(#shell)" strokeLinejoin="round">
-          <path d="M143 30Q144 11 160 12Q177 12 177 30L174 49L165 59H155L146 49Z" />
-          {[1, -1].map((dir) => (
-            <g
-              key={dir}
-              transform={dir === 1 ? "" : "translate(320) scale(-1 1)"}
-            >
-              <path d="M160 60H151L149 69L124 78L131 118L140 140L136 170L160 189Z" />
-              <path d="M124 78Q111 79 111 103L106 142L112 146L123 125L130 100Z M105 146L115 151L103 193L93 192L97 165Z M93 195L103 197L105 210L101 207L97 222L89 217Z" />
-              <path d="M136 172L157 190L148 253L133 253L128 202Z M133 258L148 258L140 319L129 319L126 283Z M128 322H140V336H116L118 330Z" />
-              <path
-                d="M136 87L160 97M130 112L160 124M139 138L160 148M137 159L160 169M138 194L142 231L135 245M137 267L132 308M145 38L160 42"
-                stroke="#c8adff"
-                fill="none"
-              />
-            </g>
           ))}
-        </g>
-        {points.map(([name, x, y], i) => {
-          const count = implants.filter((c) => c.category === name).length;
-          const right = i % 2 === 1,
-            end = right ? 226 : 94,
-            h = 28 + Math.floor(i / 2) * 65;
-          return count > 0 && (
-            <g
-              key={name}
-              role="button"
-              tabIndex={0}
-              aria-label={"Filtrar " + name}
-              onClick={() => filter(name)}
-              onKeyDown={(e) => {
-                if (["Enter", " "].includes(e.key)) {
-                  e.preventDefault();
-                  filter(name);
-                }
-              }}
-            >
-              <path
-                d={`M${x} ${y} L${right ? 213 : 107} ${h} H${end} m${
-                  right ? -4 : 4
-                } -4 L${end} ${h} l${right ? -4 : 4} 4`}
-                stroke="#57daca"
-                fill="none"
-              />
-              <circle cx={x} cy={y} r="4" fill="#57daca" stroke="#161220" />
-              <rect
-                x={right ? 226 : 1}
-                y={h - 15}
-                width="93"
-                height="30"
-                fill="#2c243e"
-                stroke="#9477bc"
-              />
-              <text
-                textAnchor="middle"
-                x={right ? 272 : 48}
-                y={h + 3}
-                fontSize={name.length > 12 ? 8 : 11}
-                fill="white"
-              >
-                {name} · {count}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <small>Neural Link Mnemosyne · Carga 0</small>
+        </div>
+        <small className={load > 4 ? "overload" : ""}>Carga segura 4 · {load > 4 ? "Excesso +" + (load - 4) : "Sem excesso"}</small>
+      </div>
+      <div className="neural-map">
+        <div className="neural-scan">
+          <img src={cyberwareScan} width="600" height="900" alt="Scan anatômico humano de corpo inteiro" />
+          <svg viewBox="0 0 100 150" aria-hidden="true">
+            {regions.filter(r => r.count > 0 || category === r.name).map(({name, x, y}) => (
+              <g key={name} className={category === name ? "selected" : ""}>
+                <circle cx={x} cy={y * 1.5} r="2.1" />
+                <circle cx={x} cy={y * 1.5} r=".65" />
+              </g>
+            ))}
+          </svg>
+          <span className="scan-caption">Mapa corporal</span>
+        </div>
+        <div className="neural-regions" role="group" aria-label="Regiões corporais">
+          {regions.map(({name, count}) => (
+            <button key={name} type="button" aria-label={"Filtrar " + name} aria-pressed={category === name}
+              disabled={!count && category !== name && !implants.length} onClick={() => filter(name)}
+              className={count ? "installed" : ""}>
+              <span>{name}</span><b>{count}</b>
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

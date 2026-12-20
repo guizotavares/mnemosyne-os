@@ -1039,38 +1039,40 @@ body:has(.drawer[open]) {
   border-color: #7a3952;
   color: var(--ui-danger);
 }
-.loadbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 14px 0 8px;
+.neural { align-self: start; container: neural / inline-size; }
+.neural > h3 small { font: 500 12px var(--ui-font); color: var(--ui-text-muted); text-transform: none; }
+.neural-telemetry { margin-block: 14px 12px; padding: 12px; border: 1px solid var(--ui-border); border-inline-start: 3px solid var(--game-neural); background: var(--ui-surface-input); }
+.neural-telemetry > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.neural-telemetry b { font: 600 14px var(--ui-font-heading); text-transform: uppercase; }
+.neural-telemetry output { font: 700 26px/1 "IBM Plex Mono", monospace; color: var(--positive); white-space: nowrap; }
+.neural-telemetry output span { font-size: 14px; color: var(--ui-text-muted); }
+.neural-telemetry small { font-size: 12px; color: var(--ui-text-muted); }
+.neural-telemetry .overload { color: var(--red); }
+.loadbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(18px,1fr)); gap: 5px; margin: 12px 3px 8px; }
+.loadbar i { height: 12px; background: var(--ui-surface-raised); border: 1px solid var(--ui-border-control); transform: skewX(-8deg); }
+.loadbar .safe { background: var(--positive); border-color: var(--positive); }
+.loadbar .excess { background: var(--red); border-color: var(--red); }
+.neural-map { display: grid; min-width: 0; gap: 10px; align-items: center; }
+.neural-scan { position: relative; width: 100%; max-width: 340px; margin-inline: auto; border: 1px solid var(--ui-border); background: #101520; }
+.neural-scan img { display: block; width: 100%; height: auto; }
+.neural-scan svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--game-neural); pointer-events: none; }
+.neural-scan svg g { fill: none; stroke: currentColor; stroke-width: .55; }
+.neural-scan svg g circle + circle { fill: currentColor; stroke: none; }
+.neural-scan svg g.selected { color: var(--cyan); filter: drop-shadow(0 0 2px currentColor); stroke-width: .9; }
+.scan-caption { position: absolute; inset: auto 8px 5px; text-align: center; color: #c7d5e4; font: 500 10px/1.4 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .08em; }
+.neural-regions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.sheet .neural-regions button { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; padding: 7px 8px; min-height: 44px; text-align: left; line-height: 1.2; background: var(--ui-surface-input); border: 1px solid var(--ui-border); color: var(--ui-text-muted); }
+.neural-regions button b { font: 700 14px "IBM Plex Mono",monospace; }
+.sheet .neural-regions button.installed { color: var(--ui-text); border-inline-start: 3px solid var(--game-neural); }
+.neural-regions button.installed b { color: var(--game-neural); }
+.sheet .neural-regions button:is(:hover:not(:disabled),[aria-pressed=true]) { border-color: var(--game-neural); background: color-mix(in srgb,var(--game-neural) 13%,var(--ui-surface-input)); }
+.sheet .neural-regions button[aria-pressed=true] { border-inline-start: 3px solid var(--cyan); color: var(--ui-text); }
+@container neural (min-width: 420px) {
+  .neural-map { grid-template-columns: minmax(0,1fr) minmax(158px,.8fr); }
+  .neural-regions { grid-template-columns: minmax(0,1fr); }
 }
-.loadbar i {
-  width: 36px;
-  height: 14px;
-  background: #2a2338;
-  border: 1px solid #76648b;
-}
-.loadbar .safe {
-  background: color-mix(in srgb,var(--positive) 48%,#291f36);
-  border-color: var(--positive);
-}
-.loadbar .excess {
-  background: #852543;
-  border-color: var(--red);
-}
-.anatomy {
-  display: block;
-  width: 100%;
-  max-width: 460px;
-  margin: 16px auto;
-  background: radial-gradient(ellipse,#38274f66,transparent 72%);
-}
-.anatomy [role=button] {
-  cursor: pointer;
-}
-.anatomy [role=button]:hover rect {
-  stroke: var(--cyan);
+@media (prefers-reduced-motion: no-preference) {
+  .sheet .neural-regions button { transition: background-color var(--ui-duration-fast), border-color var(--ui-duration-fast); }
 }
 .record.item {
   container-type: inline-size;
@@ -1140,8 +1142,10 @@ body:has(.drawer[open]) {
 .ally-score {
   margin: 0;
   padding: var(--ui-space-2);
-  background: transparent;
-  border: 0;
+  background: var(--ui-surface-input);
+  border: 1px solid var(--ui-border);
+  border-top: 2px solid var(--trait-accent);
+  --trait-accent: var(--color,var(--accent,var(--violet)));
   min-width: 0;
 }
 .ally-score strong {
@@ -1184,18 +1188,19 @@ body:has(.drawer[open]) {
   justify-content: space-between;
 }
 .ally-score output {
-  font: bold 18px "IBM Plex Mono", monospace;
-  color: var(--violet);
+  font: 700 22px/1.15 "IBM Plex Mono", monospace;
+  color: color-mix(in srgb,var(--trait-accent) 55%,var(--ui-text));
 }
 .ally-score span {
   display: flex;
   flex: 1;
-  gap: 2px;
-  margin: 7px 0;
+  gap: 3px;
+  margin: 7px 2px;
 }
 .ally-score i {
-  height: 12px;
-  background: var(--violet);
+  height: 8px;
+  transform: skewX(-8deg);
+  background: var(--trait-accent);
   min-width: 0;
   flex: 1 1 0;
   border-radius: 0;
@@ -1234,11 +1239,13 @@ body:has(.drawer[open]) {
 /* Keep mechanical signals separate from the character's custom accent. */
 .resources > .meter output { font-size: 26px; line-height: 1; }
 .resources > .meter output span { margin-left: 5px; font-size: 13px; }
-.resources > :is(.breath,.instability) .track {
+:is(.resources > :is(.breath,.instability), .ally-content > .meter.red, .ui-scene-card [data-state-field="breath"] .meter) .track {
   margin: 10px 3px 0;
   --segment-empty: var(--ui-surface-input);
 }
-.resources > :is(.breath,.instability) .track:not(.long) { transform: skewX(-8deg); }
+:is(.resources > :is(.breath,.instability), .ally-content > .meter.red, .ui-scene-card [data-state-field="breath"] .meter) .track:not(.long) { transform: skewX(-8deg); }
+:is(.resources > :is(.breath,.instability), .ally-content > .meter.red, .ui-scene-card [data-state-field="breath"] .meter) .track.long { gap: 5px; }
+:is(.resources > :is(.breath,.instability), .ally-content > .meter.red, .ui-scene-card [data-state-field="breath"] .meter) .track.long button { transform: skewX(-8deg); }
 .resources > .breath:has(.boundary.lit) > small:last-child {
   font-weight: 700;
   color: var(--red);
@@ -1419,7 +1426,8 @@ body:has(.drawer[open]) {
 
 /* Chrome uses the same card anatomy as advantages. */
 .sheet .record.implant .recordhead > strong { min-width: 0; overflow-wrap: anywhere; }
-.sheet .record.implant .implant-meta { white-space: normal; }
+.sheet .record.implant .implant-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; white-space: normal; }
+.sheet .record.implant .implant-meta b { color: var(--game-neural); border: 1px solid var(--ui-border); padding: 3px 6px; font: 600 11px "IBM Plex Mono",monospace; }
 .sheet .record.implant .implant-body { min-width: 0; }
 .sheet .record.implant .implant-body p { overflow-wrap: anywhere; }
 .sheet .record.implant .implant-mods > small { color: var(--ui-text-muted); font-size: 11px; }
@@ -1546,8 +1554,6 @@ body:has(.drawer[open]) {
 .sheet .inventory-vehicle .vehicle-colored h3 { color: var(--ui-text); }
 .sheet .inventory-vehicle h3 { justify-content: flex-start; }
 .sheet .vehicle-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sheet .record-colored .ally-score output { color: color-mix(in srgb, var(--accent) 32%, var(--ui-text)); }
-.sheet .record-colored .ally-score i { background: var(--accent); }
 .sheet .record-color-actions .pencil { position: static; }
 
 /* Decorative sections share character identity; semantic resources keep their tones. */
@@ -1594,7 +1600,7 @@ body:has(.drawer[open]) {
 
 .ally-profile { display: grid; gap: var(--ui-space-3); min-width: 0; }
 .ally-profile.has-portrait { grid-template-columns: minmax(0, min(34%, var(--ui-character-portrait-width))) minmax(0, 1fr); align-items: start; }
-.ally-profile > .seal { position: relative; display: block; width: 100%; min-width: 0; min-height: 0; height: auto; aspect-ratio: var(--ui-character-portrait-ratio); border-radius: var(--ui-radius-card); overflow: hidden; }
+.ally-profile > .seal { position: relative; display: block; width: 100%; min-width: 0; min-height: 0; height: auto; aspect-ratio: var(--ui-character-portrait-ratio); border-radius: var(--ui-radius-card); border: 1px solid color-mix(in srgb,var(--color,var(--accent,var(--violet))) 60%,var(--ui-border)); overflow: hidden; }
 .ally-profile > .seal img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
 .ally-profile > :not(.seal) { min-width: 0; overflow-wrap: anywhere; }
 .scene-character-details, .ally-relations { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: var(--ui-space-2); min-width: 0; }

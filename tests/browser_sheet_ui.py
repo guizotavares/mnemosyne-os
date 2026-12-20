@@ -49,7 +49,17 @@ with sync_playwright() as pw:
         expect(page.get_by_label("EGO neste episódio")).to_be_checked()
         button("Limites dos recursos").click()
         expect(page.get_by_role("dialog", name="Painel de Limites dos recursos")).to_be_visible()
+        maximum = page.get_by_label("Máximo de Fôlego", exact=True)
+        maximum.fill("24")
+        maximum.press("Tab")
         button("Concluir").click()
+        long_track = page.locator(".resources .breath .track.long")
+        expect(long_track).to_be_visible()
+        assert long_track.locator("button").count() == 24
+        assert button("Fôlego perdido 24").evaluate("el => getComputedStyle(el).transform") != "none"
+        button("Fôlego perdido 19").click()
+        expect(button("Fôlego perdido 19")).to_have_attribute("aria-pressed", "true")
+        layout()
         button("Físico 3").click()
         expect(button("Físico 3")).to_have_attribute("aria-pressed", "true")
         button("+ Vantagem").click()
@@ -79,6 +89,18 @@ with sync_playwright() as pw:
                 button("Editar Pistola inteligente").click()
                 expect(page.get_by_role("dialog")).to_be_visible()
                 button("Concluir").click()
+            if tab == "Cyberware":
+                scan = page.locator(".neural-scan img")
+                assert scan.evaluate("el => el.complete && el.naturalWidth > 0")
+                region = button("Filtrar Cérebro")
+                region.click()
+                expect(region).to_have_attribute("aria-pressed", "true")
+                expect(page.locator("select[aria-label='Filtrar implantes']")).to_have_value("Cérebro")
+                expect(page.locator(".neural-scan svg g.selected")).to_have_count(1)
+                region.click()
+                expect(page.locator("select[aria-label='Filtrar implantes']")).to_have_value("")
+                if os.environ.get("MN_SHOTS") and width in (390, 1440):
+                    page.locator(".neural").screenshot(path=f'{os.environ["MN_SHOTS"]}/scan-{width}.png')
             if os.environ.get("MN_SHOTS") and width in (390, 1440):
                 page.screenshot(path=f'{os.environ["MN_SHOTS"]}/sheet-{tab}-{width}.png', full_page=True)
         assert not errors, errors

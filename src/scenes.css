@@ -1446,7 +1446,28 @@
 .hack-defense:empty { display: none; }
 .hack-defense .fact-defense { border: 0; padding: 0; background: transparent; }
 .hack-defense .fact-defense p { color: var(--ui-text); font-weight: 650; }
-/* Enemy dossier: restrained crimson accents, distinct tactical surfaces. */
+/* Character dossiers share the sheet's angular instruments and contextual accents. */
+.ui-scene-card:is(.enemy,.npc,.companion) .module-name {
+  border-bottom-color: color-mix(in srgb,var(--color) 60%,var(--ui-border));
+  background: linear-gradient(90deg,color-mix(in srgb,var(--color) 12%,transparent),transparent 75%);
+  padding-inline: 8px 4px;
+  border-inline-start: 3px solid var(--color);
+}
+.ui-scene-card:is(.enemy,.npc,.companion) .module-name h3 { font-weight: 700; }
+.ui-scene-card:is(.enemy,.npc,.companion) .scene-character-details .sc-fact:not(.fact-attack,.fact-defense) {
+  padding: 8px 10px;
+  background: var(--ui-surface-input);
+  border-inline-start: 2px solid color-mix(in srgb,var(--color) 50%,var(--ui-border));
+}
+.ui-scene-card:is(.enemy,.npc,.companion) [data-state-field="breath"] .meter,
+.ui-scene-card.companion .ally-content > .meter {
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-top: 2px solid var(--red);
+  background: var(--ui-surface-input);
+}
+.ui-scene-card:is(.enemy,.npc,.companion) .meter output { font-size: 24px; line-height: 1.15; }
+
 .scene-grid .module-section .ui-scene-card.enemy {
   --enemy-accent: var(--scene-enemy);
   border-color: color-mix(in srgb, var(--enemy-accent) var(--ui-accent-edge), var(--ui-border));
@@ -1454,7 +1475,7 @@
 .ui-scene-card.enemy .module-name > div > small,
 .ui-scene-card.enemy .enemy-advantages h4,
 .ui-scene-card.enemy .enemy-advantage strong { color: var(--color); }
-.ui-scene-card.enemy .module-name :is(.emblem,.hack-icon) {
+.ui-scene-card:is(.enemy,.npc,.companion) .module-name :is(.emblem,.hack-icon) {
   color: var(--color);
   background: transparent;
   border: 0;

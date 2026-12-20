@@ -26,12 +26,13 @@ with sync_playwright() as pw:
                     "name": "Operação Vermelha",
                     "layout": {"tree": {"kind": "vertical", "children": [
                         {"kind": "leaf", "id": key} for key in ("divider:info", "fixture-text",
-                        "fixture-counter", "fixture-enemy", "fixture-hack1", "fixture-hack2")]},
+                        "fixture-counter", "fixture-npc", "fixture-enemy", "fixture-hack1", "fixture-hack2")]},
                         "dividers": {"divider:info": "Informações"}},
                     "modules": [{"id": "fixture-text",
                     "kind": "text", "name": "Sinal de rádio", "description": "Transmissão interrompida.",
                     "visible": True, "states": {}},
                     {"id": "fixture-counter", "kind": "counter", "name": "Alarme", "color": "#82a9f5", "visible": True, "states": {"count": {"max": 6, "value": 2, "version": 1, "edit": False}}},
+                    {"id":"fixture-npc","kind":"npc","name":"Corvo","visible":True,"description":"Informante da resistência.","ability":"Contatos clandestinos","traits":{"stat0":3,"stat1":5,"stat2":6,"stat3":4,"stat4":2},"states":{"breath":{"max":18,"value":3,"version":1,"edit":False}}},
                     {"id": "fixture-enemy", "kind": "enemy", "name": "Sentinela", "visible": True, "defense": "3", "attack": "4", "ability": "Chamar reforços", "abilities": [{"name": "Blindagem", "effect": "Reduz dano"}], "states": {"breath": {"max": 5, "value": 2, "version": 1, "edit": False}}},
                     {"id": "fixture-hack1", "kind": "hack", "name": "Câmera", "visible": True, "description": "Vigia a entrada", "defense": "2", "states": {"status": {"max": None, "value": "Ativo", "version": 1, "edit": False}}},
                     {"id": "fixture-hack2", "kind": "hack", "name": "Torreta", "visible": False, "defense": "4", "states": {"status": {"max": None, "value": "Inativo", "version": 1, "edit": False}}}]})
@@ -60,6 +61,14 @@ with sync_playwright() as pw:
         expect(group.get_by_role("heading", name="Torreta")).to_be_visible()
         expect(group.get_by_text("Só Diretor", exact=True)).to_be_visible()
         expect(group.get_by_text("Vigia a entrada")).to_be_visible()
+        npc_view = group.locator(".scene-card.npc")
+        expect(npc_view.get_by_role("heading", name="Corvo")).to_be_visible()
+        expect(npc_view.locator(".ally-score output").nth(1)).to_have_text("5")
+        expect(npc_view.locator(".track.long button")).to_have_count(18)
+        assert npc_view.locator(".track.long button").first.evaluate("el => getComputedStyle(el).transform") != "none"
+        assert npc_view.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        if os.environ.get("MN_SHOTS") and width in (390, 1440):
+            npc_view.screenshot(path=f'{os.environ["MN_SHOTS"]}/npc-{width}.png')
         enemy_view = page.locator(".projection .scene-card.enemy")
         for heading in group.locator(".module-name").all():
             assert heading.evaluate("""el => {

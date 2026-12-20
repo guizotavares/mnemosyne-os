@@ -549,7 +549,7 @@ export function Sheet(
           {data.type && <small>{data.type}</small>}
           {type === "melee" && <small>Arma branca</small>}
           {type === "implant" && (
-            <small className="implant-meta">{data.category ? `${data.category} · ` : ""}Carga {data.charge || 0}</small>
+            <small className="implant-meta">{data.category && <span>{data.category}</span>}<b>Carga {data.charge || 0}</b></small>
           )}
           <div className="record-color-actions">
             {editable && <ModulePalette value={accent} defaultColor={defaultAccent} onChange={setColor} onReset={() => setColor("")} />}
@@ -1080,6 +1080,7 @@ export function Sheet(
         <div className="columns inventory sheet-page-enter">
           <Neural
             implants={keys("implant").map((k) => f[k] as Card)}
+            category={category}
             filter={(v) => filter(category === v ? "" : v)}
           />
           <div>
