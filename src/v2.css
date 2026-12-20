@@ -658,10 +658,25 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   min-width: 0;
 }
 .hub-special-group .enemy-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
-  gap: var(--ui-space-2);
+  display: block;
+  column-width: 17rem;
+  column-count: 2;
+  column-gap: var(--ui-space-2);
+  column-fill: balance;
+}
+.hub-special-group .enemy-actions:not(:has(.enemy-advantage ~ .enemy-advantage)) {
+  column-count: 1;
+}
+.hub-special-group .enemy-actions:has(.enemy-advantage:nth-of-type(5)) {
+  column-count: auto;
+}
+.hub-special-group .enemy-actions > .enemy-advantage {
+  display: inline-grid;
+  width: 100%;
+  box-sizing: border-box;
+  break-inside: avoid;
+  vertical-align: top;
+  margin: 0 0 var(--ui-space-2);
 }
 .hub-special-source { display: block; color: var(--ui-text-muted); overflow-wrap: anywhere; margin-bottom: var(--ui-space-1); }
 .hub-special-group .enemy-actions > h4 { display: none; }
