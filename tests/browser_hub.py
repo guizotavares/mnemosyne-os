@@ -1,4 +1,4 @@
-"""Hub foundation: responsive session UI, no real Supabase calls."""
+"""Hub layout: responsive session UI, no real Supabase calls."""
 import os
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -7,11 +7,14 @@ base = os.environ.get("MN_TEST_URL", "http://127.0.0.1:5173").rstrip("/")
 assert urlparse(base).hostname in {"localhost", "127.0.0.1"}
 episode = {"id": "ep", "number": 9, "name": "Episódio com um título bastante longo para testar a hierarquia visual", "participants": ["player-a", "player-b"], "started": "2026-12-20T00:00:00Z", "notes": "Nota privada"}
 test = {"id": "test", "name": "Sobreviver à perseguição", "description": "Um teste coletivo em andamento", "suggestion": {"attr": "", "skill": "", "difficulty": ""}, "cancelled": False, "entries": [{"id": "player-a", "event": None, "completed": False},{"id": "player-b", "event": None, "completed": True}]}
+archived_episode = {**episode, "id": "ep-old", "number": 8, "name": "Registro anterior", "ended": "2026-12-20T01:00:00Z"}
+archived_test = {**test, "id": "test-old", "name": "Teste anterior", "ended": "2026-12-20T01:00:00Z"}
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
     for width in (1440, 900, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 900}, has_touch=width < 500)
-        errors, requests = [], []
+        errors, requests, actions = [], [], []
+        snapshot = {"episodes": [episode], "tests": [test], "recent": ["player-a"]}
         page.on("pageerror", lambda err: errors.append(str(err)))
         def route_request(route):
             path = urlparse(route.request.url)
@@ -19,7 +22,14 @@ with sync_playwright() as pw:
                 return route.abort()
             if path.path.endswith("/rpc/session_sync"):
                 requests.append(route.request.post_data_json)
-                return route.fulfill(json={"episodes":[episode], "tests":[test], "recent":["player-a"]})
+                return route.fulfill(json={
+                    **snapshot,
+                    "episodes": snapshot["episodes"] + [archived_episode],
+                    "tests": snapshot["tests"] + ([archived_test] if route.request.post_data_json["p_archive"] else []),
+                })
+            if path.path.endswith("/rpc/session_action"):
+                actions.append(route.request.post_data_json)
+                return route.fulfill(status=200, body="null", content_type="application/json")
             if "/rest/v1/" in path.path:
                 return route.fulfill(status=400, json={"message":"unexpected RPC"})
             return route.continue_()
@@ -30,10 +40,23 @@ with sync_playwright() as pw:
         expect(hub.get_by_role("heading", name="Hub do Diretor")).to_be_visible()
         expect(hub.get_by_text("Última consulta concluída")).to_be_visible()
         expect(hub.get_by_text("Sobreviver à perseguição")).to_be_visible()
-        expect(hub.get_by_text("Participantes do episódio")).to_be_visible()
+        records = hub.locator(".hub-records")
+        summary = records.locator(":scope > summary")
+        expect(hub.get_by_text("Participantes do episódio")).to_have_count(0)
+        expect(hub.get_by_label("Anotações privadas")).to_be_hidden()
+        assert not records.evaluate("el => el.open")
+        summary.click()
         expect(hub.get_by_label("Anotações privadas")).to_have_value("Nota privada")
+        expect(hub.get_by_role("button", name="Encerrar episódio")).to_be_visible()
+        expect(hub.get_by_role("button", name="Histórico do episódio")).to_be_visible()
+        hub.get_by_label("Anotações privadas").fill("Rascunho preservado")
+        summary.click()
+        summary.click()
+        expect(hub.get_by_label("Anotações privadas")).to_have_value("Rascunho preservado")
+        hub.get_by_label("Anotações privadas").fill("Nota privada")
         assert hub.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        summary.click()
         if width in (1440,390):
             page.screenshot(path=f"/tmp/hub-{width}.png")
         hub.get_by_role("button", name="+ Teste coletivo").click()
@@ -44,7 +67,28 @@ with sync_playwright() as pw:
         expect(hub.get_by_label("Descrição")).to_have_value("Teste que deve sobreviver à navegação")
         hub.get_by_role("button", name="Voltar").click()
         hub.get_by_role("button", name="Histórico de sessões").click()
-        page.wait_for_function("document.querySelector('.session-tabs button[aria-pressed=true]').textContent.includes('Histórico')")
+        expect(hub.get_by_text("Teste anterior", exact=True)).to_be_visible()
+        summary.click()
+        expect(hub.get_by_role("heading", name="Episódio 8 · Registro anterior")).to_be_visible()
+        expect(hub.get_by_role("button", name="Histórico do episódio")).to_be_visible()
+        summary.click()
+        hub.get_by_role("button", name="Em andamento").click()
+        snapshot["tests"] = []
+        snapshot["episodes"] = []
+        hub.get_by_role("button", name="Atualizar").click()
+        expect(hub.get_by_text("Nenhum teste em andamento.")).to_be_visible()
+        expect(hub.get_by_text("Nenhum episódio ativo")).to_be_visible()
+        # An episode is not required to create a collective test.
+        hub.get_by_role("button", name="+ Teste coletivo").click()
+        hub.get_by_label("Descrição").fill("Teste sem episódio")
+        hub.get_by_role("button", name="Solicitar teste").click()
+        expect(hub.get_by_role("button", name="+ Teste coletivo")).to_be_visible()
+        assert actions[-1]["p_action"] == "test"
+        assert actions[-1]["p_data"]["name"] == "Teste sem episódio"
+        summary.click()
+        hub.get_by_role("button", name="Iniciar episódio").click()
+        expect(hub.get_by_label("Número")).to_be_visible()
+        hub.get_by_role("button", name="Voltar").click()
         assert not errors, errors
         page.close()
     page = browser.new_page(viewport={"width":390,"height":900}, has_touch=True)

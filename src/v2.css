@@ -435,10 +435,6 @@ dialog.utility-drawer {
 body:has(dialog:modal) { overflow: hidden; }
 body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .workspace :is(.scene-card,.session-content,.record) :is(h2,h3,strong) { min-width: 0; overflow-wrap: break-word; }
-.session-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
-.session-tabs button { min-width: 0; min-height: 44px; padding: 6px; line-height: 1.3; }
-.session-content .session-tabs { border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
-.session-tabs [aria-pressed=true] { border-color: var(--violet); color: var(--violet); background: var(--ui-selected-bg); }
 .session-content :is(input:not([type=checkbox]), textarea, select) { color: var(--ui-text); background: var(--ui-surface-raised); border: 1px solid var(--ui-border-control); border-radius: var(--ui-radius-control); padding: var(--ui-space-2) var(--ui-space-3); min-height: var(--ui-control-height); width: 100%; box-sizing: border-box; }
 .session-content :is(input,textarea,select,button,summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .session-content form { display: grid; gap: .65rem; }
@@ -448,7 +444,6 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 @media (max-width: 900px), (pointer: coarse) {
   .workspace .mobile-undo { display: flex; flex-wrap: wrap; gap: .35rem; top: auto; bottom: calc(74px + env(safe-area-inset-bottom)); }
 }
-.session-content .session-tabs { margin-bottom: .8rem; }
 .session-panel .sc-row > h2 { flex: 1; }
 .session-content article > details { margin-block: .45rem; }
 .session-content progress { width: 100%; }
@@ -663,26 +658,80 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .model-library .model-form-actions button { width: auto; min-height: 32px; padding: 5px 10px; font: 500 .75rem/1.3 system-ui,sans-serif; }
 .model-form-actions .accent { margin-left: auto; }
 
-/* Director uses the shared session content in the main workspace, not an overlay. */
-.director-hub { min-width: 0; overflow-wrap: anywhere; }
-.hub-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
+/* Director: operational tests first, optional campaign records on demand. */
+.director-hub {
+  display: grid;
+  gap: var(--ui-space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.hub-heading, .hub-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2) var(--ui-space-4);
+}
 .hub-heading .title { margin: 0; min-width: 0; }
+.hub-heading h1 { font-size: var(--ui-font-area-size); }
 .hub-sync { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
-.hub-overview { display: grid; grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); margin: var(--ui-space-4) 0; background: var(--ui-surface); border-block: 1px solid var(--ui-border); }
-.hub-overview > div { min-width: 0; padding: var(--ui-space-3); }
-.hub-overview > div + div { border-left: 1px solid var(--ui-border); }
-.hub-overview dt { color: var(--ui-text-muted); font-size: var(--ui-font-secondary-size); }
-.hub-overview dd { margin: var(--ui-space-1) 0 0; font: 600 var(--ui-font-section-size)/var(--ui-line-heading) var(--ui-font-heading); }
-.hub-overview .hub-number { font-family: var(--ui-font-numeric); }
-.hub-content-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: var(--ui-space-4); margin-top: var(--ui-space-4); }
-.hub-content-grid > section { min-width: 0; }
-.hub-content-grid h2 { font-size: var(--ui-font-section-size); margin: 0; padding-bottom: var(--ui-space-2); border-bottom: 1px solid var(--ui-border); }
-.director-hub .session-tabs { max-width: 480px; }
+.director-hub > p { margin: 0; }
+.session-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  border-bottom: 1px solid var(--ui-border);
+  padding-bottom: var(--ui-space-2);
+}
+.session-tabs button { min-width: 0; min-height: var(--ui-control-height); white-space: normal; }
+.session-tabs [aria-pressed=true] { border-color: var(--violet); color: var(--violet); background: var(--ui-selected-bg); }
+.hub-content { display: grid; gap: var(--ui-space-6); min-width: 0; }
+.hub-content > section { min-width: 0; }
+.hub-section-heading { margin-bottom: var(--ui-space-3); }
+.hub-section-heading h2 { font-size: var(--ui-font-section-size); margin: 0; }
+.hub-empty {
+  margin: 0;
+  padding: var(--ui-space-3) 0;
+  border-block: 1px solid var(--ui-border);
+}
+.hub-test-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,26rem),1fr));
+  align-items: start;
+  gap: var(--ui-space-3);
+}
+.hub-test-list > article { min-width: 0; margin: 0; }
 .director-hub :is(button,summary) { min-height: var(--ui-control-height); }
-.director-hub .action-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); }
-@media (max-width: 720px) {
-  .hub-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .hub-overview > div:first-child { grid-column: 1/-1; border-bottom: 1px solid var(--ui-border); }
-  .hub-overview > div:nth-child(2) { border-left: 0; }
-  .hub-content-grid { grid-template-columns: minmax(0,1fr); }
+.director-hub .action-grid { display: flex; flex-wrap: wrap; margin-top: var(--ui-space-3); }
+.director-hub form { max-width: 38rem; }
+.director-hub form .action-grid { margin-top: 0; }
+.hub-records {
+  min-width: 0;
+  border-block: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+.hub-records > summary {
+  box-sizing: border-box;
+  padding: var(--ui-space-3);
+  border: 0;
+  color: var(--ui-text);
+}
+.hub-records > summary > span { font-weight: 600; }
+.hub-records > summary > small { margin-top: var(--ui-space-1); }
+.hub-records[open] > summary { border-bottom: 1px solid var(--ui-border); }
+.hub-records-body { padding: var(--ui-space-3); }
+.hub-records-body > article {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0;
+  min-width: 0;
+}
+.hub-records-body > article + article { margin-top: var(--ui-space-3); }
+.hub-records-body > article > button { justify-self: start; max-width: 100%; white-space: normal; }
+.hub-records-body textarea { min-height: 8rem; resize: vertical; margin-top: var(--ui-space-1); }
+@container (max-width: 480px) {
+  .hub-heading, .hub-section-heading { align-items: flex-start; }
+  .session-tabs button { flex: 1 1 8rem; }
+  .director-hub .action-grid > button { flex: 1 1 9rem; }
 }

@@ -58,6 +58,8 @@ export function Session(
   useLayerBack(!director && open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const pending = tests.filter((t) => !t.ended);
+  const visibleTests = archive ? tests.filter((t) => !!t.ended) : pending;
+  const visibleEpisodes = episodes.filter((e) => archive ? !!e.ended : !e.ended);
   const members = people.filter((p) => p.status !== "archived");
   const gen = useRef(0);
   useEffect(() => {
@@ -180,6 +182,159 @@ export function Session(
       </details>
     );
   }
+  const editor = (
+    <form
+      key={form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const description = String(f.get("description") ?? "").trim();
+        const short = description.length <= 160 &&
+          !description.includes("\n");
+        void act(form, request, {
+          name: form === "episode"
+            ? f.get("name")
+            : short
+            ? description
+            : "Teste coletivo",
+          description: short ? null : description,
+          number: f.get("number"),
+          people: f.getAll("person"),
+        });
+      }}
+    >
+      {form === "episode" && (
+        <label>
+          Número<input
+            required
+            type="number"
+            name="number"
+            min="1"
+            max="999999"
+            defaultValue={(episodes[0]?.number ?? 0) + 1}
+          />
+        </label>
+      )}
+      {form === "test"
+        ? (
+          <label>
+            Descrição
+            <textarea
+              required
+              rows={3}
+              name="description"
+              maxLength={3000}
+              onChange={(e) =>
+                e.target.setCustomValidity(
+                  e.target.value.trim() ? "" : "Informe a descrição.",
+                )}
+            />
+          </label>
+        )
+        : (
+          <label>
+            Nome do episódio<input name="name" maxLength={160} />
+          </label>
+        )}
+      <fieldset className="participants">
+        <legend>Participantes</legend>
+        <button
+          type="button"
+          onClick={(e) => {
+            const list = Array.from(
+              e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
+                "[name=person]",
+              ),
+            );
+            const all = list.every((x) => x.checked);
+            list.forEach((x) => x.checked = !all);
+          }}
+        >
+          Todos / Nenhum
+        </button>
+        {members.map((p) => (
+          <label key={p.id}>
+            <input
+              type="checkbox"
+              defaultChecked={p.status === "linked"}
+              value={p.id}
+              name="person"
+            />
+            {p.name}{" "}
+            {recent.includes(p.id) && (
+              <small>· Ativo nos últimos 90 s</small>
+            )}
+          </label>
+        ))}
+      </fieldset>
+      <div className="action-grid">
+        <button type="submit" disabled={busy || status !== "ready"} className="accent">
+          {form === "test" ? "Solicitar teste" : "Iniciar"}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            set("");
+            renew(crypto.randomUUID());
+          }}
+        >
+          Voltar
+        </button>
+      </div>
+    </form>
+  );
+  const episodeContent = (
+    <>
+      {visibleEpisodes.map((e) => (
+        <article key={e.id}>
+          <h3>Episódio {e.number} · {e.name}</h3>
+          <small>{date(e.started)} {e.ended && "até " + date(e.ended)}</small>
+          {director && review(e)}
+          {director && !e.ended && (
+            <>
+              <EpisodeNotes
+                id={e.id}
+                sheets={sheets}
+                saved={e.notes ?? ""}
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  exportGame().catch(() => fail("Falha ao gerar a cópia."))}
+              >
+                Baixar campanha
+              </button>
+            </>
+          )}
+          {director && e.ended && (
+            <>
+              <p>{e.notes}</p>
+              {!active && (
+                <button
+                  type="button"
+                  onClick={() => act("resume", e.id)}
+                >
+                  Retomar
+                </button>
+              )}
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent("mn-episode", { detail: e.id }),
+              );
+              window.dispatchEvent(new Event("mn-history"));
+            }}
+          >
+            Histórico do episódio
+          </button>
+        </article>
+      ))}
+    </>
+  );
   const content = (
     <>
         {director && <div className="hub-heading">
@@ -191,11 +346,6 @@ export function Session(
             <button type="button" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</button>
           </div>
         </div>}
-        {director && loaded && <dl className="hub-overview">
-          <div><dt>Episódio atual</dt><dd>{active ? `Ep. ${active.number} · ${active.name || "Sem título"}` : "Nenhum episódio"}</dd></div>
-          <div><dt>Testes ativos</dt><dd className="hub-number">{pending.length}</dd></div>
-          <div><dt>Participantes do episódio</dt><dd className="hub-number">{active ? active.participants.length : "—"}</dd></div>
-        </dl>}
         {!director && status === "loading" && <p role="status">Carregando sessão…</p>}
         {!director && status === "error" && <p role="status">Painel sem sincronização.</p>}
         {director && status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
@@ -219,133 +369,28 @@ export function Session(
             </button>
           </nav>
         )}
-        {director && loaded && !form && !archive && (
-          <div className="action-grid">
-            <button
-              type="button"
-              className="accent"
-              disabled={status !== "ready" || busy}
-              onClick={() => set("test")}
-            >
+        {error && <p role="status">{error}</p>}
+        <div className={director ? "hub-content" : undefined}>
+        <section aria-label="Testes coletivos">
+        {director && <div className="hub-section-heading">
+          <div>
+            <h2>Testes coletivos</h2>
+            {loaded && visibleTests.length > 0 && <small>{visibleTests.length} {archive ? (visibleTests.length === 1 ? "encerrado" : "encerrados") : "em andamento"}</small>}
+          </div>
+          {loaded && !archive && !form && (
+            <button type="button" className="accent" disabled={status !== "ready" || busy} onClick={() => set("test")}>
               + Teste coletivo
             </button>
-            {!active && (
-              <button type="button" disabled={status !== "ready" || busy} onClick={() => set("episode")}>
-                Iniciar episódio
-              </button>
-            )}
-          </div>
-        )}
-        {error && <p role="status">{error}</p>}
-        {form && !archive && (
-          <form
-            key={form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const description = String(f.get("description") ?? "").trim();
-              const short = description.length <= 160 &&
-                !description.includes("\n");
-              void act(form, request, {
-                name: form === "episode"
-                  ? f.get("name")
-                  : short
-                  ? description
-                  : "Teste coletivo",
-                description: short ? null : description,
-                number: f.get("number"),
-                people: f.getAll("person"),
-              });
-            }}
-          >
-            {form === "episode" && (
-              <label>
-                Número<input
-                  required
-                  type="number"
-                  name="number"
-                  min="1"
-                  max="999999"
-                  defaultValue={(episodes[0]?.number ?? 0) + 1}
-                />
-              </label>
-            )}
-            {form === "test"
-              ? (
-                <label>
-                  Descrição
-                  <textarea
-                    required
-                    rows={3}
-                    name="description"
-                    maxLength={3000}
-                    onChange={(e) =>
-                      e.target.setCustomValidity(
-                        e.target.value.trim() ? "" : "Informe a descrição.",
-                      )}
-                  />
-                </label>
-              )
-              : (
-                <label>
-                  Nome do episódio<input name="name" maxLength={160} />
-                </label>
-              )}
-            <fieldset className="participants">
-              <legend>Participantes</legend>
-              <button
-                type="button"
-                onClick={(e) => {
-                  const list = Array.from(
-                    e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
-                      "[name=person]",
-                    ),
-                  );
-                  const all = list.every((x) => x.checked);
-                  list.forEach((x) => x.checked = !all);
-                }}
-              >
-                Todos / Nenhum
-              </button>
-              {members.map((p) => (
-                <label key={p.id}>
-                  <input
-                    type="checkbox"
-                    defaultChecked={p.status === "linked"}
-                    value={p.id}
-                    name="person"
-                  />
-                  {p.name}{" "}
-                  {recent.includes(p.id) && (
-                    <small>· Ativo nos últimos 90 s</small>
-                  )}
-                </label>
-              ))}
-            </fieldset>
-            <button type="submit" disabled={busy || status !== "ready"} className="accent">
-              {form === "test" ? "Solicitar teste" : "Iniciar"}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                set("");
-                renew(crypto.randomUUID());
-              }}
-            >
-              Voltar
-            </button>
-          </form>
-        )}
-        <div className={director ? "hub-content-grid" : undefined}>
-        <section aria-label="Testes coletivos">
-        {director && <h2>Testes coletivos</h2>}
-        {loaded && !tests.some((t) => archive ? !!t.ended : !t.ended) && !form && (
-          <p>
+          )}
+        </div>}
+        {form === "test" && !archive && editor}
+        {loaded && visibleTests.length === 0 && form !== "test" && (
+          <p className={director ? "hub-empty" : undefined}>
             {archive ? "Nenhum teste encerrado." : "Nenhum teste em andamento."}
           </p>
         )}
-        {tests.filter((t) => archive ? !!t.ended : !t.ended).map((t) => {
+        <div className={director ? "hub-test-list" : undefined}>
+        {visibleTests.map((t) => {
           const done = t.entries.filter((e) => e.completed).length,
             me = t.entries.find((e) => e.id === own);
           const x = t.suggestion;
@@ -460,58 +505,27 @@ export function Session(
             </article>
           );
         })}
+        </div>
         </section>
-        <section aria-label="Episódios">
-        {director && <h2>Episódios</h2>}
-        {director && loaded && !episodes.some(e => archive ? !!e.ended : !e.ended) && <p>{archive ? "Nenhum episódio encerrado." : "Nenhum episódio em andamento."}</p>}
-        {episodes.filter((e) => archive ? !!e.ended : !e.ended).map((e) => (
-          <article key={e.id}>
-            <h3>Episódio {e.number} · {e.name}</h3>
-            <small>{date(e.started)} {e.ended && "até " + date(e.ended)}</small>
-            {director && review(e)}
-            {director && !e.ended && (
-              <>
-                <EpisodeNotes
-                  id={e.id}
-                  sheets={sheets}
-                  saved={e.notes ?? ""}
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    exportGame().catch(() => fail("Falha ao gerar a cópia."))}
-                >
-                  Baixar campanha
+        {director ? (
+          <details className="hub-records">
+            <summary>
+              <span>Episódios e registros</span>
+              {loaded && <small>{archive
+                ? visibleEpisodes.length + (visibleEpisodes.length === 1 ? " encerrado" : " encerrados")
+                : active ? "Ep. " + active.number + " · " + (active.name || "Sem título") : "Nenhum episódio ativo"}</small>}
+            </summary>
+            <div className="hub-records-body">
+              {loaded && !archive && !active && !form && (
+                <button type="button" disabled={status !== "ready" || busy} onClick={() => set("episode")}>
+                  Iniciar episódio
                 </button>
-              </>
-            )}
-            {director && e.ended && (
-              <>
-                <p>{e.notes}</p>
-                {!active && (
-                  <button
-                    type="button"
-                    onClick={() => act("resume", e.id)}
-                  >
-                    Retomar
-                  </button>
-                )}
-              </>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                window.dispatchEvent(
-                  new CustomEvent("mn-episode", { detail: e.id }),
-                );
-                window.dispatchEvent(new Event("mn-history"));
-              }}
-            >
-              Histórico do episódio
-            </button>
-          </article>
-        ))}
-        </section>
+              )}
+              {form === "episode" && !archive && editor}
+              {episodeContent}
+            </div>
+          </details>
+        ) : <section aria-label="Episódios">{episodeContent}</section>}
         </div>
     </>
   );
