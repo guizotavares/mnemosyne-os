@@ -108,9 +108,9 @@ Fonte de verdade executável: `src/styles/tokens.css` e `src/styles/components.c
 
 ## Colors
 
-O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. São tons vivos e contrastantes; a cor de ação/seleção permanece violeta. Títulos, superfícies, metadados e recursos inativos ficam neutros. O ciano de Netrunning marca seus comandos e a seleção de redes, não altera as cores de nós e conexões. Contornos de alto contraste são reservados a campos de entrada e estados que dependem deles. Cartões e botões comuns se distinguem por superfície, espaçamento e tipografia; preservar foco, seleção e contornos mecânicos indispensáveis. Bordas transparentes podem preservar a geometria sem ruído visual.
+O violeta de interface orienta ações e seleção; superfícies grafite sustentam leitura prolongada. Texto claro e metadados cinza distinguem níveis de informação. Verde, rosa, amarelo e ciano comunicam sucesso, perigo, aviso e informação da interface. São tons vivos e contrastantes; a cor de ação/seleção permanece violeta. Títulos, superfícies, metadados e recursos inativos ficam neutros. O ciano de Netrunning marca seus comandos e a seleção de redes, não altera as cores de nós e conexões. Campos, cartões e botões se distinguem por superfície, espaçamento e tipografia. Reservar contornos de alto contraste para foco por teclado, validação e seleção.
 
-**The Mechanical Color Rule.** Os recursos mantêm suas famílias cromáticas: vermelho para fôlego e balas letais, âmbar para adrenalina, violeta para instabilidade/protagonismo e ciano para evoluções. Usar a cor nos valores, segmentos preenchidos, marcos, ícones e bordas superiores mecânicas com 90% da cor original, não em toda a superfície. As categorias de cenas têm tokens próprios. A cor personalizada armazenada permanece intacta nos acentos e na paleta; metadados dos registros e títulos personalizados de cenas usam texto neutro; acentos decorativos preservam a cor original. Tintura de módulo de 9%; contornos e ícones decorativos usam a cor escolhida sem mistura. Dados do rolador, estados do mapa, retratos e arte não seguem automaticamente a paleta de interface.
+**The Mechanical Color Rule.** Os recursos mantêm suas famílias cromáticas: vermelho para fôlego e balas letais, âmbar para adrenalina, violeta para instabilidade/protagonismo e ciano para evoluções. Usar a cor nos valores, segmentos preenchidos, marcos, ícones e bordas superiores mecânicas com 90% da cor original, não em toda a superfície. As categorias de cenas têm tokens próprios. A cor personalizada armazenada permanece intacta nos acentos e na paleta; metadados dos registros e títulos personalizados de cenas usam texto neutro; acentos decorativos preservam a cor original. Tintura de módulo de 9%; acentos e ícones decorativos usam a cor escolhida sem mistura. Dados do rolador, estados do mapa, retratos e arte não seguem automaticamente a paleta de interface.
 
 Os tokens de texto e estado são testados contra as quatro superfícies de leitura e contra a seleção. Os pares de texto usam mínimo de 4,5:1 e bordas/foco, 3:1. Isso é uma verificação da paleta, não de toda a interface renderizada. A aplicação é escura por intenção; não há tema claro.
 
@@ -124,7 +124,7 @@ Ritmo de 4, 8, 12, 16, 24 e 32px. Preferir alinhamento, proximidade e largura in
 
 ## Elevation & Depth
 
-Separar fundo, superfície, superfície elevada e campos por tonalidade. Sombra de popover: `0 8px 24px #0008`. Reservar elevação para sobreposições; não adicionar brilho permanente a cada cartão.
+Separar fundo, superfície, superfície elevada e campos por tonalidade. Sombra de popover: `0 8px 24px #0008`. Usar `--ui-shadow-card` nos cartões elevados. Evitar contornos sólidos de 1px, inclusive os simulados com sombras internas. Separar grupos com espaço e alternar superfícies entre níveis. Em Fôlego, usar segmentos vazios em grafite azulado sobre fundo escuro, vermelho para perdas e âmbar com raio para posições especiais.
 
 ## Shapes
 
@@ -134,8 +134,8 @@ Controles, cartões e modais compartilhados são angulares (0px). Preservar silh
 
 - Botões: primário violeta, secundário elevado, ghost e ações de linha transparentes, perigo com cor semântica. Hover e foco distinguíveis; foco compartilhado de 2px com offset de 2px. Desabilitado com opacidade .58.
 - Comandos de ícone: área de 36/44px, ícone de 18px, sem moldura permanente; seleção contextual.
-- Campos e selects: borda de controle, largura flexível, foco visível; menus acomodam opções e viewport. Campos legados podem usar a superfície input.
-- Cartões: superfície tonal, borda discreta quando estrutural; títulos longos não devem disputar espaço com comandos. Condições da equipe mantêm caixas quando úteis.
+- Campos e selects: fundo contrastante, largura flexível, foco visível; menus acomodam opções e viewport. Campos legados podem usar a superfície input.
+- Cartões: superfície tonal e sombra suave; títulos longos não devem disputar espaço com comandos. Condições da equipe mantêm caixas quando úteis.
 - Inventário: quantidade e armazenamento agrupados; mão representa carregado, caixa representa guardado.
 - Navegação: estado ativo evidente, navegação inferior no celular. Não duplicar comandos desktop em modais móveis.
 - Rolador: preservar dados, cores de resultado, animações e transações; priorizar reserva, aposta e ação de rolar.

@@ -153,7 +153,7 @@ with sync_playwright() as pw:
         expect(track.get_by_role("button", name="Fôlego 5", exact=True)).to_have_attribute("aria-pressed", "false")
         enemy.get_by_role("button", name="Diminuir Fôlego total", exact=True).click()
         expect(track.get_by_role("button")).to_have_count(4)
-        enemy.get_by_role("button", name="+ Capacidade", exact=True).click()
+        enemy.get_by_role("button", name="Vantagem", exact=True).click()
         enemy.get_by_label("Nome da capacidade").fill("Reforços")
         enemy.get_by_label("Efeito da capacidade").fill("Chama reforços.")
         enemy.get_by_role("button", name="Duplicar capacidade", exact=True).click()
@@ -163,7 +163,9 @@ with sync_playwright() as pw:
         expect(enemy.locator(".ability")).to_have_count(1)
         enemy.get_by_role("button", name="Reforços", exact=True).click()
         expect(enemy.get_by_label("Efeito da capacidade")).to_have_text("Chama reforços.")
-        enemy.get_by_label("Ações especiais", exact=True).fill("Sobrecarga.")
+        enemy.get_by_role("button", name="Ação", exact=True).click()
+        enemy.get_by_label("Nome da capacidade").fill("Sobrecarga")
+        enemy.get_by_label("Efeito da capacidade").fill("Sobrecarga.")
         page.get_by_role("button", name="+ Contador", exact=True).click()
         counter = page.locator(".module-stack .setup.counter")
         counter.get_by_label("Nome do contador", exact=True).fill("Alarme")
@@ -196,8 +198,10 @@ with sync_playwright() as pw:
         assert saved_enemy["capacity"] == 4
         assert saved_enemy["initial"]["breath"] == 0
         assert saved_enemy["specialBreath"] == [2]
-        assert saved_enemy["ability"] == "Sobrecarga."
-        assert saved_enemy["abilities"] == [{"name": "Reforços", "effect": "Chama reforços."}]
+        assert saved_enemy["abilities"] == [
+            {"name": "Reforços", "effect": "Chama reforços."},
+            {"name": "Sobrecarga", "effect": "Sobrecarga.", "cost": 1},
+        ]
         targets = [m for m in modules if m["kind"] == "hack"]
         assert len(targets) == 2 and len({m["id"] for m in targets}) == 2
         assert [m["name"] for m in targets] == ["Câmera", "Torreta"]

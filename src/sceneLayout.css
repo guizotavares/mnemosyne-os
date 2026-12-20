@@ -8,7 +8,7 @@
 .scene-layout-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 10px 16px; margin: -12px 0 20px; padding: 10px;
-  background: var(--ui-surface); border: 1px solid var(--ui-accent);
+  background: var(--ui-surface);
   border-radius: var(--ui-radius-card);
 }
 .scene-layout-settings, .scene-layout-actions {
@@ -16,16 +16,16 @@
 }
 .scene-layout-card-controls {
   display: flex; align-items: center; justify-content: space-between;
-  grid-column: 1 / -1; padding-top: 4px; border-top: 1px solid var(--ui-border);
+  grid-column: 1 / -1; padding-top: 4px;
 }
 .scene-layout-grip {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: var(--ui-control-height); min-height: var(--ui-control-height);
   padding: 4px; touch-action: none; cursor: grab;
-  background: transparent; color: var(--ui-accent); border: 1px solid var(--ui-border);
+  background: transparent; color: var(--ui-accent);
 }
 .scene-layout-grip:active { cursor: grabbing; }
-.scene-layout-grip:hover, .scene-layout-grip:focus-visible { border-color: var(--ui-accent); background: var(--ui-surface-raised); }
+.scene-layout-grip:hover, .scene-layout-grip:focus-visible { background: var(--ui-surface-raised); }
 
 /* Geometry owns placement; the actual cards remain direct siblings with stable keys. */
 .projection .scene-grid-recursive { position: relative; display: block; min-width: 0; }
@@ -74,7 +74,7 @@
   width: max-content; max-width: min(220px, calc(100vw - 16px));
   box-sizing: border-box; padding: 8px 12px;
   background: var(--ui-surface-raised, #25232e);
-  color: var(--ui-text, #eee); border: 1px solid var(--ui-accent, #a58be8);
+  color: var(--ui-text, #eee);
   border-radius: var(--ui-radius-card, 8px);
   box-shadow: 0 8px 24px #0006; opacity: .92;
   overflow-wrap: anywhere;

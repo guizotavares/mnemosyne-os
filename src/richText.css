@@ -1,6 +1,6 @@
-.rich-text-editor { min-width: 0; border: 1px solid var(--ui-border-control); background: var(--ui-surface-input); }
-.rich-text-editor:focus-within { border-color: var(--ui-focus); }
-.rich-text-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-bottom: 1px solid var(--ui-border); }
+.rich-text-editor { min-width: 0; background: var(--ui-surface-input); }
+.rich-text-editor:focus-within { outline: 2px solid var(--ui-focus); }
+.rich-text-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; }
 .rich-text-toolbar button { min-width: 32px; min-height: 32px; padding: 0 6px; border: 0; border-radius: 0; background: transparent; color: var(--ui-text); font-size: 14px; }
 .rich-text-toolbar button:hover { background: var(--ui-surface-raised); }
 .rich-text-toolbar button[aria-pressed="true"] { color: var(--ui-accent); background: var(--ui-surface-raised); }

@@ -2568,7 +2568,7 @@ export default function Scenes(
   <span style={{color:"#b49aef",fontSize:11,letterSpacing:2}}>● NET // DESCONECTADO</span>
   <h2 style={{margin:0}}>Nenhuma rede disponível</h2>
   <p style={{margin:0}}>Aguardando uma arquitetura NET.</p>
-  <small style={{borderTop:"1px solid #42364f",paddingTop:12,letterSpacing:1,color:"#a59bb7"}}>INTERFACE NEURAL EM ESPERA</small>
+  <small style={{paddingTop:12,letterSpacing:1,color:"#a59bb7"}}>INTERFACE NEURAL EM ESPERA</small>
 </section>)}
             {onlyNet ? (scene.modules?.some(m => m.kind === "net") && <NetWorkspace scene={scene} roster={roster} director={director} change={change} write={write} reveal={director ? reveal : undefined}/>) : <Projection
               roster={roster}
@@ -2603,7 +2603,7 @@ export default function Scenes(
   <span style={{color:"#b49aef",fontSize:11,letterSpacing:2}}>● NET // DESCONECTADO</span>
   <h2 style={{margin:0}}>Nenhuma rede disponível</h2>
   <p style={{margin:0}}>Aguardando uma arquitetura NET.</p>
-  <small style={{borderTop:"1px solid #42364f",paddingTop:12,letterSpacing:1,color:"#a59bb7"}}>INTERFACE NEURAL EM ESPERA</small>
+  <small style={{paddingTop:12,letterSpacing:1,color:"#a59bb7"}}>INTERFACE NEURAL EM ESPERA</small>
 </section>) : (
           <section className="sc-empty">
             <h2>

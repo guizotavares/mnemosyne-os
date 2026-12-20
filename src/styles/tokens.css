@@ -18,6 +18,8 @@
   --ui-accent-edge: 55%;
   --ui-scroll-thumb: #505871;
   --ui-scroll-thumb-hover: #858da8;
+  --ui-shadow-card: 0 4px 12px #05071240;
+  --ui-segment-empty: #3b425c;
   --ui-shadow-popover: 0 8px 24px #0008;
   --ui-success: #50e879;
   --ui-danger: #ff5268;
@@ -59,7 +61,7 @@
   --ui-font-section-size: 1.25rem;
   --ui-line-body: 1.5;
   --ui-line-heading: 1.25;
-  --ui-surface-input: #131622;
+  --ui-surface-input: #10121e;
   --ui-radius-modal: 0px;
   --ui-radius-control: 0px;
   --ui-radius-card: 0px;

@@ -66,7 +66,7 @@ test("NET: estado da aba ativa não depende de variável restrita ao mapa", () =
   const css = readFileSync(new URL("../src/network.css", import.meta.url), "utf8");
   const selected = css.match(/\.net-workspace-tabs > button\[aria-pressed=true\]\s*\{([^}]+)\}/)?.[1];
   assert.ok(selected);
-  assert.match(selected, /border-color:\s*var\(--ui-info\)/);
+  assert.match(selected, /background:\s*var\(--ui-surface-raised\)/);
   assert.match(selected, /box-shadow:[^;]+var\(--ui-info\)/);
 });
 

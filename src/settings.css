@@ -4,7 +4,7 @@ dialog.settings-drawer {
   max-width: 100%;
   margin: 0 0 0 auto;
   padding: 0 var(--ui-space-4) max(var(--ui-space-4), env(safe-area-inset-bottom));
-  border: 1px solid var(--ui-border);
+  border: 0;
   border-radius: var(--ui-radius-card);
   border-top: 2px solid var(--ui-accent);
   background: var(--ui-surface);
@@ -17,7 +17,6 @@ dialog.settings-drawer {
   align-items: center;
   gap: var(--ui-space-2);
   background: var(--ui-surface);
-  border-color: var(--ui-border);
   margin-bottom: var(--ui-space-3);
   padding: var(--ui-space-2) 0;
 }
@@ -34,7 +33,6 @@ dialog.settings-drawer {
   gap: var(--ui-space-2);
   min-width: 0;
   padding-bottom: var(--ui-space-3);
-  border-bottom: 1px solid var(--ui-border);
 }
 .settings-panel h3 {
   margin: 0 0 var(--ui-space-1);
@@ -66,15 +64,12 @@ dialog.settings-drawer {
 }
 .settings-panel output { font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
 .settings-panel .settings-tools { gap: 0; padding-bottom: var(--ui-space-2); }
-.settings-panel .settings-tools > * + * { border-top: 1px solid var(--ui-border); }
-.settings-tools > .ui-button.ui-button--row { border-top-color: var(--ui-border); }
 .settings-panel .ui-accordion-content > p { margin: 0; color: var(--ui-text-muted); }
 .settings-panel .settings-shortcuts { margin: 0; }
 .settings-panel .settings-shortcuts div { display: flex; justify-content: space-between; gap: var(--ui-space-2); padding: 6px 0; }
 .settings-panel dd { margin: 0; flex: none; }
 .settings-panel kbd {
   font-size: 11px;
-  border: 1px solid transparent;
   background: var(--ui-surface-raised);
   border-radius: var(--ui-radius-control);
   padding: 3px 5px;

@@ -1,4 +1,4 @@
-dialog.mn-confirm { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 32px)); max-height: 90dvh; padding: 22px; border: 1px solid var(--ui-border-control); border-radius: 0; background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 16px 60px #0008; }
+dialog.mn-confirm { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 32px)); max-height: 90dvh; padding: 22px; border: 0; border-radius: 0; background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 16px 60px #0008; }
 dialog.mn-confirm::backdrop { background: #090710b8; }
 .mn-confirm h2 { font-family: var(--ui-font-heading); font-size: 21px; text-transform: uppercase; margin: 0 0 12px; color: var(--ui-text); }
 .mn-confirm p { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }

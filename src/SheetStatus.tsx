@@ -74,15 +74,15 @@ export function SaveState(
       <style>{`
         .mn-sync { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 16px; z-index: 45; width: min(390px, calc(100vw - 32px)); display: grid; gap: 8px; pointer-events: none; }
         .mn-sync > :not(style) { pointer-events: auto; }
-        .mn-sync-card, .mn-sync-note { background: var(--ui-surface-raised,#201c2a); color: var(--ui-text,#eee9f6); border: 1px solid var(--ui-border,#51435f); border-radius: 9px; padding: 14px; box-shadow: 0 8px 24px #0004; min-width: 0; }
+        .mn-sync-card, .mn-sync-note { background: var(--ui-surface-raised,#201c2a); color: var(--ui-text,#eee9f6); border-radius: 9px; padding: 14px; box-shadow: 0 8px 24px #0004; min-width: 0; }
         .mn-sync-card { display: grid; gap: 10px; max-height: 65dvh; overflow: auto; }
         .mn-sync-head { display: flex; align-items: center; gap: 10px; }
         .mn-sync-head svg { flex: none; color: #b49aef; }
         .mn-sync-head strong { font-size: 16px; display: block; }
         .mn-sync small, .mn-sync p { color: var(--ui-text-muted,#bfb7cc); font-size: 12px; margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
         .mn-sync-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-        .mn-sync .mn-sync-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px 8px; min-width: 0; min-height: 88px; border: 1px solid var(--ui-border,#51435f); border-radius: 7px; background: #181620; color: inherit; white-space: normal; overflow-wrap: anywhere; text-align: center; }
-        .mn-sync .mn-sync-choice.local { background: #30243e; border-color: #8871b7; }
+        .mn-sync .mn-sync-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px 8px; min-width: 0; min-height: 88px; border-radius: 7px; background: #181620; color: inherit; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+        .mn-sync .mn-sync-choice.local { background: #30243e; }
         .mn-sync-choice b { font-size: 21px; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
         .mn-sync-choice span { font-size: 12px; }
         .mn-sync button:focus-visible { outline: 2px solid #c5afff; outline-offset: 2px; }

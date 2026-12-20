@@ -78,6 +78,17 @@ with sync_playwright() as pw:
         expect(track.locator(".lit")).to_have_count(4)
         expect(card.get_by_role("img", name="Custo: 3 de Adrenalina")).to_be_visible()
 
+        # Empty segments must remain visible without relying on a border.
+        assert track.evaluate("""el => {
+            const panel = getComputedStyle(el.closest('.meter')).backgroundColor;
+            const filled = getComputedStyle(el.querySelector('.lit:not(.special-breath)')).backgroundColor;
+            return [...el.querySelectorAll('button:not(.lit)')].every(button => {
+                const style = getComputedStyle(button);
+                return style.borderWidth === '0px' && style.backgroundColor !== panel
+                    && style.backgroundColor !== filled && style.backgroundColor !== 'rgba(0, 0, 0, 0)';
+            });
+        }""")
+
         for width in widths:
             # Resize the card itself without changing the desktop viewport, as in a recursive grid.
             card.evaluate("(el, width) => el.style.width = width + 'px'", width)

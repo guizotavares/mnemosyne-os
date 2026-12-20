@@ -50,7 +50,6 @@
 .scenes textarea {
   width: 100%;
   min-height: 76px;
-  border: 1px solid var(--ui-border-control);
   border-radius: 6px;
   padding: 10px 12px;
   font: 400 16px/1.45 "Barlow", system-ui, sans-serif;
@@ -81,7 +80,7 @@
 .scene-card,
 .sc-empty,
 .preview-panel {
-  border: 1px solid var(--border);
+  box-shadow: var(--ui-shadow-card);
   background: var(--ui-surface);
   border-radius: var(--ui-radius-card);
   padding: clamp(15px,2.4vw,24px);
@@ -103,7 +102,6 @@
 .preview-panel {
   display: grid;
   gap: 10px;
-  border-color: transparent;
   background: var(--ui-surface-raised);
 }
 .onair {
@@ -150,12 +148,9 @@
   --color: var(--scene-chase);
 }
 
-.scene-card.secret {
-  border-style: dashed;
-}
+
 .module-name {
   padding-bottom: var(--ui-space-3);
-  border-bottom: 1px solid var(--ui-border);
   flex-wrap: wrap;
 }
 .module-name h3,
@@ -183,7 +178,6 @@
   padding: 6px;
   border-radius: var(--ui-radius-control);
   background: color-mix(in srgb,var(--color) var(--ui-module-tint),var(--ui-surface));
-  border: 1px solid color-mix(in srgb,var(--color) 28%,var(--ui-surface));
 }
 .sc-fact p {
   color: var(--ui-text);
@@ -208,7 +202,6 @@
   gap: 12px 22px;
 }
 .config-state {
-  border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--ui-bg);
   padding: 4px 14px 14px;
@@ -248,7 +241,6 @@
   bottom: 0;
   background: #100e17f7;
   padding: 12px 0;
-  border-top: 1px solid #403649;
   z-index: 1;
   backdrop-filter: blur(10px);
 }
@@ -280,7 +272,7 @@
 .scene-card.chase .chase-facts .fact-objective { border-inline-start-color: var(--color); }
 .scene-card.chase .chase-facts .fact-objective small { color: var(--color); }
 .scene-card.chase [data-state-field="progress"] .meter { --tone: var(--red); border: 0; padding: 0; background: transparent; }
-.scene-card.chase [data-state-field="progress"] .meter .track button.lit { background: var(--tone); border-color: transparent; }
+.scene-card.chase [data-state-field="progress"] .meter .track button.lit { background: var(--tone); }
 .scene-grid :is(.chase [data-state-field="progress"], .counter [data-state-field="count"]) .meter .track:not(.long) {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(24px,100%),1fr));
@@ -301,7 +293,7 @@
 .scene-grid .scene-card.chase .chase-link-menu[open] > summary { color: var(--color); background: var(--ui-surface-raised); }
 .scene-grid .scene-card.chase .chase-link-menu > summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .scene-grid .scene-card.chase .chase-link-menu.is-linked > summary { color: var(--ui-success); }
-.chase-link-panel { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: 220px; max-width: calc(100vw - 24px); padding: 10px; background: var(--ui-surface); border: 1px solid var(--ui-border); box-shadow: 0 6px 18px #0005; }
+.chase-link-panel { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: 220px; max-width: calc(100vw - 24px); padding: 10px; background: var(--ui-surface); box-shadow: 0 6px 18px #0005; }
 @media (max-width:760px) {
   .sc-save {
     padding: 8px 0 12px;
@@ -368,11 +360,9 @@
   font: inherit;
   background: var(--ui-surface-raised);
   color: var(--ui-text);
-  border: 1px solid var(--ui-border-control);
 }
 .advanced[open] {
   padding: 10px;
-  border: 1px solid var(--line);
 }
 .scene-grid .hack {
   grid-column: 1/-1;
@@ -410,7 +400,6 @@
   padding: 16px;
   gap: 14px;
   --color: var(--section);
-  border: 1px solid var(--ui-border);
   background: var(--ui-surface);
   border-radius: var(--ui-radius-card);
 }
@@ -434,7 +423,6 @@
   flex: 1 1 210px;
 }
 .module-edit {
-  border-top: 1px solid var(--ui-border);
   padding-top: var(--ui-space-3);
 }
 .module-edit > label,
@@ -450,7 +438,6 @@
   font: 400 var(--ui-font-body-size)/1.45 var(--ui-font);
   color: var(--ui-text);
   border-radius: var(--ui-radius-control);
-  border: 1px solid var(--ui-border-control);
   padding: var(--ui-space-2) var(--ui-space-3);
 }
 .module-edit .sc-remove {
@@ -459,7 +446,6 @@
 }
 .module-edit .ability {
   background: var(--ui-surface-raised);
-  border: 1px solid var(--line);
   padding: 12px;
   margin-bottom: 10px;
 }
@@ -503,11 +489,9 @@
 }
 .library-item .delete-scene {
   color: var(--red);
-  border-color: #813348;
 }
 .library-item .delete-scene:hover {
   background: #421c2d;
-  border-color: var(--red);
 }
 
 /* Biblioteca e preparação */
@@ -540,7 +524,6 @@
 .library-item .sc-row button:nth-child(2) {
   background: #33264b;
   color: var(--ui-text);
-  border-color: var(--ui-accent);
 }
 .library-item .delete-scene {
   color: var(--ui-danger);
@@ -557,7 +540,6 @@
   gap: 5px;
   font-size: 12px;
   color: var(--color);
-  border: 1px solid color-mix(in srgb,var(--color) 30%,transparent);
   padding: 2px 7px;
   background: #100f1866;
 }
@@ -581,7 +563,6 @@
 .scene-basics,
 .module-palette,
 .composer-empty {
-  border: 1px solid var(--ui-border);
   background: var(--ui-surface);
   border-radius: var(--ui-radius-card);
   padding: 16px;
@@ -592,7 +573,6 @@
   gap: 12px 20px;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   align-items: start;
-  border-top-color: var(--ui-border);
 }
 .scene-basics > .sc-row {
   grid-column: 1/-1;
@@ -677,14 +657,12 @@
   min-height: 44px;
   padding: 9px;
   color: var(--ui-text);
-  border-color: transparent;
   border-radius: var(--ui-radius-control);
   text-align: left;
 }
 .module-palette button:hover,
 .module-palette button[aria-current=true] {
   background: color-mix(in srgb,var(--color) var(--ui-module-tint),var(--surface));
-  border-color: var(--color);
 }
 .module-palette .sc-tools span {
   font: 20px "IBM Plex Mono", monospace;
@@ -692,7 +670,6 @@
   margin-left: auto;
 }
 .scene-outline {
-  border-top: 1px solid var(--line);
   margin-top: 16px;
   padding-top: 14px;
 }
@@ -704,7 +681,6 @@
 }
 .scene-outline button {
   background: none;
-  border: 1px solid transparent;
   min-height: 36px;
   font-size: 13px;
   font-weight: 500;
@@ -751,12 +727,10 @@
   scroll-margin-top: 10px;
 }
 .module-stack .editing {
-  border-color: color-mix(in srgb,var(--section) var(--ui-accent-edge),var(--ui-border));
   padding-block: 16px;
 }
 .module-stack .setup:not(.editing) {
   gap: 0;
-  border-color: var(--line);
 }
 /* Module headers: identity, controls, visibility. */
 .ui-scene-card .module-heading {
@@ -798,13 +772,12 @@
   padding: 4px 8px;
   color: var(--ui-text-muted);
   background: transparent;
-  border: 1px solid transparent;
   border-radius: var(--ui-radius-control);
   font-size: 12px;
   white-space: nowrap;
 }
-.ui-scene-card .module-heading .audience:has(input:checked) { color: var(--ui-success); border-color: transparent; background: transparent; }
-.ui-scene-card .module-heading .audience:has(input:not(:checked)) { color: var(--ui-warning); border-color: transparent; background: transparent; }
+.ui-scene-card .module-heading .audience:has(input:checked) { color: var(--ui-success); background: transparent; }
+.ui-scene-card .module-heading .audience:has(input:not(:checked)) { color: var(--ui-warning); background: transparent; }
 .ui-scene-card .module-heading .audience:hover { background: var(--ui-surface-raised); }
 .ui-scene-card .module-heading .audience:has(input:focus-visible) {
   outline: 2px solid var(--ui-focus);
@@ -820,7 +793,6 @@
   min-width: var(--ui-control-height);
   min-height: var(--ui-control-height);
   padding: 0;
-  border: 1px solid transparent;
   border-radius: var(--ui-radius-control);
   background: transparent;
   color: var(--ui-text-muted);
@@ -844,7 +816,6 @@
   max-width: min(260px, 70vw);
   padding: 4px;
   background: var(--ui-surface-raised);
-  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-card);
   box-shadow: 0 6px 16px #09071366;
 }
@@ -853,7 +824,6 @@
   margin: 0;
   padding: 7px 10px;
   background: transparent;
-  border: 1px solid transparent;
   border-radius: var(--ui-radius-control);
   text-align: left;
   color: var(--ui-text);
@@ -906,7 +876,6 @@
 .module-edit .advanced > summary {
   font-size: 14px;
   color: var(--ui-text);
-  border-color: var(--line);
 }
 .visibility-grid {
   display: flex;
@@ -918,7 +887,6 @@
   padding-inline: 10px;
 }
 .setup .module-edit .sc-remove {
-  border: 1px solid #774155;
   padding: 6px 12px;
   min-height: 38px;
 }
@@ -927,7 +895,7 @@
 }
 .module-edit .config-ability > button {
   color: var(--violet);
-  border-style: dashed;
+  border: 1px dashed var(--ui-border);
   width: 100%;
 }
 .module-edit .config-grid > .config-description:only-child,
@@ -939,7 +907,6 @@
   color: var(--section,var(--violet));
 }
 .composer .sc-save {
-  border: 1px solid #57476c;
   box-shadow: 0 -8px 20px #09071340;
   padding: 10px 14px;
   bottom: 8px;
@@ -1056,7 +1023,6 @@
   font-weight: 600;
 }
 .composer .module-edit .sc-remove:hover {
-  border-color: var(--ui-danger);
   background: #381c2c;
 }
 @media (max-width:1000px) {
@@ -1066,7 +1032,6 @@
     font-size: 21px;
     padding: 3px;
     color: var(--cyan);
-    border-color: #346c6e;
     background: #183233;
   }
   .composer .sc-save .draft-count {
@@ -1101,7 +1066,7 @@
   min-width: 0;
 }
 .scene-toolbar { justify-content: flex-end; }
-.scene-toolbar-create { padding-right: var(--ui-space-3); border-right: 1px solid var(--ui-border); }
+.scene-toolbar-create { padding-right: var(--ui-space-3); }
 .scene-toolbar-nav { justify-content: flex-end; }
 .scene-toolbar-create .scene-improvise { width: auto; flex: 0 0 auto; }
 .scene-toolbar-create .scene-improvise > .ui-select-trigger { width: auto; min-width: 156px; }
@@ -1113,28 +1078,24 @@
 .ui-scene-card .module-edit textarea.ui-input { min-height: 80px; }
 .ui-scene-card .module-edit .ui-accordion {
   border: 0;
-  border-top: 1px solid var(--ui-border);
   margin: 0;
   padding: 0;
   background: transparent;
 }
 .ui-scene-card .module-edit .ui-accordion > .ui-accordion-trigger {
   background: transparent;
-  border: 1px solid transparent;
   border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   font: 500 14px/1.4 var(--ui-font);
 }
 .ui-scene-card .module-edit .ui-accordion > .ui-accordion-trigger:hover { background: var(--ui-surface-raised); }
 .ui-scene-card .module-edit .sc-remove {
-  border: 1px solid transparent;
   color: var(--ui-danger);
   padding: 6px 8px;
 }
 .ui-scene-card .module-edit .sc-remove:hover { background: #3b2634; }
 .ui-scene-card .module-edit .ability {
   border-radius: var(--ui-radius-card);
-  border-color: var(--ui-border);
   background: var(--ui-bg);
 }
 .ui-scene-card .module-edit .ability .ui-button--ghost { color: var(--ui-text-muted); }
@@ -1157,13 +1118,13 @@
   margin: 2px 0;
 }
 .ui-scene-card .sc-fact small { color: var(--ui-text-muted); }
-.ui-scene-card.secret { border-style: dashed; }
-.composer .sc-save { border-radius: var(--ui-radius-card); border-color: var(--ui-border); }
-.composer-empty { background: var(--ui-surface); border-color: transparent; }
+.ui-scene-card.secret { border: 1px dashed var(--ui-border); }
+.composer .sc-save { border-radius: var(--ui-radius-card); }
+.composer-empty { background: var(--ui-surface); }
 @media (max-width: 760px) {
   .scene-toolbar { width: 100%; justify-content: flex-start; }
   .scene-toolbar-create,.scene-toolbar-nav { width: 100%; justify-content: flex-start; }
-  .scene-toolbar-create { border-right: 0; padding: 0 0 var(--ui-space-2); border-bottom: 1px solid var(--ui-border); }
+  .scene-toolbar-create { border-right: 0; padding: 0 0 var(--ui-space-2); }
   .scene-toolbar-create .ui-button,.scene-toolbar-nav .ui-button { flex: 1 1 auto; }
   .ui-scene-card .module-heading { grid-template-columns: minmax(0,1fr) auto; }
   .ui-scene-card .module-heading .audience { grid-column: 1/-1; justify-self: start; min-height: var(--ui-control-height); }
@@ -1205,11 +1166,6 @@
 .module-section .ui-scene-card.counter,
 .module-stack .ui-scene-card.counter {
   background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface));
-  border-color: var(--color);
-}
-.ui-scene-card.counter .module-name,
-.ui-scene-card.counter .module-edit {
-  border-color: color-mix(in srgb, var(--color) 25%, var(--ui-border));
 }
 .ui-scene-card.counter .meter > div:first-child { color: var(--ui-text); }
 .ui-scene-card.counter progress { accent-color: var(--color); }
@@ -1238,12 +1194,12 @@
   font-weight: 800;
   cursor: pointer;
 }
-.module-swatches > button[aria-pressed=true] { border-color: #181622; outline: 2px solid var(--color); outline-offset: 1px; }
+.module-swatches > button[aria-pressed=true] { outline: 2px solid var(--color); outline-offset: 1px; }
 .module-swatches > button:focus-visible,
 .module-custom-color:focus-within { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .module-edit .module-custom-color input[type=color] {
   width: 100%; height: 100%; padding: 2px; cursor: pointer;
-  border-radius: var(--ui-radius-control); border: 1px solid var(--ui-border-control);
+  border-radius: var(--ui-radius-control);
 }
 .module-edit .module-custom-color input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
 .module-edit .module-custom-color input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
@@ -1304,7 +1260,7 @@
 
 .ui-scene-card.enemy .config-description { grid-column: 1/-1; }
 .enemy-advantages, .enemy-special, .enemy-editor-abilities { display: grid; gap: 8px; min-width: 0; }
-.enemy-advantages, .enemy-special { border-top: 1px solid var(--ui-border); padding-top: 12px; }
+.enemy-advantages, .enemy-special { padding-top: 12px; }
 .enemy-advantages h4, .enemy-special h4 {
   display: flex; align-items: center; gap: 6px; margin: 0;
   font: 600 13px/1.4 var(--ui-font); color: var(--ui-text-muted);
@@ -1324,7 +1280,7 @@
 .enemy-advantage strong { color: var(--ui-text); font-size: 14px; font-weight: 600; }
 .enemy-advantage p, .enemy-special p { font-size: 13px; line-height: 1.5; color: var(--ui-text-muted); }
 .enemy-special {
-  border: 0; border-top: 1px solid var(--ui-border);
+  border: 0;
   background: transparent;
   padding: 12px 0 0; border-radius: var(--ui-radius-control);
 }
@@ -1348,22 +1304,19 @@
 .ability-toggle svg { flex: none; }
 .ability-toggle[aria-expanded=true] > svg:last-child { transform: rotate(90deg); }
 .ability-fields { display: grid; gap: 8px; padding: 8px; }
-.enemy-special-editor { padding-top: 8px; border-top: 1px solid var(--ui-border); }
+.enemy-special-editor { padding-top: 8px; }
 
 .quickhack-targets { container: quickhack-list / inline-size; }
 .quickhack-targets {
-  display: grid; grid-template-columns: minmax(0,1fr); min-width: 0;
-  border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card);
+  display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; border-radius: var(--ui-radius-card);
   background: var(--ui-surface);
 }
 .scene-grid .module-section .quickhack-targets .scene-card.hack,
 .module-stack .quickhack-edit .scene-card.hack {
   border: 0; border-radius: 0; background: transparent; padding: 12px; gap: 10px;
 }
-.scene-grid .quickhack-targets > .scene-card.hack + .scene-card.hack,
-.quickhack-edit > div + div { border-top: 1px solid var(--ui-border); }
 .scene-grid .quickhack-targets .scene-card.hack.secret { border-inline-start: 2px dashed var(--ui-warning); }
-.quickhack-targets .live-control select { border-radius: var(--ui-radius-control); background: var(--ui-surface-raised); border-color: var(--ui-border-control); }
+.quickhack-targets .live-control select { border-radius: var(--ui-radius-control); background: var(--ui-surface-raised); }
 .quickhack-targets .live-control label { font-size: 12px; color: var(--ui-text-muted); }
 .quickhack-add { margin: 4px 12px 12px; justify-self: start; }
 /* Keep the controls beside the title and the segmented resource readable at a glance. */
@@ -1415,7 +1368,7 @@
   font-size: 12px; color: var(--ui-text-muted);
 }
 .live-status-readonly strong {
-  padding: 3px 8px; border: 1px solid var(--ui-border);
+  padding: 3px 8px;
   background: var(--ui-surface-raised); border-radius: var(--ui-radius-control);
   font-weight: 600; color: var(--ui-text);
 }
@@ -1448,7 +1401,6 @@
 .hack-defense .fact-defense p { color: var(--ui-text); font-weight: 650; }
 /* Character dossiers share the sheet's angular instruments and contextual accents. */
 .ui-scene-card:is(.enemy,.npc,.companion) .module-name {
-  border-bottom-color: color-mix(in srgb,var(--color) 60%,var(--ui-border));
   background: linear-gradient(90deg,color-mix(in srgb,var(--color) 12%,transparent),transparent 75%);
   padding-inline: 8px 4px;
   border-inline-start: 3px solid var(--color);
@@ -1462,16 +1414,11 @@
 .ui-scene-card:is(.enemy,.npc,.companion) [data-state-field="breath"] .meter,
 .ui-scene-card.companion .ally-content > .meter {
   padding: 10px;
-  border: 1px solid var(--ui-border);
-  border-top: 2px solid var(--red);
-  background: var(--ui-surface-input);
+  background: var(--ui-bg);
+  box-shadow: var(--ui-shadow-card);
+  --ui-segment-empty: #48516d;
 }
 .ui-scene-card:is(.enemy,.npc,.companion) .meter output { font-size: 24px; line-height: 1.15; }
-
-.scene-grid .module-section .ui-scene-card.enemy {
-  --enemy-accent: var(--scene-enemy);
-  border-color: color-mix(in srgb, var(--enemy-accent) var(--ui-accent-edge), var(--ui-border));
-}
 .ui-scene-card.enemy .module-name > div > small,
 .ui-scene-card.enemy .enemy-advantages h4,
 .ui-scene-card.enemy .enemy-advantage strong { color: var(--color); }
@@ -1533,15 +1480,14 @@
 .hack-status-current :is(strong,.hack-status-trigger) { display: flex; align-items: center; gap: 5px; color: var(--status-tone,var(--ui-text)); font-size: 16px; overflow-wrap: anywhere; }
 .hack-status-trigger { background: none; border: 0; padding: 0; text-align: left; justify-content: flex-start; font-weight: 700; cursor: pointer; }
 .hack-status-trigger > svg:last-child { opacity: .65; width: 12px; transform: rotate(90deg); }
-.hack-status-trigger:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+.hack-status-trigger:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .hack-status-popover.mn-palette-popover { width: 240px; max-width: calc(100vw - 16px); padding: 8px; }
 .hack-status { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; min-width: 0; }
 .hack-status > button {
   display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px;
   min-height: 26px; max-width: 100%; padding: 3px 7px;
   font: 600 11px/1.3 system-ui,sans-serif; overflow-wrap: anywhere;
-  color: var(--ui-text-muted); background: var(--ui-bg);
-  border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control);
+  color: var(--ui-text-muted); background: var(--ui-bg); border-radius: var(--ui-radius-control);
 }
 .hack-status-panel svg { width: 14px; height: 14px; flex: none; }
 .hack-status-panel [data-tone="0"] { --status-tone: #7dcb99; }
@@ -1551,7 +1497,7 @@
 .hack-status-panel [data-tone="4"] { --status-tone: #a5c4ff; }
 .hack-status-panel [data-tone="5"] { --status-tone: #5dcbc9; }
 .hack-status > button[aria-pressed="true"] {
-  color: var(--status-tone); border-color: var(--status-tone);
+  color: var(--status-tone);
   background: color-mix(in srgb,var(--status-tone) 12%,var(--ui-bg));
 }
 .hack-status > button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
@@ -1573,7 +1519,7 @@
 }
 
 .scene-grid-compact { grid-template-columns: minmax(0,1fr); }
-.scene-reference-preview { display: grid; justify-items: center; gap: 6px; width: 100%; min-width: 0; padding: 6px; background: var(--ui-bg); border: 1px solid var(--ui-border); color: var(--ui-text-muted); cursor: zoom-in; }
+.scene-reference-preview { display: grid; justify-items: center; gap: 6px; width: 100%; min-width: 0; padding: 6px; background: var(--ui-bg); color: var(--ui-text-muted); cursor: zoom-in; }
 .scene-reference-preview:not(.scene-reference-full) .scene-image { display: block; width: 100%; height: 160px; object-fit: contain; }
 .scene-reference-preview.scene-reference-full { display: block; padding: 0; border: 0; background: transparent; }
 .scene-reference-full .scene-image { display: block; }
@@ -1585,7 +1531,7 @@ dialog.scene-reference-dialog {
   min-width: 0; min-height: 0; max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 24px); padding: 8px;
   overflow: hidden; background: var(--ui-surface);
-  color: var(--ui-text); border: 1px solid var(--ui-border);
+  color: var(--ui-text); border: 0;
 }
 dialog.scene-reference-dialog::backdrop { background: #090713ed; }
 dialog.scene-reference-dialog > header {
@@ -1610,11 +1556,9 @@ dialog.scene-reference-dialog > img {
 /* Explicit module accents affect decorative surfaces, not combat resources. */
 .scene-card.ui-scene-card.module-colored {
   background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface));
-  border-color: var(--color);
 }
 .ui-scene-card.module-colored :is(.enemy-advantages h4,.enemy-advantage strong,.module-name > div > small) { color: var(--ui-text); }
 .ui-scene-card.module-colored :is(.module-name > :is(.emblem,.hack-icon),.module-symbol,.module-symbol .emblem) { color: var(--color); }
-.scene-grid .module-section .ui-scene-card.enemy.module-colored { border-color: var(--color); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack.module-colored,
 .module-stack .quickhack-edit .scene-card.hack.module-colored { background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface)); }
 
@@ -1629,11 +1573,11 @@ dialog.scene-reference-dialog > img {
 .ui-scene-card .ability-accent .ability-toggle { color: color-mix(in srgb,var(--ability-accent) 32%,var(--ui-text)); }
 
 /* State presentation never changes saved identity or mechanical permissions. */
-.scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Hackeado"] { --hack-tone: #7dcb99; box-shadow: inset 0 0 0 1px var(--hack-tone); }
+.scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Hackeado"] { --hack-tone: #7dcb99; box-shadow: inset 3px 0 var(--hack-tone); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Interferido"] { --hack-tone: #e5be68; box-shadow: inset 3px 0 var(--hack-tone); }
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Sabotado"] { --hack-tone: #df8198; box-shadow: inset 3px 0 var(--hack-tone); background-image: repeating-linear-gradient(135deg,transparent 0 12px,#df81980a 12px 14px); }
-.scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Bloqueado"] { --hack-tone: #a4a8b3; background: color-mix(in srgb,#a4a8b3 8%,var(--ui-surface)); box-shadow: inset 0 0 0 1px #777b86; }
-.scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Protegido"] { --hack-tone: #a5c4ff; box-shadow: inset 0 0 0 2px #a5c4ff80; }
+.scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Bloqueado"] { --hack-tone: #a4a8b3; background: color-mix(in srgb,#a4a8b3 8%,var(--ui-surface)); box-shadow: inset 3px 0 var(--hack-tone); }
+.scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Protegido"] { --hack-tone: #a5c4ff; box-shadow: inset 3px 0 var(--hack-tone); }
 .scene-grid .quickhack-targets .scene-card.hack:is([data-hack-status="Hackeado"],[data-hack-status="Interferido"],[data-hack-status="Sabotado"],[data-hack-status="Bloqueado"],[data-hack-status="Protegido"]) .module-name :is(.emblem,.hack-icon) { color: var(--hack-tone); }
 
 /* Reveal content without moving the measured recursive scene grid. */

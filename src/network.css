@@ -12,7 +12,6 @@
   isolation: isolate;
   container-type: inline-size;
   overflow: hidden;
-  border: 1px solid var(--net-line);
   border-radius: var(--ui-radius-control);
   background: var(--net-bg);
   color: var(--ui-text, #eee9f6);
@@ -41,25 +40,21 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   font-size: var(--ui-font-body-size);
   line-height: 1.25;
 }
-.net-map button:not(.accent):not(.net-icon-button), .net-map select, .net-map summary {
+.net-map button:not(.accent):not(.net-icon-button):where(:not(.track button)), .net-map select, .net-map summary {
   color: inherit;
   background: var(--net-panel);
-  border: 1px solid var(--net-line);
 }
 .net-map button.accent { background: var(--net-accent); color: var(--ui-accent-ink); }
-.net-map button:hover:not(:disabled), .net-map summary:hover {
-  border-color: var(--net-accent);
-}
+
 .net-map button[aria-pressed=true], .net-map button[aria-current=true] {
   color: var(--ui-text);
   background: color-mix(in srgb, var(--net-accent) 16%, var(--net-bg));
-  border-color: var(--net-accent);
 }
 .net-map :is(button, select, input, textarea, summary):focus-visible {
   outline: 2px solid var(--ui-focus, #c5afff);
   outline-offset: -2px;
 }
-.net-map input[aria-invalid=true] { border-color: var(--ui-danger); }
+.net-map input[aria-invalid=true] { outline: 2px solid var(--ui-danger); }
 
 .net-toolbar {
   display: flex;
@@ -68,7 +63,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   gap: 8px 16px;
   padding: 8px 12px;
   background: var(--net-panel);
-  border-bottom: 1px solid var(--net-line);
 }
 .net-toolbar-main, .net-toolbar-actions, .net-switch, .net-tools,
 .net-bar, .net-node-actions {
@@ -80,20 +74,17 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-toolbar-main { justify-content: space-between; flex: 1 1 290px; }
 .net-switch {
   background: var(--net-bg);
-  border: 1px solid var(--net-line);
   border-radius: var(--ui-radius-control);
   padding: 2px;
   gap: 2px;
 }
 .net-map .net-switch button {
   min-height: 34px;
-  border-color: transparent;
   background: transparent;
   white-space: nowrap;
 }
 .net-map .net-switch button[aria-pressed=true] {
   background: color-mix(in srgb, var(--net-accent) 18%, var(--net-bg));
-  border-color: color-mix(in srgb, var(--net-accent) 45%, var(--net-line));
 }
 .net-switch span { color: var(--net-muted); font-variant-numeric: tabular-nums; }
 .net-tools { flex: 0 1 auto; }
@@ -107,7 +98,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   font-size: .82rem;
   line-height: 1.4;
   background: color-mix(in srgb, var(--net-accent) 8%, var(--net-bg));
-  border-bottom: 1px solid var(--net-line);
   color: var(--net-muted);
 }
 .net-map .net-hint[role=alert] { color: var(--ui-danger); }
@@ -147,13 +137,11 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   gap: 2px;
   padding: 3px;
   background: var(--net-bg);
-  border: 1px solid var(--net-line);
   border-radius: var(--ui-radius-control);
 }
 .net-map .net-zoom button {
   min-width: 40px;
   background: transparent;
-  border-color: transparent;
 }
 .net-map .net-zoom button:nth-child(-n+2) { font-size: 20px; padding-inline: 8px; }
 .net-empty {
@@ -175,7 +163,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   gap: 14px;
   padding: 0 14px 16px;
   background: var(--net-panel);
-  border-left: 1px solid var(--net-line);
 }
 .net-detail > * { flex-shrink: 0; min-width: 0; }
 .net-focus {
@@ -186,7 +173,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   align-items: center;
   gap: 10px;
   padding: 14px 0 12px;
-  border-bottom: 1px solid var(--net-line);
   background: var(--net-panel);
 }
 .net-focus-icon, .station-icon {
@@ -198,7 +184,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   color: var(--node);
   border-radius: var(--ui-radius-control);
   background: color-mix(in srgb, var(--node) 13%, var(--net-bg));
-  border: 1px solid color-mix(in srgb, var(--node) var(--ui-accent-edge), var(--net-line));
 }
 .net-focus-icon .gi, .station-icon .gi { width: 22px; height: 22px; }
 .net-focus-title { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; flex: 1 1 0; min-width: 0; }
@@ -217,7 +202,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   gap: 9px;
   min-width: 0;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--net-line);
 }
 .net-map :is(.net-section-group, .net-links) h4 {
   margin: 0;
@@ -238,7 +222,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   min-height: var(--ui-control-height);
   padding: var(--ui-space-2) var(--ui-space-3);
   background: var(--ui-surface-raised);
-  border: 1px solid var(--ui-border-control);
   font-size: 16px;
 }
 .net-map .net-detail textarea { min-height: 85px; resize: vertical; }
@@ -249,7 +232,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-detail details[open] > * + * { margin-top: 8px; }
 .net-bar, .net-node-actions { flex-wrap: wrap; }
 .net-bar button, .net-node-actions button { flex: 1 1 auto; }
-.net-map .net-danger { color: var(--ui-danger); border-color: #774155; }
+.net-map .net-danger { color: var(--ui-danger); }
 .net-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: .9rem; }
 .net-links > div { display: flex; align-items: center; gap: 6px; }
 .net-links button:first-child { display: flex; align-items: center; gap: 10px; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -259,7 +242,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-list { padding: 12px; }
 .net-list input {
   position: static;
-  border: 1px solid var(--net-line);
   background: var(--net-bg);
   margin-bottom: 6px;
   font-size: 16px;
@@ -290,13 +272,11 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   flex-direction: column;
   gap: var(--ui-space-2);
   position: relative;
-  border: 1px solid color-mix(in srgb, var(--node) 62%, var(--ui-border));
   border-top: 3px solid var(--node);
   border-radius: var(--ui-radius-control);
   background: color-mix(in srgb, var(--node) 7%, var(--ui-surface));
-  box-shadow: none;
+  box-shadow: var(--ui-shadow-card);
 }
-.net-map .station.private { border-style: dashed; }
 .net-map .react-flow__node.selected .station { outline: 2px solid #eae2ff; outline-offset: 3px; }
 .net-map .station.origin { outline: 2px dashed #d0bbfa; outline-offset: 4px; }
 .net-map .station.black-ice {
@@ -345,7 +325,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .station .node-notes + .node-facts, .station .node-notes + .node-meters {
   padding-top: 8px;
-  border-top: 1px solid var(--net-line);
 }
 .node-facts > div {
   min-width: 0;
@@ -372,10 +351,9 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   flex: none;
   margin-top: auto;
   padding-top: 6px;
-  border-top: 1px solid var(--net-line);
   font-size: 11px;
 }
-.net-map .access:before { content: ""; flex: none; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 100%; }
+.net-map .access:before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 100%; }
 .net-map .access.net-hacked:before, .net-map .access.net-entry:before { background: currentColor; }
 .net-map .access.net-available:before { transform: rotate(45deg); border-radius: 1px; }
 .net-map .access.net-locked:before { display: none; }
@@ -388,7 +366,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   position: absolute;
   pointer-events: auto;
   cursor: pointer;
-  border: 1px solid;
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-input);
   color: var(--ui-text);
@@ -407,7 +384,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   gap: 8px;
   align-items: end;
   padding: 8px;
-  border: 1px solid var(--net-line);
   border-radius: var(--ui-radius-control);
   background: var(--net-bg);
 }
@@ -415,14 +391,13 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .node-option button { color: var(--ui-danger); }
 .net-map .node-blocks button { overflow-wrap: anywhere; }
 .net-map .station .node-blocks button { min-height: 25px; padding: 4px 6px; font-size: 11px; opacity: 1; }
-.net-map .node-blocks button[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
+.net-map .node-blocks button[aria-pressed=true] { color: var(--cyan); }
 .net-map .station .node-meters .meter { padding: 2px; border: 0; background: none; }
 .net-map .station .node-meters .track button { min-height: 20px; min-width: 0; padding: 0; opacity: 1; }
 .net-map .node-meters .meter { margin-top: 6px; }
-/* Preserve shared meter state against generic NET button styling. */
+/* Pressed NET controls use a different fill from active resource segments. */
 .net-map .node-meters .meter .track button.lit {
   background: var(--tone);
-  border-color: transparent;
   color: var(--ui-bg);
   opacity: 1;
 }
@@ -439,7 +414,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
     grid-template-rows: auto minmax(0,1fr);
     height: clamp(320px, 60dvh, 520px);
   }
-  .net-map .net-mobile-inspector { display: block; border-bottom: 1px solid var(--net-line); }
+  .net-map .net-mobile-inspector { display: block; }
   .net-map .net-mobile-inspector button {
     width: 100%;
     min-height: 44px;
@@ -485,7 +460,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   .net-full .net-body { min-height: 140px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .net-map :is(button, select) { transition: color var(--ui-duration-fast) ease, background-color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease; }
+  .net-map :is(button, select) { transition: color var(--ui-duration-fast) ease, background-color var(--ui-duration-fast) ease; }
 }
 
 /* Keep toolbar controls at their intrinsic width; wrap groups before clipping. */
@@ -495,7 +470,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .net-toolbar button { width: auto; flex: 0 0 auto; white-space: nowrap; min-width: max-content; }
 .net-map .net-tools { flex: 0 1 auto; display: flex; flex-wrap: wrap; max-width: 100%; gap: 6px; }
 .net-map .net-tools > .ui-select-wrap { flex: 1 1 130px; width: 160px; min-width: 110px; max-width: 220px; }
-.net-map .net-tools > .ui-select-wrap > .ui-select-trigger { width: 100%; min-width: 0; min-height: var(--ui-control-height); justify-content: space-between; border: 1px solid var(--ui-border-control); background: var(--ui-surface-raised); }
+.net-map .net-tools > .ui-select-wrap > .ui-select-trigger { width: 100%; min-width: 0; min-height: var(--ui-control-height); justify-content: space-between; background: var(--ui-surface-raised); }
 .net-map .net-tools > button { min-height: 34px; }
 .net-map .net-tools button { padding-inline: 12px; }
 @container (max-width: 760px) {
@@ -529,8 +504,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   .net-map .net-body, .net-map .net-body > .net-detail { transition: none; }
 }
 
-
-
 /* Dedicated NET destination. Explicit canvas slot prevents size containment
    from collapsing the React Flow root. */
 html:has(.net-page:not([hidden] *) .net-workspace),
@@ -558,12 +531,12 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 /* Browser-style network switcher; keep the workspace on a single header row. */
 .net-workspace-head { min-width: 0; }
 .net-workspace-head > button { flex: none; }
-.net-workspace-tabs { display: flex; flex: 1 1 0; min-width: 0; align-items: end; gap: 3px; border-bottom: 1px solid var(--ui-border, #433750); }
-.net-workspace-tabs > button { display: flex; align-items: center; justify-content: flex-start; gap: 7px; flex: 1 1 0; max-width: 240px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-text-muted, #bfb5cf); }
+.net-workspace-tabs { display: flex; flex: 1 1 0; min-width: 0; align-items: end; gap: 3px; }
+.net-workspace-tabs > button { display: flex; align-items: center; justify-content: flex-start; gap: 7px; flex: 1 1 0; max-width: 240px; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-text-muted, #bfb5cf); }
 .net-workspace-tabs > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .net-workspace-tabs > button > svg { flex: none; width: 16px; height: 16px; }
 .net-workspace-tabs > button:hover { background: var(--ui-surface-raised); color: #fff; }
-.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: var(--ui-text); border-color: var(--ui-info); box-shadow: inset 0 2px 0 var(--ui-info); }
+.net-workspace-tabs > button[aria-pressed=true] { background: var(--ui-surface-raised); color: var(--ui-text); box-shadow: inset 0 2px 0 var(--ui-info); }
 .net-workspace-tabs > button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -3px; }
 .net-workspace-tabs-fallback { display: none; }
 @media (max-width: 600px) {
@@ -581,7 +554,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-map .net-view { grid-area: 2 / 1; width: 100%; }
   .net-map.net-inspecting .net-detail {
     position: absolute; inset: auto 0 0; max-height: 90%; min-height: 0;
-    box-sizing: border-box; z-index: 12; border: 1px solid var(--net-line);
+    box-sizing: border-box; z-index: 12;
     border-radius: var(--ui-radius-control); padding: 10px 14px 16px;
     box-shadow: 0 -12px 36px #0008; overflow: auto;
   }
@@ -658,7 +631,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .node-access-buttons > button[data-access=hacked] { --state: var(--positive); }
 .net-map .node-access-buttons > button[data-access=available] { --state: var(--ui-accent); }
 .net-map .node-access-buttons > button[data-access=locked] { --state: var(--ui-text-muted); }
-.net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); border-bottom-color: var(--state); background: color-mix(in srgb,var(--state) 10%,transparent); font-weight: 700; opacity: 1; }
+.net-map .net-detail .node-access-buttons > button[aria-pressed=true] { color: var(--state); background: color-mix(in srgb,var(--state) 10%,transparent); font-weight: 700; opacity: 1; }
 .net-map .node-access-buttons > button:focus-visible { outline: 2px solid var(--net-accent); outline-offset: 2px; }
 .net-map .node-access-buttons > button:disabled:not([aria-pressed=true]) { opacity: .55; }
 
@@ -678,7 +651,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   padding: 6px 8px;
 }
 .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-toolbar :is(.net-switch,.net-toolbar-actions) {
-  pointer-events: auto; background: var(--net-panel); border: 1px solid var(--net-line); border-radius: var(--ui-radius-control); padding: 2px;
+  pointer-events: auto; background: var(--net-panel); border-radius: var(--ui-radius-control); padding: 2px;
 }
 .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-detail { padding-top: 52px; }
 .net-workspace-canvas .net-map:not(:has(.net-tools)):not(:has(.net-hint)) .net-list { padding-top: 52px; }
@@ -765,7 +738,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .net-workspace-tabs > button, .net-workspace-trace .track button {
-    transition: background-color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease;
+    transition: background-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -780,7 +753,6 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   line-height: 1.5; padding: 16px 8px; margin: 0;
 }
 .net-map .net-list button[aria-current=true] {
-  border-color: var(--net-accent);
   background: color-mix(in srgb, var(--net-accent) 12%, var(--net-panel));
 }
 .net-map .net-detail .net-links button:first-child { line-height: 1.4; }
@@ -794,7 +766,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 }
 @media (hover: none) {
   .net-map .net-list button:not([aria-current=true]):hover:not(:active) {
-    border-color: var(--net-line);
+    filter: brightness(1.16);
   }
   .net-workspace-tabs > button:not([aria-pressed=true]):hover:not(:active) {
     background: var(--ui-surface); color: var(--ui-text-muted, #bfb5cf);
@@ -879,10 +851,10 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 
 /* Keep React Flow coordinates and the touch sheet's drag transform untouched. */
 @media (prefers-reduced-motion: no-preference) {
-  .net-map .station { transition: background-color var(--ui-duration-normal) ease, border-color var(--ui-duration-normal) ease; }
+  .net-map .station { transition: background-color var(--ui-duration-normal) ease; }
   .net-map .react-flow__node.selected .station { animation: net-acquire 280ms var(--ui-ease-out), net-selection-pulse 2.8s ease-in-out 280ms infinite; }
   .net-workspace-info { animation: net-info-reveal var(--ui-duration-normal) var(--ui-ease-out); }
-  .net-workspace-tabs > button, .net-map .node-access-buttons > button { transition: background-color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease; }
+  .net-workspace-tabs > button, .net-map .node-access-buttons > button { transition: background-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease; }
   @keyframes net-acquire { from { outline-offset: 9px; } to { outline-offset: 3px; } }
   @keyframes net-selection-pulse { 0%, 100% { outline-offset: 3px; } 50% { outline-offset: 6px; } }
   @keyframes net-info-reveal { from { opacity: .4; } to { opacity: 1; } }

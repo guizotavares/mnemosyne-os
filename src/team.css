@@ -11,10 +11,8 @@
   overflow-wrap: anywhere;
   min-width: 0;
   background: #16151e;
-  border: 1px solid #393442;
   border-radius: 2px;
   overflow: hidden;
-  box-shadow: 0 8px 22px #07060a33;
 }
 .teammate .teamhead {
   width: 100%;
@@ -28,7 +26,6 @@
   padding: var(--pad);
   background: linear-gradient(108deg,color-mix(in srgb,var(--identity)
     12%,#15131c),#171620);
-  border-bottom: 1px solid #36303e;
 }
 .teammate .teamhead:hover {
   background-color: #282236;
@@ -61,7 +58,6 @@
   font: 700 18px monospace;
   color: color-mix(in srgb,var(--identity) 40%,var(--ui-text));
   background: color-mix(in srgb,var(--identity) 12%,#15131c);
-  border: 1px solid color-mix(in srgb,var(--identity) 45%,#15131c);
   border-radius: 15px 5px;
 }
 .readings {
@@ -118,9 +114,9 @@
   color: var(--cyan);
   font-weight: 500;
 }
-.ammo {
-  padding-top: 10px;
-  border-top: 1px solid #36303e;
+.teammate .ammo {
+  background: var(--ui-surface-raised);
+  padding: 8px 10px;
 }
 .ammo span {
   color: #cfc9de;
@@ -153,7 +149,6 @@
 }
 .teamtools [aria-expanded=true] {
   color: var(--ui-accent);
-  border-color: var(--ui-accent);
   background: var(--ui-selected-bg);
 }
 .management .invite-actions {
@@ -175,7 +170,6 @@
   margin-top: 24px;
 }
 .archives > div {
-  border-bottom: 1px solid #383342;
   padding: 10px;
   overflow-wrap: anywhere;
 }
@@ -207,7 +201,6 @@
 }
 .summary-grid .reading,
 .summary-grid .ego-count {
-  border-bottom: 1px solid var(--line);
   padding: 9px 0;
   font-size: 13px;
 }
@@ -224,7 +217,6 @@
 .condition-row .team-condition {
   color: #e8decb;
   background: #302524;
-  border: 1px solid #815b2a;
   padding: 5px 8px;
   font-size: 12px;
 }
@@ -243,14 +235,12 @@
 .teammate {
   --pad: clamp(12px,1.5vw,20px);
   background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
   border-top: 2px solid var(--identity);
   border-radius: var(--ui-radius-control);
-  box-shadow: none;
+  box-shadow: var(--ui-shadow-card);
 }
 .teammate .teamhead {
   background: color-mix(in srgb,var(--identity) var(--ui-module-tint),var(--ui-surface-raised));
-  border-bottom-color: var(--ui-border);
   min-height: 72px;
 }
 .teammate .teamhead:hover { background: color-mix(in srgb,var(--identity) 22%,var(--ui-surface-raised)); }
@@ -269,14 +259,12 @@
 .teammate .summary-grid .reading b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .teammate .summary-grid .reading:nth-child(-n+2) {
   grid-column: span 2;
-  border-bottom: 1px solid var(--ui-border);
-  padding-bottom: var(--ui-space-3);
-  background: transparent;
+  padding: var(--ui-space-2);
+  background: var(--ui-surface-input);
 }
 .teammate .summary-grid .reading:nth-child(-n+2) b { font-size: 25px; }
 .teammate .summary-grid .ego-count {
   grid-column: 1/-1; padding: var(--ui-space-2) 0;
-  border-top: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-control);
   background: transparent;
 }
@@ -287,19 +275,17 @@
 .teammate .summary-grid .reading b span { font-family: var(--ui-font-numeric); }
 .teammate .condition-row .team-condition {
   background: var(--ui-surface-raised);
-  border: 1px solid color-mix(in srgb,var(--red) 40%,var(--ui-border));
   border-radius: var(--ui-radius-control);
   color: var(--ui-text-muted); padding: 5px 8px;
 }
 .teammate .condition-row .team-condition b { color: var(--red); }
-.teammate .ammo { border-top-color: var(--ui-border); }
 .teammate .ammo span { color: var(--ui-text-muted); }
 .teammate .teamtools { margin-top: auto; }
 .teammate .teamtools button {
   min-height: 44px; border-radius: var(--ui-radius-control);
-  background: var(--ui-surface-raised); border-color: transparent;
+  background: var(--ui-surface-raised);
 }
-.teammate .teamtools [aria-expanded=true] { border-color: var(--ui-accent); background: color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface)); }
+.teammate .teamtools [aria-expanded=true] { background: color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface)); }
 .teammate :is(button,summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @container (max-width:370px) {
   .teammate .summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }

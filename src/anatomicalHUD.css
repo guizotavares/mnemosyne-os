@@ -8,8 +8,7 @@
   container: anatomy / inline-size;
 }
 .neural-telemetry {
-  margin-block-start: 12px; padding: 12px;
-  border: 1px solid var(--ui-border); border-inline-start: 3px solid var(--hud-accent);
+  margin-block-start: 12px; padding: 12px; border-inline-start: 3px solid var(--hud-accent);
   background: var(--ui-surface-input);
 }
 .neural-telemetry > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -19,18 +18,16 @@
 .neural-telemetry small { font-size: 12px; color: var(--ui-text-muted); }
 .neural-telemetry .overload, .anatomy-implant .damaged { color: var(--red); }
 .loadbar { display: grid; grid-template-columns: repeat(auto-fit,minmax(18px,1fr)); gap: 5px; margin: 12px 3px 8px; }
-.loadbar i { height: 12px; background: var(--ui-surface-raised); border: 1px solid transparent; transform: skewX(-8deg); }
-.loadbar .safe { background: var(--positive); border-color: var(--positive); }
-.loadbar .excess { background: var(--red); border-color: var(--red); }
+.loadbar i { height: 12px; background: var(--ui-segment-empty); transform: skewX(-8deg); }
+.loadbar .safe { background: var(--positive); }
+.loadbar .excess { background: var(--red); }
 .neural-map { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; align-items: start; }
 .anatomy-instrument {
   width: 100%; min-width: 0; max-width: 360px; margin-inline: auto;
-  border: 1px solid color-mix(in srgb,var(--hud-accent) 48%,var(--ui-border));
   background: var(--ui-surface-input);
 }
 .anatomy-mode {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  border-bottom: 1px solid var(--ui-border); padding: 8px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px;
   background: linear-gradient(100deg,color-mix(in srgb,var(--hud-accent) 12%,var(--ui-surface-input)),var(--ui-surface-input));
 }
 .anatomy-mode > span { color: var(--ui-text-muted); font: 500 11px var(--ui-font); text-transform: uppercase; letter-spacing: .06em; }
@@ -63,8 +60,7 @@
 }
 .anatomy-marker > span {
   display: grid; place-items: center; width: 27px; height: 27px;
-  font: 700 12px "IBM Plex Mono",monospace; color: var(--hud-ink);
-  border: 1px solid var(--hud-accent); background: var(--ui-surface-input);
+  font: 700 12px "IBM Plex Mono",monospace; color: var(--hud-ink); background: var(--ui-surface-raised);
   clip-path: polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));
 }
 .anatomy-marker > small { position: absolute; top: 36px; font: 700 9px/11px "IBM Plex Mono",monospace; color: var(--hud-ink); background: var(--ui-surface-input); padding-inline: 2px; }
@@ -73,29 +69,27 @@
 .anatomy-marker:is(:hover,[aria-pressed=true]) > span {
   background: var(--hud-accent); color: var(--ui-bg);
 }
-.anatomy-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; padding: 8px;
-  border-top: 1px solid var(--ui-border); color: var(--ui-text-muted); font-size: 11px; }
+.anatomy-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; padding: 8px; color: var(--ui-text-muted); font-size: 11px; }
 .anatomy-legend span { display: flex; align-items: center; gap: 5px; }
-.anatomy-legend i { width: 8px; height: 8px; background: var(--hud-accent); border: 1px solid var(--hud-accent); }
-.anatomy-legend i.empty { background: transparent; border-color: var(--ui-border-control); }
+.anatomy-legend i { width: 8px; height: 8px; background: var(--hud-accent); }
+.anatomy-legend i.empty { background: var(--ui-border-control); }
 .neural-regions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; min-width: 0; }
 .anatomy-hud .neural-regions button {
   display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px;
   padding: 7px 8px; min-height: 44px; text-align: left; line-height: 1.2;
-  background: var(--ui-surface-input); border: 1px solid var(--ui-border); color: var(--ui-text-muted);
+  background: var(--ui-surface-input); color: var(--ui-text-muted);
 }
 .neural-regions button > span { min-width: 0; display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
 .neural-regions button i { width: 3px; height: 14px; flex: none; background: var(--system-color); opacity: .6; }
 .neural-regions button b { font: 700 14px "IBM Plex Mono",monospace; }
 .anatomy-hud .neural-regions button.installed { color: var(--ui-text); border-inline-start: 3px solid var(--hud-accent); }
 .neural-regions button.installed b { color: var(--hud-ink); }
-.anatomy-hud .neural-regions button:is(:hover,[aria-pressed=true]) {
-  border-color: var(--hud-accent); background: color-mix(in srgb,var(--hud-accent) 13%,var(--ui-surface-input)); color: var(--ui-text);
+.anatomy-hud .neural-regions button:is(:hover,[aria-pressed=true]) { background: color-mix(in srgb,var(--hud-accent) 13%,var(--ui-surface-input)); color: var(--ui-text);
 }
 .neural-regions button[aria-pressed=true] i { opacity: 1; }
 .neural-regions .anatomy-overview { grid-column: 1 / -1; font-weight: 600; }
 .anatomy-hud button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
-.anatomy-details { border: 1px solid var(--ui-border); display: grid; gap: 1px; background: var(--ui-border); }
+.anatomy-details { display: grid; gap: var(--ui-space-1); }
 .anatomy-details h4, .anatomy-details p { margin: 0; padding: 9px 10px; background: var(--ui-surface-input); }
 .anatomy-details h4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; color: var(--hud-ink); font-size: 14px; }
 .anatomy-details h4 small, .anatomy-details p, .anatomy-note { color: var(--ui-text-muted); font-size: 12px; font-weight: 400; }
@@ -116,6 +110,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .anatomy-layers img { transition: opacity 200ms ease; }
   .anatomy-connectors > g, .anatomy-marker > span, .neural-regions button, .anatomy-implant {
-    transition: opacity 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    transition: opacity 180ms ease, background-color 180ms ease, color 180ms ease;
   }
 }
