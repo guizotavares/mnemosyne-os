@@ -21,7 +21,7 @@ import {
 } from "react";
 import { db } from "./api";
 import type { Member } from "./Team";
-import { Meter } from "./Resources";
+import { Meter, AdrenalineBolt } from "./Resources";
 import "./scenes.css";
 import "./sceneLayout.css";
 import { autoSceneLayout } from "./autoSceneLayout";
@@ -828,14 +828,14 @@ function Configure(
               }}><UiIcon name="plus" /> {special ? "Ação" : "Vantagem"}</Button>
             </div>
             {abilities.map((a, i) => (a.cost !== undefined) === special && (
-              <div key={i} className="ability ability-compact ability-accent" style={abilityColor(a.color, m.color)}>
+              <div key={i} className="ability ability-compact ability-accent" style={abilityColor(a.color, special ? "#ffc247" : m.color)}>
                 <div className="ability-heading">
                   <Picker value={a.icon} set={(icon) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, icon: icon || undefined } : v))} />
                   <Button variant="ghost" className="ability-toggle" aria-expanded={activeAbility === i}
                     onClick={() => setActiveAbility(activeAbility === i ? null : i)}>
-                    <span>{a.name || (special ? "Nova ação" : "Nova vantagem")}</span>{special && <small className="ability-cost">⚡ {a.cost}</small>}<UiIcon name="chevron" />
+                    <span>{a.name || (special ? "Nova ação" : "Nova vantagem")}</span>{special && <ActionCost cost={a.cost ?? 0} />}<UiIcon name="chevron" />
                   </Button>
-                  <ModulePalette value={a.color ?? m.color} defaultColor={m.color ?? "#ff8198"} onChange={(color) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color } : v))} onReset={() => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color: undefined } : v))} />
+                  <ModulePalette value={a.color ?? (special ? "#ffc247" : m.color)} defaultColor={special ? "#ffc247" : m.color ?? "#ff8198"} onChange={(color) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color } : v))} onReset={() => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color: undefined } : v))} />
                   <Button variant="ghost" className="ui-icon-button" aria-label="Duplicar capacidade" title="Duplicar capacidade"
                     onClick={() => {
                       setActiveAbility(abilities.length);
@@ -852,7 +852,7 @@ function Configure(
                 {activeAbility === i && <div className="ability-fields">
                   <Text title="Nome da capacidade" limit={160} value={a.name}
                     set={(name) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, name } : v))} />
-                  {special && <NumberBox title="Custo de ativação · Adrenalina" min={0} max={12} value={a.cost} set={(cost) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, cost: Number.isFinite(cost) ? Math.max(0, Math.min(12, Math.trunc(cost))) : 0 } : v))} />}
+                  {special && <NumberBox title="Custo de ativação · Adrenalina" min={0} max={3} value={a.cost} set={(cost) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, cost: Number.isFinite(cost) ? Math.max(0, Math.min(3, Math.trunc(cost))) : 0 } : v))} />}
                   <Text title="Efeito da capacidade" rich value={a.effect}
                     set={(effect) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, effect } : v))} />
                 </div>}
@@ -1462,9 +1462,9 @@ function Projection(
                     {m.kind === "enemy" && [false, true].map(special => m.abilities?.some(a => (a.cost !== undefined) === special) && (
                       <div key={String(special)} className="enemy-advantages">
                         <h4>{special ? "Ações especiais" : "Vantagens"} {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
-                        {m.abilities?.map((a, i) => (a.cost !== undefined) === special && <div key={i} className="enemy-advantage ability-accent" style={abilityColor(a.color, m.color)}>
+                        {m.abilities?.map((a, i) => (a.cost !== undefined) === special && <div key={i} className="enemy-advantage ability-accent" style={abilityColor(a.color, special ? "#ffc247" : m.color)}>
                           <span className="advantage-icon">{a.icon ? <Icon value={a.icon} /> : <UiIcon name="shield" />}</span>
-                          <div><strong>{a.name || (special ? "Ação especial" : "Vantagem")}</strong>{special && <small className="ability-cost" title="Custo de ativação em Adrenalina">⚡ {a.cost}</small>}<RichTextView value={a.effect ?? ""} /></div>
+                          <div><strong>{a.name || (special ? "Ação especial" : "Vantagem")}</strong>{special && <ActionCost cost={a.cost ?? 0} />}<RichTextView value={a.effect ?? ""} /></div>
                         </div>)}
                       </div>
                     ))}
@@ -3134,4 +3134,9 @@ export default function Scenes(
       )}
     </div>
   );
+}
+
+function ActionCost({ cost }: { cost: number }) {
+  const count = Math.max(0, Math.min(3, Math.trunc(cost) || 0));
+  return <small className="ability-cost" title={`Custo: ${count} de Adrenalina`} aria-label={`Custo: ${count} de Adrenalina`}>{count ? Array.from({ length: count }, (_, i) => <AdrenalineBolt key={i} />) : "0"}</small>;
 }
