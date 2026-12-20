@@ -5,7 +5,7 @@ import { RichTextView } from "./RichTextView";
 import { usePortraitFlow } from "./usePortraitFlow";
 import { usePending } from "./useAppLifecycle";
 import { Models } from "./Models";
-import { instance, moduleContent } from "./moduleInstance";
+import { instance, moduleContent, moduleDefaultColor } from "./moduleInstance";
 import { Upload } from "./Icons";
 import { campaign, download, persist, read, tabId } from "./local";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus, VehicleTypeIcon } from "./Allies";
@@ -187,7 +187,7 @@ function create(kind: Kind): Module {
   };
   if (kind === "counter") {
     Object.assign(m, {
-      color: "#55dbc9",
+      color: moduleDefaultColor.counter,
       down: false,
       capacity: 6,
       initial: { count: 0 },
@@ -628,6 +628,7 @@ function Configure(
     roster,
     menu,
     liveAdd = false,
+    modelEdit = false,
     editing = false,
     liveBreathLoss = 0,
     expanded = true,
@@ -638,6 +639,7 @@ function Configure(
     roster: Roster;
     menu?: React.ReactNode;
     liveAdd?: boolean;
+    modelEdit?: boolean;
     editing?: boolean;
     liveBreathLoss?: number;
     m: Module;
@@ -653,8 +655,8 @@ function Configure(
     patch({ initial: { ...m.initial, [k]: v } });
   return (
     <section
-      id={"module-" + m.id}
-      data-module={m.id}
+      id={(modelEdit ? "model-module-" : "module-") + m.id}
+      data-module={modelEdit ? undefined : m.id}
       style={moduleColor(m)}
       className={"scene-card setup ui-scene-card " + m.kind + (m.color ? " module-colored" : "") + (expanded ? " editing" : "")}
     >
@@ -664,7 +666,7 @@ function Configure(
           <span>{m.name || titles[m.kind]}</span>
         </h3>
         {<div className="module-controls">
-          <ModulePalette value={m.color} defaultColor={m.kind === "counter" ? "#55dbc9" : "#b798ff"} onChange={(color) => patch({ color })} onReset={() => patch({ color: m.kind === "counter" ? "#55dbc9" : undefined })} />
+          <ModulePalette value={m.color} defaultColor={moduleDefaultColor[m.kind]} onChange={(color) => patch({ color })} onReset={() => patch({ color: m.kind === "counter" ? moduleDefaultColor.counter : undefined })} />
           {menu}
           {toggle && (
             <Button
@@ -691,16 +693,16 @@ function Configure(
             onChange={(e) => patch({ visible: e.target.checked })}
           />
           {m.visible
-            ? (liveAdd ? "Visível à mesa" : "Na prévia")
+            ? (modelEdit ? "Visível por padrão" : liveAdd ? "Visível à mesa" : "Na prévia")
             : "Só Diretor"}
         </label>
       </div>
       <div
         className="module-edit"
-        id={"edit-" + m.id}
+        id={(modelEdit ? "model-edit-" : "edit-") + m.id}
         hidden={!expanded}
       >
-        {(m.kind === "companion" || m.kind === "chase") && (editing ? (
+        {!modelEdit && (m.kind === "companion" || m.kind === "chase") && (editing ? (
           <small>{m.kind === "chase" ? "Para alterar o vínculo do veículo, use o seletor de veículo no cartão da perseguição ativa." : "O vínculo do companheiro não pode ser alterado neste editor."}</small>
         ) : <Links m={m} roster={roster} patch={patch} />)}
         <div className="module-identity">
@@ -754,12 +756,12 @@ function Configure(
             <Suspense fallback={<p>Abrindo mapa…</p>}>
               <Network
                 memory={roster.sheets.scope}
-                moduleId={m.id}
+                moduleId={modelEdit ? "model-" + m.id : m.id}
                 graph={m as Graph}
                 update={patch}
               />
             </Suspense>
-            {m.visible && (
+            {!modelEdit && m.visible && (
               <Accordion icon="shield" className="grant" label={"Quem pode marcar nós? · " + (m.runners?.length
                     ? "Diretor + " + m.runners.length
                     : "Diretor")}>
@@ -900,7 +902,7 @@ function Configure(
           </div>
         )}
         {!!fields[m.kind].length && (
-          <Accordion className="advanced" icon="shield" label={"Visibilidade e permissões" + (m.hidden.length
+          <Accordion className="advanced" icon="shield" label={(modelEdit ? "Visibilidade padrão" : "Visibilidade e permissões") + (m.hidden.length
                 ? " · " + m.hidden.length + " oculto(s)"
                 : "")}>
             <div className="visibility-grid">
@@ -908,7 +910,7 @@ function Configure(
                 <Visibility key={k} m={m} k={k} patch={patch} />
               ))}
             </div>
-            {fields[m.kind].map((k) => {
+            {!modelEdit && fields[m.kind].map((k) => {
               const allowed = m.allow[k] ?? [];
               return (
                 <div key={k}>
@@ -1603,7 +1605,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
     {m.states.trace && <div className="net-workspace-trace"><LiveState field="trace" state={m.states.trace} send={change(m,"trace")}/></div>}
   </div>;
 }
-function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, editing = false, liveBreathLoss = 0 }: {
+function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, editing = false, modelEdit = false, liveBreathLoss = 0 }: {
   module: Module;
   roster: Roster;
   busy: boolean;
@@ -1612,15 +1614,16 @@ function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, e
   patch: (value: Partial<Module>) => void;
   submit: () => void;
   editing?: boolean;
+  modelEdit?: boolean;
   liveBreathLoss?: number;
 }) {
   return (
-    <Panel title={(editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
+    <Panel title={(modelEdit ? "Editar modelo · " : editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
       <form className="scene-form" onSubmit={e => { e.preventDefault(); submit(); }}>
         <fieldset disabled={busy}>
-          <Configure liveAdd editing={editing} liveBreathLoss={liveBreathLoss} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
+          <Configure liveAdd modelEdit={modelEdit} editing={editing} liveBreathLoss={liveBreathLoss} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
           {error && <p role="alert">{error}</p>}
-          <button type="submit" className="accent">{editing ? "Salvar alterações" : "Adicionar à cena"}</button>
+          <button type="submit" className="accent">{modelEdit ? "Salvar modelo" : editing ? "Salvar alterações" : "Adicionar à cena"}</button>
         </fieldset>
       </form>
     </Panel>
@@ -2641,6 +2644,7 @@ export default function Scenes(
       )}
       {director && models && active && (
         <Models
+          renderEditor={props => <LiveModuleEditor {...props} roster={roster} modelEdit />}
           source={models === true ? undefined : models}
           titles={titles}
           target={target?.kind === "enemy" || target?.kind === "net"

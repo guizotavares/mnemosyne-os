@@ -19,3 +19,18 @@ export function instance(m: Module, mode: "fresh" | "current" = "fresh") {
   };
   return copy;
 }
+
+
+// Editing a template retains its identity, unlike inserting a fresh instance.
+export function modelDraft(m: Module): Module {
+  const copy = structuredClone(m);
+  if (copy.kind === "enemy") copy.initial = { ...copy.initial, breath: 0 };
+  return copy;
+}
+
+// Palette defaults match the scene category tokens; counters retain their configured default.
+export const moduleDefaultColor: Record<Module["kind"], string> = {
+  enemy: "#ff5268", hack: "#40dfff", chase: "#579bff", npc: "#ff8a38",
+  companion: "#50e879", counter: "#55dbc9", objective: "#ffc247",
+  text: "#8582ff", image: "#ff5bd1", net: "#b49aef",
+};

@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { db } from "./api";
 import { Panel } from "./Panel";
 import type { Module } from "./Scenes";
-import { instance } from "./moduleInstance";
+import { instance, modelDraft, moduleDefaultColor } from "./moduleInstance";
+import { UiIcon } from "./ui/UiIcon";
+import { confirmAction } from "./confirmAction";
 
 type Model = {
   id: string;
@@ -64,7 +66,7 @@ function ModelForm({ initial, catalog, busy, save, actions, item }: {
       setError("");
       save({ name, folder: folder.trim(), tags: allTags, ...(item ? { identity: { icon, color } } : {}) });
     }}>
-      {item && <div className="model-identity-tools"><span>Identidade visual</span><Picker value={icon} set={setIcon} /><ModulePalette value={color} defaultColor="#b49aef" onChange={setColor} onReset={() => setColor("")} /></div>}
+      {item && <div className="model-identity-tools"><span>Identidade visual</span><Picker value={icon} set={setIcon} /><ModulePalette value={color} defaultColor={moduleDefaultColor[item.kind]} onChange={setColor} onReset={() => setColor(item.kind === "counter" ? moduleDefaultColor.counter : "")} /></div>}
       <label>Nome<input name="name" maxLength={160} required defaultValue={initial.name} /></label>
       <label>Pasta<input maxLength={100} value={folder} placeholder="Sem pasta"
         onChange={(e) => setFolder(e.target.value)}
@@ -117,7 +119,17 @@ function Organize({ children, name }: { children: React.ReactNode; name: string 
   );
 }
 
-export function Models({ insert, close, titles, source, target }: {
+type ModelEditorProps = {
+  module: Module;
+  busy: boolean;
+  error: string;
+  close: () => void;
+  patch: (value: Partial<Module>) => void;
+  submit: () => void;
+};
+
+export function Models({ insert, close, titles, source, target, renderEditor }: {
+  renderEditor: (props: ModelEditorProps) => React.ReactNode;
   target?: "enemy" | "net";
   insert: (m: Module) => void;
   close: () => void;
@@ -133,6 +145,7 @@ export function Models({ insert, close, titles, source, target }: {
   const [editingFolder, setEditingFolder] = useState<string | null>(null);
   const folderWrites = useRef(Promise.resolve());
   const [attempt, retry] = useState(0);
+  const [editing, setEditing] = useState<{ model: Model; item: Module; dirty: boolean }>();
   useEffect(() => {
     let active = true;
     lock(true);
@@ -152,11 +165,19 @@ export function Models({ insert, close, titles, source, target }: {
     return () => { active = false; };
   }, [source, attempt]);
 
-  async function run(action: "use" | "edit" | "add", data: Partial<Model> & Pick<Metadata, "identity">) {
+  async function run(action: "use" | "edit" | "add" | "edit_item", data: Partial<Model> & Pick<Metadata, "identity">) {
     lock(true);
     warn("");
-    const result = await db!.rpc("models", { p_action: action, p_data: data });
-    lock(false);
+    let result;
+    try {
+      result = await db!.rpc("models", { p_action: action, p_data: data })
+        .abortSignal(AbortSignal.timeout(20000));
+    } catch {
+      warn("Não foi possível concluir a ação. Tente novamente.");
+      return false;
+    } finally {
+      lock(false);
+    }
     if (result.error) {
       warn(result.error.code === "40001"
         ? "Modelo alterado em outra janela. Atualize a biblioteca."
@@ -210,6 +231,30 @@ export function Models({ insert, close, titles, source, target }: {
   const filtering = Boolean(search.trim() || filter || tag);
   const visibleFolders = [...groups.keys()];
   const allCollapsed = visibleFolders.length > 0 && visibleFolders.every(key => collapsed.has(key));
+  if (editing) return renderEditor({
+    module: editing.item,
+    busy,
+    error,
+    close: () => {
+      if (busy) return;
+      void (async () => {
+        if (!editing.dirty || await confirmAction("Descartar alterações sem salvar?")) {
+          warn("");
+          setEditing(undefined);
+        }
+      })();
+    },
+    patch: (value) => setEditing(current => current ? {
+      ...current, item: { ...current.item, ...value }, dirty: true,
+    } : current),
+    submit: () => {
+      if (busy) return;
+      void (async () => {
+        const { model, item } = editing;
+        if (await run("edit_item", { id: model.id, version: model.version, item })) setEditing(undefined);
+      })();
+    },
+  });
   return (
     <Panel title={source ? "Salvar modelo" : "Biblioteca de modelos"} close={close}>
       <div className="workbench model-library">
@@ -268,6 +313,10 @@ export function Models({ insert, close, titles, source, target }: {
                   {!folded && models.map((m) => (
                     <article className="model-card" key={m.id}>
                       <div className="model-card-heading" style={paletteStyle(m.item.color)}><span className="model-item-icon">{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
+                        <button type="button" disabled={busy || m.item.kind === "companion"} className="model-edit-module" aria-label={"Editar módulo · " + m.name} title="Editar módulo" onClick={() => {
+                          warn("");
+                          setEditing({ model: m, item: modelDraft(m.item), dirty: false });
+                        }}><UiIcon name="pencil" /></button>
                         <button type="button" disabled={busy} aria-label={"Favorito · " + m.name}
                           aria-pressed={m.favorite} onClick={() => edit(m, { favorite: !m.favorite })}>
                           {m.favorite ? "★" : "☆"}
@@ -280,6 +329,7 @@ export function Models({ insert, close, titles, source, target }: {
                         }
                       }} aria-label={"Usar modelo · " + m.name}>Usar</button>
                       <Organize name={m.name}>
+
                         <ModelForm key={m.version} initial={m} item={m.item} catalog={{ folders, tags }} busy={busy}
                           save={(values) => void edit(m, values)} actions={<>
                           <button type="button" disabled={busy} onClick={() => run("add", {
@@ -311,3 +361,4 @@ export function Models({ insert, close, titles, source, target }: {
     </Panel>
   );
 }
+

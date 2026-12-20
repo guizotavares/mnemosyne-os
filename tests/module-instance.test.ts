@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { instance, moduleContent } from "../src/moduleInstance.ts";
+import { instance, moduleContent, modelDraft } from "../src/moduleInstance.ts";
 import type { Module } from "../src/Scenes";
 
 const enemy: Module = {
@@ -43,4 +43,20 @@ test("legacy enemy with no special boxes survives both copy modes", () => {
   assert.equal(instance(legacy).specialBreath, undefined);
   assert.equal(moduleContent({ ...legacy, notes: "retired" }).initial.breath, 3);
   assert.equal("notes" in moduleContent({ ...legacy, notes: "retired" }), false);
+});
+
+
+test("editing a model preserves template identity and never mutates saved or used copies", () => {
+  const template = { ...enemy, fragment: "ability" as const };
+  const used = instance(template);
+  const draft = modelDraft(template);
+  assert.equal(draft.id, template.id);
+  assert.equal(draft.fragment, template.fragment);
+  assert.equal(draft.initial.breath, 0);
+  draft.abilities![0].cost = 1;
+  draft.specialBreath!.push(5);
+  assert.equal(template.abilities![0].cost, 3);
+  assert.equal(used.abilities![0].cost, 3);
+  assert.deepEqual(used.specialBreath, [2, 4]);
+  assert.equal(instance(draft).abilities![0].cost, 1);
 });
