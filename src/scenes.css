@@ -1303,7 +1303,12 @@
   grid-template-columns: minmax(0,1fr);
   gap: 0; padding: 4px; margin: 0; background: var(--ui-surface);
 }
-.ability-heading { display: grid; grid-template-columns: minmax(0,1fr) repeat(3, auto); align-items: center; min-width: 0; gap: 2px; }
+.ability-heading { display: grid; grid-template-columns: auto minmax(0,1fr) repeat(3, auto); align-items: center; min-width: 0; gap: 2px; }
+.module-edit .ability-heading > .gi-picker { grid-column: 1; grid-row: 1; display: contents; }
+.module-edit .ability-heading > .gi-picker > button { grid-column: 1; grid-row: 1; width: var(--ui-control-height); min-width: 0; min-height: var(--ui-control-height); padding: 0; border: 0; background: transparent; color: var(--ability-accent); }
+.module-edit .ability-heading > .gi-picker > .gi-panel { grid-column: 1/-1; grid-row: 2; min-width: 0; }
+.ability-heading > .ability-toggle { grid-column: 2; grid-row: 1; }
+.ability-heading > :nth-child(n+3) { grid-row: 1; }
 .module-edit .ability.ability-compact button { grid-column: auto; justify-self: stretch; }
 .ability-heading .ability-toggle { justify-content: start; gap: 8px; min-width: 0; text-align: left; }
 .ability-toggle span { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
