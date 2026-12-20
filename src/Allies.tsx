@@ -1,5 +1,6 @@
 import { Icon, Portrait } from "./Icons";
 import { RichTextView } from "./RichTextView";
+import { usePortraitFlow } from "./usePortraitFlow";
 import { Meter } from "./Resources";
 import type { Card, Value, ResourceChange } from "./useSheets";
 
@@ -76,9 +77,10 @@ export function Ally(
     change?: (n: number) => void;
   },
 ) {
+  const profile = usePortraitFlow(!!data.portrait);
   return (
     <div className="ally-content">
-      <div className={"ally-profile" + (data.portrait ? " has-portrait" : "")}>
+      <div ref={profile} className={"ally-profile" + (data.portrait ? " has-portrait" : "")}>
         {!!data.portrait && <Portrait value={data.portrait} fallback={String(data.name ?? "").charAt(0)} />}
         <div className="ally-relations">
       {Object.entries({

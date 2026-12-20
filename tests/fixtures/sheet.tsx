@@ -7,7 +7,7 @@ import "../../src/styles/components.css";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import type { Store, Value } from "../../src/useSheets";
-import { companion, vehicle } from "./responsive-data";
+import { boundaryCompanion, companion, vehicle } from "./responsive-data";
 
 const initial: Record<string, Value> = {
   archetype: "Netrunner", profile: "Operadora", age: "Adulta",
@@ -26,6 +26,7 @@ const initial: Record<string, Value> = {
 };
 const params = new URLSearchParams(location.search);
 if (params.has("responsive")) Object.assign(initial, vehicle, { "companion:a": companion });
+if (params.has("boundary")) Object.assign(initial, { "companion:a": boundaryCompanion, "contact:a": { ...boundaryCompanion, name: "Contato de teste" } });
 const editable = !params.has("readonly");
 function Fixture() {
   const [values, setValues] = useState(initial);

@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
+import { usePortraitFlow } from "./usePortraitFlow";
 import { usePending } from "./useAppLifecycle";
 import { Models } from "./Models";
 import { instance, moduleContent } from "./moduleInstance";
@@ -1153,8 +1154,9 @@ function moduleColor(m: Base): React.CSSProperties {
 }
 function CharacterProfile({ m, children }: { m: Card; children: React.ReactNode }) {
   const portrait = m.image?.startsWith("data:image/jpeg;base64,") ? m.image : undefined;
+  const profile = usePortraitFlow(m.kind === "npc" && !!portrait);
   if (!portrait && !m.description && !(m.kind === "npc" && m.ability) && !(m.kind === "enemy" && (m.attack || m.defense || m.states.breath))) return null;
-  return <div className={"ally-profile scene-character-profile" + (portrait ? " has-portrait" : "")}>
+  return <div ref={profile} className={"ally-profile scene-character-profile" + (portrait ? " has-portrait" : "")}>
     {portrait && <div className="seal"><img src={portrait} alt={m.name} /></div>}
     <div className="scene-character-details">{children}</div>
   </div>;

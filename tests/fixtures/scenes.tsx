@@ -9,12 +9,12 @@ import "../../src/styles/components.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Store } from "../../src/useSheets";
-import { companion, vehicle } from "./responsive-data";
+import { boundaryCompanion, companion, vehicle } from "./responsive-data";
 
 const store = {
   scope: "scenes-ui-fixture",
   inProgress: new Map(),
-  rows: (id: string) => params.has("responsive") && id === "fixture-owner" ? { "companion:fixture": companion, ...vehicle } : params.has("layout") && id === "fixture-owner" ? {
+  rows: (id: string) => params.has("responsive") && id === "fixture-owner" ? { "companion:fixture": params.has("boundary") ? boundaryCompanion : companion, ...vehicle } : params.has("layout") && id === "fixture-owner" ? {
     "companion:fixture": { name: "Kestrel", stat0: 6, stat1: 4, stat2: 3, stat3: 5, stat4: 2, maximum: 6, loss: 1, specialty: "Observação" },
   } : {},
   render() {},

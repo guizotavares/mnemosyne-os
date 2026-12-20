@@ -1,5 +1,6 @@
 """Real scene and sheet fixtures at varied card widths. RPCs are mocked; no live database."""
 import os
+import json
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -26,7 +27,7 @@ modules = [
 
 def resize(locator, width):
     locator.evaluate("(el, width) => el.style.setProperty('width', width+'px','important')", width)
-    locator.page.wait_for_timeout(100)
+    locator.page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
 
 def profile_check(card, compact):
     result = card.locator(".ally-profile").evaluate("""profile => {
@@ -46,6 +47,41 @@ def profile_check(card, compact):
     assert result["display"] == ("flow-root" if compact else "grid"), result
     assert result["beside"], result
     assert result["below"] == compact, result
+    assert not separated_labels(card), separated_labels(card)
+
+def separated_labels(card):
+    # Check actual text fragments, not container boxes (which span the float).
+    return card.locator(".ally-profile").evaluate("""profile => {
+        const photo = profile.querySelector(':scope > .seal');
+        if (!photo || getComputedStyle(photo).float === 'none') return [];
+        const edge = photo.getBoundingClientRect().right;
+        function fragments(el) {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+        }
+        return [...profile.querySelectorAll(':scope > :is(.ally-relations,.scene-character-details) > div')].flatMap(field => {
+            const label = field.querySelector('small');
+            const body = field.querySelector('.rich-text-view');
+            if (!label || !body) return [];
+            const titleLines = fragments(label);
+            const firstBody = [...body.querySelectorAll('p,li')].flatMap(fragments)[0];
+            if (!titleLines.length || !firstBody) return [];
+            const first = titleLines[0], last = titleLines.at(-1);
+            return first.left >= edge - 1 && (last.left < edge - 1 || firstBody.left < edge - 1)
+                ? [label.textContent] : [];
+        });
+    }""")
+
+def sweep_boundaries(card, wrapper):
+    # Repeatedly fold and unfold the same card, including both sides of the breakpoint.
+    cleared = 0
+    for width in (*range(208, 453, 4), 620, 268, 180, 400):
+        resize(wrapper, width)
+        assert not separated_labels(card), (width, separated_labels(card))
+        cleared += card.locator("[data-portrait-clear]").count()
+        assert card.locator(".ally-profile").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), width
+    return cleared
 
 def columns(locator):
     return len(locator.evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ')"))
@@ -68,7 +104,16 @@ with sync_playwright() as pw:
             if u.hostname not in {"localhost", "127.0.0.1"}:
                 return route.abort()
             if u.path == "/rest/v1/rpc/scene_snapshot":
-                return route.fulfill(json={"seq": 1, "revision": 1, "source": "fixture", "name": "Teste responsivo", "modules": modules})
+                projected = modules
+                if "boundary" in page.url:
+                    # NPCs have two narrative fields, including formatted text and lists.
+                    formatted = "mn-rich:v1:" + json.dumps([
+                        {"kind": "paragraph", "runs": [{"text": "sdasdasdasda" * 12, "marks": ["bold"]}]},
+                        {"kind": "bullet", "runs": [{"text": "Uma lista com formatação", "marks": ["italic"]}]},
+                    ])
+                    projected = [dict(m, ability="asdasdasdasd" * 12, description=formatted)
+                                 if m["kind"] == "npc" else m for m in modules]
+                return route.fulfill(json={"seq": 1, "revision": 1, "source": "fixture", "name": "Teste responsivo", "modules": projected})
             if u.path == "/rest/v1/rpc/scene_library":
                 return route.fulfill(json=[])
             if u.path.startswith("/rest/v1/"):
@@ -105,6 +150,15 @@ with sync_playwright() as pw:
                 if os.environ.get("MN_SHOTS") and not player and kind in ("companion", "npc", "chase") and width in (268, 620):
                     card.screenshot(path=f'{os.environ["MN_SHOTS"]}/{kind}-{width}.png')
                 print("PASS", "scene", viewport, width, kind, flush=True)
+        if not player:
+            # The same synthetic record is used in the sheet and live scene.
+            page.goto(base + "/tests/fixtures/scenes.html?live&responsive&boundary")
+            for kind in ("companion", "npc"):
+                card = page.locator(".projection .scene-card." + kind)
+                expect(card).to_be_visible()
+                corrections = sweep_boundaries(card, card.locator(".."))
+                assert corrections > 0, (kind, "fixture did not reproduce a split label")
+                print("PASS boundary sweep", kind, "clearances", corrections, flush=True)
         assert not errors, errors
         context.close()
     # The screenshot came from the sheet itself; also exercise the actual sheet component.
@@ -129,5 +183,16 @@ with sync_playwright() as pw:
         assert columns(vehicle.locator(".vehicle-dashboard")) == (2 if width == 620 else 1)
         assert columns(vehicle.locator(".vehicle-status")) == (2 if width == 620 else 1)
         print("PASS", "sheet vehicle", width, flush=True)
+    page.goto(base + "/tests/fixtures/sheet.html?responsive&boundary")
+    page.get_by_role("button", name="Aliados", exact=True).click()
+    for kind in ("companion", "contact"):
+        card = page.locator(".record." + kind)
+        expect(card).to_be_visible()
+        corrections = sweep_boundaries(card, card)
+        assert corrections > 0, (kind, "fixture did not reproduce a split label")
+        print("PASS boundary sweep", "sheet", kind, "clearances", corrections, flush=True)
+        if os.environ.get("MN_SHOTS"):
+            resize(card, 416)
+            card.screenshot(path=f'{os.environ["MN_SHOTS"]}/boundary-{kind}.png')
     context.close()
     browser.close()

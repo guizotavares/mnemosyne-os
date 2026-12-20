@@ -10,3 +10,9 @@ export const vehicle = {
   vehicle: "Veículo de teste", vehicleType: "Carro",
   speed: 2, vehicleSpeed: 4, shield: { maximum: 6, loss: 2, armored: true },
 };
+
+// Deliberately put the next label near the bottom of the portrait, as in a narrow sheet.
+export const boundaryCompanion = {
+  ...companion, bond: "asdasd", aid: "asdasdasdasd".repeat(6),
+  flaw: "sdasdasdasd".repeat(10), specialty: "sdasdasdasdasda",
+};
