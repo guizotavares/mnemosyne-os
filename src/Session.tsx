@@ -1,3 +1,5 @@
+import { persist, read } from "./local";
+import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
 import { confirmAction } from "./confirmAction";
 import { usePending } from "./useAppLifecycle";
 import { EpisodeNotes } from "./EpisodeNotes";
@@ -98,8 +100,11 @@ export function Session(
   usePending(sheets, "Teste ou episódio em edição", draft || episodeOpen || busy);
   useLayerBack(!director && open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
+  const retainedKey = "mn.hub.tests." + sheets.scope;
+  const [retained, retain] = useState<string[]>(() => read(retainedKey, []));
+  useEffect(() => { persist(retainedKey, retained); }, [retainedKey, retained]);
   const pending = tests.filter((t) => !t.ended);
-  const visibleTests = director ? pending : pending.filter(t => t.entries.some(e => e.id === own && !e.completed));
+  const visibleTests = director ? tests.filter(t => !t.ended || retained.includes(t.id)) : pending.filter(t => t.entries.some(e => e.id === own && !e.completed));
   const visibleEpisodes = director ? episodes : episodes.filter(e => !e.ended);
   const members = people.filter((p) => p.status !== "archived");
   const gen = useRef(0);
@@ -110,7 +115,7 @@ export function Session(
       const n = ++gen.current, sent = Date.now();
       let data: Snapshot;
       try {
-        const result = await db!.rpc("session_sync", { p_archive: false })
+        const result = await db!.rpc("session_sync", { p_archive: director })
           .abortSignal(AbortSignal.timeout(20000));
         if (result.error || !result.data) throw result.error ?? new Error();
         data = result.data;
@@ -125,6 +130,7 @@ export function Session(
       const skew = data.server_now ? Date.parse(data.server_now) - (sent + received) / 2 : 0;
       syncClock(skew);
       update(data);
+      if (director) retain(old => [...new Set([...old, ...data.tests.filter(t => !t.ended).map(t => t.id)])]);
       clearTimeout(wake);
       const deadlines = data.tests.flatMap(t => t.entries.flatMap(e =>
         !e.completed && e.deadline ? [Date.parse(e.deadline) - skew] : []));
@@ -336,7 +342,7 @@ export function Session(
         {director && <div className="hub-section-heading">
           <div>
             <h2>Testes coletivos</h2>
-            {loaded && visibleTests.length > 0 && <small>{visibleTests.length} em andamento</small>}
+            {loaded && visibleTests.length > 0 && <small>{pending.length} em andamento</small>}
           </div>
           <Button variant="ghost" onClick={() => {
             window.dispatchEvent(new Event("mn-collective-history"));
@@ -357,7 +363,7 @@ export function Session(
             <div className="test-brief">
               <div className="test-status">
                 <h3>{testTitle(t)}</h3>
-                <span>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={me?.deadline ?? until} /></span>
+                <span>{t.ended ? (t.cancelled ? "Cancelado" : "Encerrado") : <>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={me?.deadline ?? until} /></>}</span>
               </div>
               <small>Rolagens {rolled}/{t.entries.length}</small>
               {t.description && <p className="test-description">{t.description}</p>}
@@ -371,9 +377,13 @@ export function Session(
                 const p = people.find(a => a.id === e.id), r = e.event;
                 const identity = <><Portrait value={sheets.rows(e.id).portrait} fallback={p?.name[0] ?? "?"} />
                   <b>{p?.name ?? r?.author ?? "Participante"}</b></>;
+                const difficulty = /^(\d+) (.+)$/.exec(t.suggestion?.difficulty ?? "");
+                const level = difficulty && Object.entries(NAMES).find(([, names]) => names.includes(difficulty[2]));
+                const outcome = director && level && difficulty && r?.result.kind === "mnemosyne" && r.result.roll.phase !== "choose-loss" && !t.cancelled
+                  ? successes(r.result.roll.dice).filter(g => g.level >= Number(level[0])).length >= Number(difficulty[1]) ? "pass" : "fail" : undefined;
                 return r ? <details key={e.id}>
-                  <summary>{identity}
-                    <span>{label(r.result)}</span>
+                  <summary data-outcome={outcome}>{identity}
+                    <span>{outcome && (outcome === "pass" ? "Passou · " : "Falhou · ")}{label(r.result)}</span>
                     <small>{r.result.kind === "mnemosyne" && r.result.roll.phase === "choose-loss"
                       ? "Escolhendo perda" : e.completed ? "Concluído"
                       : waiting || t.entries.length > 1 ? <>Ajustes <Countdown until={Date.parse(e.deadline ?? "") - offset} /></> : "Rolagem enviada"}</small>
@@ -385,9 +395,10 @@ export function Session(
               })}
             </div>
             {director && <div className="test-management">
-              {waiting && <Button disabled={busy} onClick={() => act("extend", t.id)}>+15 s</Button>}
+              {t.ended ? <Button variant="ghost" onClick={() => retain(old => old.filter(id => id !== t.id))}>Retirar do hub</Button> : <>
+              <Button disabled={busy || !waiting} title={waiting ? "Estender duração" : "Entrada encerrada"} onClick={() => act("extend", t.id)}>+15 s</Button>
               <Button variant="ghost" disabled={busy} onClick={() => act("end", t.id)}>Encerrar</Button>
-              <Button variant="ghost" disabled={busy} onClick={() => act("cancel", t.id)}>Cancelar</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => act("cancel", t.id)}>Cancelar</Button></>}
             </div>}
           </article>;
         })}
