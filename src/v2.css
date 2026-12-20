@@ -159,12 +159,10 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   background: var(--ui-surface-raised);
 }
 .skill-choice .action-grid { grid-column: 1/-1; gap: var(--ui-space-3); }
-.pick-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.pick-actions button { min-height: var(--ui-control-height); }
-@media (max-width: 600px) {
-  .skill-choice { grid-template-columns: minmax(0,1fr); }
-  .pick-actions button { flex: 1; padding-inline: var(--ui-space-1); }
-}
+.pick-actions { display: flex; gap: var(--ui-space-1); }
+.pick-actions button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; background: transparent; }
+.pick-actions button[aria-pressed=true] { color: var(--ui-accent); border-color: var(--ui-accent); }
+.skill-choice > strong { overflow-wrap: anywhere; }
 .entry .pin-action {
   grid-column: 1/-1;
   justify-self: start;
@@ -728,6 +726,8 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   color: var(--ui-accent);
   font: 600 var(--ui-font-record-size)/1.3 var(--ui-font-heading);
 }
+.test-results summary[data-outcome="pass"] > span:last-of-type { color: var(--ui-success); }
+.test-results summary[data-outcome="fail"] > span:last-of-type { color: var(--ui-danger); }
 .test-results summary:hover { background: var(--ui-surface-raised); }
 .test-results details[open] { background: var(--ui-surface-raised); padding-bottom: var(--ui-space-2); }
 .test-results details > small { padding: var(--ui-space-2) var(--ui-space-3) 0; }
