@@ -1210,7 +1210,25 @@ dialog.roller.expanded[open] {
 .collective-entry .ui-accordion-content { padding: 0 var(--ui-space-2) var(--ui-space-2); }
 .collective-entry .breakdown { margin: 0; padding: 0; border: none; }
 .collective-entry .test-attempts { margin-top: var(--ui-space-2); }
-.collective-entry .test-attempts button { padding: var(--ui-space-1) var(--ui-space-2); }
+.collective-entry .test-attempts .test-attempt-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  min-height: 28px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.collective-entry .test-attempt-link .icon { width: 14px; height: 14px; flex: none; }
+.collective-entry .test-attempts .test-attempt-link:hover { color: var(--ui-accent); background: var(--ui-surface-raised); }
+.collective-entry .test-attempt-link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .collective-entry .test-attempts .test-attempt-link { min-height: 44px; }
+}
 .test-score { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); }
 .test-score b { color: var(--ui-accent); margin-left: auto; }
 .collective-entry .ui-accordion-trigger { padding: var(--ui-space-2); gap: var(--ui-space-2); white-space: normal; overflow-wrap: anywhere; }
