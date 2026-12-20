@@ -99,8 +99,8 @@ export function NumberBox(
   );
 }
 
-export function TrackEditor({ title, capacity, minimum, maximum, tint, positions, change }: {
-  title: string; capacity: number; minimum: number; maximum?: number; tint?: string; positions?: number[];
+export function TrackEditor({ title, capacity, minimum, maximum, tint, trackColor, palette, positions, change }: {
+  title: string; capacity: number; minimum: number; maximum?: number; tint?: string; trackColor?: string; palette?: import("react").ReactNode; positions?: number[];
   change: (size: number, positions: number[]) => void;
 }) {
   const [requestedPage, setPage] = useState(1);
@@ -111,10 +111,10 @@ export function TrackEditor({ title, capacity, minimum, maximum, tint, positions
     setPage(enemyBreathPage(next, page).page);
   };
   return (
-    <Meter title={title} tint={tint} max={capacity} value={selected.length}
+    <Meter title={title} tint={tint} trackColor={trackColor} max={capacity} value={selected.length}
       specialSegments={selected} toggleSpecial={n => change(capacity, toggleSpecialBreath(selected, capacity, n))}
       segmentRange={{ start, end }}
-      headerEnd={<Counter title={title + " total"} value={capacity} max={maximum} min={minimum} change={resize} />}
+      headerEnd={<>{palette}<Counter title={title + " total"} value={capacity} max={maximum} min={minimum} change={resize} /></>}
       note="Clique nas caixas para torná-las especiais ou normais.">
       {pages > 1 && <div className="breath-page">
         <small>Caixas {start}–{end} de {capacity}</small>
