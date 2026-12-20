@@ -37,7 +37,15 @@ export function ModulePalette({ value, defaultColor, onChange, onReset, label = 
       if (!panel.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpen(false);
     };
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setOpen(false); trigger.current?.focus(); } };
-    const dismiss = (event: Event) => { if (!(event.target instanceof Node) || !panel.current?.contains(event.target)) setOpen(false); };
+    // A scroll queued before opening can arrive after the panel is positioned.
+    const anchor = trigger.current?.getBoundingClientRect();
+    const dismiss = (event: Event) => {
+      if (event.type === "scroll") {
+        const rect = trigger.current?.getBoundingClientRect();
+        if (rect && rect.top === anchor?.top && rect.left === anchor.left) return;
+      }
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", key, true);
     window.addEventListener("resize", dismiss);

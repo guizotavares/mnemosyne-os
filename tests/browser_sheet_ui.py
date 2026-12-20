@@ -45,6 +45,12 @@ with sync_playwright() as pw:
         added.get_by_role("button", name="Alterar cor").click()
         button("Turquesa").click()
         expect(added).to_have_css("border-left-color", "rgb(40, 217, 208)")
+        palette = added.get_by_role("button", name="Alterar cor")
+        palette.click()
+        page.evaluate("document.dispatchEvent(new Event('scroll'))")
+        expect(button("Turquesa")).to_be_visible()
+        page.evaluate("window.scrollTo(0, 0)")
+        expect(button("Turquesa")).to_have_count(0)
         if os.environ.get("MN_SHOTS") and width in (390, 1440):
             page.screenshot(path=f'{os.environ["MN_SHOTS"]}/sheet-operative-{width}.png', full_page=True)
         for tab, marker in (("Equipamentos", "Pistola inteligente"),
