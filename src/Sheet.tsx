@@ -32,6 +32,12 @@ import { UiIcon } from "./ui/UiIcon";
 import "./sheet.css";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
+const sheetTabs = [
+  ["Operativo", "activity"],
+  ["Equipamentos", "case"],
+  ["Cyberware", "chip"],
+  ["Aliados", "users"],
+] as const;
 const vehicleTypes = ["Motocicleta", "Automóvel", "Embarcação", "Aeronave", "Veículo pesado"];
 function ConditionIcon({ id, custom }: { id: string; custom?: Scalar }) {
   if (typeof custom === "string" && custom) return <Icon value={custom} />;
@@ -831,7 +837,7 @@ export function Sheet(
     </Meter>
   );
   return (
-    <div className={f.collapse ? "sheet in-collapse" : "sheet"} style={{ "--sheet-accent": identityColor } as React.CSSProperties}>
+    <div className={f.collapse ? "sheet in-collapse" : "sheet"} style={{ "--sheet-accent": sheetAccent } as React.CSSProperties}>
       <section className="dashboard">
         <div className="identity">
           <div className="biotop">
@@ -928,14 +934,14 @@ export function Sheet(
         </div>
       </section>
       <nav aria-label="Seções da ficha">
-        {["Operativo", "Equipamentos", "Cyberware", "Aliados"].map((t, i) => (
+        {sheetTabs.map(([title, icon], i) => (
           <button
             type="button"
-            key={i}
+            key={title}
             aria-pressed={page === i}
             onClick={() => tab(i)}
           >
-            {t}
+            <UiIcon name={icon} />{title}
           </button>
         ))}
       </nav>
@@ -949,15 +955,13 @@ export function Sheet(
                   key={i}
                   className={f[conditions[i][0]] ? "affected" : ""}
                 >
-                  {!!f[conditions[i][0]] && (
-                    <small>{conditions[i][1]} · −1</small>
-                  )}
                   {group.map((name, j) => {
                     const k = "stat" + i + j;
                     return (
                       <Meter
                         key={k}
                         title={name}
+                        note={j === 0 && f[conditions[i][0]] ? conditions[i][1] + " · −1" : undefined}
                         value={num(k, j === 0 ? 2 : 1)}
                         max={3}
                         compact

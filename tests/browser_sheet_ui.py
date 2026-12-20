@@ -24,6 +24,13 @@ with sync_playwright() as pw:
         expect(page.get_by_role("heading", name="Lince")).to_be_visible()
         layout()
         expect(page.locator(".condition .condition-icon")).to_have_css("animation-name", "none")
+        expect(page.locator(".stats .affected small")).to_have_text("Ferido · −1")
+        selected = button("Operativo")
+        assert selected.evaluate("el => getComputedStyle(el).backgroundColor") != "rgba(0, 0, 0, 0)"
+        button("Alterar cor da identidade").click()
+        button("Turquesa").click()
+        expect(button("Físico 1")).to_have_css("background-color", "rgb(40, 217, 208)")
+        expect(button("Fôlego perdido 1")).to_have_css("background-color", "rgb(255, 82, 104)")
         for resource, value in (("Fôlego perdido", 7), ("Instabilidade", 5)):
             filled = button(f"{resource} {value}")
             empty = button(f"{resource} {value + 1}")

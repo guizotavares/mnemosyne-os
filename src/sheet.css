@@ -55,7 +55,7 @@
 }
 .dashboard {
   grid-template-columns: minmax(280px,32%) minmax(0,1fr);
-  --edge: var(--sheet-accent,var(--ui-accent));
+  --edge: var(--sheet-accent);
   gap: var(--pad);
   background: var(--ui-surface-input);
 }
@@ -100,6 +100,7 @@
 }
 .identity-nameblock { grid-area: name; min-width: 0; }
 .identity-nameblock small {
+  padding-right: 4px;
   display: flex;
   align-items: center;
   gap: var(--ui-space-2);
@@ -186,7 +187,7 @@
   color: var(--muted);
 }
 .identity :is(.biotop,.motto) small {
-  color: var(--sheet-ink, var(--ui-accent));
+  color: var(--sheet-ink);
 }
 .identity p {
   margin: 3px 0 0;
@@ -460,30 +461,36 @@
 }
 .sheet nav {
   display: flex;
-  border-bottom: 1px solid var(--ui-border);
+  gap: var(--ui-space-1);
+  border-bottom: 1px solid var(--line);
 }
 .sheet nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
   color: var(--muted);
-  background: none;
+  background: var(--ui-surface-input);
   border: 0;
-  border-bottom: 3px solid transparent;
   padding: 10px var(--ui-space-4);
+  min-height: max(44px, var(--ui-control-height));
   font-weight: 600;
-  transition: background-color var(--ui-duration-fast), color var(--ui-duration-fast),
-    border-color var(--ui-duration-normal) var(--ui-ease-out);
+  clip-path: polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
+  transition: background-color var(--ui-duration-fast), color var(--ui-duration-fast);
 }
+.sheet nav svg { flex: none; }
 .sheet nav button:hover:not([aria-pressed=true]) {
-  background: var(--ui-surface);
+  background: var(--ui-surface-raised);
   color: var(--ui-text);
-}
-.sheet nav button:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: -2px;
 }
 .sheet nav [aria-pressed=true] {
-  background: color-mix(in srgb, var(--sheet-accent, var(--violet)) var(--ui-module-tint), var(--surface));
-  color: var(--ui-text);
-  border-color: var(--sheet-accent,var(--violet));
+  background: var(--sheet-ink);
+  color: var(--ui-accent-ink);
+  box-shadow: inset 0 -3px var(--sheet-accent);
+}
+.sheet nav button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }
 .columns {
   align-items: start;
@@ -497,7 +504,7 @@
 }
 .sheetbox > h3 {
   margin: 0;
-  padding: 0 0 var(--ui-space-2) var(--ui-space-3);
+  padding: 0 0 var(--ui-space-2) 20px;
   min-height: calc(var(--ui-control-height) + var(--ui-space-2) + 1px);
   gap: var(--ui-space-2);
   position: relative;
@@ -513,7 +520,10 @@
   left: 0;
   top: calc((var(--ui-control-height) - 20px) / 2);
   height: 20px;
-  border-left: 3px solid var(--section, var(--sheet-accent, var(--ui-accent)));
+  box-sizing: border-box;
+  width: 11px;
+  transform: skewX(-12deg);
+  border-inline: 4px solid var(--section, var(--sheet-accent));
 }
 .sheetbox h3 button,
 .sheet .pencil {
@@ -537,33 +547,61 @@
   gap: 12px;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,232px),1fr));
 }
-.stats section,
 .record {
   padding: 12px;
   background: var(--ui-surface-raised);
   border: 1px solid var(--line);
 }
+.stats section {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--ui-surface-input);
+}
 .stats .compact {
+  --tone: var(--sheet-accent);
+  --segment-empty: var(--ui-surface-input);
   display: grid;
-  grid-template-columns: 1fr 82px;
-  gap: 6px;
-  font-size: 13px;
+  grid-template-columns: minmax(0,1fr) 86px;
   align-items: center;
-  min-height: 36px;
+  align-content: center;
+  column-gap: var(--ui-space-2);
+  padding: 0 12px;
+  min-height: var(--ui-control-height);
+  font-size: var(--ui-font-control-size);
+  transition: background-color var(--ui-duration-fast);
 }
+.stats .compact > div { min-width: 0; }
+.stats .compact b { font-weight: 500; color: var(--muted); }
+.stats .compact output { color: var(--sheet-ink); }
 .stats .compact:first-of-type {
+  min-height: 48px;
+  color: var(--ui-text);
+  background: linear-gradient(105deg, color-mix(in srgb,var(--sheet-accent) 16%,var(--ui-surface)),var(--ui-surface-raised));
   border-bottom: 1px solid var(--line);
-  padding-bottom: 8px;
-  margin-bottom: 4px;
 }
-.stats .compact b {
-  font-weight: 400;
+.stats .compact:first-of-type output { font-size: 21px; }
+.stats .compact:not(:first-of-type):is(:focus-within,:has(button:enabled:hover)) {
+  background: var(--ui-surface-raised);
 }
-.stats .track {
-  margin: 0;
+.stats .track { margin: 0 2px; transform: skewX(-8deg); }
+.stats .track button { min-height: calc(var(--ui-control-height) - 8px); }
+.stats .track button.lit { border-color: var(--sheet-ink); }
+.stats .compact:not(:first-of-type) .track button {
+  position: relative;
+  min-height: var(--ui-control-height);
+  border: none;
+  background: none;
 }
-.stats .track button {
-  min-height: 25px;
+.stats .compact:not(:first-of-type) .track button::before {
+  content: "";
+  position: absolute;
+  inset: 24% 0;
+  border: 1px solid var(--ui-border-control);
+  transition: background-color var(--ui-duration-normal);
+}
+.stats .compact:not(:first-of-type) .track button.lit::before {
+  background: var(--tone);
+  border-color: var(--sheet-ink);
 }
 .record,
 .sheetbox > label,
@@ -574,7 +612,7 @@
 }
 .recordhead > span:first-child {
   font-size: 18px;
-  color: var(--sheet-accent,var(--violet));
+  color: var(--sheet-accent);
 }
 .recordhead strong {
   flex: 1 1 100px;
@@ -727,14 +765,17 @@ body:has(.drawer[open]) {
   .sheet nav button {
     flex: 1 1 0;
     min-width: 0;
-    min-height: 44px;
+    gap: var(--ui-space-1);
     padding: var(--ui-space-2) var(--ui-space-1);
     font-size: 13px;
     overflow-wrap: anywhere;
   }
 }
-@container character-sheet (max-width: 520px) {
+@container character-sheet (max-width: 680px) {
   .sheet nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container character-sheet (max-width: 350px) {
+  .sheet nav svg { display: none; }
 }
 @media (max-width:760px) {
   .formgrid { grid-template-columns: minmax(0,1fr); }
@@ -818,8 +859,10 @@ body:has(.drawer[open]) {
 .stats .affected {
   border-left: 2px solid var(--red);
 }
+.stats .affected .compact:first-of-type .track { grid-area: 1 / 2 / 3; }
 .stats .affected small {
-  display: block;
+  margin: 0;
+  font: 600 12px/1.35 var(--ui-font-numeric);
   color: var(--ui-danger);
 }
 .in-collapse:after {
@@ -1044,7 +1087,7 @@ body:has(.drawer[open]) {
   padding-left: 8px;
 }
 .sheet-list-heading > span:first-child { position: relative; margin-right: auto; }
-.sheet-list-heading > span:first-child::before { top: calc(50% - 10px); left: calc(-1 * var(--ui-space-3)); }
+.sheet-list-heading > span:first-child::before { top: calc(50% - 10px); left: -20px; }
 .scene-card.companion,
 .companion-section {
   --edge: var(--positive);
@@ -1224,12 +1267,6 @@ body:has(.drawer[open]) {
 }
 .sheet .sheet-list-actions .ui-button:hover { border-color: currentColor; }
 .sheet .sheet-list-actions svg { flex: none; width: 15px; height: 15px; }
-.sheet .record,
-.sheet .stats section {
-  border-color: var(--ui-border);
-  border-radius: var(--ui-radius-control);
-  background: var(--ui-surface-raised);
-}
 .sheet .record:is(.advantage,.experience,.implant,.record-colored) {
   border-left-color: var(--accent);
   background: color-mix(in srgb, var(--accent) var(--ui-module-tint), var(--ui-surface));
@@ -1241,10 +1278,6 @@ body:has(.drawer[open]) {
 .sheet .recordhead strong { font-size: var(--ui-font-record-size); font-weight: 600; line-height: 1.35; }
 .sheet .recordhead small { border-radius: var(--ui-radius-control); }
 .sheet .record p { font-size: var(--ui-font-body-size); line-height: 1.55; color: var(--ui-text-muted); margin-block: 8px 0; }
-.sheet .stats .compact:first-of-type b { font-size: 17px; }
-.sheet .stats .compact output { color: var(--sheet-ink, var(--ui-accent)); }
-.sheet .stats .compact:not(:first-of-type) b { color: var(--ui-text-muted); }
-.sheet .stats .affected { border-left-color: var(--red); }
 .sheet .pencil { border-radius: var(--ui-radius-control); }
 .sheet .stepper button { border-radius: var(--ui-radius-control); }
 .sheet .sheet-drawer {
@@ -1502,12 +1535,9 @@ body:has(.drawer[open]) {
 .sheet .record-colored .ally-score i { background: var(--accent); }
 .sheet .record-color-actions .pencil { position: static; }
 
-/* Character accents are scoped to decorative sheet elements, not resource tones. */
-.sheet .stats .meter { --tone: var(--sheet-accent,var(--violet)); }
-
 /* Decorative sections share character identity; semantic resources keep their tones. */
 .sheet .sheetbox:not(.ego-inventory):not(.vehicle-colored) {
-  --section: var(--sheet-accent, var(--violet));
+  --section: var(--sheet-accent);
   --edge: color-mix(in srgb, var(--section) var(--ui-accent-edge), var(--line));
 }
 

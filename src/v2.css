@@ -456,9 +456,6 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 .workspace .recordhead { gap: 8px; align-items: center; }
 .workspace .recordhead > .pencil { margin-inline-start: auto; }
 .workspace .recordhead strong { flex: 1 1 8ch; }
-.workspace .stats section { min-width: 0; }
-.workspace .stats .compact { grid-template-columns: minmax(0,1fr) 82px; }
-.workspace .stats .compact > div { min-width: 0; overflow-wrap: break-word; }
 .workspace .recent { display: none; }
 .projection:has(.module-dock) { min-height: 48vh; }
 .module-dock {
