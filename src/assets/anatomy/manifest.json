@@ -1,0 +1,173 @@
+{
+  "width": 560,
+  "height": 1000,
+  "viewBox": "0 0 560 1000",
+  "centerX": 280,
+  "background": "transparent",
+  "default": "sistemas/muscular.svg",
+  "categories": {
+    "cerebro": {
+      "label": "Cérebro",
+      "file": "categorias/cerebro.svg",
+      "accent": "#9286FF"
+    },
+    "olhos": {
+      "label": "Olhos",
+      "file": "categorias/olhos.svg",
+      "accent": "#40D9F5"
+    },
+    "sistema-nervoso": {
+      "label": "Sistema Nervoso",
+      "file": "categorias/sistema-nervoso.svg",
+      "accent": "#FFE76B"
+    },
+    "coracao": {
+      "label": "Coração",
+      "file": "categorias/coracao.svg",
+      "accent": "#FF4D67"
+    },
+    "bracos": {
+      "label": "Braços",
+      "file": "categorias/bracos.svg",
+      "accent": "#599BF6"
+    },
+    "corpo": {
+      "label": "Corpo",
+      "file": "categorias/corpo.svg",
+      "accent": "#47E7BC"
+    },
+    "maos": {
+      "label": "Mãos",
+      "file": "categorias/maos.svg",
+      "accent": "#27D3CF"
+    },
+    "pele": {
+      "label": "Pele",
+      "file": "categorias/pele.svg",
+      "accent": "#D176F4"
+    },
+    "pernas": {
+      "label": "Pernas",
+      "file": "categorias/pernas.svg",
+      "accent": "#B5F64D"
+    },
+    "esqueleto": {
+      "label": "Esqueleto",
+      "file": "categorias/esqueleto.svg",
+      "accent": "#D2DBEA"
+    }
+  },
+  "systems": {
+    "muscular": {
+      "label": "Sistema muscular",
+      "file": "sistemas/muscular.svg"
+    },
+    "esqueletico": {
+      "label": "Sistema esquelético",
+      "file": "sistemas/esqueletico.svg"
+    },
+    "orgaos": {
+      "label": "Órgãos internos",
+      "file": "sistemas/orgaos.svg"
+    },
+    "circulatorio": {
+      "label": "Sistema circulatório",
+      "file": "sistemas/circulatorio.svg"
+    },
+    "nervoso": {
+      "label": "Sistema nervoso",
+      "file": "sistemas/nervoso.svg"
+    },
+    "pele": {
+      "label": "Pele",
+      "file": "sistemas/pele.svg"
+    }
+  },
+  "layers": {
+    "base": "camadas/00-base.svg",
+    "muscular": "camadas/01-muscular.svg",
+    "esqueletico": "camadas/02-esqueletico.svg",
+    "orgaos": "camadas/03-orgaos.svg",
+    "circulatorio": "camadas/04-circulatorio.svg",
+    "nervoso": "camadas/05-nervoso.svg",
+    "pele": "camadas/06-pele.svg"
+  },
+  "anchors": {
+    "cerebro": [
+      280,
+      80
+    ],
+    "olhos": [
+      280,
+      102
+    ],
+    "sistema-nervoso": [
+      280,
+      366
+    ],
+    "coracao": [
+      298,
+      260
+    ],
+    "bracos": [
+      [
+        177,
+        272
+      ],
+      [
+        383,
+        272
+      ]
+    ],
+    "corpo": [
+      280,
+      380
+    ],
+    "maos": [
+      [
+        121,
+        494
+      ],
+      [
+        439,
+        494
+      ]
+    ],
+    "pele": [
+      214,
+      244
+    ],
+    "pernas": [
+      [
+        238,
+        622
+      ],
+      [
+        322,
+        622
+      ]
+    ],
+    "esqueleto": [
+      280,
+      270
+    ]
+  },
+  "palette": {
+    "escarlate": "#FF4D67",
+    "laranja": "#FF913F",
+    "ouro": "#FFC34E",
+    "solar": "#FFE76B",
+    "lima": "#B5F64D",
+    "verde-neon": "#50DC75",
+    "menta": "#47E7BC",
+    "turquesa": "#27D3CF",
+    "ciano": "#40D9F5",
+    "azul-eletrico": "#599BF6",
+    "iris": "#9286FF",
+    "violeta": "#B69BED",
+    "orquidea": "#D176F4",
+    "fucsia": "#F456BD",
+    "rosa": "#FF96B9",
+    "prata": "#D2DBEA"
+  }
+}
