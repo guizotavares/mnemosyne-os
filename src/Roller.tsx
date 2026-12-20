@@ -259,13 +259,13 @@ function DiceLine(
 ) {
   return (
     <span className={"dice-line " + tone}>
-      <span>{title}{outcome !== undefined && <span className={"step-feedback " + (outcome ? "positive" : "negative")} title={outcome ? "Resultado melhorado" : "Sem melhora"} aria-label={outcome ? "Sucesso" : "Falha"}>{outcome ? " ✓" : " ×"}</span>}</span>
-      {values.map((v, i) => (
+      <span className="dice-line-label">{title}{outcome !== undefined && <span className={"step-feedback " + (outcome ? "positive" : "negative")} title={outcome ? "Resultado melhorado" : "Sem melhora"} aria-label={outcome ? "Sucesso" : "Falha"}>{outcome ? " ✓" : " ×"}</span>}</span>
+      <span className="dice-line-faces">{values.map((v, i) => (
         <i key={i} title={symbols ? v + " · " + faces[v] : String(v)}>
           {symbols && <SymbolFace face={v as Face} />}
           {v}
         </i>
-      ))}
+      ))}</span>
     </span>
   );
 }
@@ -1275,8 +1275,8 @@ export function Roller(
                   notify(null);
                 }}
               >
-                {identity(alertRow.character_id, alertRow.author)} · {stages[alertRow.step]} ·{" "}
-                {label(alertRow.result)}
+                <span className="roll-card-heading">{identity(alertRow.character_id, alertRow.author)}<b className="roll-card-result">{label(alertRow.result)}</b></span>
+                <span className="roll-card-meta">{alertRow.test_id ? "Coletivo · " : ""}{alertRow.skill_label && alertRow.skill_label + " · "}{stages[alertRow.step]}</span>
                 <Breakdown result={alertRow.result} />
               </button>
               <button
@@ -1693,13 +1693,13 @@ export function Roller(
                       dialog.current!.scrollTop = 0;
                     }}
                   >
-                    <small>
-                      {identity(e.character_id, e.author)} · {e.test_id ? "Coletivo · " : ""}
+                    <span className="roll-card-heading">{identity(e.character_id, e.author)}<b className="roll-card-result">{label(e.result)}</b></span>
+                    <small className="roll-card-meta">
+                      {e.test_id ? "Coletivo · " : ""}
                       {e.skill_label && e.skill_label + " · "}
                       {stages[e.step]} ·{" "}
                       {new Date(steps[0].at).toLocaleTimeString("pt-BR")}
                     </small>
-                    <b>{label(e.result)}</b>
                     {e.result.kind === "d6" || e.result.kind === "coin"
                       ? <Breakdown result={e.result} />
                       : e.result.kind !== "mnemosyne" && (
