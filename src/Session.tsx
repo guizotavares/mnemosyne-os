@@ -87,36 +87,6 @@ function EpisodeCard({ episode: e, sheets, review, canResume, busy, onResume, on
   </article>;
 }
 type ActionModule = { id: string; name: string; kind: string; abilities?: EnemyAbility[]; nodes?: Point[] };
-function HubActionGroup({ source, abilities }: { source: string; abilities: EnemyAbility[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const grid = ref.current?.querySelector<HTMLElement>(".enemy-actions");
-    if (!grid || typeof ResizeObserver === "undefined") return;
-    const cards = Array.from(grid.querySelectorAll<HTMLElement>(":scope > .enemy-advantage"));
-    let frame = 0;
-    const measure = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const spans = cards.map(card => Math.ceil((card.getBoundingClientRect().height + 8) / 4));
-        cards.forEach((card, i) => { card.style.gridRowEnd = "span " + Math.max(1, spans[i]); });
-        grid.dataset.packed = "true";
-      });
-    };
-    const observer = new ResizeObserver(measure);
-    cards.forEach(card => observer.observe(card));
-    measure();
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      delete grid.dataset.packed;
-      cards.forEach(card => card.style.removeProperty("grid-row-end"));
-    };
-  }, [abilities.length]);
-  return <div ref={ref} className="hub-special-group">
-    <h3 className="hub-special-source">{source}</h3>
-    <AbilityList item={{ abilities }} />
-  </div>;
-}
 function HubSpecialActions() {
   const [modules, setModules] = useState<ActionModule[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -170,7 +140,10 @@ function HubSpecialActions() {
     <div className="resource-heading"><h2><UiIcon name="zap" />Ações especiais</h2><small>{groups.reduce((sum, g) => sum + g.abilities.length, 0)}</small></div>
     {status !== "ready" ? <p className="hub-empty" role="status">{status === "loading" ? "Carregando cena…" : "Cena indisponível. Atualize para tentar novamente."}</p>
       : !groups.length ? <p className="hub-empty">Nenhuma ação especial na cena ativa.</p>
-      : <div className="hub-special-list">{groups.map(g => <HubActionGroup key={g.key} source={g.source} abilities={g.abilities} />)}</div>}
+      : <div className="hub-special-list">{groups.map(g => <div className="hub-special-group" key={g.key}>
+        <small className="hub-special-source">{g.source}</small>
+        <AbilityList item={{ abilities: g.abilities }} />
+      </div>)}</div>}
   </section>;
 }
 export function Session(
