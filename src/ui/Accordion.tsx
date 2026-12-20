@@ -3,13 +3,13 @@ import { UiIcon } from "./UiIcon";
 
 export function Accordion({ label, icon, children, className = "" }: {
   label: ReactNode;
-  icon: ComponentProps<typeof UiIcon>["name"];
+  icon?: ComponentProps<typeof UiIcon>["name"];
   children: ReactNode;
   className?: string;
 }) {
   return <details className={`ui-accordion ${className}`.trim()}>
     <summary className="ui-accordion-trigger">
-      <UiIcon name={icon} />
+      {icon && <UiIcon name={icon} />}
       <span>{label}</span>
       <UiIcon name="chevron" className="ui-accordion-chevron" />
     </summary>

@@ -354,16 +354,18 @@ export function Session(
           const until = Math.max(...t.entries.filter(e => !e.completed && e.deadline &&
             (!waiting || !e.event)).map(e => Date.parse(e.deadline!) - offset));
           return <article key={t.id}>
-            <div className="test-status">
-              <span>{rolled} de {t.entries.length} {rolled === 1 ? "rolou" : "rolaram"}</span>
-              <span>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={me?.deadline ?? until} /></span>
+            <div className="test-brief">
+              <div className="test-status">
+                <h3>{testTitle(t)}</h3>
+                <span>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={me?.deadline ?? until} /></span>
+              </div>
+              <small>Rolagens {rolled}/{t.entries.length}</small>
+              {t.description && <p className="test-description">{t.description}</p>}
+              {me && <Button variant="primary" onClick={() => {
+                toggle(false);
+                window.dispatchEvent(new CustomEvent("mn-collective", { detail: me.pick }));
+              }}>{me.event ? "Rever ou refazer" : "Abrir rolador"}</Button>}
             </div>
-            <h3>{testTitle(t)}</h3>
-            {t.description && <p className="test-description">{t.description}</p>}
-            {me && <Button variant="primary" onClick={() => {
-              toggle(false);
-              window.dispatchEvent(new CustomEvent("mn-collective", { detail: me.pick }));
-            }}>{me.event ? "Rever ou refazer" : "Abrir rolador"}</Button>}
             <div className="test-results">
               {t.entries.map(e => {
                 const p = people.find(a => a.id === e.id), r = e.event;
@@ -374,7 +376,7 @@ export function Session(
                     <span>{label(r.result)}</span>
                     <small>{r.result.kind === "mnemosyne" && r.result.roll.phase === "choose-loss"
                       ? "Escolhendo perda" : e.completed ? "Concluído"
-                      : <>Ajustes <Countdown until={Date.parse(e.deadline ?? "") - offset} /></>}</small>
+                      : waiting || t.entries.length > 1 ? <>Ajustes <Countdown until={Date.parse(e.deadline ?? "") - offset} /></> : "Rolagem enviada"}</small>
                   </summary>
                   <small>{r.skill_label} · {time(r.at)}</small>
                   <Breakdown result={r.result} />

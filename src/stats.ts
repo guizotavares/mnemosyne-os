@@ -1,11 +1,5 @@
 import { capacities } from "./Resources";
-export const attributes = [
-  ["Físico", "Resistência", "Luta", "Força", "Acrobacia"],
-  ["Reflexos", "Sangue-frio", "Pilotagem", "Pontaria", "Sobrevivência"],
-  ["Presença", "Sedução", "Liderança", "Lábia", "Estilo"],
-  ["Foco", "Investigação", "Tecnologia", "Cuidados", "Conhecimento"],
-  ["Instinto", "Percepção", "Destreza", "Furtividade", "Manha de Rua"],
-];
+export { attributes } from "./rollCatalog";
 export const defaults: Record<string, number> = {
   ...capacities,
   hero: 1,

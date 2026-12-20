@@ -1,6 +1,6 @@
 import { Select } from "./ui/Select";
 import { useEffect, useState } from "react";
-import { attributes } from "./stats";
+import { attributes, skills } from "./rollCatalog";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
 import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
@@ -8,14 +8,10 @@ import type { EventRow as Row } from "../supabase/functions/mesa/dice.ts";
 import { persist, read } from "./local";
 import { db } from "./api";
 import type { CollectiveRecord } from "./rollHistory";
-export const skills = attributes.flatMap((group, i) =>
-  group.slice(1).map((name, j) => ({ name, key: "stat" + i + (j + 1) }))
-);
 export type PickRoll = {
   id: string;
   i: number;
   skill: string;
-  modifier?: number;
   test?: string;
   replaces?: string;
   name?: string;
@@ -23,8 +19,8 @@ export type PickRoll = {
 };
 export function testTitle(test: CollectiveRecord) {
   const { attr, skill, difficulty } = test.suggestion ?? {};
-  return [test.name, attr && attributes[+attr]?.[0], skills.find(s => s.key === skill)?.name, difficulty]
-    .filter(Boolean).join(" · ");
+  return [test.name === "Teste coletivo" ? "" : test.name, attr && attributes[+attr]?.[0], skills.find(s => s.key === skill)?.name, difficulty]
+    .filter(Boolean).join(" · ") || "Teste livre";
 }
 export type Invitation = { test: CollectiveRecord; deadline: number; pick: PickRoll; event: Row | null };
 export function invitation(test: CollectiveRecord, own: string | null, offset: number): Invitation | undefined {
@@ -57,12 +53,10 @@ export function combination(x: PickRoll, sheets: Store) {
   const fields = sheets.rows(x.id),
     attr = Number(fields["stat" + x.i + "0"] ?? 2),
     score = Number(fields[x.skill] ?? 1);
-  const mod = x.modifier ?? 0;
   return {
-    total: attr + score + mod,
+    total: attr + score,
     label: x.manual ? "Manual" : attributes[x.i][0] + " · " +
-      skills.find((s) => s.key === x.skill)?.name +
-      (mod ? " " + (mod > 0 ? "+" : "") + mod : ""),
+      skills.find((s) => s.key === x.skill)?.name,
   };
 }
 export function Picker(
@@ -75,8 +69,11 @@ export function Picker(
   const f = sheets.rows(value.id);
   return (
     <section className="skill-choice">
-      <div className="sc-row">
-        <strong>{value.name || "Teste de perícia"}</strong>
+      <strong>{value.name || "Teste de perícia"}</strong>
+      <div className="pick-actions">
+        <button type="button" onClick={() => set({ ...value, manual: !value.manual })}>
+          {value.manual ? "Usar perícia" : "Quantidade manual"}
+        </button>
         <button type="button" onClick={() => set()}>Sair do teste</button>
       </div>
       {!value.manual && (
@@ -105,30 +102,8 @@ export function Picker(
               ))}
             </Select>
           </label>
-          <label>
-            Modificador<input
-              type="number"
-              onBlur={(e) => {
-                e.target.value = String(value.modifier ?? 0);
-              }}
-              min="-9"
-              max="9"
-              defaultValue={value.modifier ?? 0}
-              onChange={(e) =>
-                set({
-                  ...value,
-                  modifier: Math.max(
-                    -9,
-                    Math.min(9, Math.trunc(+e.target.value)),
-                  ),
-                })}
-            />
-          </label>
         </div>
       )}
-      <button type="button" onClick={() => set({ ...value, manual: !value.manual })}>
-        {value.manual ? "Usar perícia" : "Quantidade manual"}
-      </button>
     </section>
   );
 }

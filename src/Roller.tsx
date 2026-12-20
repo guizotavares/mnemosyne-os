@@ -1,3 +1,4 @@
+import { Portrait } from "./Icons";
 import { historyItems } from "./rollHistory";
 import { Button } from "./ui/Button";
 import { Accordion } from "./ui/Accordion";
@@ -1004,7 +1005,6 @@ export function Roller(
                 id: x.id,
                 i: x.i,
                 skill: x.skill,
-                modifier: x.modifier,
                 manual: x.manual,
               }
               : undefined,
@@ -1136,15 +1136,13 @@ export function Roller(
       const usable = saved && prev.step === "mnemosyne" && people.some((p) =>
         p.id === saved.id && p.status !== "archived"
       ) && (director || saved.id === own) && Number.isInteger(saved.i) &&
-        saved.i >= 0 && saved.i <= 4 && /^stat[0-4][1-4]$/.test(saved.skill) &&
-        Number.isInteger(saved.modifier ?? 0);
+        saved.i >= 0 && saved.i <= 4 && /^stat[0-4][1-4]$/.test(saved.skill);
       configure(
         usable
           ? {
             id: saved.id,
             i: saved.i,
             skill: saved.skill,
-            modifier: saved.modifier,
             manual: saved.manual,
           }
           : undefined,
@@ -1215,6 +1213,12 @@ export function Roller(
   function next() {
     tabs.current[Object.keys(modes).indexOf(mode)]?.focus();
   }
+  function identity(id: string | null | undefined, name: string) {
+    return <span className="roll-author">
+      <Portrait value={id ? sheets.rows(id).portrait : null} fallback={name[0] || "?"} />
+      <span>{name}</span>
+    </span>;
+  }
   const latest = events[0],
     watch = !mine && latest?.result.kind === mode ? latest : null;
   const loss = casting?.params.step === "lose" &&
@@ -1275,7 +1279,7 @@ export function Roller(
                   notify(null);
                 }}
               >
-                {alertRow.author} · {stages[alertRow.step]} ·{" "}
+                {identity(alertRow.character_id, alertRow.author)} · {stages[alertRow.step]} ·{" "}
                 {label(alertRow.result)}
                 <Breakdown result={alertRow.result} />
               </button>
@@ -1645,24 +1649,24 @@ export function Roller(
                     <span><UiIcon name="users" /> Teste coletivo</span>
                     <small>{new Date(test.ended!).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · {new Date(test.ended!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
                   </div>
-                  <strong>{testTitle(test)}</strong>
+                  {testTitle(test) !== "Teste livre" && <strong>{testTitle(test)}</strong>}
                   {test.description && <p>{test.description}</p>}
                   <small>Rolagens {test.entries.filter(e => e.event).length}/{test.entries.length} · {test.cancelled ? "Cancelado" : "Encerrado"}</small>
                   <div className="collective-entry-rows">
                     {entries.map(entry => {
                       const r = entry.event;
                       const name = people.find(p => p.id === entry.id)?.name ?? r?.author ?? "Participante";
-                      return r ? <Accordion key={entry.id} icon="users" label={<span className="test-score">
-                        <span>{name}</span><b>{label(r.result)}</b>
+                      return r ? <Accordion key={entry.id} label={<span className="test-score">
+                        {identity(entry.id, name)}<b>{label(r.result)}</b>
                       </span>}>
                         <Breakdown result={r.result} />
                         <div className="test-attempts">
-                          {[r.roll_id, ...(entry.previous ?? [])].map((id, i, attempts) => <Button key={id} variant="ghost"
+                          {[r.roll_id, ...(entry.previous ?? [])].map((id, i, attempts) => <Button key={id} variant="secondary"
                             onClick={() => window.dispatchEvent(new CustomEvent("mn-show-roll", { detail: id }))}>
                             {i ? "Tentativa " + (attempts.length - i) : "Resultado e versões"}
                           </Button>)}
                         </div>
-                      </Accordion> : <div key={entry.id} className="collective-entry-unrolled"><span>{name}</span><small>Não rolou</small></div>;
+                      </Accordion> : <div key={entry.id} className="collective-entry-unrolled">{identity(entry.id, name)}<small>Não rolou</small></div>;
                     })}
                   </div>
                 </article>;
@@ -1685,6 +1689,7 @@ export function Roller(
                     type="button"
                     disabled={pending || busy}
                     onClick={() => {
+                      if (e.test_id !== pick?.test) configure(undefined);
                       inspect(own ? null : e);
                       select(e.result.kind);
                       toggleHistory(false);
@@ -1692,7 +1697,7 @@ export function Roller(
                     }}
                   >
                     <small>
-                      {e.author} · {e.test_id ? "Coletivo · " : ""}
+                      {identity(e.character_id, e.author)} · {e.test_id ? "Coletivo · " : ""}
                       {e.skill_label && e.skill_label + " · "}
                       {stages[e.step]} ·{" "}
                       {new Date(steps[0].at).toLocaleTimeString("pt-BR")}

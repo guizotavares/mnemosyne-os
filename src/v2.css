@@ -151,18 +151,19 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   flex: 1;
 }
 .skill-choice {
-  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-3);
   background: var(--ui-surface-raised);
-  border-left: 2px solid var(--positive);
-  margin-block: 10px;
 }
-.skill-choice .action-grid {
-  margin-block: 8px;
-}
-.skill-choice :is(label,select,input) {
-  display: block;
-  min-width: 0;
-  width: 100%;
+.skill-choice .action-grid { grid-column: 1/-1; gap: var(--ui-space-3); }
+.pick-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+.pick-actions button { min-height: var(--ui-control-height); }
+@media (max-width: 600px) {
+  .skill-choice { grid-template-columns: minmax(0,1fr); }
+  .pick-actions button { flex: 1; padding-inline: var(--ui-space-1); }
 }
 .entry .pin-action {
   grid-column: 1/-1;
@@ -214,12 +215,12 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
 }
-.test-results summary, .test-waiting {
+.test-results > details > summary, .test-waiting {
   display: grid;
   grid-template-columns: 32px minmax(0,1fr) minmax(0,42%);
   align-items: center;
   gap: 4px 8px;
-  padding: 8px 0;
+  padding: var(--ui-space-3) var(--ui-space-2);
 }
 .session-content summary small {
   grid-column: 2/-1;
@@ -431,7 +432,6 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
   .workspace .mobile-undo { display: flex; flex-wrap: wrap; gap: .35rem; top: auto; bottom: calc(74px + env(safe-area-inset-bottom)); }
 }
 .session-panel .sc-row > h2 { flex: 1; }
-.session-content article > details { margin-block: .45rem; }
 
 .workspace .recordhead { gap: 8px; align-items: center; }
 .workspace .recordhead > .pencil { margin-inline-start: auto; }
@@ -686,12 +686,15 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 }
 .test-command, .test-suggestions {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr) auto;
+  grid-template-columns: minmax(0,1fr) auto;
   align-items: end;
   gap: var(--ui-space-3);
 }
-.test-command :is(input,.ui-select-wrap), .test-suggestions .ui-select-wrap { margin-top: var(--ui-space-1); }
-.test-command label > input, .test-command .ui-button { min-height: var(--ui-select-trigger-height); }
+.test-suggestions .ui-select-wrap { margin-top: var(--ui-space-1); }
+.director-hub .test-command > :is(input,.ui-button) { min-height: var(--ui-select-trigger-height); }
+#command-preview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+#command-preview:empty { display: none; }
+#command-preview span { background: var(--ui-selected-bg); color: var(--ui-accent); padding: var(--ui-space-1) var(--ui-space-2); }
 .test-settings, .test-management, .test-composer fieldset {
   display: flex;
   flex-wrap: wrap;
@@ -713,37 +716,61 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 }
 .test-composer fieldset label:has(:checked) { background: var(--ui-selected-bg); border-color: var(--ui-accent); }
 .test-composer input[type=checkbox] { accent-color: var(--ui-accent); flex: none; }
-.test-suggestions { grid-template-columns: repeat(2,minmax(0,1fr)); margin-block: var(--ui-space-3); }
+.test-suggestions { grid-template-columns: repeat(3,minmax(0,1fr)); margin-block: var(--ui-space-3); }
 .test-management { justify-content: flex-end; padding-top: var(--ui-space-2); }
 .test-management .ui-button--secondary { margin-right: auto; }
 .test-results { border-top: 1px solid var(--ui-border); margin-top: var(--ui-space-3); }
 .test-waiting { border-bottom: 1px solid var(--ui-border); }
 .test-waiting .seal { grid-row: auto; }
 .test-waiting small { text-align: end; }
-.test-results summary > span:last-of-type { text-align: right; color: var(--ui-text); }
-.test-results details[open] { padding-bottom: var(--ui-space-2); }
-.test-results summary { min-height: var(--ui-control-height); }
-@container (max-width: 36rem) {
-  .test-command { grid-template-columns: minmax(0,1fr) auto; }
-  .test-command > label:first-child { grid-column: 1/-1; }
+.test-results summary > span:last-of-type {
+  text-align: right;
+  color: var(--ui-accent);
+  font: 600 var(--ui-font-record-size)/1.3 var(--ui-font-heading);
 }
-@container (max-width: 22rem) {
+.test-results summary:hover { background: var(--ui-surface-raised); }
+.test-results details[open] { background: var(--ui-surface-raised); padding-bottom: var(--ui-space-2); }
+.test-results details > small { padding: var(--ui-space-2) var(--ui-space-3) 0; }
+.test-results summary { min-height: var(--ui-control-height); }
+@container (max-width: 32rem) {
   .test-command, .test-suggestions { grid-template-columns: minmax(0,1fr); }
   .director-hub .test-composer, .director-hub .hub-test-list > article { padding: var(--ui-space-3); }
 }
 .hub-test-list {
+  container: tests / inline-size;
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,26rem),1fr));
   align-items: start;
   gap: var(--ui-space-3);
 }
 .hub-test-list > article {
+  container-type: inline-size;
   min-width: 0;
   margin: 0;
   padding: var(--ui-space-4);
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
   border-top-color: var(--ui-accent);
+}
+@container (max-width: 24rem) {
+  .test-results > details > summary { grid-template-columns: 32px minmax(0,1fr); }
+  .test-results summary > span:last-of-type { grid-column: 2; text-align: left; }
+}
+@container tests (min-width: 48rem) {
+  .director-hub .hub-test-list > article:only-child {
+    display: grid;
+    grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr);
+    grid-template-rows: 1fr auto;
+    column-gap: var(--ui-space-4);
+  }
+  .hub-test-list > article:only-child .test-results {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+    padding-left: var(--ui-space-4);
+    border-top: 0;
+    border-left: 1px solid var(--ui-border);
+  }
+  .hub-test-list > article:only-child .test-management { justify-content: flex-start; }
 }
 .director-hub :is(button,summary) { min-height: var(--ui-control-height); }
 .director-hub .action-grid { display: flex; flex-wrap: wrap; margin-top: var(--ui-space-3); }

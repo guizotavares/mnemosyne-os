@@ -17,7 +17,12 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
     for width in (1440, 900, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 900}, has_touch=width < 500)
+        page.set_default_timeout(5000)
         errors, requests, actions = [], [], []
+        test["entries"][0]["deadline"] = stamp(30)
+        test["entries"][1].update(event={"author":"Lince","at":stamp(),"skill_label":"Manual",
+          "result":{"kind":"mnemosyne","roll":{"bet":False,"phase":"initial","dice":[
+            {"id":i,"face":2,"lost":False} for i in range(3)]}}})
         snapshot = {"episodes": [episode, archived_episode], "tests": [test], "recent": ["player-a"]}
         page.on("pageerror", lambda err: errors.append(str(err)))
         def route_request(route):
@@ -74,6 +79,9 @@ with sync_playwright() as pw:
         assert hub.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         summary.click()
+        hub.locator(".test-results summary").click()
+        expect(hub.locator(".test-results .breakdown")).to_be_visible()
+        assert hub.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         if width in (1440,390):
             page.screenshot(path=f"/tmp/hub-{width}.png")
         hub.get_by_role("button", name="Todos (2)").click()
@@ -107,14 +115,23 @@ with sync_playwright() as pw:
         assert actions[-1]["p_action"] == "test"
         assert actions[-1]["p_data"]["name"] == "Teste coletivo"
         assert actions[-1]["p_data"]["people"] == ["player-a", "player-b"]
-        hub.get_by_placeholder("Ex. Reação").fill("Reação")
-        hub.get_by_role("combobox", name="Dificuldade").click()
-        page.get_by_role("option", name="2 Críticos").click()
+        command = hub.get_by_label("Comando do teste")
+        command.fill("fisico + forca 2c")
+        expect(hub.locator("#command-preview span")).to_have_text(["Físico","Força","2 Críticos"])
+        command.press("Enter")
+        expect(command).to_have_value("")
+        assert actions[-1]["p_data"]["skill"] == "stat03" and actions[-1]["p_data"]["attr"] == "0"
+        assert actions[-1]["p_data"]["difficulty"] == "2 Críticos"
+        command.fill("Reação")
         hub.get_by_role("button", name="Todos (2)").click()
+        difficulty = hub.get_by_role("combobox", name="Dificuldade")
+        difficulty.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+        difficulty.click()
+        page.get_by_role("option", name="2 Críticos").click()
         hub.get_by_label("Lince").uncheck()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         ask.click()
-        expect(hub.get_by_placeholder("Ex. Reação")).to_have_value("")
+        expect(command).to_have_value("")
         assert actions[-1]["p_data"]["people"] == ["player-a"]
         assert actions[-1]["p_data"]["difficulty"] == "2 Críticos"
         summary.click()
@@ -123,6 +140,7 @@ with sync_playwright() as pw:
         hub.get_by_role("button", name="Voltar").click()
         assert not errors, errors
         page.close()
+    test["entries"][1]["event"] = None
     for width in (390, 320, 1440):
         page = browser.new_page(viewport={"width":width,"height":850},has_touch=width<500)
         page.set_default_timeout(5000)
@@ -171,6 +189,12 @@ with sync_playwright() as pw:
         panel.get_by_role("button", name="Abrir rolador").click()
         dialog = page.get_by_role("dialog")
         expect(dialog).to_be_visible()
+        dialog.get_by_role("button",name="Usar perícia").click()
+        expect(dialog.get_by_text("Modificador")).to_have_count(0)
+        expect(dialog.get_by_role("combobox")).to_have_count(2)
+        assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        page.screenshot(path=f"/tmp/skill-{width}.png")
+        dialog.get_by_role("button",name="Quantidade manual").click()
         dialog.get_by_role("button",name="Rolar",exact=True).click()
         dialog.get_by_role("button",name="Rerrolar grátis").click()
         expect(dialog.get_by_role("button",name="Rerrolar grátis")).to_have_count(0)
@@ -190,6 +214,8 @@ with sync_playwright() as pw:
         card = dialog.locator(".collective-entry")
         expect(card).to_have_count(1)
         expect(dialog.locator(".feed .entry")).to_have_count(1)
+        expect(card.locator("summary .seal img")).to_have_count(1)
+        expect(card.locator(".collective-entry-unrolled .seal")).to_have_text("L")
         card.locator("summary").click()
         expect(card.get_by_text("Tentativa 1")).to_be_visible()
         assert card.evaluate("el => el.scrollWidth <= el.clientWidth + 1")

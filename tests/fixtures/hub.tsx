@@ -15,7 +15,8 @@ const people: Member[] = [
   { id: "player-a", name: "Mercenário com um nome bastante extenso", version: 1, status: "linked" },
   { id: "player-b", name: "Lince", version: 1, status: "linked" },
 ];
-const sheets = { scope: "hub-fixture", inProgress: new Map(), rows: () => ({}), render() {} } as unknown as Store;
+const portrait = document.createElement("canvas").toDataURL("image/jpeg");
+const sheets = { scope: "hub-fixture", inProgress: new Map(), rows: (id: string) => id === "player-a" ? { portrait } : {}, render() {} } as unknown as Store;
 
 function Fixture() {
   const [open, setOpen] = useState(true);
