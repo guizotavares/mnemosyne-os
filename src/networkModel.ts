@@ -77,6 +77,13 @@ export function nodeAccent(n: Point): string {
   return /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : defaultNodeColor(n.type);
 }
 
+// Missing overrides inherit dynamically; locked nodes retain their mechanical identity.
+export function nodeTrackColor(n: Point, track: TrackConfig, editing = false): string {
+  const accent = nodeAccent(editing ? { ...n, access: undefined } : n);
+  if (!editing && n.visible && n.access === "locked") return accent;
+  return /^#[0-9a-f]{6}$/i.test(track.trackColor ?? "") ? track.trackColor! : accent;
+}
+
 export function point(type: Category, x: number, y: number): Point {
   return {
     id: crypto.randomUUID(),

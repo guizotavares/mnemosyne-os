@@ -388,6 +388,8 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 .net-map .station .node-meters .meter { padding: 2px; border: 0; background: none; }
 .net-map .station .node-meters .track button { min-height: 20px; min-width: 0; padding: 0; opacity: 1; }
 .net-map .node-meters .meter { margin-top: 6px; }
+.net-map :is(.node-track-config, .net-section-group) .meter > div:first-child { flex-wrap: wrap; }
+.net-map :is(.node-track-config, .net-section-group, .node-meters) .meter .track button:not(.lit):not(.special-breath) { background: color-mix(in srgb, var(--tone) 15%, var(--ui-segment-empty)); }
 /* Pressed NET controls use a different fill from active resource segments. */
 .net-map .node-meters .meter .track button.lit {
   background: var(--tone);

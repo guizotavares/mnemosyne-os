@@ -6,6 +6,7 @@ import {
   DEFAULT_EDGE_COLOR,
   LOCKED_NODE_COLOR,
   nodeAccent,
+  nodeTrackColor,
   types,
   type Point,
   point,
@@ -120,4 +121,28 @@ test("Black ICE e seu contador duplicam caixas e ações independentes sem as ma
   assert.deepEqual(ice.controls[0].specialBreath, [4]);
   assert.equal(ice.abilities[0].name, "Disparo");
   assert.deepEqual(ice.specialBreath, [1, 3]);
+});
+
+test("Barras NET herdam a cor, preservam overrides e respeitam bloqueio", () => {
+  const ice = { ...point("ice", 0, 0), color: "#aabbcc", trackColor: "#123456" };
+  const control = { id: crypto.randomUUID(), label: "Trava", max: 4 };
+  assert.equal(nodeTrackColor(ice, control), "#aabbcc");
+  assert.equal(nodeTrackColor({ ...ice, color: "#abcdef" }, control), "#abcdef");
+  assert.equal(nodeTrackColor(ice, ice), "#123456");
+  assert.equal(nodeTrackColor(ice, { trackColor: "invalid" }), "#aabbcc");
+  const locked = { ...ice, access: "locked" as const };
+  assert.equal(nodeTrackColor(locked, ice), LOCKED_NODE_COLOR);
+  assert.equal(nodeTrackColor(locked, ice, true), "#123456");
+});
+
+test("Cópias de rede preservam cores individuais e restauração é ausência de override", () => {
+  const ice: Point = { ...point("ice", 0, 0), trackColor: "#123456", controls: [
+    { id: crypto.randomUUID(), label: "Trava", max: 4, trackColor: "#334455" },
+  ] };
+  const copy = cloneGraph({ nodes: [ice], edges: [] }).nodes[0];
+  assert.equal(copy.trackColor, "#123456");
+  assert.equal(copy.controls![0].trackColor, "#334455");
+  delete copy.controls![0].trackColor;
+  assert.equal(nodeTrackColor(copy, copy.controls![0]), copy.color);
+  assert.equal(ice.controls![0].trackColor, "#334455");
 });

@@ -46,6 +46,7 @@ import {
   defaultNodeColor,
   DEFAULT_EDGE_COLOR,
   nodeAccent,
+  nodeTrackColor,
   organizeGraph,
   type Graph,
   type Link,
@@ -99,7 +100,7 @@ function NodeMeters(
           max={limit}
           specialSegments={p.specialBreath}
           value={p.marks?.health ?? 0}
-          trackColor={p.trackColor ?? nodeAccent(p)}
+          trackColor={nodeTrackColor(p, p)}
           change={set ? (v) => set("health", v) : undefined}
         />
       )}
@@ -107,7 +108,7 @@ function NodeMeters(
       {controls.filter((c) => c.max > 1).map((c) => (
         <div key={c.id}>
           <Meter
-            trackColor={c.trackColor ?? nodeAccent(p)}
+            trackColor={nodeTrackColor(p, c)}
             specialSegments={c.specialBreath}
             title={c.label || "Barra"}
             max={c.max}
@@ -152,7 +153,7 @@ function NodeOptions(
         </div>
         {p.type === "ice" && (
           <>
-            <TrackEditor title="Fôlego" trackColor={p.trackColor ?? p.color} palette={<ModulePalette label="Cor do fôlego" value={p.trackColor} defaultColor={p.color} onChange={trackColor => patch({ trackColor })} onReset={() => patch({ trackColor: undefined })} />} capacity={health(p) ?? 0}
+            <TrackEditor title="Fôlego" trackColor={nodeTrackColor(p, p, true)} palette={<ModulePalette label="Cor do fôlego" value={p.trackColor} defaultColor={nodeTrackColor(p, {}, true)} onChange={trackColor => patch({ trackColor })} onReset={() => patch({ trackColor: undefined })} />} capacity={health(p) ?? 0}
               minimum={marks?.health ?? 0} maximum={99} positions={p.specialBreath}
               change={(size, specialBreath) => patch({
                 health: size || undefined, specialBreath,
@@ -185,7 +186,7 @@ function NodeOptions(
               ×
             </button>
             {c.max > 1 && <div className="node-track-config">
-              <TrackEditor title="Contador" trackColor={c.trackColor ?? p.color} palette={<ModulePalette label="Cor da barra" value={c.trackColor} defaultColor={p.color} onChange={trackColor => editControl(c, { trackColor })} onReset={() => editControl(c, { trackColor: undefined })} />} capacity={c.max} minimum={Math.max(2, marks?.[c.id] ?? 0)}
+              <TrackEditor title="Contador" trackColor={nodeTrackColor(p, c, true)} palette={<ModulePalette label="Cor da barra" value={c.trackColor} defaultColor={nodeTrackColor(p, {}, true)} onChange={trackColor => editControl(c, { trackColor })} onReset={() => editControl(c, { trackColor: undefined })} />} capacity={c.max} minimum={Math.max(2, marks?.[c.id] ?? 0)}
                 maximum={99} positions={c.specialBreath}
                 change={(max, specialBreath) => editControl(c, { max, specialBreath })} />
               <AbilityEditor item={c} patch={changes => editControl(c, changes)} />
