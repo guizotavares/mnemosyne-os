@@ -279,10 +279,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-map .react-flow__node.selected .station { outline: 2px solid #eae2ff; outline-offset: 3px; }
 .net-map .station.origin { outline: 2px dashed #d0bbfa; outline-offset: 4px; }
-.net-map .station.black-ice {
-  background: color-mix(in srgb, var(--ui-danger) 10%, var(--ui-surface));
-  border-color: var(--ui-danger);
-}
 .net-map .station:not(.private):has(.net-locked) {
   background: #24242d;
   border-color: var(--ui-border-control);
@@ -868,3 +864,8 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 .net-map .net-section-group .meter .track button { padding: 0; min-width: 0; }
 .net-map .net-section-group .ability-heading > button { padding-inline: 4px; }
 .net-map .node-meters .enemy-advantages { padding-block: 6px 12px; }
+
+.net-combat-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.net-combat-fields > label:only-child { grid-column: 1/-1; }
+.net-map .enemy-advantage .advantage-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+.net-map .enemy-advantage .advantage-icon :is(svg,img,.gi) { width: 18px; height: 18px; }
