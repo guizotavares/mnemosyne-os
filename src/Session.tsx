@@ -364,6 +364,7 @@ export function Session(
               <div className="test-status">
                 <h3>{testTitle(t)}</h3>
                 <span>{t.ended ? (t.cancelled ? "Cancelado" : "Encerrado") : <>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={me?.deadline ?? until} /></>}</span>
+                {director && t.ended && <button type="button" className="test-dismiss" title="Retirar do hub" aria-label="Retirar do hub" onClick={() => retain(old => old.filter(id => id !== t.id))}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>}
               </div>
               <small>Rolagens {rolled}/{t.entries.length}</small>
               {t.description && <p className="test-description">{t.description}</p>}
@@ -394,11 +395,10 @@ export function Session(
                   <small>{e.completed ? "Não rolou" : "Aguardando"}</small></div>;
               })}
             </div>
-            {director && <div className="test-management">
-              {t.ended ? <Button variant="ghost" onClick={() => retain(old => old.filter(id => id !== t.id))}>Retirar do hub</Button> : <>
+            {director && !t.ended && <div className="test-management">
               <Button disabled={busy || !waiting} title={waiting ? "Estender duração" : "Entrada encerrada"} onClick={() => act("extend", t.id)}>+15 s</Button>
               <Button variant="ghost" disabled={busy} onClick={() => act("end", t.id)}>Encerrar</Button>
-              <Button variant="ghost" disabled={busy} onClick={() => act("cancel", t.id)}>Cancelar</Button></>}
+              <Button variant="ghost" disabled={busy} onClick={() => act("cancel", t.id)}>Cancelar</Button>
             </div>}
           </article>;
         })}
