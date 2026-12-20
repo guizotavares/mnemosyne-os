@@ -641,7 +641,7 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .hub-tests { min-width: 0; }
 @container (min-width: 48rem) {
   .hub-resources {
-    grid-template-columns: minmax(19rem, 1fr) minmax(0, 4fr);
+    grid-template-columns: clamp(22rem, 29%, 30rem) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     align-items: start;
   }
