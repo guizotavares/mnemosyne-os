@@ -32,17 +32,40 @@ export function usePortraitFlow(enabled: boolean) {
   useLayoutEffect(() => {
     const profile = ref.current;
     if (!enabled || !profile) return;
-    const fields = () => Array.from(profile.querySelectorAll<HTMLElement>(
-      ":scope > :is(.ally-relations,.scene-character-details) > div",
-    ));
-    function fit() {
+    let portrait: HTMLElement | null = null;
+    let cleared: HTMLElement | undefined;
+    let geometry: string | undefined;
+
+    function clearField() {
+      cleared?.removeAttribute("data-portrait-clear");
+      cleared = undefined;
+    }
+
+    function fit(contentChanged = false) {
       if (!profile) return;
-      const entries = fields();
-      for (const field of entries) field.removeAttribute("data-portrait-clear");
-      const portrait = profile.querySelector<HTMLElement>(":scope > .seal");
-      if (!portrait || getComputedStyle(profile).display !== "flow-root" ||
-          getComputedStyle(portrait).float === "none") return;
-      const edge = portrait.getBoundingClientRect().right;
+      const nextPortrait = profile.querySelector<HTMLElement>(":scope > .seal");
+      if (nextPortrait !== portrait) {
+        if (portrait) observer.unobserve(portrait);
+        portrait = nextPortrait;
+        if (portrait) observer.observe(portrait);
+        geometry = undefined;
+      }
+      const box = portrait?.getBoundingClientRect();
+      const flowing = !!portrait && getComputedStyle(profile).display === "flow-root" &&
+        getComputedStyle(portrait).float !== "none";
+      const nextGeometry = flowing
+        ? [profile.getBoundingClientRect().width, box?.width, box?.height].join(":")
+        : "no-float";
+      if (!contentChanged && nextGeometry === geometry) return;
+      geometry = nextGeometry;
+
+      // Measure natural flow only after a real geometry or content change.
+      clearField();
+      if (!flowing || !box) return;
+      const edge = box.right;
+      const entries = Array.from(profile.querySelectorAll<HTMLElement>(
+        ":scope > :is(.ally-relations,.scene-character-details) > div",
+      ));
       for (const field of entries) {
         const heading = field.querySelector(":scope > small");
         const body = field.querySelector(":scope > .rich-text-view");
@@ -53,24 +76,28 @@ export function usePortraitFlow(enabled: boolean) {
             label.first.left >= edge - 1 &&
             (label.last.left < edge - 1 || description.left < edge - 1)) {
           field.setAttribute("data-portrait-clear", "");
+          cleared = field;
           break; // Following fields already start below the portrait.
         }
       }
     }
-    fit();
-    let width = profile.getBoundingClientRect().width;
-    const observer = new ResizeObserver(() => {
-      const next = profile.getBoundingClientRect().width;
-      if (next === width) return; // Clearing changes height, not the inline size.
-      width = next;
-      fit();
-    });
+
+    // ResizeObserver runs before paint; no debounce or extra animation frame.
+    // Profile height may change when a field clears, so only use inline size
+    // and portrait dimensions to deduplicate resize notifications.
+    const observer = new ResizeObserver(() => fit());
     observer.observe(profile);
-    document.fonts?.addEventListener("loadingdone", fit);
+    const content = new MutationObserver(() => fit(true));
+    content.observe(profile, { childList: true, characterData: true, subtree: true });
+    const fontsChanged = () => fit(true);
+    document.fonts?.addEventListener("loadingdone", fontsChanged);
+    fit();
     return () => {
       observer.disconnect();
-      document.fonts?.removeEventListener("loadingdone", fit);
+      content.disconnect();
+      document.fonts?.removeEventListener("loadingdone", fontsChanged);
+      clearField();
     };
-  }); // Refit when React changes any of the narrative fields.
+  }, [enabled]);
   return ref;
 }

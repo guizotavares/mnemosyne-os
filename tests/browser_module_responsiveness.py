@@ -83,6 +83,57 @@ def sweep_boundaries(card, wrapper):
         assert card.locator(".ally-profile").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), width
     return cleared
 
+def check_portrait_updates(card, wrapper, editable=False):
+    resize(wrapper, 400)
+    profile = card.locator(".ally-profile")
+    profile.page.evaluate("() => document.fonts.ready")
+    # Count expensive text measurements only inside this profile.
+    profile.evaluate("""profile => {
+        const original = Range.prototype.getBoundingClientRect;
+        window.portraitReads = 0;
+        Range.prototype.getBoundingClientRect = function() {
+            if (profile.contains(this.commonAncestorContainer)) window.portraitReads++;
+            return original.call(this);
+        };
+        window.restorePortraitReads = () => { Range.prototype.getBoundingClientRect = original; };
+    }""")
+    if editable:
+        # An actual React rerender that changes Fôlego, not the portrait or narrative.
+        button = card.get_by_role("button", name="Fôlego perdido 4", exact=True)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        profile.page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        assert profile.page.evaluate("window.portraitReads") == 0, "unrelated render remeasured text"
+        print("PASS no text measurements on unrelated React render", flush=True)
+    # Change the portrait height without changing the container's width.
+    initial_width = profile.evaluate("el => el.getBoundingClientRect().width")
+    for height in (65, 95, 125, 155, 185, 215, 245, 275):
+        reads = profile.page.evaluate("window.portraitReads")
+        profile.evaluate("""(el, height) => new Promise(resolve => {
+            requestAnimationFrame(() => {
+                el.querySelector('.seal').style.height = height + 'px';
+                requestAnimationFrame(resolve);
+            });
+        })""", height)
+        assert profile.evaluate("el => el.getBoundingClientRect().width") == initial_width
+        assert profile.page.evaluate("window.portraitReads") > reads, ("portrait height ignored", height)
+        assert not separated_labels(card), (height, separated_labels(card))
+    print("PASS portrait-only resizes (8 successive frames)", flush=True)
+    profile.evaluate("el => el.querySelector('.seal').style.removeProperty('height')")
+    profile.page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    # Simulate changed narrative content at the same width, including a new text node.
+    reads = profile.page.evaluate("window.portraitReads")
+    profile.evaluate("""el => new Promise(resolve => {
+        requestAnimationFrame(() => {
+            el.querySelector('.rich-text-view p').append('mais uma linha de texto '.repeat(5));
+            requestAnimationFrame(resolve);
+        });
+    })""")
+    assert profile.page.evaluate("window.portraitReads") > reads, "narrative mutation ignored"
+    assert not separated_labels(card), separated_labels(card)
+    print("PASS narrative mutation at fixed width", flush=True)
+    profile.page.evaluate("window.restorePortraitReads()")
+
 def columns(locator):
     return len(locator.evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ')"))
 def check_track(track, count, wrapped):
@@ -159,6 +210,8 @@ with sync_playwright() as pw:
                 corrections = sweep_boundaries(card, card.locator(".."))
                 assert corrections > 0, (kind, "fixture did not reproduce a split label")
                 print("PASS boundary sweep", kind, "clearances", corrections, flush=True)
+                if kind == "npc":
+                    check_portrait_updates(card, card.locator(".."))
         assert not errors, errors
         context.close()
     # The screenshot came from the sheet itself; also exercise the actual sheet component.
@@ -194,5 +247,7 @@ with sync_playwright() as pw:
         if os.environ.get("MN_SHOTS"):
             resize(card, 416)
             card.screenshot(path=f'{os.environ["MN_SHOTS"]}/boundary-{kind}.png')
+        if kind == "companion":
+            check_portrait_updates(card, card, editable=True)
     context.close()
     browser.close()
