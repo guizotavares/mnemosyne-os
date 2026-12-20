@@ -1593,8 +1593,6 @@ dialog.scene-reference-dialog > img {
 
 .config-track .meter > div:first-child { flex-wrap: wrap; gap: 6px; overflow-wrap: anywhere; }
 .config-track { min-width: 0; grid-column: 1 / -1; }
-.track-initial { font-size: 12px; color: var(--ui-text-muted); margin-block-start: 6px; }
-.track-initial summary { cursor: pointer; padding-block: 6px; }
 .enemy-editor-abilities { container-type: inline-size; }
 @container (max-width: 21rem) {
   .ability-heading > .ability-toggle { grid-column: 2 / -1; }
