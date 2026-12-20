@@ -638,7 +638,7 @@ export function Roller(
   },
 ) {
   const [call, announce] = useState<ReadyCall | null>(null),
-    [notices, setNotices] = useState<{ row: Row; until: number }[]>([]),
+    [notices, setNotices] = useState<{ row: Row; until: number; leaving?: boolean }[]>([]),
     [contingency, local] = useState<Result>();
   const firstSeq = useRef<number | undefined>(undefined);
   const requestKey = "mn.roll." + campaign() + "." + uid + ".";
@@ -655,7 +655,7 @@ export function Roller(
       [
         { row, until: Date.now() + 7000 },
         ...list.filter((x) => x.row.roll_id !== row.roll_id),
-      ].slice(0, 3)
+      ].map((item, i) => i >= 3 && !item.leaving ? { ...item, leaving: true, until: Date.now() + 240 } : item)
     );
   }
   const [ignored, ignore] = useState("");
@@ -665,8 +665,8 @@ export function Roller(
     if (!notices.length) return;
     const id = setTimeout(
       () =>
-        setNotices((items) => items.filter((item) => item.until > Date.now())),
-      Math.max(1, notices.at(-1)!.until - Date.now()),
+        setNotices((items) => items.flatMap(item => item.until > Date.now() ? [item] : item.leaving ? [] : [{ ...item, leaving: true, until: Date.now() + 240 }])),
+      Math.max(1, Math.min(...notices.map(item => item.until)) - Date.now()),
     );
     return () => clearTimeout(id);
   }, [notices]);
@@ -1255,8 +1255,8 @@ export function Roller(
             <Button variant="primary" onClick={() => openTest(invite)}>Abrir rolador<UiIcon name="arrow-right" /></Button>
           </aside>)}
         {!dialog.current?.open &&
-          notices.map(({ row: alertRow }) => (
-            <div className="notice-row" key={alertRow.roll_id}>
+          notices.map(({ row: alertRow, leaving }) => (
+            <div className="notice-row" data-leaving={!!leaving} key={alertRow.roll_id}>
               <button
                 type="button"
                 className="rollalert"
@@ -1284,9 +1284,7 @@ export function Roller(
                 aria-label="Dispensar aviso"
                 onClick={() =>
                   setNotices((items) =>
-                    items.filter((i) =>
-                      i.row.id !== alertRow.id
-                    )
+                    items.map(i => i.row.roll_id === alertRow.roll_id && !i.leaving ? { ...i, leaving: true, until: Date.now() + 240 } : i)
                   )}
               >
                 ×
