@@ -342,7 +342,7 @@ export function Models({ insert, close, titles, source, target, renderEditor, pi
                     <small>{models.length}</small><span aria-hidden="true">{folded ? "▶" : "▼"}</span>
                   </button></h3>{folder && !pickAbility && <button type="button" className="model-folder-settings" aria-label={"Personalizar pasta · " + folder} title="Personalizar pasta" onClick={() => setEditingFolder(folder)}>⋯</button>}</div>
                   {!folded && models.map((m) => (
-                    <article className="model-card" key={m.id}>
+                    <article className={"model-card" + (pickAbility && abilityOptions?.get(m.id)?.length === 1 ? " model-single-choice" : "")} key={m.id}>
                       <div className="model-card-heading" style={paletteStyle(m.item.color)}><span className="model-item-icon">{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? (m.item.abilities?.length === 1 && m.item.abilities[0].cost !== undefined ? "Ação especial" : "Capacidade") : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
                         {!pickAbility && <button type="button" disabled={busy || m.item.kind === "companion"} className="model-edit-module" aria-label={"Editar módulo · " + m.name} title="Editar módulo" onClick={() => {
                           warn("");
@@ -356,14 +356,15 @@ export function Models({ insert, close, titles, source, target, renderEditor, pi
                       {pickAbility ? (
                         <div className="model-ability-choices">
                           {abilityOptions?.get(m.id)?.map((ability, i) =>
-                            <button key={i} type="button" className="accent use-model" disabled={busy}
+                            <button key={i} type="button" className="use-model model-pick-action" disabled={busy}
+                              title={"Adicionar · " + ability.name}
                               onClick={async () => {
                                 if (await run("use", { id: m.id }) && mounted.current) {
                                   pickAbility.insert(ability);
                                   close();
                                 }
                               }} aria-label={"Adicionar · " + ability.name}>
-                              {ability.name}
+                              <UiIcon name="plus" />{abilityOptions?.get(m.id)?.length !== 1 && <span>{ability.name}</span>}
                             </button>)}
                         </div>
                       ) : !target && m.item.fragment === "ability" ? (
