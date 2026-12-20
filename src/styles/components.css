@@ -1,7 +1,6 @@
 /* Explicit opt-in classes; no global element resets or legacy theme overrides. */
 .ui-button,
-.ui-accordion > .ui-accordion-trigger,
-.ui-select {
+.ui-accordion > .ui-accordion-trigger {
   box-sizing: border-box;
   font: inherit;
   min-height: var(--ui-control-height);
@@ -88,32 +87,16 @@
   padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-3);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-accordion[open] > .ui-accordion-content { animation: ui-disclose var(--ui-duration-normal) var(--ui-ease-out); }
+  .ui-accordion[open] > .ui-accordion-content, .mn-palette-popover, .ui-select-menu, .topline .save-status { animation: ui-disclose var(--ui-duration-normal) var(--ui-ease-out); }
   @keyframes ui-disclose { from { opacity: .65; } to { opacity: 1; } }
 }
 
-.ui-select {
-  appearance: none;
-  min-width: 0;
-  max-width: 100%;
-  padding: 6px 30px 6px var(--ui-space-3);
-  border: 1px solid var(--ui-border-control);
-  background: var(--ui-surface-raised)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b5aabd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 9px center;
-  text-overflow: ellipsis;
-}
-.ui-select:enabled:hover { border-color: var(--ui-accent); }
 .ui-button:focus-visible,
-.ui-select:focus-visible,
+.ui-input:focus-visible,
 .ui-accordion > .ui-accordion-trigger:focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
-@media (max-width: 760px), (pointer: coarse) {
-  .ui-select { font-size: max(16px, 1em); }
-}
-
 /* Form controls opt in independently of their surrounding module. */
 .ui-field {
   display: grid;
@@ -133,10 +116,6 @@
   background: var(--ui-surface-raised);
   color: var(--ui-text);
   font: 400 var(--ui-font-control-size)/1.45 var(--ui-font);
-}
-.ui-input:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
 }
 @media (max-width: 760px), (pointer: coarse) {
   .ui-input { font-size: max(16px, 1em); }
@@ -160,10 +139,7 @@ body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[ty
 body :is(.gate,.panel,.workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea) { background-color: var(--ui-surface-input); }
 body :is(.gate,.panel) :is(button,summary) { border-radius: var(--ui-radius-control); }
 .workspace :is(.sheetbox,.identity,.dashboard,.teammate,.ally-score,.model-card,.library-item,.preview-panel,.scene-basics,.module-palette,.composer-empty) { border-radius: var(--ui-radius-card); }
-.workspace .sheet :is(.record,.stats section,.resources > .meter,.resources > .ego) { border-radius: var(--ui-radius-card); }
-.workspace .sheet .sheetbox { background-color: var(--ui-surface); }
-.workspace .sheet .sheetbox > h3 { font-family: var(--ui-font-heading); font-size: var(--ui-font-section-size); line-height: var(--ui-line-heading); }
-.workspace .sheet .recordhead strong { line-height: 1.35; }
+.workspace .sheet :is(.record,.stats section,.resources > .meter) { border-radius: var(--ui-radius-card); }
 .workspace .teammate .teamhead { border-radius: 0; }
 .workspace .teammate :is(.summary-grid .reading,.summary-grid .ego-count,.seal) { border-radius: var(--ui-radius-control); }
 .workspace .teamgrid { gap: var(--ui-space-4); }
@@ -196,7 +172,7 @@ dialog.roller { border-radius: var(--ui-radius-modal); }
 
 /* Finish legacy controls missed by the first pass. Keep mechanical segments,
    circular dials, joined headers and full-screen canvas edges unchanged. */
-body button:not(.die,.coin-widget,.track button,.dial button,.teamhead,.net-mobile-inspector button),
+body :where(.workspace > *,.gate,.panel,.drawer,.roller,.session-panel) button:not(.die,.coin-widget,.track button,.dial button,.teamhead,.net-mobile-inspector button),
 body summary,
 body :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
   border-radius: var(--ui-radius-control);
@@ -212,37 +188,8 @@ body .workspace .sheet :is(.check,.condition,.biotop .seal,.recordhead > span:fi
 body .workspace .sheet :is(.modlines,.ally-score,.record,.sheetbox) {
   border-radius: var(--ui-radius-card);
 }
-body .workspace .sheet .check input[type=checkbox] {
-  border-radius: var(--ui-radius-control);
-}
 body .workspace .meter:not(.meter-shield):not(.meter-speed) .track button { border-radius: 0; }
 
-/* Shared checkbox geometry: center the mark in its own fixed-size box. */
-body .workspace label:has(> input[type=checkbox]) {
-  border-radius: var(--ui-radius-control);
-}
-body .workspace label input[type=checkbox] {
-  box-sizing: border-box;
-  position: relative;
-  width: 17px;
-  height: 17px;
-  min-width: 17px;
-  min-height: 17px;
-  flex: 0 0 17px;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--ui-radius-control);
-}
-body .workspace .sheet .check input[type=checkbox] { border-radius: var(--ui-radius-control); }
-body .workspace label input[type=checkbox]:checked::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  transform: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8l2.5 2.5L12 5' fill='none' stroke='%23211831' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-}
 body .workspace .net-map .net-detail :is(label:has(> input[type=checkbox]),details,summary,.node-option) {
   border-radius: var(--ui-radius-control);
 }
@@ -266,27 +213,34 @@ body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-i
   border: 1px solid transparent;
   border-radius: var(--ui-radius-control);
   background: var(--command-bg, transparent); color: var(--command-color, var(--ui-text-muted));
-  transition: background-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease;
+  transition: background-color var(--ui-duration-fast), color var(--ui-duration-fast),
+    border-color var(--ui-duration-fast);
+
+  & > svg:not(.gi) { width: var(--ui-command-icon); height: var(--ui-command-icon); flex: none; }
+  &:hover:where(:not(:disabled)) {
+    background: var(--ui-surface-raised);
+    color: var(--command-color, var(--ui-text));
+  }
+  &:is([aria-pressed=true],[aria-expanded=true],.is-visible) {
+    color: var(--command-color, var(--ui-accent));
+    background: var(--command-bg, var(--ui-selected-bg));
+  }
+  &:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+  &:disabled { opacity: .58; cursor: default; }
+  &.ui-button--danger { --command-color: var(--ui-danger); }
+  &.ui-button--danger:enabled:hover { background: var(--ui-danger-hover-bg); }
 }
-body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) > svg:not(.gi) {
-  width: var(--ui-command-icon); height: var(--ui-command-icon); flex: none;
-}
-body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):is([aria-pressed=true],[aria-expanded=true],.is-visible),
 body .roller .history-filter[open] > summary {
-  color: var(--ui-accent); border-color: transparent;
-  background: color-mix(in srgb,var(--ui-accent) 17%,var(--ui-surface));
+  color: var(--ui-accent);
+  background: var(--ui-selected-bg);
 }
-body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):hover:not(:disabled) { background: var(--ui-surface-raised); color: var(--ui-text); }
-body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
-body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button):disabled { opacity: .45; cursor: default; }
-body .workspace button.ui-icon-button.ui-button--danger { color: var(--ui-danger); }
 body .workspace .net-map .net-toolbar :is(.net-switch,.net-toolbar-actions) { border: 0; border-radius: 0; background: transparent; }
 
 /* Entry motion only: native dialog closing and focus remain immediate. */
 @media (prefers-reduced-motion: no-preference) {
   dialog:is(.roller,.scene-reference-dialog,.folder-style-dialog)[open] { animation: mn-focus-in var(--ui-duration-overlay) var(--ui-ease-out); }
-  dialog:is(.sheet-drawer,.utility-drawer)[open] { animation: mn-drawer-in var(--ui-duration-overlay) var(--ui-ease-out); }
-  dialog:is(.roller,.scene-reference-dialog,.folder-style-dialog,.sheet-drawer)[open]::backdrop { animation: mn-backdrop-in var(--ui-duration-normal) ease-out; }
+  dialog.drawer:not(.folder-style-dialog)[open] { animation: mn-drawer-in var(--ui-duration-overlay) var(--ui-ease-out); }
+  dialog:is(.roller,.scene-reference-dialog,.drawer):modal::backdrop { animation: mn-backdrop-in var(--ui-duration-normal) ease-out; }
   .session-panel { animation: mn-focus-in var(--ui-duration-overlay) var(--ui-ease-out); }
   @keyframes mn-focus-in { from { opacity: .25; scale: .975; } to { opacity: 1; scale: 1; } }
   @keyframes mn-drawer-in { from { opacity: .55; translate: 32px 0; } to { opacity: 1; translate: 0 0; } }

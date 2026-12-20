@@ -619,13 +619,6 @@
   cursor: pointer;
   font-size: 13px;
 }
-.sheet .check input {
-  width: 17px;
-  height: 17px;
-  min-height: 0;
-  accent-color: var(--violet);
-  margin: 0;
-}
 .sheet form {
   margin: 0;
   max-width: none;

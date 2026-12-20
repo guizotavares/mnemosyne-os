@@ -1,13 +1,12 @@
 /* Settings is the first consumer of the design system, including its portal. */
 dialog.settings-drawer {
-  inset: var(--bar, 62px) 0 auto auto;
   width: min(420px, 100%);
   max-width: 100%;
-  max-height: calc(100dvh - var(--bar, 62px));
   margin: 0 0 0 auto;
   padding: 0 var(--ui-space-4) max(var(--ui-space-4), env(safe-area-inset-bottom));
   border: 1px solid var(--ui-border);
-  border-radius: 0 0 0 var(--ui-radius-card);
+  border-radius: var(--ui-radius-card);
+  border-top: 2px solid var(--ui-accent);
   background: var(--ui-surface);
   color: var(--ui-text);
   box-shadow: -10px 12px 30px #09071355;
@@ -22,23 +21,7 @@ dialog.settings-drawer {
   margin-bottom: var(--ui-space-3);
   padding: var(--ui-space-2) 0;
 }
-.settings-drawer .panelhead h2 {
-  font: 600 18px/1.35 var(--ui-font);
-  color: var(--ui-text);
-  text-transform: none;
-  letter-spacing: -.02em;
-}
-.settings-drawer .panelhead button {
-  min-width: var(--ui-control-height);
-  min-height: var(--ui-control-height);
-  border: 1px solid transparent;
-  border-radius: var(--ui-radius-control);
-  color: var(--ui-text-muted);
-}
-.settings-drawer .panelhead button:hover {
-  color: var(--ui-text);
-  background: var(--ui-surface-raised);
-}
+.settings-drawer .panelhead h2 { color: var(--ui-text); }
 .settings-panel {
   display: grid;
   gap: var(--ui-space-4);
@@ -58,9 +41,9 @@ dialog.settings-drawer {
   padding: 0;
   border: 0;
   color: var(--ui-text-muted);
-  font: 600 12px/1.4 var(--ui-font);
-  letter-spacing: .025em;
-  text-transform: none;
+  font: 600 12px/1.4 var(--ui-font-numeric);
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 .settings-panel .settings-row {
   display: grid;
@@ -72,7 +55,6 @@ dialog.settings-drawer {
   color: inherit;
   font-size: inherit;
 }
-.settings-panel .settings-row select { width: 100%; }
 .settings-panel .settings-volume { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; }
 .settings-panel .settings-volume input {
   min-width: 0;
@@ -93,7 +75,7 @@ dialog.settings-drawer {
 .settings-panel kbd {
   font-size: 11px;
   border: 1px solid var(--ui-border-control);
-  border-radius: 4px;
+  border-radius: var(--ui-radius-control);
   padding: 3px 5px;
 }
 .settings-panel .diagnostics { overflow-wrap: anywhere; }
@@ -115,9 +97,6 @@ dialog.settings-drawer {
 .settings-drawer :is(button,select,summary,input):focus-visible {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
-}
-@media (max-width: 480px) {
-  dialog.settings-drawer { border-radius: 0; }
 }
 html[data-size="1"] .settings-panel { font-size: 17px; }
 html[data-size="2"] .settings-panel { font-size: 19px; }

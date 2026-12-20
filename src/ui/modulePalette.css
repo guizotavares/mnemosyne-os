@@ -1,14 +1,73 @@
-.mn-palette-trigger { color: var(--mnemosyne-accent,var(--ui-accent)); }
-.mn-palette-popover { position: fixed; z-index: 10000; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--ui-border, #454052); background: var(--ui-surface, #201d2a); color: var(--ui-text, #eeeaf4); box-shadow: 0 8px 28px #0008; }
-.mn-palette-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.mn-palette-swatch { display: grid; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 10px; cursor: pointer; }
+.mn-palette-trigger { --command-color: color-mix(in srgb, var(--mnemosyne-accent) 40%, var(--ui-text)); }
+.mn-palette-popover {
+  position: fixed;
+  z-index: 10000;
+  width: min(312px, 100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-border-control);
+  border-top: 2px solid var(--ui-accent);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow-popover);
+}
+.mn-palette-popover > strong { font-family: var(--ui-font-heading); }
+.mn-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-3);
+}
+.mn-palette-swatch {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.mn-palette-chip {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  background: var(--mnemosyne-accent);
+  color: var(--ui-accent-ink);
+  font-size: 16px;
+  transition: box-shadow var(--ui-duration-fast);
+}
+.mn-palette-swatch:hover .mn-palette-chip { box-shadow: inset 0 0 0 2px var(--ui-text); }
 .mn-palette-swatch[aria-pressed=true] .mn-palette-chip { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
-.mn-palette-chip { background: var(--mnemosyne-accent); color: var(--ui-accent-ink); border-radius: 4px; height: 24px; display: grid; place-items: center; }
-.mn-palette-custom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ui-border, #454052); font-size: 12px; }
-.mn-palette-custom input[type="color"] { appearance: none; width: 56px; min-width: 56px; height: 26px; padding: 2px; border: 1px solid var(--ui-border, #454052); border-radius: 5px; background: transparent; cursor: pointer; }
-.mn-palette-custom input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-.mn-palette-custom input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 3px; }
-.mn-palette-custom input[type="color"]::-moz-color-swatch { border: 0; border-radius: 3px; }
-.mn-palette-popover .mn-palette-reset { display: block; width: 100%; margin-top: 8px; padding: 6px; min-height: 0; border: 0; background: transparent; color: var(--ui-text-muted, #b4afc0); font: inherit; font-size: 12px; text-align: center; cursor: pointer; }
-.mn-palette-popover .mn-palette-reset:hover { color: var(--ui-text, #eeeaf4); background: var(--ui-surface-raised, #302b3a); border-radius: 4px; }
-.mn-palette-popover button:focus-visible, .mn-palette-popover input:focus-visible { outline: 2px solid var(--ui-focus, #b49aef); outline-offset: 2px; }
+.mn-palette-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-3);
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-border);
+  font-size: var(--ui-font-secondary-size);
+}
+.mn-palette-custom input[type=color] {
+  width: 56px;
+  min-height: var(--ui-control-height);
+  padding: 2px;
+  cursor: pointer;
+}
+.mn-palette-reset {
+  width: 100%;
+  margin-top: var(--ui-space-2);
+  padding: 6px;
+  min-height: var(--ui-control-height);
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-secondary-size);
+}
+.mn-palette-reset:hover { background: var(--ui-surface); color: var(--ui-text); }
+.mn-palette-popover :focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
