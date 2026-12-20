@@ -892,6 +892,9 @@
   min-height: 46px;
   padding: 8px 12px;
 }
+.special-breath-config { display: grid; gap: 8px; min-width: 0; }
+.special-breath-config small, .special-breath-summary { overflow-wrap: anywhere; }
+.special-breath-summary svg { width: 12px; height: 16px; vertical-align: middle; color: var(--game-adrenaline, var(--ui-warning)); }
 .module-edit .config-state {
   border: 0;
   border-radius: 0;

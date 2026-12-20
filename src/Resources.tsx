@@ -91,6 +91,8 @@ export function Meter(
     min = 0,
     unbounded = false,
     children,
+    specialSegments = [],
+    toggleSpecial,
   }: {
     title: string;
     value: number;
@@ -107,6 +109,8 @@ export function Meter(
     min?: number;
     unbounded?: boolean;
     children?: import("react").ReactNode;
+    specialSegments?: readonly number[];
+    toggleSpecial?: Setter;
   },
 ) {
   const breath = title === "Fôlego perdido" && tint.includes("breath");
@@ -132,10 +136,12 @@ export function Meter(
       <div
         role="group"
         aria-label={title}
-        className={"track" + (segments > 15 ? " long" : "")}
+        className={"track" + (segments > 15 || toggleSpecial || specialSegments.length ? " long" : "")}
       >
         {Array.from({ length: segments }, (_, i) => {
           const n = i + 1;
+          const special = specialSegments.includes(n);
+          const filled = toggleSpecial ? special : n <= value;
           const marks = breath
             ? [n === 8 ? "L" : "", n === max ? "G" : ""].join("")
             : "";
@@ -145,10 +151,10 @@ export function Meter(
               type="button"
               key={n}
               style={variant === "speed" ? { "--speed-height": `${13 + 23 * Math.pow(i / 5, 1.7)}px`, "--speed-color": ["#70c77c","#a9ce66","#e4cf59","#f0a34e","#ef7754","#ef5266"][i] } as import("react").CSSProperties : undefined}
-              disabled={!change}
-              aria-label={title + " " + n}
-              aria-pressed={n === value}
-              title={marks === "LG"
+              disabled={!change && !toggleSpecial}
+              aria-label={title + " " + n + (special ? " · Especial" : "")}
+              aria-pressed={toggleSpecial ? special : n === value}
+              title={special ? "Caixa especial " + n : marks === "LG"
                 ? "Limite e Último Gás"
                 : marks === "L"
                 ? "Limite"
@@ -158,7 +164,8 @@ export function Meter(
                 ? "Segmento riscado"
                 : String(n)}
               className={[
-                n <= value ? "lit" : "",
+                filled ? "lit" : "",
+                special ? "special-breath" : "",
                 cut ? "cut" : "",
                 marks ? "boundary" : "",
                 tint === "trace"
@@ -171,9 +178,9 @@ export function Meter(
                   setLimit(cut ? n : n - 1);
                 }
                 : undefined}
-              onClick={() => change?.(n <= value ? Math.max(min, n - 1) : n)}
+              onClick={() => toggleSpecial ? toggleSpecial(n) : change?.(n <= value ? Math.max(min, n - 1) : n)}
             >
-              {variant === "sparkle" ? <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M16 2 20 12 30 16 20 20 16 30 12 20 2 16 12 12Z"/></svg> : variant === "lightning" ? <AdrenalineBolt /> : variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 6v6c0 5-5 8-9 10-4-2-9-5-9-10V6z"/>{n <= value && <path d="M3 3 21 21" strokeWidth="2" />}</svg> : variant === "speed" ? <span aria-hidden="true" /> : marks || (cut ? "×" : "")}
+              {special ? <AdrenalineBolt /> : variant === "sparkle" ? <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"><path d="M16 2 20 12 30 16 20 20 16 30 12 20 2 16 12 12Z"/></svg> : variant === "lightning" ? <AdrenalineBolt /> : variant === "shield" ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path className="shield-body" d="M12 2 21 6v6c0 5-5 8-9 10-4-2-9-5-9-10V6z"/>{n <= value && <path d="M3 3 21 21" strokeWidth="2" />}</svg> : variant === "speed" ? <span aria-hidden="true" /> : marks || (cut ? "×" : "")}
             </button>
           );
         })}

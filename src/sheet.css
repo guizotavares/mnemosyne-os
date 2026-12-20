@@ -313,6 +313,18 @@
   background: var(--tone);
   color: var(--ui-bg);
 }
+.meter .track button.special-breath {
+  --tone: var(--game-adrenaline, var(--ui-warning));
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.meter .track button.special-breath.lit { color: var(--ui-bg); }
+.meter .track button.special-breath svg {
+  width: min(100%, 13px);
+  height: 18px;
+  vertical-align: middle;
+  pointer-events: none;
+}
 .meter .track button.boundary {
   border-color: var(--tone);
   box-shadow: inset 0 0 0 1px var(--tone);

@@ -22,6 +22,7 @@ import {
 import { db } from "./api";
 import type { Member } from "./Team";
 import { Meter, AdrenalineBolt } from "./Resources";
+import { normalizeSpecialBreath, toggleSpecialBreath } from "./specialBreath";
 import "./scenes.css";
 import "./sceneLayout.css";
 import { autoSceneLayout } from "./autoSceneLayout";
@@ -118,6 +119,7 @@ type Base = Partial<Graph> & {
   ref?: string;
   traits?: RecordData;
   icon?: string;
+  specialBreath?: number[];
   abilities?: { name: string; effect: string; color?: string; icon?: string; cost?: number }[];
   control?: boolean;
   runners?: string[];
@@ -588,6 +590,24 @@ function ModuleMenu({ name, children }: { name: string; children: React.ReactNod
     </details>
   );
 }
+function SpecialBreathEditor({ capacity, positions, change }: { capacity: number; positions?: number[]; change: (positions: number[]) => void }) {
+  const [position, setPosition] = useState(1);
+  const selected = normalizeSpecialBreath(positions, capacity);
+  const toggle = (n: number) => change(toggleSpecialBreath(selected, capacity, n));
+  if (!Number.isSafeInteger(capacity) || capacity < 1) return null;
+  return capacity <= 36 ? (
+    <Meter title="Caixas especiais" tint="red" max={capacity} value={selected.length} specialSegments={selected} toggleSpecial={toggle} note="Clique nas caixas para torná-las especiais ou normais." />
+  ) : (
+    <div className="special-breath-config">
+      <strong>Caixas especiais</strong>
+      <div className="sc-row">
+        <NumberBox title="Posição da caixa especial" min={1} max={capacity} value={position} set={setPosition} />
+        <Button variant="secondary" disabled={!Number.isSafeInteger(position) || position < 1 || position > capacity} onClick={() => toggle(position)}>{selected.includes(position) ? "Remover" : "Marcar especial"}</Button>
+      </div>
+      <small>{selected.length ? selected.join(", ") : "Nenhuma caixa especial"}</small>
+    </div>
+  );
+}
 function Configure(
   {
     m,
@@ -791,7 +811,7 @@ function Configure(
                         title="Fôlego total"
                         min={1}
                         value={m.capacity}
-                        set={(capacity) => patch({ capacity })}
+                        set={(capacity) => patch({ capacity, ...(Number.isSafeInteger(capacity) && capacity > 0 && m.specialBreath ? { specialBreath: normalizeSpecialBreath(m.specialBreath, capacity) } : {}) })}
                       />
                     )}
                     {k === "status"
@@ -807,6 +827,7 @@ function Configure(
                         />
                       )}
                   </div>
+                  {k === "breath" && m.kind === "enemy" && <SpecialBreathEditor capacity={m.capacity ?? 0} positions={m.specialBreath} change={(specialBreath) => patch({ specialBreath })} />}
                   {k === "speed" && (
                     <small>
                       Veículo de partida · 1 a 3. Velocidade atual · 0 a 6.
@@ -960,7 +981,7 @@ function HackStatus({ value, change, disabled = false }: { value: string; change
     </div>, trigger.current?.closest("dialog") ?? document.body)}</div>;
 }
 function LiveState(
-  { field, state, send, customLabel }: { field: Key; state: State; send?: Send; customLabel?: string },
+  { field, state, send, customLabel, specialBreath }: { field: Key; state: State; send?: Send; customLabel?: string; specialBreath?: number[] },
 ) {
   const [edit, set] = useState<
     { value: number | string; version: number } | null
@@ -984,6 +1005,7 @@ function LiveState(
   const displayLabel = customLabel?.trim() || labels[field];
   const value = edit?.value ?? state.value;
   const max = state.max ?? 0;
+  const specials = field === "breath" ? normalizeSpecialBreath(specialBreath, max) : [];
   const changed = edit && edit.version !== state.version && !busy;
   return (
     <div className="live-control">
@@ -1011,6 +1033,7 @@ function LiveState(
             variant={field === "speed" ? "speed" : "default"}
             value={Number(value)}
             max={max}
+            specialSegments={specials}
             note={field === "trace"
               ? (Number(value) < 3
                 ? "Oculto"
@@ -1034,6 +1057,7 @@ function LiveState(
           <>
             <b>{displayLabel} · {value} / {max}</b>
             <progress value={Number(value)} max={max} />
+            {!!specials.length && <small className="special-breath-summary"><AdrenalineBolt /> Caixas especiais: {specials.join(", ")}</small>}
             {write && (
               <form
                 onSubmit={(e) => {
@@ -1424,7 +1448,7 @@ function Projection(
                         </div>}
                         {m.states.breath && <div data-state-field="breath">
                           {m.hidden?.includes("breath") && <small>Privado</small>}
-                          <LiveState field="breath" state={m.states.breath} send={change?.(m, "breath")} />
+                          <LiveState field="breath" state={m.states.breath} send={change?.(m, "breath")} specialBreath={m.specialBreath} />
                         </div>}
                         <SceneFact m={m} field="description" />
                       </CharacterProfile>
