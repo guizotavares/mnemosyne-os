@@ -50,10 +50,12 @@ export function Session(
     [archive, history] = useState(false),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [loaded, setLoaded] = useState(false);
   const [form, set] = useState(""),
     [request, renew] = useState(crypto.randomUUID());
   usePending(sheets, "Teste ou episódio em edição", !!form || busy);
-  useLayerBack(open, () => toggle(false));
+  useLayerBack(!director && open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const pending = tests.filter((t) => !t.ended);
   const members = people.filter((p) => p.status !== "archived");
@@ -63,15 +65,19 @@ export function Session(
     async function load() {
       if (document.hidden) return;
       const n = ++gen.current;
-      const { data, error } = await db!.rpc("session_sync", {
-        p_archive: archive,
-      });
-      if (!mounted || n !== gen.current) return;
-      if (error) {
-        fail("Painel sem sincronização.");
+      let data: Snapshot;
+      try {
+        const result = await db!.rpc("session_sync", { p_archive: archive })
+          .abortSignal(AbortSignal.timeout(20000));
+        if (result.error || !result.data) throw result.error ?? new Error();
+        data = result.data;
+      } catch {
+        if (mounted && n === gen.current) setStatus("error");
         return;
       }
-      fail((old) => old === "Painel sem sincronização." ? "" : old);
+      if (!mounted || n !== gen.current) return;
+      setStatus("ready");
+      setLoaded(true);
       update(data);
       window.dispatchEvent(
         new CustomEvent("mn-open-tests", {
@@ -98,9 +104,10 @@ export function Session(
       events.forEach((k) => window.removeEventListener(k, load));
       void db!.removeChannel(ch);
     };
-  }, [archive]);
+  }, [archive, own]);
 
   useEffect(() => {
+    if (director) return;
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
         toggle(false);
@@ -108,7 +115,7 @@ export function Session(
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, []);
+  }, [director]);
   async function act(
     action: string,
     id: string,
@@ -130,17 +137,19 @@ export function Session(
         p_action: action,
         p_id: id,
         p_data: data,
-      });
+      }).abortSignal(AbortSignal.timeout(20000));
       if (res.error) {
-        fail(
-          "Não foi possível confirmar. Confira os participantes e a sessão.",
-        );
+        fail("Não foi possível confirmar a alteração. Confira os dados ou atualize a sessão.");
+        window.dispatchEvent(new Event("mn-tests"));
         return;
       }
       if (action === form) {
         set("");
         renew(crypto.randomUUID());
       }
+      window.dispatchEvent(new Event("mn-tests"));
+    } catch {
+      fail("Alteração sem confirmação. Atualize a sessão antes de tentar novamente.");
       window.dispatchEvent(new Event("mn-tests"));
     } finally {
       lock(false);
@@ -171,38 +180,31 @@ export function Session(
       </details>
     );
   }
-  return (
+  const content = (
     <>
-      <button
-        type="button"
-        aria-live="polite"
-        className={"session-open" + (pending.length ? " active" : "")}
-        aria-expanded={open}
-        aria-controls="session-panel"
-        title="Testes coletivos e episódios"
-        onClick={() => toggle(!open)}
-      >
-        {pending.length
-          ? "Teste · " + pending.length
-          : active
-          ? "Ep. " + active.number
-          : "Sessão"}
-      </button>
-      <aside
-        hidden={!open}
-        className="session-panel"
-        id="session-panel"
-        aria-label="Testes coletivos e episódios"
-      >
-        <div className="sc-row">
-          <h2>Sessão</h2>
-          <button type="button" onClick={() => toggle(false)}>Recolher</button>
-        </div>
+        {director && <div className="hub-heading">
+          <div className="title">
+            <div><span className="rule" /><h1>Hub do Diretor</h1></div>
+          </div>
+          <div className="hub-sync">
+            <small role="status">{status === "loading" ? "Carregando sessão…" : status === "error" ? "Sem atualização da sessão" : "Última consulta concluída"}</small>
+            <button type="button" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</button>
+          </div>
+        </div>}
+        {director && loaded && <dl className="hub-overview">
+          <div><dt>Episódio atual</dt><dd>{active ? `Ep. ${active.number} · ${active.name || "Sem título"}` : "Nenhum episódio"}</dd></div>
+          <div><dt>Testes ativos</dt><dd className="hub-number">{pending.length}</dd></div>
+          <div><dt>Participantes do episódio</dt><dd className="hub-number">{active ? active.participants.length : "—"}</dd></div>
+        </dl>}
+        {!director && status === "loading" && <p role="status">Carregando sessão…</p>}
+        {!director && status === "error" && <p role="status">Painel sem sincronização.</p>}
+        {director && status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
         {director && (
           <nav className="session-tabs" aria-label="Área da sessão">
             <button
               type="button"
               aria-pressed={!archive}
+              disabled={busy || !!form}
               onClick={() => history(false)}
             >
               Em andamento
@@ -210,23 +212,25 @@ export function Session(
             <button
               type="button"
               aria-pressed={archive}
+              disabled={busy || !!form}
               onClick={() => history(true)}
             >
               Histórico de sessões
             </button>
           </nav>
         )}
-        {director && !form && !archive && (
+        {director && loaded && !form && !archive && (
           <div className="action-grid">
             <button
               type="button"
               className="accent"
+              disabled={status !== "ready" || busy}
               onClick={() => set("test")}
             >
               + Teste coletivo
             </button>
             {!active && (
-              <button type="button" onClick={() => set("episode")}>
+              <button type="button" disabled={status !== "ready" || busy} onClick={() => set("episode")}>
                 Iniciar episódio
               </button>
             )}
@@ -318,11 +322,12 @@ export function Session(
                 </label>
               ))}
             </fieldset>
-            <button type="submit" disabled={busy} className="accent">
+            <button type="submit" disabled={busy || status !== "ready"} className="accent">
               {form === "test" ? "Solicitar teste" : "Iniciar"}
             </button>
             <button
               type="button"
+              disabled={busy}
               onClick={() => {
                 set("");
                 renew(crypto.randomUUID());
@@ -332,7 +337,10 @@ export function Session(
             </button>
           </form>
         )}
-        {!tests.some((t) => archive ? !!t.ended : !t.ended) && !form && (
+        <div className={director ? "hub-content-grid" : undefined}>
+        <section aria-label="Testes coletivos">
+        {director && <h2>Testes coletivos</h2>}
+        {loaded && !tests.some((t) => archive ? !!t.ended : !t.ended) && !form && (
           <p>
             {archive ? "Nenhum teste encerrado." : "Nenhum teste em andamento."}
           </p>
@@ -354,7 +362,7 @@ export function Session(
                   skills.find((s) => s.key === x.skill)?.name,
                 ].filter(Boolean).join(" · ")}
               </small>
-              <progress max={t.entries.length} value={done} />
+              <progress aria-label={"Progresso de " + t.name} max={Math.max(1, t.entries.length)} value={done} />
               <small>
                 {done} de {t.entries.length} concluídos{" "}
                 {t.ended && (t.cancelled ? " · Cancelado" : " · Encerrado")}
@@ -452,6 +460,10 @@ export function Session(
             </article>
           );
         })}
+        </section>
+        <section aria-label="Episódios">
+        {director && <h2>Episódios</h2>}
+        {director && loaded && !episodes.some(e => archive ? !!e.ended : !e.ended) && <p>{archive ? "Nenhum episódio encerrado." : "Nenhum episódio em andamento."}</p>}
         {episodes.filter((e) => archive ? !!e.ended : !e.ended).map((e) => (
           <article key={e.id}>
             <h3>Episódio {e.number} · {e.name}</h3>
@@ -499,7 +511,21 @@ export function Session(
             </button>
           </article>
         ))}
-      </aside>
+        </section>
+        </div>
     </>
   );
+  if (director) return <section className="director-hub session-content" aria-label="Hub do Diretor">{content}</section>;
+  return <>
+    <button type="button" aria-live="polite"
+      className={"session-open" + (pending.length ? " active" : "")}
+      aria-expanded={open} aria-controls="session-panel"
+      title="Testes coletivos e episódios" onClick={() => toggle(!open)}>
+      {pending.length ? "Teste · " + pending.length : active ? "Ep. " + active.number : "Sessão"}
+    </button>
+    <aside hidden={!open} id="session-panel" className="session-panel session-content" aria-label="Testes coletivos e episódios">
+      <div className="sc-row"><h2>Sessão</h2><button type="button" onClick={() => toggle(false)}>Recolher</button></div>
+      {content}
+    </aside>
+  </>;
 }

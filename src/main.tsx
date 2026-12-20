@@ -436,6 +436,7 @@ const paths = {
   Histórico: "M4 6v5h5 M4 11a9 9 0 1 1 2 7 M12 7v6l4 2",
   Dados: "M3 3h18v18H3z M7 7h1M16 7h1M11 12h2M7 17h1M16 17h1",
   "Preparar cena": "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
+  "Hub do Diretor": "M3 4h18v16H3z M3 9h18 M10 9v11 M6 6.5h1M10 6.5h1",
 };
 function NavIcon({ name }: { name: keyof typeof paths }) {
   return (
@@ -485,7 +486,11 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
     };
   }, [sheets, pending]);
   const navigationKey = "mn.navigation." + sheets.scope;
-  const [area, setArea] = useState<"table" | "scene">(() => read<string>(navigationKey + ".area", "table") === "scene" ? "scene" : "table");
+  const director = access.role === "director";
+  const [area, setArea] = useState<"table" | "scene" | "hub">(() => {
+    const saved = read<string>(navigationKey + ".area", "table");
+    return saved === "hub" && director ? "hub" : saved === "scene" ? "scene" : "table";
+  });
   const [destination, go] = useState<{ page: "net" | "live" | "prepare" }>({
     page: read<"net" | "live" | "prepare">(navigationKey + ".page", "live"),
   });
@@ -502,8 +507,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
     persist(navigationKey + ".page", destination.page);
     persist(navigationKey + ".selected", selected);
   }, [navigationKey, area, destination.page, selected]);
-  const director = access.role === "director",
-    seq = useRef(0),
+  const seq = useRef(0),
     subscribed = useRef(false);
   const refresh = useCallback(async () => {
     const n = ++seq.current;
@@ -577,7 +581,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
     people.find((c) => c.id === last && c.status !== "archived")?.id ??
     people.find((c) => c.status !== "archived")?.id;
   const scene = area === "scene";
-  const where = scene
+  const where = area === "hub" && director ? "Hub do Diretor" : scene
     ? (destination.page === "net"
       ? "Netrunning"
       : destination.page === "prepare"
@@ -586,6 +590,9 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
     : person
     ? "Ficha"
     : "Equipe";
+  function openHub() {
+    if (director && canCloseName()) setArea("hub");
+  }
   function navigate(page: typeof destination.page) {
     visit(true);
     setArea("scene");
@@ -623,14 +630,16 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
   return (
     <section className="workspace">
       <div className="topline">
-        <ModuleBoundary label="Sessão">
-        <Session
-          director={director}
-          people={people}
-          own={access.character_id}
-          sheets={sheets}
-        />
-        </ModuleBoundary>
+        {director ? (
+          <button type="button" className="hub-mobile-link" aria-pressed={where === "Hub do Diretor"}
+            aria-label="Hub do Diretor" onClick={openHub}>
+            Hub
+          </button>
+        ) : (
+          <ModuleBoundary label="Sessão">
+            <Session director={false} people={people} own={access.character_id} sheets={sheets} />
+          </ModuleBoundary>
+        )}
         <ModuleBoundary label="Ferramentas">
         <Workbench
           store={sheets}
@@ -723,11 +732,19 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
               >
                 <NavIcon name="Preparar cena" />
               </button>
+              <button type="button" className="hub-link" aria-pressed={where === "Hub do Diretor"} onClick={openHub}>
+                <NavIcon name="Hub do Diretor" />
+              </button>
             </>
           )}
         </nav>
       </div>
       <SaveState store={sheets} people={people} />
+      {director && <div hidden={area !== "hub"}>
+        <ModuleBoundary label="Hub do Diretor">
+          <Session director people={people} own={access.character_id} sheets={sheets} />
+        </ModuleBoundary>
+      </div>}
       {visited && (
         <div hidden={area !== "scene"}>
           <ModuleBoundary label="Cena">
@@ -746,7 +763,7 @@ function Table({ access, onRevoke, pending, uid, onLeave, leaving }: {
           </ModuleBoundary>
         </div>
       )}
-      <div hidden={area === "scene"}>
+      <div hidden={area !== "table"}>
         {!person && (
           <div className="title team-title">
             <div>

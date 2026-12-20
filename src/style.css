@@ -441,7 +441,10 @@ html {
     gap: 6px;
   }
 }
+.hub-mobile-link { display: none; }
 @media (max-width:900px) {
+  .topline .hub-mobile-link { display: inline-flex; align-items: center; min-height: var(--ui-control-height); pointer-events: auto; }
+  .topline .hub-mobile-link[aria-pressed=true] { color: var(--ui-accent); border-color: var(--ui-accent); background: var(--ui-selected-bg); }
   :root {
     --rail: 0px;
     --bar: 54px;
@@ -450,7 +453,7 @@ html {
   }
   body:has(.workspace) .brand,
   .mesa-nav small,
-  .mesa-nav .prepare-link {
+  .mesa-nav :is(.prepare-link,.hub-link) {
     display: none;
   }
   .workspace button.launch { width: var(--launch-width); padding: 0; }
