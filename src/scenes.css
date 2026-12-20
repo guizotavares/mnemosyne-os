@@ -1159,7 +1159,7 @@
 .ui-scene-card .sc-fact small { color: var(--ui-text-muted); }
 .ui-scene-card.secret { border-style: dashed; }
 .composer .sc-save { border-radius: var(--ui-radius-card); border-color: var(--ui-border); }
-.composer-empty { background: var(--ui-surface); border-color: var(--ui-border-control); }
+.composer-empty { background: var(--ui-surface); border-color: transparent; }
 @media (max-width: 760px) {
   .scene-toolbar { width: 100%; justify-content: flex-start; }
   .scene-toolbar-create,.scene-toolbar-nav { width: 100%; justify-content: flex-start; }

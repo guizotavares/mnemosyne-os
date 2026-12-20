@@ -297,7 +297,7 @@
 .teammate .teamtools { margin-top: auto; }
 .teammate .teamtools button {
   min-height: 44px; border-radius: var(--ui-radius-control);
-  background: var(--ui-surface-raised); border-color: var(--ui-border-control);
+  background: var(--ui-surface-raised); border-color: transparent;
 }
 .teammate .teamtools [aria-expanded=true] { border-color: var(--ui-accent); background: color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface)); }
 .teammate :is(button,summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
