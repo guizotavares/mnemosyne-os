@@ -651,15 +651,17 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 }
 .hub-special-actions { --heat: var(--ui-warning); min-width: 0; }
 .hub-special-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
   gap: var(--ui-space-3);
 }
 .hub-special-group {
-  flex: 1 1 17rem;
-  min-width: min(100%, 17rem);
-  max-width: 100%;
+  min-width: 0;
+}
+.hub-special-group .enemy-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: var(--ui-space-2);
 }
 .hub-special-source { display: block; color: var(--ui-text-muted); overflow-wrap: anywhere; margin-bottom: var(--ui-space-1); }
 .hub-special-group .enemy-actions > h4 { display: none; }
