@@ -26,7 +26,14 @@ type Episode = {
   started: string;
   ended?: string;
 };
-type Snapshot = { pressure?: number; tests: CollectiveRecord[]; server_now?: string; episodes: Episode[]; recent: string[] };
+type Snapshot = {
+  pressure?: number;
+  pressure_revision?: number;
+  tests: CollectiveRecord[];
+  server_now?: string;
+  episodes: Episode[];
+  recent: string[];
+};
 const day = (s: string) => new Date(s).toLocaleDateString("pt-BR");
 const time = (s: string) => new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const date = (s: string) => day(s) + " · " + time(s);
@@ -82,7 +89,7 @@ export function Session(
     people: Member[];
   },
 ) {
-  const [{ tests, episodes, recent, pressure }, update] = useState<Snapshot>({
+  const [{ tests, episodes, recent, pressure, pressure_revision: revision }, update] = useState<Snapshot>({
     tests: [],
     recent: [],
     episodes: [],
@@ -96,14 +103,11 @@ export function Session(
   const [testId, resetTest] = useState(crypto.randomUUID());
   const [draft, markDraft] = useState(false);
   const [offset, syncClock] = useState(0);
-  usePending(sheets, "Teste ou episódio em edição", draft || episodeOpen || busy);
+  usePending(sheets, "Alteração da sessão em andamento", draft || episodeOpen || busy);
   const active = episodes.find((e) => !e.ended);
   const retainedKey = "mn.hub.tests." + sheets.scope;
   const [retained, retain] = useState<string[]>(() => read(retainedKey, []));
   useEffect(() => { persist(retainedKey, retained); }, [retainedKey, retained]);
-  const pending = tests.filter((t) => !t.ended);
-  const visibleTests = director ? tests.filter(t => !t.ended || retained.includes(t.id)) : [];
-  const visibleEpisodes = episodes;
   const members = people.filter((p) => p.status !== "archived");
   const gen = useRef(0);
   useEffect(() => {
@@ -183,13 +187,17 @@ export function Session(
         p_data: data,
       }).abortSignal(AbortSignal.timeout(20000));
       if (res.error) {
-        fail("Não foi possível confirmar a alteração. Confira os dados ou atualize a sessão.");
+        fail(action === "pressure" && res.error.code === "40001"
+          ? "A Pressão mudou em outra tela. Confira o nível atualizado."
+          : "Não foi possível confirmar a alteração. Confira os dados ou atualize a sessão.");
         window.dispatchEvent(new Event("mn-tests"));
         return;
       }
-      if (action === "pressure") {
-        ++gen.current;
-        update(old => ({ ...old, pressure: Number(data.value) }));
+      if (action === "pressure" && revision !== undefined) {
+        // A newer Realtime snapshot may have arrived before this response.
+        update(old => old.pressure_revision === revision
+          ? { ...old, pressure: Number(data.value), pressure_revision: revision + 1 }
+          : old);
       }
       if (action === "test") {
         resetTest(crypto.randomUUID());
@@ -207,6 +215,14 @@ export function Session(
       lock(false);
     }
   }
+  const pressureLevel = status === "ready" && revision !== undefined ? pressure : undefined;
+  if (!director) return <div className="session-player-context">
+    <Pressure value={pressureLevel} />
+    <span className="episode-context" aria-live="polite" title={active?.name || undefined}>
+      {active ? <><span>EP. {String(active.number).padStart(2, "0")}</span><strong>{active.name || "Sem título"}</strong></> : <strong>MNEMOSYNE <span>//</span> OS</strong>}
+    </span>
+  </div>;
+
   function review(e: Episode) {
     const participants = members.filter((p) => e.participants.includes(p.id));
     return <div className="hub-episode-team">
@@ -304,89 +320,91 @@ export function Session(
       </div>
     </form>
   );
-  const episodeContent = visibleEpisodes.map((e) => <EpisodeCard key={e.id} episode={e} sheets={sheets} review={review(e)}
+  const pending = tests.filter(t => !t.ended);
+  const visibleTests = tests.filter(t => !t.ended || retained.includes(t.id));
+  const episodeContent = episodes.map((e) => <EpisodeCard key={e.id} episode={e} sheets={sheets} review={review(e)}
         canResume={!active} busy={busy || status !== "ready"} onResume={() => void act("resume", e.id)}
         onDelete={() => void act("delete_episode", e.id)}
         onHistory={() => showEpisodeHistory(e.id)} />
     );
-  const content = (
-    <>
-        {director && <div className="hub-heading">
-          <div className="title">
-            <div><span className="rule" /><h1>Hub do Diretor</h1></div>
-          </div>
-          <div className="hub-sync">
-            <small role="status" data-status={status}>{status === "loading" ? "Carregando sessão…" : status === "error" ? "Sem atualização da sessão" : "Dados atualizados"}</small>
-            <Button variant="ghost" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</Button>
-          </div>
-        </div>}
-        {director && status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
-        {error && <p role="status">{error}</p>}
-        <div className={director ? "hub-content" : undefined}>
-        {director && <Pressure value={pressure} disabled={busy || status !== "ready"} change={delta => {
-          if (pressure !== undefined) void act("pressure", crypto.randomUUID(), { value: pressure + delta });
-        }} />}
-        {director && <section aria-label="Testes coletivos">
-        {director && <div className="hub-section-heading">
-          <div>
-            <h2>Testes coletivos</h2>
-            {loaded && visibleTests.length > 0 && <small>{pending.length} em andamento</small>}
-          </div>
-          <Button variant="ghost" onClick={() => {
-            window.dispatchEvent(new Event("mn-collective-history"));
-            window.dispatchEvent(new Event("mn-history"));
-          }}><UiIcon name="activity" /> Histórico</Button>
-        </div>}
-        {director && loaded && <TestComposer key={testId} members={members.filter(p => p.status === "linked")}
-          disabled={busy || status !== "ready"} submit={data => void act("test", testId, data)} dirty={markDraft} />}
-        <div className="hub-test-list">
-        {visibleTests.map(t => {
-          const rolled = t.entries.filter(e => e.event).length;
-          const waiting = t.entries.some(e => !e.event && !e.completed);
-          const until = Math.max(...t.entries.filter(e => !e.completed && e.deadline &&
-            (!waiting || !e.event)).map(e => Date.parse(e.deadline!) - offset));
-          return <article key={t.id} data-test-state={t.cancelled ? "cancelled" : t.ended ? "ended" : "active"}>
-            <div className="test-brief">
-              <div className="test-status">
-                <h3><UiIcon name="users" />{testTitle(t)}</h3>
-                <span>{t.ended ? (t.cancelled ? "Cancelado" : "Encerrado") : <>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={until} /></>}</span>
-                {director && t.ended && <button type="button" className="test-dismiss" title="Retirar do hub" aria-label="Retirar do hub" onClick={() => retain(old => old.filter(id => id !== t.id))}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>}
+  return (
+    <section className="director-hub session-content" aria-label="Hub do Diretor">
+      <div className="hub-heading">
+        <div className="title">
+          <div><span className="rule" /><h1>Hub do Diretor</h1></div>
+        </div>
+        <div className="hub-sync">
+          <small role="status" data-status={status}>{status === "loading" ? "Carregando sessão…" : status === "error" ? "Sem atualização da sessão" : "Dados atualizados"}</small>
+          <Button variant="ghost" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</Button>
+        </div>
+      </div>
+      {status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
+      {error && <p role="status">{error}</p>}
+      <div className="hub-content">
+        <Pressure value={pressureLevel} disabled={busy} change={delta => {
+          if (pressureLevel !== undefined) void act("pressure", crypto.randomUUID(), { value: pressureLevel + delta, revision });
+        }} />
+        <div className="hub-operations">
+          <section className="hub-tests" aria-label="Testes coletivos">
+            <div className="hub-section-heading">
+              <div>
+                <h2>Testes coletivos</h2>
+                {loaded && visibleTests.length > 0 && <small>{pending.length} em andamento</small>}
               </div>
-              <small>Rolagens {rolled}/{t.entries.length}</small>
-              {t.description && <p className="test-description">{t.description}</p>}
+              <Button variant="ghost" onClick={() => {
+                window.dispatchEvent(new Event("mn-collective-history"));
+                window.dispatchEvent(new Event("mn-history"));
+              }}><UiIcon name="activity" /> Histórico</Button>
             </div>
-            <div className="test-results">
-              {t.entries.map(e => {
-                const p = people.find(a => a.id === e.id), r = e.event;
-                const identity = <><Portrait value={sheets.rows(e.id).portrait} fallback={p?.name[0] ?? "?"} />
-                  <b>{p?.name ?? r?.author ?? "Participante"}</b></>;
-                const difficulty = /^(\d+) (.+)$/.exec(t.suggestion?.difficulty ?? "");
-                const level = difficulty && Object.entries(NAMES).find(([, names]) => names.includes(difficulty[2]));
-                const outcome = director && level && difficulty && r?.result.kind === "mnemosyne" && r.result.roll.phase !== "choose-loss" && !t.cancelled
-                  ? successes(r.result.roll.dice).filter(g => g.level >= Number(level[0])).length >= Number(difficulty[1]) ? "pass" : "fail" : undefined;
-                return r ? <details key={e.id}>
-                  <summary data-outcome={outcome}>{identity}
-                    <span>{outcome && (outcome === "pass" ? "Passou · " : "Falhou · ")}{label(r.result)}</span>
-                    <small>{r.result.kind === "mnemosyne" && r.result.roll.phase === "choose-loss"
-                      ? "Escolhendo perda" : e.completed ? "Concluído"
-                      : waiting || t.entries.length > 1 ? <>Ajustes <Countdown until={Date.parse(e.deadline ?? "") - offset} /></> : "Rolagem enviada"}</small>
-                  </summary>
-                  <small>{r.skill_label} · {time(r.at)}</small>
-                  <Breakdown result={r.result} />
-                </details> : <div className="test-waiting" key={e.id}>{identity}
-                  <small>{e.completed ? "Não rolou" : "Aguardando"}</small></div>;
+            {loaded && <TestComposer key={testId} members={members.filter(p => p.status === "linked")}
+              disabled={busy || status !== "ready"} submit={data => void act("test", testId, data)} dirty={markDraft} />}
+            <div className="hub-test-list">
+              {visibleTests.map(t => {
+                const rolled = t.entries.filter(e => e.event).length;
+                const waiting = t.entries.some(e => !e.event && !e.completed);
+                const until = Math.max(...t.entries.filter(e => !e.completed && e.deadline &&
+                  (!waiting || !e.event)).map(e => Date.parse(e.deadline!) - offset));
+                return <article key={t.id} data-test-state={t.cancelled ? "cancelled" : t.ended ? "ended" : "active"}>
+                  <div className="test-brief">
+                    <div className="test-status">
+                      <h3><UiIcon name="users" />{testTitle(t)}</h3>
+                      <span>{t.ended ? (t.cancelled ? "Cancelado" : "Encerrado") : <>{waiting ? "Entrada " : "Ajustes "}<Countdown until={until} /></>}</span>
+                      {t.ended && <button type="button" className="test-dismiss" title="Retirar do hub" aria-label="Retirar do hub" onClick={() => retain(old => old.filter(id => id !== t.id))}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>}
+                    </div>
+                    <small>Rolagens {rolled}/{t.entries.length}</small>
+                    {t.description && <p className="test-description">{t.description}</p>}
+                  </div>
+                  <div className="test-results">
+                    {t.entries.map(e => {
+                      const p = people.find(a => a.id === e.id), r = e.event;
+                      const identity = <><Portrait value={sheets.rows(e.id).portrait} fallback={p?.name[0] ?? "?"} />
+                        <b>{p?.name ?? r?.author ?? "Participante"}</b></>;
+                      const difficulty = /^(\d+) (.+)$/.exec(t.suggestion?.difficulty ?? "");
+                      const level = difficulty && Object.entries(NAMES).find(([, names]) => names.includes(difficulty[2]));
+                      const outcome = level && difficulty && r?.result.kind === "mnemosyne" && r.result.roll.phase !== "choose-loss" && !t.cancelled
+                        ? successes(r.result.roll.dice).filter(g => g.level >= Number(level[0])).length >= Number(difficulty[1]) ? "pass" : "fail" : undefined;
+                      return r ? <details key={e.id}>
+                        <summary data-outcome={outcome}>{identity}
+                          <span>{outcome && (outcome === "pass" ? "Passou · " : "Falhou · ")}{label(r.result)}</span>
+                          <small>{r.result.kind === "mnemosyne" && r.result.roll.phase === "choose-loss"
+                            ? "Escolhendo perda" : e.completed ? "Concluído"
+                            : waiting || t.entries.length > 1 ? <>Ajustes <Countdown until={Date.parse(e.deadline ?? "") - offset} /></> : "Rolagem enviada"}</small>
+                        </summary>
+                        <small>{r.skill_label} · {time(r.at)}</small>
+                        <Breakdown result={r.result} />
+                      </details> : <div className="test-waiting" key={e.id}>{identity}
+                        <small>{e.completed ? "Não rolou" : "Aguardando"}</small></div>;
+                    })}
+                  </div>
+                  {!t.ended && <div className="test-management">
+                    <Button disabled={busy || !waiting} title={waiting ? "Estender duração" : "Entrada encerrada"} onClick={() => act("extend", t.id)}>+15 s</Button>
+                    <Button variant="ghost" disabled={busy} title="Encerrar teste" aria-label="Encerrar teste" onClick={() => act("end", t.id)}><UiIcon name="check" /></Button>
+                    <Button variant="ghost" disabled={busy} title="Cancelar teste" aria-label="Cancelar teste" onClick={() => act("cancel", t.id)}><UiIcon name="trash" /></Button>
+                  </div>}
+                </article>;
               })}
             </div>
-            {director && !t.ended && <div className="test-management">
-              <Button disabled={busy || !waiting} title={waiting ? "Estender duração" : "Entrada encerrada"} onClick={() => act("extend", t.id)}>+15 s</Button>
-              <Button variant="ghost" disabled={busy} title="Encerrar teste" aria-label="Encerrar teste" onClick={() => act("end", t.id)}><UiIcon name="check" /></Button>
-              <Button variant="ghost" disabled={busy} title="Cancelar teste" aria-label="Cancelar teste" onClick={() => act("cancel", t.id)}><UiIcon name="trash" /></Button>
-            </div>}
-          </article>;
-        })}
-        </div>
-        </section>}
-        {(
+          </section>
           <Accordion className="hub-records" icon="case" label="Episódios">
             <div className="hub-records-body">
               {loaded && !active && !episodeOpen && (
@@ -399,12 +417,8 @@ export function Session(
               {episodeContent}
             </div>
           </Accordion>
-        )}
         </div>
-    </>
+      </div>
+    </section>
   );
-  if (director) return <section className="director-hub session-content" aria-label="Hub do Diretor">{content}</section>;
-  return <div className="session-player-context"><Pressure value={pressure} /><span className="episode-context" aria-live="polite" title={active?.name || undefined}>
-    {active ? <><span>EP. {String(active.number).padStart(2, "0")}</span><strong>{active.name || "Sem título"}</strong></> : <strong>MNEMOSYNE <span>//</span> OS</strong>}
-  </span></div>;
 }

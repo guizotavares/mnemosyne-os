@@ -316,9 +316,6 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   .topline :is(.work-toggle,.hub-mobile-link) { padding-inline: 4px; }
   .work-toggle .command-caption { position: absolute; inset: 3px 3px auto auto; font-size: 0; width: 6px; height: 6px; background: var(--ui-warning); }
   .topline .work-toggle { position: relative; }
-.session-panel {
-    padding: 10px;
-  }
   .workspace .roller .controls {
     flex-wrap: wrap;
   }
@@ -629,8 +626,21 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .hub-sync small[data-status=ready] { color: var(--ui-success); }
 .hub-sync small[data-status=error] { color: var(--ui-warning); }
 .director-hub > p { margin: 0; }
-.hub-content { display: grid; gap: var(--ui-space-6); min-width: 0; }
-.hub-content > section { min-width: 0; }
+.hub-content, .hub-operations {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: var(--ui-space-4);
+  align-items: start;
+  min-width: 0;
+}
+.hub-operations { container-type: inline-size; }
+.hub-tests { min-width: 0; }
+@container (min-width: 48rem) {
+  .hub-content {
+    grid-template-columns: clamp(23rem, 33%, 29rem) minmax(0,1fr);
+    gap: var(--ui-space-6);
+  }
+}
 .hub-section-heading { margin-bottom: var(--ui-space-3); }
 .hub-section-heading h2 { font-size: var(--ui-font-section-size); margin: 0; }
 .hub-empty {
@@ -849,6 +859,16 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   .hub-episode-actions .hub-episode-end { margin-left: 0; }
 }
 
+.session-player-context {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-width: 86px;
+  pointer-events: auto;
+  container-type: inline-size;
+  position: relative;
+  flex: 0 1 min(54vw, 32rem);
+}
 .episode-context {
   display: flex;
   align-items: baseline;
@@ -862,6 +882,20 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .episode-context > span { flex: none; color: var(--ui-accent); }
 .episode-context strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text); }
 .episode-context strong span { color: var(--ui-accent); }
-@media (max-width: 550px) {
-  .episode-context { max-width: 30vw; gap: 4px; font-size: 10px; }
+@container (max-width: 20rem) {
+  .episode-context { flex-direction: column; gap: 0; font-size: 10px; }
+  .episode-context strong { max-width: 100%; }
+}
+@container (max-width: 15rem) {
+  .episode-context {
+    position: absolute;
+    inset: auto 0 0;
+    flex-direction: row;
+    gap: 4px;
+    max-width: 100%;
+    font-size: 9px;
+    line-height: 12px;
+    letter-spacing: -.02em;
+    pointer-events: none;
+  }
 }

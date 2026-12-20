@@ -137,10 +137,9 @@ body :is(.gate,.panel) :is(button,summary) { border-radius: var(--ui-radius-cont
 .workspace .teammate .teamhead { border-radius: 0; }
 .workspace .teammate :is(.summary-grid .reading,.summary-grid .ego-count,.seal) { border-radius: var(--ui-radius-control); }
 .workspace .teamgrid { gap: var(--ui-space-4); }
-.workspace :is(.drawer,.session-panel,.gi-panel,.module-actions,.undo-toast) { border-radius: var(--ui-radius-modal); }
-.workspace :is(.drawer,.session-panel,.gi-panel) { background-color: var(--ui-surface); }
-.workspace .session-panel :is(article,form) { border-radius: var(--ui-radius-card); }
-.workspace :is(.work-toggle,.session-open,.header-undo button,.mesa-nav button,.model-chips button,.archive-toggle,.panelactions button) { border-radius: var(--ui-radius-control); }
+.workspace :is(.drawer,.gi-panel,.module-actions,.undo-toast) { border-radius: var(--ui-radius-modal); }
+.workspace :is(.drawer,.gi-panel) { background-color: var(--ui-surface); }
+.workspace :is(.work-toggle,.header-undo button,.mesa-nav button,.model-chips button,.archive-toggle,.panelactions button) { border-radius: var(--ui-radius-control); }
 .workspace .model-library :is(.model-chips button,.archive-toggle) { border-radius: var(--ui-radius-control); }
 .workspace .scenes :is(.module-edit input:not([type=checkbox],[type=color]),.module-edit textarea,.module-edit select,.scene-basics input,.scene-basics textarea) { border-radius: var(--ui-radius-control); }
 .workspace .scenes :is(.scene-card,.quickhack-targets) { border-radius: var(--ui-radius-card); }
@@ -166,7 +165,7 @@ dialog.roller { border-radius: var(--ui-radius-modal); }
 
 /* Finish legacy controls missed by the first pass. Keep mechanical segments,
    circular dials, joined headers and full-screen canvas edges unchanged. */
-body :where(.workspace > *,.gate,.panel,.drawer,.roller,.session-panel) button:not(.die,.coin-widget,.track button,.dial button,.teamhead,.net-mobile-inspector button),
+body :where(.workspace > *,.gate,.panel,.drawer,.roller) button:not(.die,.coin-widget,.track button,.dial button,.teamhead,.net-mobile-inspector button),
 body summary,
 body :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
   border-radius: var(--ui-radius-control);
@@ -233,7 +232,6 @@ body .workspace .net-map .net-toolbar :is(.net-switch,.net-toolbar-actions) { bo
   dialog:is(.roller,.scene-reference-dialog,.folder-style-dialog)[open] { animation: mn-focus-in var(--ui-duration-overlay) var(--ui-ease-out); }
   dialog.drawer:not(.folder-style-dialog)[open] { animation: mn-drawer-in var(--ui-duration-overlay) var(--ui-ease-out); }
   dialog:is(.roller,.scene-reference-dialog,.drawer):modal::backdrop { animation: mn-backdrop-in var(--ui-duration-normal) ease-out; }
-  .session-panel { animation: mn-focus-in var(--ui-duration-overlay) var(--ui-ease-out); }
   @keyframes mn-focus-in { from { opacity: .25; scale: .975; } to { opacity: 1; scale: 1; } }
   @keyframes mn-drawer-in { from { opacity: .55; translate: 32px 0; } to { opacity: 1; translate: 0 0; } }
   @keyframes mn-backdrop-in { from { opacity: 0; } to { opacity: 1; } }

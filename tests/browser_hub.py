@@ -1,4 +1,5 @@
 """Hub layout: responsive session UI, no real Supabase calls."""
+import json
 import os
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
@@ -23,7 +24,7 @@ with sync_playwright() as pw:
         test["entries"][1].update(event={"author":"Lince","at":stamp(),"skill_label":"Manual",
           "result":{"kind":"mnemosyne","roll":{"bet":False,"phase":"initial","dice":[
             {"id":i,"face":2,"lost":False} for i in range(3)]}}})
-        snapshot = {"episodes": [episode, archived_episode], "tests": [test], "recent": ["player-a"]}
+        snapshot = {"pressure": 0, "pressure_revision": 0, "episodes": [episode, archived_episode], "tests": [test], "recent": ["player-a"]}
         page.on("pageerror", lambda err: errors.append(str(err)))
         def route_request(route):
             path = urlparse(route.request.url)
@@ -38,6 +39,12 @@ with sync_playwright() as pw:
                 })
             if path.path.endswith("/rpc/session_action"):
                 actions.append(route.request.post_data_json)
+                if actions[-1]["p_action"] == "pressure":
+                    change = actions[-1]["p_data"]
+                    assert change["revision"] == snapshot["pressure_revision"]
+                    assert abs(change["value"] - snapshot["pressure"]) == 1
+                    snapshot["pressure"] = change["value"]
+                    snapshot["pressure_revision"] += 1
                 if actions[-1]["p_action"] == "delete_episode":
                     snapshot["episodes"] = [e for e in snapshot["episodes"] if e["id"] != actions[-1]["p_id"]]
                 return route.fulfill(status=200, body="null", content_type="application/json")
@@ -53,6 +60,42 @@ with sync_playwright() as pw:
         expect(hub.get_by_role("heading", name="Hub do Diretor")).to_be_visible()
         expect(hub.get_by_text("Dados atualizados")).to_be_visible()
         expect(hub.get_by_text("Sobreviver à perseguição")).to_be_visible()
+        gauge = hub.get_by_role("region", name="Pressão da mesa")
+        meter = gauge.get_by_role("meter")
+        down, up = gauge.get_by_label("Diminuir pressão"), gauge.get_by_label("Aumentar pressão")
+        expect(down).to_be_disabled()
+        expect(meter).to_have_attribute("aria-valuenow", "0")
+        assert gauge.locator(".pressure-heading").bounding_box()["y"] >= gauge.bounding_box()["y"]
+        tests = hub.locator(".hub-tests").bounding_box()
+        if width == 1440:
+            assert tests["x"] >= gauge.bounding_box()["x"] + gauge.bounding_box()["width"]
+        elif width < 500:
+            assert tests["y"] >= gauge.bounding_box()["y"] + gauge.bounding_box()["height"]
+        snapshot.update(pressure=8, pressure_revision=8)
+        hub.get_by_role("button", name="Atualizar").click()
+        expect(meter).to_have_attribute("aria-valuenow", "8")
+        up.click()
+        expect(gauge.locator(".pressure-cell[data-filled=true]")).to_have_count(9)
+        expect(gauge.locator(".pressure-marks [data-reached=true]")).to_have_count(2)
+        for mark in gauge.locator(".pressure-marks li b").all():
+            cell = gauge.locator(".pressure-cell").nth(int(mark.inner_text()) - 1).bounding_box()
+            center = mark.bounding_box()["y"] + mark.bounding_box()["height"] / 2
+            assert cell["y"] <= center <= cell["y"] + cell["height"]
+        page.screenshot(path=f"/tmp/pressure-{width}.png")
+        down.click()
+        expect(meter).to_have_attribute("aria-valuenow", "8")
+        snapshot.update(pressure=12, pressure_revision=14)
+        hub.get_by_role("button", name="Atualizar").click()
+        expect(meter).to_have_attribute("aria-valuenow", "12")
+        expect(up).to_be_disabled()
+        # A failed refresh must never show zero or leave the controls enabled.
+        page.route("**/rpc/session_sync", lambda r: r.fulfill(status=503, json={"message":"offline"}))
+        hub.get_by_role("button", name="Atualizar").click()
+        expect(gauge.get_by_text("Indisponível")).to_be_visible()
+        expect(down).to_be_disabled()
+        page.unroute("**/rpc/session_sync")
+        hub.get_by_role("button", name="Atualizar").click()
+        expect(meter).to_have_attribute("aria-valuenow", "12")
         records = hub.locator(".hub-records")
         summary = records.locator(":scope > summary")
         expect(hub.get_by_text("Participantes do episódio")).to_have_count(0)
@@ -148,11 +191,12 @@ with sync_playwright() as pw:
         page.on("pageerror", lambda err: errors.append(str(err)))
         live = {**test,"name":"Reação", "suggestion":{"difficulty":"2 Críticos"},
                 "entries":[{**test["entries"][0], "deadline":stamp(30)},test["entries"][1]]}
+        shared = {"pressure": 6, "pressure_revision": 6}
         def player_route(route):
             path = urlparse(route.request.url)
             if path.hostname not in {"localhost","127.0.0.1"}: return route.abort()
             if path.path.endswith(("/rpc/session_sync","/rpc/session_view")):
-                return route.fulfill(json={"episodes":[], "server_now":stamp(),
+                return route.fulfill(json={**shared, "episodes":[], "server_now":stamp(),
                    "tests":[] if live.get("ended") and not route.request.post_data_json["p_archive"] else [live], "recent":[]})
             if path.path.endswith("/rpc/roll_feed"):
                 return route.fulfill(json={"events":rolls[::-1],"mine":rolls[-1] if rolls else None,"now":stamp()})
@@ -173,20 +217,46 @@ with sync_playwright() as pw:
                 return route.fulfill(json={"event":event})
             return route.continue_()
         page.route("**/*", player_route)
-        page.route_web_socket("**/realtime/v1/websocket**", lambda ws: None)
+        # Exercise the actual client subscription; the server is simulated.
+        session = {}
+        def connect(ws):
+            def receive(raw):
+                join, ref, topic, event, payload = json.loads(raw)
+                if topic != "realtime:session" or event != "phx_join":
+                    return
+                [binding] = payload["config"]["postgres_changes"]
+                assert binding == {"schema":"public", "table":"session_signal", "event":"UPDATE"}
+                session.update(ws=ws, join=join, topic=topic)
+                reply = {"status":"ok", "response":{"postgres_changes":[{**binding, "id":1}]}}
+                ws.send(json.dumps([join, ref, topic, "phx_reply", reply]))
+            ws.on_message(receive)
+        page.route_web_socket("**/realtime/v1/websocket**", connect)
         page.goto(base + "/tests/fixtures/hub.html?player")
-        expect(page.get_by_role("button", name="Teste 1")).to_be_visible()
+        gauge = page.locator(".pressure-compact")
+        meter = gauge.get_by_role("meter")
+        expect(meter).to_have_attribute("aria-valuenow", "6")
+        expect(page.get_by_label("Aumentar pressão")).to_have_count(0)
+        expect(page.get_by_label("Diminuir pressão")).to_have_count(0)
         expect(page.locator(".test-invite strong")).to_be_visible()
+        for _ in range(50):
+            if session: break
+            page.wait_for_timeout(50)
+        assert session
+        shared.update(pressure=9, pressure_revision=9)
+        change = {"schema":"public", "table":"session_signal", "type":"UPDATE",
+                  "record":{**shared, "seq":9, "singleton":True}, "columns":[]}
+        session["ws"].send(json.dumps([session["join"], None, session["topic"], "postgres_changes",
+                                       {"ids":[1], "data":change}]))
+        expect(meter).to_have_attribute("aria-valuenow", "9")
+        assert gauge.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        assert page.locator(".header-undo").bounding_box()["x"] + page.locator(".header-undo").bounding_box()["width"] <= page.locator(".launch").bounding_box()["x"]
+        gauge.get_by_role("button").click()
+        expect(gauge.get_by_text("+1 ponto para criar inimigos")).to_be_visible()
         page.screenshot(path=f"/tmp/invite-{width}.png")
+        page.keyboard.press("Escape")
         page.get_by_role("button", name="Dispensar teste").click()
-        page.get_by_role("button", name="Retomar teste").click()
-        page.get_by_role("button",name="Fechar rolador").click()
-        page.get_by_role("button",name="Teste 1").click()
-        panel = page.locator("#session-panel")
-        expect(panel).to_be_visible()
-        expect(panel.get_by_role("button",name="Concluir")).to_have_count(0)
-        assert panel.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
-        panel.get_by_role("button", name="Abrir rolador").click()
+        page.get_by_role("button", name="Abrir rolador · teste coletivo ativo").click()
+        page.locator(".test-switch").click()
         dialog = page.get_by_role("dialog")
         expect(dialog).to_be_visible()
         dialog.get_by_role("button",name="Usar perícia").click()
