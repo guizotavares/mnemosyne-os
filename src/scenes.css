@@ -1247,16 +1247,13 @@
 .module-edit .module-custom-color input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; }
 
 .ui-scene-card.enemy { gap: var(--ui-space-3); }
+.projection .ui-scene-card.enemy { container: enemy-card / inline-size; }
 .ui-scene-card.enemy .scene-character-details {
   container: enemy-details / inline-size;
   gap: var(--ui-space-3);
 }
 .ui-scene-card.enemy .enemy-combat > :only-child { grid-column: 1 / -1; }
 .ui-scene-card.enemy .enemy-combat .sc-fact { min-width: 0; overflow-wrap: anywhere; }
-@container enemy-details (max-width: 230px) {
-  .enemy-combat { grid-template-columns: minmax(0, 1fr); }
-}
-
 .enemy-combat,
 .ui-scene-card.enemy .config-grid {
   display: grid;
@@ -1272,6 +1269,37 @@
 .enemy-combat .sc-fact p { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .enemy-combat .fact-defense small { color: var(--scene-chase); }
 .enemy-combat .fact-attack small { color: var(--scene-npc); }
+/* Use the card's available width, including narrow columns on a wide desktop. */
+@container enemy-details (max-width: 230px) {
+  .enemy-combat { grid-template-columns: minmax(0, 1fr); }
+}
+@container enemy-card (max-width: 440px) {
+  .scene-character-profile.has-portrait > .scene-character-details:not(:empty) { display: contents; }
+  .scene-character-profile.has-portrait > .scene-character-details > .enemy-combat {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scene-character-profile.has-portrait > .scene-character-details > :not(.enemy-combat) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .enemy-combat .sc-fact { padding: 4px 0; }
+  /* Even an ordinary track needs room for every segment, not thinner buttons. */
+  [data-state-field="breath"] .meter .track:not(.long) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(24px, 100%), 1fr));
+  }
+}
+@container enemy-card (max-width: 190px) {
+  .scene-character-profile.has-portrait { grid-template-columns: minmax(0, 1fr); }
+  .scene-character-profile.has-portrait > .seal { width: min(100%, 96px); }
+  .scene-character-profile.has-portrait > .scene-character-details > .enemy-combat {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
 .ui-scene-card.enemy .config-description { grid-column: 1/-1; }
 .enemy-advantages, .enemy-special, .enemy-editor-abilities { display: grid; gap: 8px; min-width: 0; }
 .enemy-advantages, .enemy-special { border-top: 1px solid var(--ui-border); padding-top: 12px; }
