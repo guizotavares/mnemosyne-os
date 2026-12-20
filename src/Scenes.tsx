@@ -613,7 +613,7 @@ function Configure(
     remove: () => void;
   },
 ) {
-  const abilities = m.abilities ?? [];
+  const abilities = (m.abilities ?? []).map(a => a.cost === undefined ? a : { ...a, cost: normalizeActionCost(a.cost) });
   const updateAbilities = (next: typeof abilities) => patch({ abilities: next });
   const [activeAbility, setActiveAbility] = useState<number | null>(null);
   const init = (k: Key, v: number | string) =>
@@ -852,7 +852,7 @@ function Configure(
                 {activeAbility === i && <div className="ability-fields">
                   <Text title="Nome da capacidade" limit={160} value={a.name}
                     set={(name) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, name } : v))} />
-                  {special && <NumberBox title="Custo de ativação · Adrenalina" min={0} max={3} value={a.cost} set={(cost) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, cost: Number.isFinite(cost) ? Math.max(0, Math.min(3, Math.trunc(cost))) : 0 } : v))} />}
+                  {special && <NumberBox title="Custo de ativação · Adrenalina" min={0} max={ACTION_COST_MAX} value={a.cost} set={(cost) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, cost: normalizeActionCost(cost) } : v))} />}
                   <Text title="Efeito da capacidade" rich value={a.effect}
                     set={(effect) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, effect } : v))} />
                 </div>}
@@ -1460,7 +1460,7 @@ function Projection(
                       )
                     )}
                     {m.kind === "enemy" && [false, true].map(special => m.abilities?.some(a => (a.cost !== undefined) === special) && (
-                      <div key={String(special)} className="enemy-advantages">
+                      <div key={String(special)} className={"enemy-advantages" + (special ? " enemy-actions" : "")}>
                         <h4>{special ? "Ações especiais" : "Vantagens"} {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
                         {m.abilities?.map((a, i) => (a.cost !== undefined) === special && <div key={i} className="enemy-advantage ability-accent" style={abilityColor(a.color, special ? "#ffc247" : m.color)}>
                           <span className="advantage-icon">{a.icon ? <Icon value={a.icon} /> : <UiIcon name="shield" />}</span>
@@ -3136,7 +3136,11 @@ export default function Scenes(
   );
 }
 
+const ACTION_COST_MAX = 3;
+function normalizeActionCost(cost: number) {
+  return Number.isFinite(cost) ? Math.max(0, Math.min(ACTION_COST_MAX, Math.trunc(cost))) : 0;
+}
 function ActionCost({ cost }: { cost: number }) {
-  const count = Math.max(0, Math.min(3, Math.trunc(cost) || 0));
-  return <small className="ability-cost" title={`Custo: ${count} de Adrenalina`} aria-label={`Custo: ${count} de Adrenalina`}>{count ? Array.from({ length: count }, (_, i) => <AdrenalineBolt key={i} />) : "0"}</small>;
+  const count = normalizeActionCost(cost);
+  return <span className="ability-cost" role="img" title={`Custo: ${count} de Adrenalina`} aria-label={`Custo: ${count} de Adrenalina`}>{count ? Array.from({ length: count }, (_, i) => <AdrenalineBolt key={i} />) : "0"}</span>;
 }
