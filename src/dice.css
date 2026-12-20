@@ -1211,3 +1211,7 @@ dialog.roller.expanded[open] {
 .test-score { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); }
 .test-score b { color: var(--ui-accent); margin-left: auto; }
 .collective-entry .ui-accordion-trigger { padding: var(--ui-space-2); gap: var(--ui-space-2); white-space: normal; overflow-wrap: anywhere; }
+
+/* Active collective invitation stays on the dice launcher after dismissal. */
+.workspace .launch[data-collective="true"] { color: var(--ui-success); border-color: var(--ui-success); }
+.workspace .launch .collective-indicator { position: absolute; inset: 4px 4px auto auto; width: 7px; height: 7px; background: var(--ui-success); pointer-events: none; }
