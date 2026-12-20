@@ -829,9 +829,10 @@ function Configure(
             {abilities.map((a, i) => (
               <div key={i} className="ability ability-compact ability-accent" style={abilityColor(a.color, m.color)}>
                 <div className="ability-heading">
+                  <Picker value={a.icon} set={(icon) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, icon: icon || undefined } : v))} />
                   <Button variant="ghost" className="ability-toggle" aria-expanded={activeAbility === i}
                     onClick={() => setActiveAbility(activeAbility === i ? null : i)}>
-                    {a.icon ? <Icon value={a.icon} /> : <UiIcon name="shield" />}<span>{a.name || "Nova vantagem"}</span><UiIcon name="chevron" />
+                    <span>{a.name || "Nova vantagem"}</span><UiIcon name="chevron" />
                   </Button>
                   <ModulePalette value={a.color ?? m.color} defaultColor={m.color ?? "#ff8198"} onChange={(color) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color } : v))} onReset={() => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color: undefined } : v))} />
                   <Button variant="ghost" className="ui-icon-button" aria-label="Duplicar capacidade" title="Duplicar vantagem"
@@ -848,7 +849,6 @@ function Configure(
                     }}><UiIcon name="trash" /></Button>
                 </div>
                 {activeAbility === i && <div className="ability-fields">
-                  <div className="model-identity-tools"><span>Ícone da vantagem</span><Picker value={a.icon} set={(icon) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, icon: icon || undefined } : v))} /></div>
                   <Text title="Nome da capacidade" limit={160} value={a.name}
                     set={(name) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, name } : v))} />
                   <Text title="Efeito da capacidade" rich value={a.effect}
