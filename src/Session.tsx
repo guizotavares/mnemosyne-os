@@ -14,6 +14,9 @@ import { Button } from "./ui/Button";
 import { Accordion } from "./ui/Accordion";
 import { UiIcon } from "./ui/UiIcon";
 import { DirectorAdrenaline, Pressure } from "./Pressure";
+import { AbilityList } from "./SceneMechanics";
+import type { EnemyAbility } from "./enemyAbilities";
+import type { Point } from "./networkModel";
 import type { ReactNode } from "react";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
@@ -82,6 +85,66 @@ function EpisodeCard({ episode: e, sheets, review, canResume, busy, onResume, on
       notesId={notesId} notesOpen={panel === "notes"} actions={actions} />}
     <div className="hub-episode-panel" id={teamId} hidden={panel !== "team"}>{review}</div>
   </article>;
+}
+type ActionModule = { id: string; name: string; kind: string; abilities?: EnemyAbility[]; nodes?: Point[] };
+function HubSpecialActions() {
+  const [modules, setModules] = useState<ActionModule[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  useEffect(() => {
+    let alive = true, generation = 0;
+    async function load() {
+      if (document.hidden) return;
+      const request = ++generation;
+      try {
+        const result = await db!.rpc("scene_snapshot").abortSignal(AbortSignal.timeout(20000));
+        if (result.error || !result.data) throw result.error ?? new Error();
+        if (alive && request === generation) {
+          setModules(result.data.modules ?? []);
+          setStatus("ready");
+        }
+      } catch {
+        if (alive && request === generation) { setModules([]); setStatus("error"); }
+      }
+    }
+    const channel = db!.channel("hub-active-actions").on("postgres_changes", {
+      schema: "public", table: "scene_signal", event: "UPDATE",
+    }, load).subscribe(state => { if (state === "SUBSCRIBED") void load(); });
+    const timer = setInterval(load, 15000);
+    window.addEventListener("mn-sync", load);
+    window.addEventListener("mn-tests", load);
+    void load();
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener("mn-sync", load);
+      window.removeEventListener("mn-tests", load);
+      void db!.removeChannel(channel);
+    };
+  }, []);
+  const groups: { key: string; source: string; abilities: EnemyAbility[] }[] = [];
+  function collect(key: string, source: string, abilities?: EnemyAbility[]) {
+    const special = abilities?.filter(a => a.cost !== undefined) ?? [];
+    if (special.length) groups.push({ key, source, abilities: special });
+  }
+  for (const m of modules) {
+    if (!["enemy", "counter", "chase", "net"].includes(m.kind)) continue;
+    const source = m.name || "Sem título";
+    collect(m.id, source, m.abilities);
+    if (m.kind === "net") for (const n of m.nodes ?? []) {
+      const label = source + " / " + (n.name || "Nó");
+      collect(m.id + "/" + n.id, label, n.abilities);
+      for (const c of n.controls ?? []) collect(m.id + "/" + n.id + "/" + c.id, label + " / " + c.label, c.abilities);
+    }
+  }
+  return <section className="hub-resource hub-special-actions" aria-label="Ações especiais da cena">
+    <div className="resource-heading"><h2><UiIcon name="zap" />Ações especiais</h2><small>{groups.reduce((sum, g) => sum + g.abilities.length, 0)}</small></div>
+    {status !== "ready" ? <p className="hub-empty" role="status">{status === "loading" ? "Carregando cena…" : "Cena indisponível. Atualize para tentar novamente."}</p>
+      : !groups.length ? <p className="hub-empty">Nenhuma ação especial na cena ativa.</p>
+      : <div className="hub-special-list">{groups.map(g => <div className="hub-special-group" key={g.key}>
+        <small className="hub-special-source">{g.source}</small>
+        <AbilityList item={{ abilities: g.abilities }} />
+      </div>)}</div>}
+  </section>;
 }
 export function Session(
   { director, own, sheets, people }: {
@@ -355,6 +418,7 @@ export function Session(
         <div className="hub-resources">
           <Pressure {...resource("pressure")} />
           <DirectorAdrenaline {...resource("adrenaline")} />
+          <HubSpecialActions />
         </div>
         <div className="hub-operations">
           <section className="hub-tests" aria-label="Testes coletivos">
