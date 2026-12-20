@@ -4,7 +4,7 @@ import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
 import { confirmAction } from "./confirmAction";
 import { usePending } from "./useAppLifecycle";
 import { EpisodeNotes } from "./EpisodeNotes";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CollectiveRecord } from "./rollHistory";
 import { TestComposer } from "./TestComposer";
 import { db } from "./api";
@@ -130,7 +130,7 @@ function HubActionGroup({ source, abilities, color }: { source: string; abilitie
     <AbilityList item={{ abilities }} />
   </div>;
 }
-function HubSpecialActions() {
+const HubSpecialActions = memo(function HubSpecialActions() {
   const [modules, setModules] = useState<ActionModule[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
@@ -176,28 +176,31 @@ function HubSpecialActions() {
       void db!.removeChannel(channel);
     };
   }, []);
-  const groups: { key: string; source: string; abilities: EnemyAbility[]; color?: string }[] = [];
-  function collect(key: string, source: string, abilities?: EnemyAbility[], color?: string) {
-    const special = abilities?.filter(a => a.cost !== undefined) ?? [];
-    if (special.length) groups.push({ key, source, abilities: special, color });
-  }
-  for (const m of modules) {
-    if (!["enemy", "counter", "chase", "net"].includes(m.kind)) continue;
-    const source = m.name || "Sem título";
-    collect(m.id, source, m.abilities, m.color);
-    if (m.kind === "net") for (const n of m.nodes ?? []) {
-      const label = source + " / " + (n.name || "Nó");
-      collect(m.id + "/" + n.id, label, n.abilities);
-      for (const c of n.controls ?? []) collect(m.id + "/" + n.id + "/" + c.id, label + " / " + c.label, c.abilities);
+  const groups = useMemo(() => {
+    const groups: { key: string; source: string; abilities: EnemyAbility[]; color?: string }[] = [];
+    function collect(key: string, source: string, abilities?: EnemyAbility[], color?: string) {
+      const special = abilities?.filter(a => a.cost !== undefined) ?? [];
+      if (special.length) groups.push({ key, source, abilities: special, color });
     }
-  }
+    for (const m of modules) {
+      if (!["enemy", "counter", "chase", "net"].includes(m.kind)) continue;
+      const source = m.name || "Sem título";
+      collect(m.id, source, m.abilities, m.color);
+      if (m.kind === "net") for (const n of m.nodes ?? []) {
+        const label = source + " / " + (n.name || "Nó");
+        collect(m.id + "/" + n.id, label, n.abilities);
+        for (const c of n.controls ?? []) collect(m.id + "/" + n.id + "/" + c.id, label + " / " + c.label, c.abilities);
+      }
+    }
+    return groups;
+  }, [modules]);
   return <section className="hub-resource hub-special-actions" aria-label="Ações especiais da cena">
     <div className="resource-heading"><h2><UiIcon name="zap" />Ações especiais</h2><small>{groups.reduce((sum, g) => sum + g.abilities.length, 0)}</small></div>
     {status !== "ready" ? <p className="hub-empty" role="status">{status === "loading" ? "Carregando cena…" : "Cena indisponível. Atualize para tentar novamente."}</p>
       : !groups.length ? <p className="hub-empty">Nenhuma ação especial na cena ativa.</p>
       : <div className="hub-special-list">{groups.map(g => <HubActionGroup key={g.key} source={g.source} abilities={g.abilities} color={g.color} />)}</div>}
   </section>;
-}
+});
 export function Session(
   { director, own, sheets, people }: {
     director: boolean;
