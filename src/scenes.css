@@ -1276,9 +1276,13 @@
   display: flex; align-items: center; gap: 6px; margin: 0;
   font: 600 13px/1.4 var(--ui-font); color: var(--ui-text-muted);
 }
-.enemy-advantage { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 9px; align-items: start; }
+.enemy-advantage { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 10px; align-items: start; }
+.enemy-advantage > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; align-self: center; }
+.enemy-advantage > div > strong { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.enemy-advantage > div > .rich-text-view { flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
+.enemy-advantage .advantage-icon > svg { width: 32px; height: 32px; }
 .advantage-icon {
-  display: grid; place-items: center; width: 28px; height: 28px;
+  display: grid; place-items: center; width: 40px; height: 40px;
   border-radius: var(--ui-radius-control); color: var(--ui-accent);
   background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-surface));
 }
@@ -1438,7 +1442,7 @@
   background: transparent;
   border: 0;
 }
-.ui-scene-card.enemy .enemy-advantage p,
+.ui-scene-card.enemy .enemy-advantage p { color: var(--ui-text); }
 .ui-scene-card.enemy .enemy-special p { color: var(--ui-text); margin: 4px 0 0; }
 .ui-scene-card.enemy .enemy-special h4 { color: var(--ui-warning); }
 
