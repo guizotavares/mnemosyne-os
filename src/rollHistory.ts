@@ -14,9 +14,10 @@ export function groupRolls(events: EventRow[]) {
   ).sort((a, b) => b[0].seq - a[0].seq);
 }
 
-export type CollectiveEntry = { id: string; event: EventRow | null; completed: boolean };
+export type CollectiveEntry = { id: string; event: EventRow | null; completed: boolean; deadline?: string; previous?: string[] | null };
 export type CollectiveRecord = {
   id: string; name: string; description?: string; episode_id?: string | null;
+  suggestion?: { attr?: string; skill?: string; difficulty?: string };
   started: string; ended?: string | null; cancelled: boolean; entries: CollectiveEntry[];
 };
 export type HistoryItem =
@@ -38,6 +39,8 @@ export function historyItems(
   const oldest = groups.length ? Date.parse(groups.at(-1)![0].at) : -Infinity;
   for (const test of tests) {
     if (!test.ended || (more && Date.parse(test.ended) < oldest && !filter.collective)) continue;
+    // Replaced attempts are reachable from the record, never scored twice.
+    for (const entry of test.entries) for (const id of entry.previous ?? []) covered.add(id);
     const entries = test.entries.map(entry => {
       const latest = entry.event && roots.get(entry.event.roll_id)?.at(-1);
       return latest && latest.seq > entry.event!.seq ? { ...entry, event: latest } : entry;

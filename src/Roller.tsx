@@ -1,10 +1,11 @@
 import { historyItems } from "./rollHistory";
+import { Button } from "./ui/Button";
 import { Accordion } from "./ui/Accordion";
 import { UiIcon } from "./ui/UiIcon";
 import { usePending } from "./useAppLifecycle";
 import { type Packet, pendingRoll } from "./rollRequests";
 import { useLayerBack } from "./useLayerBack";
-import { combination, Picker, type PickRoll, useFilters } from "./RollTools";
+import { combination, Countdown, type Invitation, Picker, type PickRoll, testTitle, useFilters } from "./RollTools";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
 import { campaign, persist, read } from "./local";
@@ -676,26 +677,35 @@ export function Roller(
   const [events, setEvents] = useState<Row[]>([]),
     [mine, setMine] = useState<Row | null>(null),
     [spin, setSpin] = useState<Row | null>(null);
-  const [activeTests, allow] = useState<string[]>();
+  const [activeTests, allow] = useState<Invitation[]>([]);
+  const [dismissed, dismiss] = useState<string[]>([]);
+  const invite = activeTests.find(x => !x.event && !dismissed.includes(x.test.id));
+  const resume = invite ?? activeTests[0];
+  const openTest = (x: Invitation) => window.dispatchEvent(new CustomEvent("mn-collective", { detail: x.pick }));
   const [visible, opened] = useState(false);
   useLayerBack(visible, () => dialog.current?.close());
   useEffect(() => {
     const el = dialog.current!;
     const observer = new MutationObserver(() => opened(el.open));
     observer.observe(el, { attributes: true, attributeFilter: ["open"] });
-    const tests = (e: Event) => allow((e as CustomEvent).detail);
+    const tests = (e: Event) => {
+      const next = (e as CustomEvent<Invitation[]>).detail;
+      allow(next);
+      dismiss(old => old.filter(id => next.some(x => x.test.id === id)));
+    };
     window.addEventListener("mn-open-tests", tests);
     return () => {
       observer.disconnect();
       window.removeEventListener("mn-open-tests", tests);
     };
   }, []);
-  const rerollable = !mine?.test_id || !activeTests ||
-    activeTests.includes(mine.test_id);
+  const rerollable = !mine?.test_id || activeTests.some(x => x.test.id === mine.test_id);
   const sound = useRollSound(mine);
   const filters = useFilters(people, history, sheets.scope);
   const configKey = "mn.lastRoll." + sheets.scope;
   const [pick, configure] = useState<PickRoll>();
+  const linked = activeTests.find(x => x.test.id === pick?.test);
+  const expired = !!pick?.test && !linked;
   const combo = pick && combination(pick, sheets);
   useEffect(() => {
     if (combo && !pick?.manual) setCount(Math.min(9, Math.max(2, combo.total)));
@@ -933,6 +943,8 @@ export function Roller(
         if (error) {
           if (["22023", "42501"].includes(error.code)) {
             complete(packet);
+            sound.cancel();
+            window.dispatchEvent(new Event("mn-tests"));
             fail("Participação indisponível. Atualize o teste.");
             return;
           }
@@ -962,6 +974,7 @@ export function Roller(
         if (![400, 409].includes(error.context?.status) ||
           typeof cause?.error !== "string") throw error;
         fail(cause.error || "Confira a sessão.");
+        if (packet.context?.test || mine?.test_id) window.dispatchEvent(new Event("mn-tests"));
         complete(packet);
         void load();
       } else {
@@ -979,7 +992,8 @@ export function Roller(
         }
         if (packet.params.step === "mnemosyne") {
           setBet(false);
-          configure(undefined);
+          configure(current => current?.test && current.test === e.test_id
+            ? { ...current, manual: true, replaces: e.roll_id } : undefined);
         }
         if (["mnemosyne", "d6", "coin"].includes(packet.params.step)) {
           const x = packet.picker;
@@ -1026,7 +1040,7 @@ export function Roller(
       request: crypto.randomUUID(),
       picker: step === "mnemosyne" ? pick : undefined,
       context: step === "mnemosyne" && pick && combo
-        ? { test: pick.test, label: combo.label }
+        ? { test: pick.test, replaces: pick.replaces, label: combo.label }
         : undefined,
       params: { step, expected: mine?.seq ?? 0, ...fields },
     });
@@ -1077,6 +1091,7 @@ export function Roller(
     };
     const fromSheet = (ev: Event) => {
       show();
+      configure(undefined);
       select("roulette");
       setRisk((ev as CustomEvent).detail);
       inspect(null);
@@ -1087,11 +1102,23 @@ export function Roller(
       notify(null);
     };
     const skill = (event: Event) => {
-      if (busy || pending) return;
       const x = (event as CustomEvent<PickRoll>).detail;
+      if (busy || pending || retry) {
+        if (x?.test) show();
+        return;
+      }
       if (
         !x || !people.some((c) => c.id === x.id) || (!director && x.id !== own)
       ) return;
+      if (x.test) {
+        const entry = activeTests.find(a => a.test.id === x.test);
+        if (!entry) return;
+        const last = entry.event?.result;
+        setCount(c => last?.kind === "mnemosyne" ? last.roll.dice.length : Math.max(2, c));
+        setBet(last?.kind === "mnemosyne" && last.roll.bet);
+        dismiss(old => old.includes(entry.test.id) ? old : [...old, entry.test.id]);
+        fail("");
+      }
       configure(x);
       select("mnemosyne");
       inspect(null);
@@ -1141,7 +1168,7 @@ export function Roller(
       window.removeEventListener("mn-dice", show);
       window.removeEventListener("mn-roulette", fromSheet);
     };
-  }, [busy, pending, people]);
+  }, [busy, pending, people, activeTests, retry, own, director]);
   const callPanel = call && ignored !== call.id && (
     <div className="callbox" role="status">
       <b>Roleta da Morte · {call.author}</b>
@@ -1206,12 +1233,27 @@ export function Roller(
   const inspected = view
     ? events.find((e) => e.roll_id === view.roll_id) ?? view
     : null;
-  const shown = loss ??
-    (pending ? mine : inspected ?? (mine?.result.kind === mode ? mine : watch));
+  const currentTestRoll = mine && mine.roll_id === pick?.replaces ? mine : linked?.event;
+  const shown = loss ?? (pending ? mine : inspected ?? (pick?.test
+    ? currentTestRoll : mine?.result.kind === mode ? mine : watch));
   return (
     <>
       <div className="rollnotices">
         {callPanel}
+        {resume && !visible && (invite ?
+          <aside className="test-invite" aria-label="Convite para teste coletivo">
+            <div className="test-status">
+              <span><UiIcon name="users" /> Teste coletivo</span>
+              <Countdown until={invite.deadline} />
+              <Button variant="ghost" aria-label="Dispensar teste" onClick={() => dismiss(old => [...old, invite.test.id])}>×</Button>
+            </div>
+            <strong role="status">{invite.pick.name}</strong>
+            {invite.test.description && <p className="test-description">{invite.test.description}</p>}
+            <Button variant="primary" onClick={() => openTest(invite)}>Abrir rolador<UiIcon name="arrow-right" /></Button>
+          </aside> :
+          <Button className="test-resume" onClick={() => openTest(resume)}>
+            <UiIcon name="users" />{resume.event ? "Rever teste" : "Retomar teste"}<Countdown until={resume.deadline} />
+          </Button>)}
         {!dialog.current?.open &&
           notices.map(({ row: alertRow }) => (
             <div className="notice-row" key={alertRow.roll_id}>
@@ -1325,7 +1367,9 @@ export function Roller(
         {callPanel}
         <div className="console">
           <div className="deck">
-            <div className="modes">
+            {resume && !pick?.test && !pending && <Button className="test-switch" disabled={busy || !!retry}
+              onClick={() => openTest(resume)}><UiIcon name="users" />{resume.pick.name}<Countdown until={resume.deadline} /></Button>}
+            {!pick?.test && <div className="modes">
               {(Object.keys(modes) as RollerKind[]).map((k, i) => (
                 <button
                   type="button"
@@ -1346,9 +1390,16 @@ export function Roller(
                   {modes[k]}
                 </button>
               ))}
-            </div>
+            </div>}
             {pick && mode === "mnemosyne" && (
-              <Picker value={pick} set={configure} sheets={sheets} />
+              <fieldset className="roll-pick" disabled={busy || !!retry || pending}>
+                {pick.test && <div className="test-status">
+                  <span><UiIcon name="users" />Teste coletivo</span>
+                  {linked ? <Countdown until={linked.deadline} /> : <span role="status">Tempo encerrado</span>}
+                </div>}
+                <Picker value={pick} set={configure} sheets={sheets} />
+                {linked && pick.replaces && <small role="status">Resultado enviado. Refazer tudo substitui a jogada inteira.</small>}
+              </fieldset>
             )}
             {combo && !pick?.manual && (combo.total < 2 || combo.total > 9) && (
               <small>
@@ -1420,7 +1471,7 @@ export function Roller(
               <button
                 type="button"
                 className="accent throw"
-                disabled={blocked || pending || (mode === "roulette" && !!call)}
+                disabled={blocked || pending || expired || (mode === "roulette" && !!call)}
                 onClick={() =>
                   mode === "roulette" ? void dial(n) : run(
                     mode,
@@ -1431,10 +1482,10 @@ export function Roller(
                       : { count: n },
                   )}
               >
-                {mode === "roulette" ? "Chamar roleta" : "Rolar"}
+                {mode === "roulette" ? "Chamar roleta" : pick?.replaces ? "Refazer tudo" : "Rolar"}
               </button>
             </div>
-            {(offline || feedError) && mode !== "roulette" && (
+            {!pick?.test && (offline || feedError) && mode !== "roulette" && (
               <button
                 type="button"
                 onClick={() =>
@@ -1540,7 +1591,7 @@ export function Roller(
                   Voltar à minha jogada
                 </button>
               )
-              : mode === "mnemosyne" && roll && (
+              : mode === "mnemosyne" && roll && shown?.id === mine?.id && (
                 <div className="actions">
                   {(["reroll", "free", "allin"] as const).map((a) =>
                     rerollable && can(roll, a) && (
@@ -1594,16 +1645,23 @@ export function Roller(
                     <span><UiIcon name="users" /> Teste coletivo</span>
                     <small>{new Date(test.ended!).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · {new Date(test.ended!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
                   </div>
-                  <b>{test.name}</b>
+                  <strong>{testTitle(test)}</strong>
                   {test.description && <p>{test.description}</p>}
-                  <small>{test.entries.length} participantes · {test.cancelled ? "Cancelado" : "Encerrado"}</small>
+                  <small>Rolagens {test.entries.filter(e => e.event).length}/{test.entries.length} · {test.cancelled ? "Cancelado" : "Encerrado"}</small>
                   <div className="collective-entry-rows">
                     {entries.map(entry => {
                       const r = entry.event;
                       const name = people.find(p => p.id === entry.id)?.name ?? r?.author ?? "Participante";
-                      return r ? <Accordion key={entry.id} icon="users" label={name + " · " + label(r.result)}>
+                      return r ? <Accordion key={entry.id} icon="users" label={<span className="test-score">
+                        <span>{name}</span><b>{label(r.result)}</b>
+                      </span>}>
                         <Breakdown result={r.result} />
-                        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("mn-show-roll", { detail: r.roll_id }))}>Ver rolagem e versões</button>
+                        <div className="test-attempts">
+                          {[r.roll_id, ...(entry.previous ?? [])].map((id, i, attempts) => <Button key={id} variant="ghost"
+                            onClick={() => window.dispatchEvent(new CustomEvent("mn-show-roll", { detail: id }))}>
+                            {i ? "Tentativa " + (attempts.length - i) : "Resultado e versões"}
+                          </Button>)}
+                        </div>
                       </Accordion> : <div key={entry.id} className="collective-entry-unrolled"><span>{name}</span><small>Não rolou</small></div>;
                     })}
                   </div>
@@ -1649,7 +1707,7 @@ export function Roller(
                   {e.result.kind === "mnemosyne" && (
                     <div className="record-steps">
                       {history && <Timeline steps={steps} />}
-                      {heads.get(e.actor) === e.id && (!e.test_id || activeTests?.includes(e.test_id)) && (() => { const roll = e.result.roll; const options = (["reroll","free","allin"] as const).filter(a => can(roll,a)); return <div className="history-options">{roll.phase === "choose-loss" ? "Pendente: escolher sucesso para perder" : options.length ? "Disponível: " + options.map(a => stages[a]).join(" · ") : "Sem ações restantes"}</div>; })()}
+                      {heads.get(e.actor) === e.id && (!e.test_id || activeTests.some(x => x.test.id === e.test_id)) && (() => { const roll = e.result.roll; const options = (["reroll","free","allin"] as const).filter(a => can(roll,a)); return <div className="history-options">{roll.phase === "choose-loss" ? "Pendente: escolher sucesso para perder" : options.length ? "Disponível: " + options.map(a => stages[a]).join(" · ") : "Sem ações restantes"}</div>; })()}
                       {own && pending &&
                         successes(e.result.roll.dice).map((g) => (
                           <button

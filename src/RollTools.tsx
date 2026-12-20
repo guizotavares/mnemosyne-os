@@ -17,9 +17,42 @@ export type PickRoll = {
   skill: string;
   modifier?: number;
   test?: string;
+  replaces?: string;
   name?: string;
   manual?: boolean;
 };
+export function testTitle(test: CollectiveRecord) {
+  const { attr, skill, difficulty } = test.suggestion ?? {};
+  return [test.name, attr && attributes[+attr]?.[0], skills.find(s => s.key === skill)?.name, difficulty]
+    .filter(Boolean).join(" · ");
+}
+export type Invitation = { test: CollectiveRecord; deadline: number; pick: PickRoll; event: Row | null };
+export function invitation(test: CollectiveRecord, own: string | null, offset: number): Invitation | undefined {
+  const entry = test.entries.find(e => e.id === own);
+  if (!entry || entry.completed || test.ended) return;
+  const { attr, skill } = test.suggestion ?? {};
+  return {
+    test, event: entry.event, deadline: Date.parse(entry.deadline ?? "") - offset,
+    pick: {
+      id: entry.id, test: test.id, name: testTitle(test), replaces: entry.event?.roll_id,
+      i: Number(attr || skill?.[4] || 0), skill: skill || "stat01", manual: !!entry.event || !skill,
+    },
+  };
+}
+export function Countdown({ until }: { until: number }) {
+  const [, tick] = useState(Date.now);
+  const remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  useEffect(() => {
+    if (!Number.isFinite(until) || until <= Date.now()) return;
+    const timer = window.setInterval(() => {
+      tick(Date.now());
+      if (Date.now() >= until) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [until]);
+  return Number.isFinite(remaining)
+    ? <span role="timer" className="test-clock" data-urgent={remaining <= 5}>{remaining} s</span> : null;
+}
 export function combination(x: PickRoll, sheets: Store) {
   const fields = sheets.rows(x.id),
     attr = Number(fields["stat" + x.i + "0"] ?? 2),
@@ -46,7 +79,7 @@ export function Picker(
         <strong>{value.name || "Teste de perícia"}</strong>
         <button type="button" onClick={() => set()}>Sair do teste</button>
       </div>
-      {!value.manual && !value.test && (
+      {!value.manual && (
         <div className="action-grid">
           <label>
             Atributo<Select
@@ -93,14 +126,9 @@ export function Picker(
           </label>
         </div>
       )}
-      {!value.test && (
-        <button
-          type="button"
-          onClick={() => set({ ...value, manual: !value.manual })}
-        >
-          {value.manual ? "Usar perícia" : "Quantidade manual"}
-        </button>
-      )}
+      <button type="button" onClick={() => set({ ...value, manual: !value.manual })}>
+        {value.manual ? "Usar perícia" : "Quantidade manual"}
+      </button>
     </section>
   );
 }

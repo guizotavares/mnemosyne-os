@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { UiIcon } from "./UiIcon";
 
 export function Accordion({ label, icon, children, className = "" }: {
-  label: string;
+  label: ReactNode;
   icon: ComponentProps<typeof UiIcon>["name"];
   children: ReactNode;
   className?: string;

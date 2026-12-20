@@ -30,3 +30,23 @@ test("Histórico agrupa somente coletivos encerrados e preserva acesso à rolage
   assert.equal(historyItems([], [empty], {}, () => true, false)[0].kind, "collective");
   assert.equal(historyItems([], [empty], { kind: "d6" }, () => true, false).length, 0);
 });
+
+test("Refazer mantém uma única pontuação, inclusive após receber versões fora de ordem", () => {
+  const event = (roll_id: string, seq: number, version = 1) => ({
+    roll_id, seq, version, test_id: "t", at: "2026-12-20T11:00:00Z",
+  } as EventRow);
+  const first = event("a", 1), redo = event("b", 3), latest = event("b", 4, 2);
+  const groups = groupRolls([latest, first, event("a", 2, 2), redo]);
+  const test: CollectiveRecord = {
+    id: "t", name: "Reação", started: first.at, ended: latest.at, cancelled: false,
+    entries: [{ id: "p", event: redo, previous: ["a"], completed: true }],
+  };
+  const items = historyItems(groups, [test], {}, () => true, false);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].kind, "collective");
+  assert.equal(items[0].entries[0].event?.seq, 4);
+  assert.deepEqual(items[0].entries[0].previous, ["a"]);
+  const focused = historyItems([groups[1]], [test], { roll: "a" }, () => true, false);
+  assert.equal(focused[0].kind, "roll");
+  assert.equal(focused[0].steps.length, 2);
+});

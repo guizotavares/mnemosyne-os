@@ -1,5 +1,6 @@
 """Hub layout: responsive session UI, no real Supabase calls."""
 import os
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 
@@ -7,6 +8,9 @@ base = os.environ.get("MN_TEST_URL", "http://127.0.0.1:5173").rstrip("/")
 assert urlparse(base).hostname in {"localhost", "127.0.0.1"}
 episode = {"id": "ep", "number": 9, "name": "Episódio com um título bastante longo para testar a hierarquia visual", "participants": ["player-a", "player-b"], "started": "2026-12-20T00:00:00Z", "notes": "Nota privada"}
 test = {"id": "test", "name": "Sobreviver à perseguição", "description": "Um teste coletivo em andamento", "suggestion": {"attr": "", "skill": "", "difficulty": ""}, "cancelled": False, "entries": [{"id": "player-a", "event": None, "completed": False},{"id": "player-b", "event": None, "completed": True}]}
+def stamp(seconds=0):
+    return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat()
+test["entries"][0]["deadline"] = stamp(30)
 archived_episode = {**episode, "id": "ep-old", "number": 8, "name": "Registro anterior", "ended": "2026-12-20T01:00:00Z"}
 archived_test = {**test, "id": "test-old", "name": "Teste anterior", "ended": "2026-12-20T01:00:00Z"}
 with sync_playwright() as pw:
@@ -32,6 +36,8 @@ with sync_playwright() as pw:
                 if actions[-1]["p_action"] == "delete_episode":
                     snapshot["episodes"] = [e for e in snapshot["episodes"] if e["id"] != actions[-1]["p_id"]]
                 return route.fulfill(status=200, body="null", content_type="application/json")
+            if path.path.endswith("/rpc/roll_feed"):
+                return route.fulfill(json={"now":stamp(), "events":[], "mine":None})
             if "/rest/v1/" in path.path:
                 return route.fulfill(status=400, json={"message":"unexpected RPC"})
             return route.continue_()
@@ -70,13 +76,14 @@ with sync_playwright() as pw:
         summary.click()
         if width in (1440,390):
             page.screenshot(path=f"/tmp/hub-{width}.png")
-        hub.get_by_role("button", name="Novo teste").click()
+        hub.get_by_role("button", name="Todos (2)").click()
         hub.get_by_label("Descrição").fill("Teste que deve sobreviver à navegação")
         page.get_by_role("button", name="Alternar área").click()
         expect(hub).to_be_hidden()
         page.get_by_role("button", name="Alternar área").click()
         expect(hub.get_by_label("Descrição")).to_have_value("Teste que deve sobreviver à navegação")
-        hub.get_by_role("button", name="Voltar").click()
+        hub.get_by_label("Descrição").fill("")
+        hub.get_by_role("button", name="Todos (2)").click()
         summary.click()
         expect(hub.get_by_role("heading", name="Registro anterior")).to_be_visible()
         archived = hub.locator(".hub-episode").filter(has_text="Registro anterior")
@@ -91,36 +98,110 @@ with sync_playwright() as pw:
         snapshot["tests"] = []
         snapshot["episodes"] = []
         hub.get_by_role("button", name="Atualizar").click()
-        expect(hub.get_by_text("Nenhum teste em andamento.")).to_be_visible()
+        expect(hub.get_by_text(test["name"])).to_have_count(0)
         expect(hub.get_by_role("heading", name="Registro anterior")).to_have_count(0)
         # An episode is not required to create a collective test.
-        hub.get_by_role("button", name="Novo teste").click()
-        hub.get_by_label("Descrição").fill("Teste sem episódio")
-        hub.get_by_role("button", name="Solicitar teste").click()
-        expect(hub.get_by_role("button", name="Novo teste")).to_be_visible()
+        ask = hub.get_by_role("button", name="Pedir teste")
+        ask.click()
+        page.wait_for_function("document.querySelector('.test-command button[type=submit]').disabled === false")
         assert actions[-1]["p_action"] == "test"
-        assert actions[-1]["p_data"]["name"] == "Teste sem episódio"
+        assert actions[-1]["p_data"]["name"] == "Teste coletivo"
+        assert actions[-1]["p_data"]["people"] == ["player-a", "player-b"]
+        hub.get_by_placeholder("Ex. Reação").fill("Reação")
+        hub.get_by_role("combobox", name="Dificuldade").click()
+        page.get_by_role("option", name="2 Críticos").click()
+        hub.get_by_role("button", name="Todos (2)").click()
+        hub.get_by_label("Lince").uncheck()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        ask.click()
+        expect(hub.get_by_placeholder("Ex. Reação")).to_have_value("")
+        assert actions[-1]["p_data"]["people"] == ["player-a"]
+        assert actions[-1]["p_data"]["difficulty"] == "2 Críticos"
         summary.click()
         hub.get_by_role("button", name="Iniciar episódio").click()
         expect(hub.get_by_label("Número")).to_be_visible()
         hub.get_by_role("button", name="Voltar").click()
         assert not errors, errors
         page.close()
-    page = browser.new_page(viewport={"width":390,"height":900}, has_touch=True)
-    def player_route(route):
-        path = urlparse(route.request.url)
-        if path.hostname not in {"localhost","127.0.0.1"}: return route.abort()
-        if path.path.endswith("/rpc/session_sync"):
-            return route.fulfill(json={"episodes":[{k:v for k,v in episode.items() if k != "notes"}], "tests":[test], "recent":[]})
-        return route.continue_()
-    page.route("**/*", player_route)
-    page.route_web_socket("**/realtime/v1/websocket**", lambda ws: None)
-    page.goto(base + "/tests/fixtures/hub.html?player")
-    expect(page.get_by_role("button", name="Teste · 1")).to_be_visible()
-    page.get_by_role("button", name="Teste · 1").click()
-    expect(page.get_by_role("button", name="Abrir rolador manual")).to_be_visible()
-    expect(page.get_by_role("heading", name="Hub do Diretor")).to_have_count(0)
-    expect(page.get_by_label("Anotações privadas")).to_have_count(0)
-    expect(page.get_by_role("button", name="Novo teste")).to_have_count(0)
+    for width in (390, 320, 1440):
+        page = browser.new_page(viewport={"width":width,"height":850},has_touch=width<500)
+        page.set_default_timeout(5000)
+        errors, plans, rolls = [], [], []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        live = {**test,"name":"Reação", "suggestion":{"difficulty":"2 Críticos"},
+                "entries":[{**test["entries"][0], "deadline":stamp(30)},test["entries"][1]]}
+        def player_route(route):
+            path = urlparse(route.request.url)
+            if path.hostname not in {"localhost","127.0.0.1"}: return route.abort()
+            if path.path.endswith(("/rpc/session_sync","/rpc/session_view")):
+                return route.fulfill(json={"episodes":[], "server_now":stamp(),
+                   "tests":[] if live.get("ended") and not route.request.post_data_json["p_archive"] else [live], "recent":[]})
+            if path.path.endswith("/rpc/roll_feed"):
+                return route.fulfill(json={"events":rolls[::-1],"mine":rolls[-1] if rolls else None,"now":stamp()})
+            if path.path.endswith("/rpc/session_action"):
+                plans.append(route.request.post_data_json)
+                return route.fulfill(status=200,body="null",content_type="application/json")
+            if path.path.endswith("/functions/v1/mesa"):
+                data = route.request.post_data_json["params"]
+                n = len(rolls)+1
+                event = {"id":str(n),"step":data["step"],"seq":n,"version":2 if n==2 else 1,
+                         "test_id":"test","character_id":"player-a","actor":"fixture","author":"Lince",
+                         "duration":0,"roll_id":data.get("roll",str(n)),"at":stamp(),
+                         "result":{"kind":"mnemosyne","roll":{"phase":"finished" if n==2 else "initial",
+                         "last":"free" if n==2 else "initial","bet":False,"message":"",
+                         "dice":[{"id":i,"face":v,"lost":False} for i,v in enumerate([2,2,3,4,6])]}}}
+                rolls.append(event)
+                live["entries"][0].update(event=event,deadline=stamp(1 if n==3 else 15))
+                return route.fulfill(json={"event":event})
+            return route.continue_()
+        page.route("**/*", player_route)
+        page.route_web_socket("**/realtime/v1/websocket**", lambda ws: None)
+        page.goto(base + "/tests/fixtures/hub.html?player")
+        expect(page.get_by_role("button", name="Teste 1")).to_be_visible()
+        expect(page.locator(".test-invite strong")).to_be_visible()
+        page.screenshot(path=f"/tmp/invite-{width}.png")
+        page.get_by_role("button", name="Dispensar teste").click()
+        page.get_by_role("button", name="Retomar teste").click()
+        page.get_by_role("button",name="Fechar rolador").click()
+        page.get_by_role("button",name="Teste 1").click()
+        panel = page.locator("#session-panel")
+        expect(panel).to_be_visible()
+        expect(panel.get_by_role("button",name="Concluir")).to_have_count(0)
+        assert panel.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        panel.get_by_role("button", name="Abrir rolador").click()
+        dialog = page.get_by_role("dialog")
+        expect(dialog).to_be_visible()
+        dialog.get_by_role("button",name="Rolar",exact=True).click()
+        dialog.get_by_role("button",name="Rerrolar grátis").click()
+        expect(dialog.get_by_role("button",name="Rerrolar grátis")).to_have_count(0)
+        dialog.get_by_role("button",name="Aumentar").click()
+        dialog.get_by_role("button",name="Refazer tudo").click()
+        expect(dialog.get_by_role("button",name="Rerrolar grátis")).to_be_visible()
+        assert plans[-1]["p_data"]["replaces"] == "1" and len(plans)==2
+        assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        page.screenshot(path=f"/tmp/roller-{width}.png")
+        # Only the scheduled deadline refresh should fetch this snapshot.
+        page.wait_for_function("document.querySelector('.roll-pick .test-clock')?.textContent === '1 s'")
+        live.update(ended=stamp())
+        live["entries"][0]["previous"] = ["1"]
+        expect(dialog.get_by_text("Tempo encerrado")).to_be_visible()
+        expect(dialog.get_by_role("button",name="Refazer tudo")).to_be_disabled()
+        dialog.get_by_role("button",name="Abrir histórico").click()
+        card = dialog.locator(".collective-entry")
+        expect(card).to_have_count(1)
+        expect(dialog.locator(".feed .entry")).to_have_count(1)
+        card.locator("summary").click()
+        expect(card.get_by_text("Tentativa 1")).to_be_visible()
+        assert card.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        page.screenshot(path=f"/tmp/history-{width}.png")
+        card.get_by_text("Tentativa 1").click()
+        expect(dialog.get_by_text("Voltar ao histórico")).to_be_visible()
+        dialog.get_by_text("Voltar ao histórico").click()
+        expect(card).to_be_visible()
+        dialog.get_by_role("button",name="Fechar histórico").click()
+        dialog.get_by_role("button",name="Sair do teste").click()
+        expect(dialog.get_by_role("button", name="Rolar", exact=True)).to_be_enabled()
+        assert not errors, errors
+        page.close()
     browser.close()
-print("Hub: 4 larguras e fluxo do jogador aprovados.")
+print("Hub, jogador, rolador e histórico aprovados.")

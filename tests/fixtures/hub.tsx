@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
+import { Roller } from "../../src/Roller";
 import { Session } from "../../src/Session";
 import type { Store } from "../../src/useSheets";
 import type { Member } from "../../src/Team";
@@ -23,6 +24,7 @@ function Fixture() {
     <div hidden={director && !open}>
       <Session director={director} own={director ? null : "player-a"} sheets={sheets} people={people} />
     </div>
+    <Roller director={director} own={director ? null : "player-a"} sheets={sheets} uid="fixture" people={people} />
   </div></main>;
 }
 createRoot(document.getElementById("root")!).render(<Fixture />);

@@ -3,7 +3,7 @@ import { persist, read } from "./local";
 import type { PickRoll } from "./RollTools";
 export type Packet = {
   picker?: PickRoll;
-  context?: { test?: string; label: string };
+  context?: { test?: string; replaces?: string; label: string };
   request: string;
   params: Params;
   action: "roll";

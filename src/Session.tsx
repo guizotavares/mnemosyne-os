@@ -3,28 +3,18 @@ import { usePending } from "./useAppLifecycle";
 import { EpisodeNotes } from "./EpisodeNotes";
 import { useLayerBack } from "./useLayerBack";
 import { useEffect, useRef, useState } from "react";
-import type { EventRow } from "../supabase/functions/mesa/dice.ts";
+import type { CollectiveRecord } from "./rollHistory";
+import { TestComposer } from "./TestComposer";
 import { db } from "./api";
 import { Portrait } from "./Icons";
 import { Breakdown, label } from "./Roller";
-import { skills } from "./RollTools";
-import { attributes } from "./stats";
+import { Countdown, invitation, testTitle } from "./RollTools";
 import { Button } from "./ui/Button";
 import { Accordion } from "./ui/Accordion";
 import { UiIcon } from "./ui/UiIcon";
 import type { ReactNode } from "react";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
-type Entry = { id: string; event: EventRow | null; completed: boolean };
-type Test = {
-  id: string;
-  name: string;
-  description: string;
-  suggestion: { attr: string; skill: string; difficulty: string };
-  ended?: string;
-  cancelled: boolean;
-  entries: Entry[];
-};
 type Episode = {
   id: string;
   number: number;
@@ -34,7 +24,7 @@ type Episode = {
   started: string;
   ended?: string;
 };
-type Snapshot = { tests: Test[]; episodes: Episode[]; recent: string[] };
+type Snapshot = { tests: CollectiveRecord[]; server_now?: string; episodes: Episode[]; recent: string[] };
 const day = (s: string) => new Date(s).toLocaleDateString("pt-BR");
 const time = (s: string) => new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const date = (s: string) => day(s) + " · " + time(s);
@@ -100,21 +90,24 @@ export function Session(
     [busy, lock] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loaded, setLoaded] = useState(false);
-  const [form, set] = useState(""),
+  const [episodeOpen, editEpisode] = useState(false),
     [request, renew] = useState(crypto.randomUUID());
-  usePending(sheets, "Teste ou episódio em edição", !!form || busy);
+  const [testId, resetTest] = useState(crypto.randomUUID());
+  const [draft, markDraft] = useState(false);
+  const [offset, syncClock] = useState(0);
+  usePending(sheets, "Teste ou episódio em edição", draft || episodeOpen || busy);
   useLayerBack(!director && open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const pending = tests.filter((t) => !t.ended);
-  const visibleTests = pending;
+  const visibleTests = director ? pending : pending.filter(t => t.entries.some(e => e.id === own && !e.completed));
   const visibleEpisodes = director ? episodes : episodes.filter(e => !e.ended);
   const members = people.filter((p) => p.status !== "archived");
   const gen = useRef(0);
   useEffect(() => {
-    let mounted = true;
+    let mounted = true, wake = 0;
     async function load() {
       if (document.hidden) return;
-      const n = ++gen.current;
+      const n = ++gen.current, sent = Date.now();
       let data: Snapshot;
       try {
         const result = await db!.rpc("session_sync", { p_archive: false })
@@ -128,15 +121,18 @@ export function Session(
       if (!mounted || n !== gen.current) return;
       setStatus("ready");
       setLoaded(true);
+      const received = Date.now();
+      const skew = data.server_now ? Date.parse(data.server_now) - (sent + received) / 2 : 0;
+      syncClock(skew);
       update(data);
+      clearTimeout(wake);
+      const deadlines = data.tests.flatMap(t => t.entries.flatMap(e =>
+        !e.completed && e.deadline ? [Date.parse(e.deadline) - skew] : []));
+      if (deadlines.length) wake = window.setTimeout(load, Math.max(150, Math.min(...deadlines) - received + 100));
       window.dispatchEvent(new Event("mn-session-updated"));
-      window.dispatchEvent(
-        new CustomEvent("mn-open-tests", {
-          detail: (data as Snapshot).tests.filter((t) =>
-            !t.ended && t.entries.some((e) => e.id === own && !e.completed)
-          ).map((t) => t.id),
-        }),
-      );
+      if (!director && own) window.dispatchEvent(new CustomEvent("mn-open-tests", {
+        detail: data.tests.map(t => invitation(t, own, skew)).filter(Boolean),
+      }));
     }
     const ch = db!.channel("session").on("postgres_changes", {
       event: "UPDATE",
@@ -152,10 +148,11 @@ export function Session(
     return () => {
       mounted = false;
       clearInterval(timer);
+      clearTimeout(wake);
       events.forEach((k) => window.removeEventListener(k, load));
       void db!.removeChannel(ch);
     };
-  }, [own]);
+  }, [own, director]);
 
   useEffect(() => {
     if (director) return;
@@ -196,8 +193,12 @@ export function Session(
         window.dispatchEvent(new Event("mn-tests"));
         return;
       }
-      if (action === form) {
-        set("");
+      if (action === "test") {
+        resetTest(crypto.randomUUID());
+        markDraft(false);
+      }
+      if (action === "episode") {
+        editEpisode(false);
         renew(crypto.randomUUID());
       }
       window.dispatchEvent(new Event("mn-tests"));
@@ -241,59 +242,21 @@ export function Session(
   const editor = (
     <form
       className="hub-editor"
-      key={form}
+      key={request}
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        const description = String(f.get("description") ?? "").trim();
-        const short = description.length <= 160 &&
-          !description.includes("\n");
-        void act(form, request, {
-          name: form === "episode"
-            ? f.get("name")
-            : short
-            ? description
-            : "Teste coletivo",
-          description: short ? null : description,
+        void act("episode", request, {
+          name: f.get("name"),
           number: f.get("number"),
           people: f.getAll("person"),
         });
       }}
     >
       <div className="hub-editor-fields">
-        {form === "episode" && (
-          <label>
-            Número<input
-              required
-              type="number"
-              name="number"
-              min="1"
-              max="999999"
-              defaultValue={(episodes[0]?.number ?? 0) + 1}
-            />
-          </label>
-        )}
-        {form === "test"
-          ? (
-            <label>
-              Descrição
-              <textarea
-                required
-                rows={3}
-                name="description"
-                maxLength={3000}
-                onChange={(e) =>
-                  e.target.setCustomValidity(
-                    e.target.value.trim() ? "" : "Informe a descrição.",
-                  )}
-              />
-            </label>
-          )
-          : (
-            <label>
-              Nome do episódio<input name="name" maxLength={160} />
-            </label>
-          )}
+        <label>Número<input required type="number" name="number" min="1" max="999999"
+          defaultValue={(episodes[0]?.number ?? 0) + 1} /></label>
+        <label>Nome do episódio<input name="name" maxLength={160} /></label>
       </div>
       <fieldset className="participants">
         <legend>Participantes</legend>
@@ -329,12 +292,12 @@ export function Session(
       </fieldset>
       <div className="action-grid">
         <Button type="submit" disabled={busy || status !== "ready"} variant="primary">
-          {form === "test" ? "Solicitar teste" : "Iniciar"}
+          Iniciar
         </Button>
         <Button variant="ghost"
           disabled={busy}
           onClick={() => {
-            set("");
+            editEpisode(false);
             renew(crypto.randomUUID());
           }}
         >
@@ -375,140 +338,69 @@ export function Session(
             <h2>Testes coletivos</h2>
             {loaded && visibleTests.length > 0 && <small>{visibleTests.length} em andamento</small>}
           </div>
-          <div className="hub-test-actions">
           <Button variant="ghost" onClick={() => {
             window.dispatchEvent(new Event("mn-collective-history"));
             window.dispatchEvent(new Event("mn-history"));
           }}><UiIcon name="activity" /> Histórico</Button>
-          {loaded && !form && (
-            <Button variant="primary" disabled={status !== "ready" || busy} onClick={() => set("test")}>
-              <UiIcon name="plus" /> Novo teste
-            </Button>
-          )}
-          </div>
         </div>}
-        {form === "test" && editor}
-        {loaded && visibleTests.length === 0 && form !== "test" && (
-          <p className={director ? "hub-empty" : undefined}>
-            Nenhum teste em andamento.
-          </p>
-        )}
-        <div className={director ? "hub-test-list" : undefined}>
-        {visibleTests.map((t) => {
-          const done = t.entries.filter((e) => e.completed).length,
-            me = t.entries.find((e) => e.id === own);
-          const x = t.suggestion;
-          return (
-            <article key={t.id}>
-              <h3>{t.name}</h3>
-              <small>
-                {[
-                  t.description,
-                  x.difficulty,
-                  attributes[+x.attr]?.[0] && (x.attr !== null && x.attr !== ""
-                    ? attributes[+x.attr][0]
-                    : ""),
-                  skills.find((s) => s.key === x.skill)?.name,
-                ].filter(Boolean).join(" · ")}
-              </small>
-              <progress aria-label={"Progresso de " + t.name} max={Math.max(1, t.entries.length)} value={done} />
-              <small>
-                {done} de {t.entries.length} concluídos{" "}
-                {t.ended && (t.cancelled ? " · Cancelado" : " · Encerrado")}
-              </small>
-              {t.entries.map((e) => {
-                const p = people.find((a) => a.id === e.id), r = e.event;
-                return (
-                  <details key={e.id}>
-                    <summary>
-                      <Portrait
-                        value={sheets.rows(e.id).portrait}
-                        fallback={p?.name[0] ?? "?"}
-                      />
-                      <b>{p?.name ?? r?.author ?? "Participante"}</b>
-                      <span>{r ? label(r.result) : "—"}</span>
-                      <small>
-                        {e.completed
-                          ? "Concluído"
-                          : !r
-                          ? "Aguardando"
-                          : r.version > 1
-                          ? "Rerrolando"
-                          : "Rolou"}
-                      </small>
-                    </summary>
-                    {r && (
-                      <>
-                        <small>{r.skill_label} · {date(r.at)}</small>
-                        <Breakdown result={r.result} />
-                      </>
-                    )}
-                  </details>
-                );
+        {director && loaded && <TestComposer key={testId} members={members.filter(p => p.status === "linked")}
+          disabled={busy || status !== "ready"} submit={data => void act("test", testId, data)} dirty={markDraft} />}
+        {!director && loaded && !visibleTests.length && <p>Nenhum teste em andamento.</p>}
+        <div className="hub-test-list">
+        {visibleTests.map(t => {
+          const rolled = t.entries.filter(e => e.event).length;
+          const waiting = t.entries.some(e => !e.event && !e.completed);
+          const me = director ? undefined : invitation(t, own, offset);
+          const until = Math.max(...t.entries.filter(e => !e.completed && e.deadline &&
+            (!waiting || !e.event)).map(e => Date.parse(e.deadline!) - offset));
+          return <article key={t.id}>
+            <div className="test-status">
+              <span>{rolled} de {t.entries.length} {rolled === 1 ? "rolou" : "rolaram"}</span>
+              <span>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={me?.deadline ?? until} /></span>
+            </div>
+            <h3>{testTitle(t)}</h3>
+            {t.description && <p className="test-description">{t.description}</p>}
+            {me && <Button variant="primary" onClick={() => {
+              toggle(false);
+              window.dispatchEvent(new CustomEvent("mn-collective", { detail: me.pick }));
+            }}>{me.event ? "Rever ou refazer" : "Abrir rolador"}</Button>}
+            <div className="test-results">
+              {t.entries.map(e => {
+                const p = people.find(a => a.id === e.id), r = e.event;
+                const identity = <><Portrait value={sheets.rows(e.id).portrait} fallback={p?.name[0] ?? "?"} />
+                  <b>{p?.name ?? r?.author ?? "Participante"}</b></>;
+                return r ? <details key={e.id}>
+                  <summary>{identity}
+                    <span>{label(r.result)}</span>
+                    <small>{r.result.kind === "mnemosyne" && r.result.roll.phase === "choose-loss"
+                      ? "Escolhendo perda" : e.completed ? "Concluído"
+                      : <>Ajustes <Countdown until={Date.parse(e.deadline ?? "") - offset} /></>}</small>
+                  </summary>
+                  <small>{r.skill_label} · {time(r.at)}</small>
+                  <Breakdown result={r.result} />
+                </details> : <div className="test-waiting" key={e.id}>{identity}
+                  <small>{e.completed ? "Não rolou" : "Aguardando"}</small></div>;
               })}
-              {!t.ended && me && !me.completed && (
-                <div className="action-grid">
-                  <button
-                    type="button"
-                    className="accent"
-                    onClick={() => {
-                      if (me.event) {
-                        window.dispatchEvent(
-                          new CustomEvent("mn-show-roll", {
-                            detail: me.event.roll_id,
-                          }),
-                        );
-                        window.dispatchEvent(new Event("mn-history"));
-                      } else {window.dispatchEvent(
-                          new CustomEvent("mn-collective", {
-                            detail: {
-                              id: own,
-                              i: 0,
-                              skill: "stat01",
-                              manual: true,
-                              name: t.name,
-                              test: t.id,
-                            },
-                          }),
-                        );}
-                    }}
-                  >
-                    {me.event ? "Ver rolagem" : "Abrir rolador manual"}
-                  </button>
-                  {me.event && (
-                    <button
-                      type="button"
-                      disabled={busy ||
-                        me.event.result.kind === "mnemosyne" &&
-                          me.event.result.roll.phase === "choose-loss"}
-                      onClick={() => act("complete", t.id)}
-                    >
-                      Concluir
-                    </button>
-                  )}
-                </div>
-              )}
-              {director && !t.ended && (
-                <div className="action-grid">
-                  <Button disabled={busy} onClick={() => act("end", t.id)}>Encerrar teste</Button>
-                  <Button variant="danger" disabled={busy} onClick={() => act("cancel", t.id)}>Cancelar teste</Button>
-                </div>
-              )}
-            </article>
-          );
+            </div>
+            {director && <div className="test-management">
+              {waiting && <Button disabled={busy} onClick={() => act("extend", t.id)}>+15 s</Button>}
+              <Button variant="ghost" disabled={busy} onClick={() => act("end", t.id)}>Encerrar</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => act("cancel", t.id)}>Cancelar</Button>
+            </div>}
+          </article>;
         })}
         </div>
         </section>
         {director ? (
           <Accordion className="hub-records" icon="case" label="Episódios">
             <div className="hub-records-body">
-              {loaded && !active && !form && (
-                <Button disabled={status !== "ready" || busy} onClick={() => set("episode")}>
+              {loaded && !active && !episodeOpen && (
+                <Button disabled={status !== "ready" || busy} onClick={() => editEpisode(true)}>
                   <UiIcon name="plus" /> Iniciar episódio
                 </Button>
               )}
-              {form === "episode" && editor}
-              {loaded && !episodes.length && form !== "episode" && <p className="hub-empty">Nenhum episódio registrado.</p>}
+              {episodeOpen && editor}
+              {loaded && !episodes.length && !episodeOpen && <p className="hub-empty">Nenhum episódio registrado.</p>}
               {episodeContent}
             </div>
           </Accordion>
@@ -519,10 +411,10 @@ export function Session(
   if (director) return <section className="director-hub session-content" aria-label="Hub do Diretor">{content}</section>;
   return <>
     <button type="button" aria-live="polite"
-      className={"session-open" + (pending.length ? " active" : "")}
+      className={"session-open" + (visibleTests.length ? " active" : "")}
       aria-expanded={open} aria-controls="session-panel"
       title="Testes coletivos e episódios" onClick={() => toggle(!open)}>
-      {pending.length ? "Teste · " + pending.length : active ? "Ep. " + active.number : "Sessão"}
+      {visibleTests.length ? "Teste " + visibleTests.length : active ? "Ep. " + active.number : "Sessão"}
     </button>
     <aside hidden={!open} id="session-panel" className="session-panel session-content" aria-label="Testes coletivos e episódios">
       <div className="sc-row"><h2>Sessão</h2><button type="button" onClick={() => toggle(false)}>Recolher</button></div>
