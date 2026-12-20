@@ -185,7 +185,7 @@ export function Workbench(
           fill="none" stroke="currentColor" strokeWidth="1.6">
           <path d="M12 2.5l2 3.2 3.7-.2 1.8 3.1-2 3.4 2 3.4-1.8 3.1-3.7-.2-2 3.2-2-3.2-3.7.2-1.8-3.1 2-3.4-2-3.4 1.8-3.1 3.7.2z" /><circle cx="12" cy="12" r="3" />
         </svg>
-        {update && <span>Atualizar</span>}
+        {update && <span className="command-caption">Atualizar</span>}
         {(sync || store.failed) && <span aria-hidden="true" className="sync-indicator">!</span>}
       </button>
       <div className="header-undo" role="group" aria-label="Histórico de edição">

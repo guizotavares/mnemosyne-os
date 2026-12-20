@@ -150,8 +150,6 @@
 
 /* Shared finish. Scoped exceptions preserve tactical controls, color-coded
    modules, full-screen edges and the geometry of the dice and resource tracks. */
-:root { font-family: var(--ui-font); color: var(--ui-text); background: var(--ui-bg); line-height: var(--ui-line-body); }
-body { font-family: var(--ui-font); }
 h1,h2,h3 { font-family: var(--ui-font-heading); line-height: var(--ui-line-heading); letter-spacing: .025em; }
 :where(button,input,select,textarea,summary) { font-family: var(--ui-font); }
 :where(label) { line-height: 1.4; }
@@ -267,7 +265,7 @@ body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-i
   padding: 0; flex-shrink: 0;
   border: 1px solid transparent;
   border-radius: var(--ui-radius-control);
-  background: transparent; color: var(--ui-text-muted);
+  background: var(--command-bg, transparent); color: var(--command-color, var(--ui-text-muted));
   transition: background-color var(--ui-duration-fast) ease, color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease;
 }
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary) > svg:not(.gi) {
@@ -282,7 +280,6 @@ body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-i
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button,.history-filter > summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 body :is(.workspace,.roller,.panel,.gate) :is(button.ui-icon-button,button.net-icon-button,.header-undo > button,button.pencil,.rollerbar > button):disabled { opacity: .45; cursor: default; }
 body .workspace button.ui-icon-button.ui-button--danger { color: var(--ui-danger); }
-body .workspace .header-undo { border: 0; background: transparent; border-radius: 0; }
 body .workspace .net-map .net-toolbar :is(.net-switch,.net-toolbar-actions) { border: 0; border-radius: 0; background: transparent; }
 
 /* Entry motion only: native dialog closing and focus remain immediate. */

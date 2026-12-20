@@ -1253,7 +1253,7 @@ export function Roller(
         aria-label="Abrir rolador"
         onClick={() => dialog.current!.showModal()}
       >
-        <Icon name="die6" />Dados
+        <Icon name="die6" /><span>Dados</span>
       </button>
       <dialog
         className={history ? "roller expanded" : "roller"}

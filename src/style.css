@@ -1,10 +1,7 @@
 :root {
   color-scheme: dark;
   accent-color: var(--ui-accent);
-  font:
-    14px/1.5 "Barlow",
-    system-ui,
-    sans-serif;
+  font: 14px/var(--ui-line-body) var(--ui-font);
   color: var(--ui-text);
   background: var(--ui-bg);
 }
@@ -151,7 +148,7 @@ summary:hover {
 }
 button:disabled {
   opacity: 0.58;
-  cursor: wait;
+  cursor: default;
 }
 .accent {
   background: var(--ui-accent);
@@ -290,9 +287,6 @@ h3,
   text-transform: none;
   letter-spacing: .025em;
 }
-button:disabled {
-  cursor: default;
-}
 body:has(.workspace) header,
 .topline {
   position: fixed;
@@ -312,7 +306,7 @@ body:has(.workspace) header button {
 }
 .topline {
   display: flex;
-  gap: 14px;
+  gap: var(--ui-space-2);
   align-items: center;
   justify-content: start;
   z-index: 7;
@@ -321,12 +315,13 @@ body:has(.workspace) header button {
   color: var(--muted);
   font-size: 13px;
 }
-.topline b {
-  color: #fff;
-}
-.topline small {
-  font: 12px "IBM Plex Mono", monospace;
+.topline .save-status {
   color: var(--positive);
+  font: 12px/1.5 var(--ui-font-numeric);
+  /* When commands need the space, keep the check on the first line. */
+  overflow: hidden;
+  height: 1.5em;
+  min-width: 1.25em;
 }
 body:has(.workspace) .brand,
 .mesa-nav {
@@ -342,7 +337,7 @@ body:has(.workspace) .brand {
   border-top: 4px solid var(--ui-accent);
   padding: 18px;
   display: grid;
-  grid-template-columns: 30px 1fr;
+  grid-template-columns: 28px minmax(0,1fr);
   gap: 0 10px;
 }
 body:has(.workspace) .brand svg {
@@ -352,13 +347,15 @@ body:has(.workspace) .brand svg {
 }
 body:has(.workspace) .brand b,
 body:has(.workspace) .brand span {
-  font: 700 22px/1.1 var(--ui-font-heading);
+  font: 700 19px/1.1 var(--ui-font-heading);
   letter-spacing: .04em;
   align-self: end;
 }
 body:has(.workspace) .brand span {
   align-self: start;
-  color: inherit;
+  color: var(--ui-accent);
+  font: 600 14px/1.5 var(--ui-font-numeric);
+  letter-spacing: .12em;
 }
 .mesa-nav {
   z-index: 5;
@@ -388,8 +385,10 @@ body:has(.workspace) .brand span {
   background: transparent;
   border-color: transparent;
   color: var(--muted);
+  transition: background-color var(--ui-duration-fast), color var(--ui-duration-fast),
+    border-color var(--ui-duration-fast), box-shadow var(--ui-duration-normal) var(--ui-ease-out);
 }
-.mesa-nav button:hover:not([aria-pressed=true]) {
+.mesa-nav button:enabled:hover:not([aria-pressed=true]) {
   background: var(--ui-surface-raised);
   color: var(--ui-text);
 }
@@ -397,22 +396,24 @@ body:has(.workspace) .brand span {
   background: var(--ui-selected-bg);
   border-color: var(--ui-accent);
   color: var(--ui-accent);
+  box-shadow: inset 3px 0 var(--ui-accent);
 }
-.mesa-nav [aria-pressed=true] {
-  box-shadow: inset 2px 0 var(--violet);
+.mesa-nav button:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
 }
 .workspace button.launch {
   right: var(--gutter);
-  top: 11px;
-  height: 40px;
-  bottom: auto;
-  min-height: 36px;
+  top: calc(var(--bar) / 2);
+  translate: 0 -50%;
+  height: max(40px, var(--ui-control-height));
+  min-height: 0;
   z-index: 8;
-  box-shadow: none;
-  border-radius: 0;
-  padding: 6px 12px;
-  background: var(--violet);
+  padding: 0 var(--ui-space-3);
+  border-color: transparent;
+  transition: background-color var(--ui-duration-fast);
 }
+.workspace button.launch:hover { background: var(--ui-accent-hover); }
 main:has(.workspace) {
   max-width: none;
   padding: calc(var(--bar) + 22px) var(--gutter) 90px calc(var(--rail) +
@@ -429,9 +430,8 @@ html {
     padding: 10px;
     gap: 0 4px;
   }
-  body:has(.workspace) .brand b,
-  body:has(.workspace) .brand span {
-    font-size: 19px;
+  body:has(.workspace) .brand b {
+    font-size: 16px;
   }
   .mesa-nav {
     padding: 0 8px;
@@ -446,16 +446,17 @@ html {
     --rail: 0px;
     --bar: 54px;
     --gutter: 12px;
+    --launch-width: 92px;
   }
   body:has(.workspace) .brand,
   .mesa-nav small,
   .mesa-nav .prepare-link {
     display: none;
   }
-  .workspace button.launch {
-    top: 8px;
-    height: 36px;
-    padding: 4px 9px;
+  .workspace button.launch { width: var(--launch-width); padding: 0; }
+  .topline {
+    gap: var(--ui-space-1);
+    padding: 0 calc(var(--launch-width) + var(--gutter) + 4px) 0 var(--ui-space-2);
   }
   body:has(.workspace) header {
     padding-right: 110px;
@@ -466,7 +467,8 @@ html {
     bottom: 0;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(6,minmax(0,1fr));
+    grid-template-columns: repeat(3, 1fr) 1.32fr 1fr 1.16fr;
+    border-right: 0;
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--ui-border);
     z-index: 6;
@@ -477,10 +479,7 @@ html {
     font-size: 11px;
     padding: 6px 0;
   }
-  .topline {
-    font-size: 12px;
-    gap: 6px;
-  }
+  .mesa-nav [aria-pressed=true] { box-shadow: inset 0 3px var(--ui-accent); }
   main:has(.workspace) {
     padding-top: calc(var(--bar) + 14px);
   }
@@ -489,12 +488,11 @@ html {
   body:has(.workspace) .role {
     display: none;
   }
-  .topline {
-    font-size: 0;
-  }
-  .topline b {
-    font-size: 13px;
-  }
+}
+@media (max-width: 379px) {
+  :root { --launch-width: 44px; }
+  .workspace button.launch span { display: none; }
+  .mesa-nav button { font-size: 10px; }
 }
 .workspace label:has(>input[type=checkbox]) {
   display: inline-flex;

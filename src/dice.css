@@ -86,14 +86,9 @@ button.launch,
 }
 button.launch {
   position: fixed;
-  right: clamp(14px,4vw,64px);
-  bottom: calc(18px + env(safe-area-inset-bottom));
   background: var(--ui-accent);
   color: var(--ui-accent-ink);
   border-radius: var(--ui-radius-control);
-  box-shadow: 0 5px 22px #08071288;
-  z-index: 2;
-  padding: 13px 22px;
 }
 .workspace {
   padding-bottom: 85px;
@@ -758,9 +753,6 @@ dialog.roller.expanded {
   animation-duration: .18s;
 }
 @media (max-width:420px) {
-  .mesa-nav button {
-    font-size: 9px;
-  }
   .dice-line {
     gap: 3px;
   }
