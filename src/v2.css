@@ -584,11 +584,15 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 }
 .model-library .model-card-heading button[aria-pressed=true] { color: var(--yellow); }
 .model-ability-choices { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; grid-column: 1 / -1; min-width: 0; }
-.model-ability-choices .use-model { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.model-library .model-single-choice { grid-template-columns: minmax(0,1fr) auto; }
+.model-single-choice .model-ability-choices { grid-column: 2; grid-row: 1; }
+.model-library .model-card .model-pick-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; min-width: 36px; white-space: normal; overflow-wrap: anywhere; color: var(--muted); background: transparent; border: 0; }
+.model-library .model-card .model-pick-action:hover, .model-library .model-card .model-pick-action:focus-visible { color: var(--violet); background: var(--surface); }
+.model-pick-action svg { width: 16px; height: 16px; flex: none; }
 .model-library .model-card .use-model { width: auto; min-height: 36px; padding: 4px 10px; font-size: .8rem; }
 @media (pointer: coarse) {
   .model-library :is(.model-card .use-model,.model-card-heading button,.organize-model > summary,.model-folder-settings,.archive-toggle) { min-height: 44px; }
-  .model-library :is(.model-card-heading button,.organize-model > summary,.model-folder-settings) { min-width: 44px; }
+  .model-library :is(.model-card-heading button,.model-pick-action,.organize-model > summary,.model-folder-settings) { min-width: 44px; }
 }
 .model-card .organize-model { width: auto; border: 0; padding: 0; background: transparent; }
 .model-card .organize-model > summary { list-style: none; }
