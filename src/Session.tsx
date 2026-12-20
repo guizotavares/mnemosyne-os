@@ -87,7 +87,49 @@ function EpisodeCard({ episode: e, sheets, review, canResume, busy, onResume, on
     <div className="hub-episode-panel" id={teamId} hidden={panel !== "team"}>{review}</div>
   </article>;
 }
-type ActionModule = { id: string; name: string; kind: string; abilities?: EnemyAbility[]; nodes?: Point[] };
+type ActionModule = { id: string; name: string; kind: string; color?: string; abilities?: EnemyAbility[]; nodes?: Point[] };
+function HubActionGroup({ source, abilities, color }: { source: string; abilities: EnemyAbility[]; color?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const grid = ref.current?.querySelector<HTMLElement>(".enemy-actions");
+    if (!grid || typeof ResizeObserver === "undefined") return;
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>(":scope > .enemy-advantage"));
+    let frame = 0, width = -1;
+    const pack = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const nextWidth = grid.clientWidth;
+        if (nextWidth !== width) {
+          width = nextWidth;
+          grid.style.removeProperty("--hub-columns");
+          const heights = cards.map(card => card.offsetHeight);
+          const columns = Math.min(cards.length, Math.max(1, Math.floor((width + 8) / 280)));
+          if (columns >= 3 && cards.length === 3 && Math.max(...heights) >= 2 * Math.min(...heights)) {
+            grid.style.setProperty("--hub-columns", "2");
+          }
+        }
+        const spans = cards.map(card => Math.ceil((card.offsetHeight + 8) / 4));
+        cards.forEach((card, i) => { card.style.gridRowEnd = "span " + Math.max(1, spans[i]); });
+        grid.dataset.packed = "true";
+      });
+    };
+    const observer = new ResizeObserver(pack);
+    observer.observe(grid);
+    cards.forEach(card => observer.observe(card));
+    pack();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      delete grid.dataset.packed;
+      grid.style.removeProperty("--hub-columns");
+      cards.forEach(card => card.style.removeProperty("grid-row-end"));
+    };
+  }, [abilities]);
+  return <div ref={ref} className="hub-special-group">
+    <h3 className="hub-special-source" style={color && /^#[0-9a-f]{6}$/i.test(color) ? { color } : undefined}>{source}</h3>
+    <AbilityList item={{ abilities }} />
+  </div>;
+}
 function HubSpecialActions() {
   const [modules, setModules] = useState<ActionModule[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -122,15 +164,15 @@ function HubSpecialActions() {
       void db!.removeChannel(channel);
     };
   }, []);
-  const groups: { key: string; source: string; abilities: EnemyAbility[] }[] = [];
-  function collect(key: string, source: string, abilities?: EnemyAbility[]) {
+  const groups: { key: string; source: string; abilities: EnemyAbility[]; color?: string }[] = [];
+  function collect(key: string, source: string, abilities?: EnemyAbility[], color?: string) {
     const special = abilities?.filter(a => a.cost !== undefined) ?? [];
-    if (special.length) groups.push({ key, source, abilities: special });
+    if (special.length) groups.push({ key, source, abilities: special, color });
   }
   for (const m of modules) {
     if (!["enemy", "counter", "chase", "net"].includes(m.kind)) continue;
     const source = m.name || "Sem título";
-    collect(m.id, source, m.abilities);
+    collect(m.id, source, m.abilities, m.color);
     if (m.kind === "net") for (const n of m.nodes ?? []) {
       const label = source + " / " + (n.name || "Nó");
       collect(m.id + "/" + n.id, label, n.abilities);
@@ -141,10 +183,7 @@ function HubSpecialActions() {
     <div className="resource-heading"><h2><UiIcon name="zap" />Ações especiais</h2><small>{groups.reduce((sum, g) => sum + g.abilities.length, 0)}</small></div>
     {status !== "ready" ? <p className="hub-empty" role="status">{status === "loading" ? "Carregando cena…" : "Cena indisponível. Atualize para tentar novamente."}</p>
       : !groups.length ? <p className="hub-empty">Nenhuma ação especial na cena ativa.</p>
-      : <div className="hub-special-list">{groups.map(g => <div className="hub-special-group" key={g.key}>
-        <small className="hub-special-source">{g.source}</small>
-        <AbilityList item={{ abilities: g.abilities }} />
-      </div>)}</div>}
+      : <div className="hub-special-list">{groups.map(g => <HubActionGroup key={g.key} source={g.source} abilities={g.abilities} color={g.color} />)}</div>}
   </section>;
 }
 export function Session(
