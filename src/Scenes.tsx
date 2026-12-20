@@ -41,7 +41,7 @@ import { Select } from "./ui/Select";
 import { UiIcon } from "./ui/UiIcon";
 import { ModulePalette, paletteStyle } from "./ui/ModulePalette";
 
-import { cloneGraph, type Graph, point, type WriteNode } from "./networkModel";
+import { cloneGraph, defaultNodeColor, type Graph, point, type WriteNode } from "./networkModel";
 const Network = lazy(() => import("./Network"));
 function SceneReference({ name, src, compact }: { name: string; src: string; compact: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -2491,7 +2491,7 @@ export default function Scenes(
                           ...(m.kind === "enemy" ? [{
                             ...point("ice", 0, 0),
                             name: m.name,
-                            color: m.color || point("ice", 0, 0).color,
+                            color: m.color || defaultNodeColor("ice"),
                             icon: m.icon && /^gi[0-9]{1,5}$/.test(m.icon) ? m.icon : undefined,
                             health: Math.max(1, Math.min(99, m.capacity ?? DEFAULT_ENEMY_BREATH)),
                             defense: (m.defense ?? "").slice(0, 4000),
