@@ -710,7 +710,7 @@ export function Roller(
   const combo = pick && combination(pick, sheets);
   useEffect(() => {
     if (combo && !pick?.manual) setCount(Math.min(9, Math.max(2, combo.total)));
-  }, [combo?.total, pick]);
+  }, [combo?.total, pick?.id, pick?.i, pick?.skill, pick?.manual, pick?.test]);
 
   const [casting, cast] = useState<
     { params: Params; previous: Row | null } | null
@@ -994,7 +994,7 @@ export function Roller(
         if (packet.params.step === "mnemosyne") {
           setBet(false);
           configure(current => current?.test && current.test === e.test_id
-            ? { ...current, manual: true, replaces: e.roll_id } : undefined);
+            ? { ...current, replaces: e.roll_id } : undefined);
         }
         if (["mnemosyne", "d6", "coin"].includes(packet.params.step)) {
           const x = packet.picker;
@@ -1049,7 +1049,6 @@ export function Roller(
     max = mode === "roulette" ? 6 : 9;
   const n = mode === "roulette" ? risk : count;
   function change(v: number) {
-    if (pick) configure({ ...pick, manual: true });
     (mode === "roulette" ? setRisk : setCount)(Math.max(min, Math.min(max, v)));
   }
   const dial = async (amount: number, cancel = false) => {
@@ -1244,7 +1243,7 @@ export function Roller(
     <>
       <div className="rollnotices">
         {callPanel}
-        {resume && !visible && (invite ?
+        {invite && !visible && (
           <aside className="test-invite" aria-label="Convite para teste coletivo">
             <div className="test-status">
               <span><UiIcon name="users" /> Teste coletivo</span>
@@ -1254,10 +1253,7 @@ export function Roller(
             <strong role="status">{invite.pick.name}</strong>
             {invite.test.description && <p className="test-description">{invite.test.description}</p>}
             <Button variant="primary" onClick={() => openTest(invite)}>Abrir rolador<UiIcon name="arrow-right" /></Button>
-          </aside> :
-          <Button className="test-resume" onClick={() => openTest(resume)}>
-            <UiIcon name="users" />{resume.event ? "Rever teste" : "Retomar teste"}<Countdown until={resume.deadline} />
-          </Button>)}
+          </aside>)}
         {!dialog.current?.open &&
           notices.map(({ row: alertRow }) => (
             <div className="notice-row" key={alertRow.roll_id}>
@@ -1301,10 +1297,11 @@ export function Roller(
       <button
         type="button"
         className="launch"
-        aria-label="Abrir rolador"
+        data-collective={!!resume}
+        aria-label={resume ? "Abrir rolador · teste coletivo ativo" : "Abrir rolador"}
         onClick={() => dialog.current!.showModal()}
       >
-        <Icon name="die6" /><span>Dados</span>
+        <Icon name="die6" /><span>Dados</span>{resume && <span className="collective-indicator" aria-hidden="true" />}
       </button>
       <dialog
         className={history ? "roller expanded" : "roller"}
