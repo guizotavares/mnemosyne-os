@@ -15,7 +15,7 @@
   overflow-wrap: anywhere;
   --pad: clamp(14px,1.35vw,24px);
   /* Only text gets a contrast floor. Icons and segments use the chosen color. */
-  --sheet-ink: color-mix(in srgb, var(--sheet-accent) 35%, var(--ui-text));
+  --sheet-ink: color-mix(in srgb, var(--sheet-accent) 48%, var(--ui-text));
   container: character-sheet / inline-size;
 }
 .sheet :is(button,input,textarea,select,summary) {
@@ -52,7 +52,7 @@
   margin: calc(-1 * var(--pad));
   margin-right: 0;
   padding: var(--pad);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--sheet-accent) 12%, var(--ui-surface)), var(--ui-surface) 60%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--sheet-accent) 24%, var(--ui-surface)), var(--ui-surface) 85%);
 }
 .flex,
 .recordhead,
@@ -99,7 +99,7 @@
   margin: 4px 0 0;
   font-size: clamp(28px, 11cqi, 44px);
   line-height: 1.12;
-  color: var(--ui-text);
+  color: var(--sheet-ink);
   overflow-wrap: anywhere;
   word-break: normal;
   text-wrap: pretty;
@@ -558,7 +558,7 @@
 .stats .compact:first-of-type {
   min-height: 48px;
   color: var(--ui-text);
-  background: linear-gradient(105deg, color-mix(in srgb,var(--sheet-accent) 16%,var(--ui-surface)),var(--ui-surface-raised));
+  background: linear-gradient(105deg, color-mix(in srgb,var(--sheet-accent) 24%,var(--ui-surface)),var(--ui-surface-raised));
 }
 .stats .compact:first-of-type output { font-size: 21px; }
 .stats .compact:not(:first-of-type):is(:focus-within,:has(button:enabled:hover)) {
@@ -1465,6 +1465,10 @@ body:has(.drawer[open]) {
 /* Decorative sections share character identity; semantic resources keep their tones. */
 .sheet .sheetbox:not(.ego-inventory):not(.vehicle-colored) {
   --section: var(--sheet-accent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--sheet-accent) 11%, var(--ui-surface)), var(--ui-surface) 80%);
+}
+.sheet .sheetbox:not(.ego-inventory):not(.vehicle-colored) > h3 {
+  color: var(--sheet-ink);
 }
 
 
