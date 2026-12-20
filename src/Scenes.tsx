@@ -24,7 +24,7 @@ import {
 } from "react";
 import { db } from "./api";
 import type { Member } from "./Team";
-import { Meter, AdrenalineBolt, Counter } from "./Resources";
+import { Meter, AdrenalineBolt } from "./Resources";
 import { DEFAULT_ENEMY_BREATH, minimumEnemyBreath, normalizeSpecialBreath } from "./specialBreath";
 import "./scenes.css";
 import "./sceneLayout.css";
@@ -689,7 +689,7 @@ function Configure(
         {!!fields[m.kind].length && (
           <div className="sc-states">
             {fields[m.kind].map((k) => {
-              if (k === "speed" && m.owner) return null;
+              if (k === "speed" || (k === "breath" && m.kind === "npc")) return null;
               if (k === "count" || k === "progress" || (k === "breath" && m.kind === "enemy")) {
                 const progress = k === "progress";
                 const capacity = progress ? m.goal ?? 10 : m.capacity ?? DEFAULT_ENEMY_BREATH;
@@ -701,10 +701,6 @@ function Configure(
                     maximum={progress ? 18 : k === "count" ? 99 : undefined}
                     positions={m.specialBreath}
                     change={(size, specialBreath) => patch({ [progress ? "goal" : "capacity"]: size, specialBreath })} />
-                  {k !== "breath" && <details className="track-initial">
-                    <summary>{labels[k]} inicial · {initial}</summary>
-                    <Counter title={labels[k] + " inicial"} min={0} max={capacity} value={initial} change={v => init(k, v)} />
-                  </details>}
                 </div>;
               }
               return (
@@ -717,17 +713,12 @@ function Configure(
                       : (
                         <NumberBox
                           title={labels[k] + " inicial"}
-                          max={k === "speed" || k === "trace" ? 6 : m.capacity}
+                          max={k === "trace" ? 6 : m.capacity}
                           value={Number(m.initial[k])}
                           set={(v) => init(k, v)}
                         />
                       )}
                   </div>
-                  {k === "speed" && (
-                    <small>
-                      Veículo de partida · 1 a 3. Velocidade atual · 0 a 6.
-                    </small>
-                  )}
                 </div>
               );
             })}
