@@ -749,7 +749,6 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   .director-hub .test-composer, .director-hub .hub-test-list > article { padding: var(--ui-space-3); }
 }
 .hub-test-list {
-  container: tests / inline-size;
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,26rem),1fr));
   align-items: start;
@@ -763,26 +762,28 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
 }
+.director-hub .hub-test-list > article {
+  padding: 0;
+  border-left: 2px solid var(--ui-success);
+}
+.director-hub .hub-test-list > article[data-test-state="ended"] { border-left-color: var(--ui-border-control); }
+.director-hub .hub-test-list > article[data-test-state="cancelled"] { border-left-color: var(--ui-danger); }
+.director-hub .test-brief { padding: var(--ui-space-2) var(--ui-space-3); background: var(--ui-surface-raised); }
+.director-hub .test-status { display: flex; align-items: center; gap: var(--ui-space-2); }
+.workspace .director-hub .test-status h3 { display: flex; align-items: center; gap: var(--ui-space-2); flex: 1; margin: 0; color: var(--ui-text); }
+.director-hub .test-status h3 svg { flex: none; color: var(--ui-success); }
+.director-hub .test-status > span { color: var(--ui-success); font-size: var(--ui-font-label-size); }
+.director-hub [data-test-state="ended"] .test-status :is(h3 svg,span) { color: var(--ui-text-muted); }
+.director-hub [data-test-state="cancelled"] .test-status :is(h3 svg,span) { color: var(--ui-danger); }
+.director-hub .test-results { margin: 0; padding: var(--ui-space-1) var(--ui-space-3); border: 0; }
+.director-hub .test-results summary > span:last-of-type { color: var(--ui-text); }
+.director-hub .test-results summary[data-outcome="pass"] > span:last-of-type { color: var(--ui-success); }
+.director-hub .test-results summary[data-outcome="fail"] > span:last-of-type { color: var(--ui-danger); }
+.director-hub .test-management { padding: var(--ui-space-1) var(--ui-space-3); border-top: 1px solid var(--ui-border); }
+.director-hub .test-management .ui-button--ghost { padding-inline: var(--ui-space-2); }
 @container (max-width: 24rem) {
   .test-results > details > summary { grid-template-columns: 32px minmax(0,1fr); }
   .test-results summary > span:last-of-type { grid-column: 2; text-align: left; }
-}
-@container tests (min-width: 48rem) {
-  .director-hub .hub-test-list > article:only-child {
-    display: grid;
-    grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
-    grid-template-rows: auto auto;
-    align-items: start;
-    column-gap: var(--ui-space-3);
-  }
-  .hub-test-list > article:only-child .test-results {
-    grid-area: 1 / 2 / 3 / 3;
-    margin: 0;
-    padding-left: 0;
-    border-top: 0;
-    border-left: 0;
-  }
-  .hub-test-list > article:only-child .test-management { justify-content: flex-start; }
 }
 .director-hub :is(button,summary) { min-height: var(--ui-control-height); }
 .director-hub .action-grid { display: flex; flex-wrap: wrap; margin-top: var(--ui-space-3); }
