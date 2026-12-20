@@ -2488,7 +2488,18 @@ export default function Scenes(
                         ...v,
                         nodes: [
                           ...v.nodes ?? [],
-                          ...m.nodes?.filter((n) => n.type === "ice").map((
+                          ...(m.kind === "enemy" ? [{
+                            ...point("ice", 0, 0),
+                            name: m.name,
+                            color: m.color || point("ice", 0, 0).color,
+                            icon: m.icon && /^gi[0-9]{1,5}$/.test(m.icon) ? m.icon : undefined,
+                            health: Math.max(1, Math.min(99, m.capacity)),
+                            defense: (m.defense ?? "").slice(0, 4000),
+                            attack: (m.attack ?? "").slice(0, 4000),
+                            annotations: (m.description ?? "").slice(0, 8100),
+                            abilities: structuredClone(m.abilities ?? (m.ability ? [{ name: "", effect: m.ability }] : [])),
+                            specialBreath: (m.specialBreath ?? []).filter(n => n <= Math.min(99, m.capacity)),
+                          }] : m.nodes ?? []).filter((n) => n.type === "ice").map((
                             n,
                             j,
                           ) => ({
@@ -2496,7 +2507,7 @@ export default function Scenes(
                             x: Math.max(0, ...(v.nodes ?? []).map((p) => p.x)) +
                               350,
                             y: j * 280,
-                          })) ?? [],
+                          })),
                         ],
                       }
                   ),
