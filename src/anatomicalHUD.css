@@ -2,7 +2,7 @@
 .neural { align-self: start; }
 .neural > h3 small { font: 500 12px var(--ui-font); color: var(--ui-text-muted); text-transform: none; }
 .anatomy-hud {
-  --hud-accent: var(--sheet-accent,var(--color,var(--ui-accent)));
+  --hud-accent: var(--sheet-accent,var(--ui-accent));
   --hud-ink: color-mix(in srgb,var(--hud-accent) 45%,var(--ui-text));
   display: grid; gap: 12px; min-width: 0;
   container: anatomy / inline-size;
@@ -68,7 +68,6 @@
   clip-path: polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,6px 100%,0 calc(100% - 6px));
 }
 .anatomy-marker > small { position: absolute; top: 36px; font: 700 9px/11px "IBM Plex Mono",monospace; color: var(--hud-ink); background: var(--ui-surface-input); padding-inline: 2px; }
-.anatomy-marker > span svg { width: 16px; height: 16px; }
 .neural-scan:not([data-category=geral]) .anatomy-connectors > g:not(.selected) { opacity: .22; }
 .neural-scan:not([data-category=geral]) .anatomy-marker:not([aria-pressed=true]):not(:hover):not(:focus-visible) { opacity: .62; }
 .anatomy-marker:is(:hover,[aria-pressed=true]) > span {
@@ -95,7 +94,7 @@
 }
 .neural-regions button[aria-pressed=true] i { opacity: 1; }
 .neural-regions .anatomy-overview { grid-column: 1 / -1; font-weight: 600; }
-.anatomy-hud button:focus-visible, .npc-anatomy summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.anatomy-hud button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .anatomy-details { border: 1px solid var(--ui-border); display: grid; gap: 1px; background: var(--ui-border); }
 .anatomy-details h4, .anatomy-details p { margin: 0; padding: 9px 10px; background: var(--ui-surface-input); }
 .anatomy-details h4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; color: var(--hud-ink); font-size: 14px; }
@@ -108,10 +107,6 @@
 .anatomy-implant b { font: 600 11px "IBM Plex Mono",monospace; color: var(--hud-ink); }
 .anatomy-implant small { color: var(--ui-text-muted); font-size: 11px; }
 .anatomy-hud .anatomy-implant:is(:hover,[aria-current=true]) { background: color-mix(in srgb,var(--hud-accent) 14%,var(--ui-surface-input)); }
-.npc-anatomy { min-width: 0; border: 1px solid var(--ui-border); background: var(--ui-surface-input); }
-.npc-anatomy summary { padding: 10px; min-height: 44px; cursor: pointer; color: var(--ui-text); font: 600 14px var(--ui-font-heading); }
-.npc-anatomy[open] summary { border-bottom: 1px solid var(--ui-border); color: color-mix(in srgb,var(--color) 45%,var(--ui-text)); }
-.npc-anatomy > .anatomy-hud { padding: 10px; max-width: 760px; margin-inline: auto; }
 .anatomy-note { margin: 0; }
 @container anatomy (min-width: 420px) {
   .neural-map { grid-template-columns: minmax(0,1.25fr) minmax(150px,.8fr); }

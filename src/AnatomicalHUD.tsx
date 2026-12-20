@@ -47,33 +47,31 @@ function AnatomyLayers({ mode }: { mode: string }) {
 }
 
 type HUDProps = {
-  implants?: ImplantRecord[];
+  implants: ImplantRecord[];
   category: string;
   filter: (name: string) => void;
   selectedImplant?: string;
-  openImplant?: (key: string) => void;
+  openImplant: (key: string) => void;
 };
 
 export function AnatomicalHUD({ implants, category, filter, selectedImplant, openImplant }: HUDProps) {
-  const tracked = implants !== undefined;
-  const installed = implants ?? [];
   const selected = regions.find(r => r.label === category);
-  const selectedRecords = selected ? installed.filter(r => r.data.category === selected.label) : [];
+  const selectedRecords = selected ? implants.filter(r => r.data.category === selected.label) : [];
   const groups = regions.map(region => ({
-    ...region, records: installed.filter(r => r.data.category === region.label),
+    ...region, records: implants.filter(r => r.data.category === region.label),
   }));
   const activeGroups = groups.filter(r => r.records.length || selected?.id === r.id);
   const toggle = (name: string) => filter(category === name ? "" : name);
-  const load = installed.reduce((total, {data}) => total + Number(data.charge ?? 0), 0);
+  const load = implants.reduce((total, {data}) => total + Number(data.charge ?? 0), 0);
   const status = load > 4 ? "overload" : "";
   return <div className="anatomy-hud">
-    {tracked ? <div className="neural-telemetry">
+    <div className="neural-telemetry">
       <div><b>Carga neural</b><output className={status}>{load}<span> / 4</span></output></div>
       <div className="loadbar" aria-hidden="true">
         {Array.from({ length: Math.max(4, load) }, (_, i) => <i key={i} className={i < load ? i < 4 ? "safe" : "excess" : ""} />)}
       </div>
       <small className={status}>Carga segura 4 · {load > 4 ? "Excesso +" + (load - 4) : "Sem excesso"}</small>
-    </div> : <p className="anatomy-note">Consulta anatômica · Esta ficha não registra implantes por região.</p>}
+    </div>
     <div className="neural-map">
       <div className="anatomy-instrument">
         <div className="anatomy-mode"><span>Diagnóstico</span><strong aria-live="polite">{selected?.label ?? "Visão geral"}</strong></div>
@@ -94,33 +92,33 @@ export function AnatomicalHUD({ implants, category, filter, selectedImplant, ope
             })}
           </svg>
           {activeGroups.map(r => <button className="anatomy-marker" key={r.id} type="button"
-            aria-label={`Localizar ${r.label}${tracked ? " · " + r.records.length + " implantes" : ""}`}
+            aria-label={`Localizar ${r.label} · ${r.records.length} implantes`}
             title={r.label} aria-pressed={selected?.id === r.id}
             data-present={r.records.length > 0}
             style={{ "--marker-x": `${r.endpoint[0] / manifest.width * 100}%`, top: `${r.endpoint[1] / manifest.height * 100}%` } as CSSProperties}
             onClick={() => toggle(r.label)}>
-            <span>{tracked ? r.records.length : <UiIcon name="activity" />}</span><small aria-hidden="true">{codes[r.id]}</small>
+            <span>{r.records.length}</span><small aria-hidden="true">{codes[r.id]}</small>
           </button>)}
         </div>
-        <div className="anatomy-legend"><span><i />{tracked ? "Implantes" : "Região selecionada"}</span>{tracked && <span><i className="empty" />Sem implante</span>}</div>
+        <div className="anatomy-legend"><span><i />Implantes</span><span><i className="empty" />Sem implante</span></div>
       </div>
       <div className="neural-regions" role="group" aria-label="Regiões corporais">
         <button className="anatomy-overview" type="button" aria-label="Visão geral" aria-pressed={!selected} onClick={() => filter("")}>
-          <span>Visão geral</span>{tracked && <b>{installed.length}</b>}
+          <span>Visão geral</span><b>{implants.length}</b>
         </button>
         {groups.map(r => <button key={r.id} type="button" aria-label={"Filtrar " + r.label}
           aria-pressed={selected?.id === r.id} onClick={() => toggle(r.label)}
           className={r.records.length ? "installed" : ""}>
           <span><i style={{ "--system-color": r.accent } as CSSProperties} />{r.label}</span>
-          {tracked && <b>{r.records.length}</b>}
+          <b>{r.records.length}</b>
         </button>)}
       </div>
     </div>
-    {tracked && selected && <div className="anatomy-details">
+    {selected && <div className="anatomy-details">
       <h4>{selected.label} <small>{selectedRecords.length} {selectedRecords.length === 1 ? "implante" : "implantes"}</small></h4>
       {!selectedRecords.length ? <p>Nenhum implante registrado nesta região.</p> : selectedRecords.map(({key, data}) =>
         <button className="anatomy-implant" key={key} type="button" aria-label={"Abrir implante " + String(data.name || "Implante")}
-          aria-current={selectedImplant === key ? "true" : undefined} onClick={() => openImplant?.(key)}>
+          aria-current={selectedImplant === key ? "true" : undefined} onClick={() => openImplant(key)}>
           <span><strong>{String(data.name || "Implante")}</strong>
           {(data.damaged || data.variant === "Jailbreak") && <small className={data.damaged ? "damaged" : ""}>{[data.damaged && "Avaria", data.variant === "Jailbreak" && "Jailbreak"].filter(Boolean).join(" · ")}</small>}</span>
           <b>Carga {Number(data.charge ?? 0)}</b><UiIcon name="chevron" />
@@ -130,18 +128,9 @@ export function AnatomicalHUD({ implants, category, filter, selectedImplant, ope
 }
 
 export function Neural(props: HUDProps) {
-  const count = props.implants?.length ?? 0;
+  const count = props.implants.length;
   return <section className="sheetbox neural">
     <h3>Cyberware <small>{count} {count === 1 ? "implante" : "implantes"}</small></h3>
     <AnatomicalHUD {...props} />
   </section>;
-}
-
-export function NPCAnatomy() {
-  const [open, setOpen] = useState(false);
-  const [category, filter] = useState("");
-  return <details className="npc-anatomy" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>Diagnóstico anatômico</summary>
-    {open && <AnatomicalHUD category={category} filter={filter} />}
-  </details>;
 }
