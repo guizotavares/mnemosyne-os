@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { abilityModelChoices, normalizeActionCost } from "../src/enemyAbilities.ts";
+import { abilityTemplate, abilityModelChoices, normalizeActionCost } from "../src/enemyAbilities.ts";
 import type { Module } from "../src/Scenes";
 
 const fragment: Module = {
@@ -44,4 +44,19 @@ test("legacy fragments, empty templates and old action costs are safe", () => {
   assert.equal(abilityModelChoices({ ...fragment, abilities: [{ name: "", effect: "A", cost: 6 }] }, true)[0].cost, 3);
   assert.equal(normalizeActionCost(-1), 0);
   assert.equal(normalizeActionCost(NaN), 0);
+});
+
+test("modelos de ação preservam custo zero, ícone e efeito sem herdar permissões ou alterar o original", () => {
+  const entry = { name: "Pulso", effect: "Travar", icon: "gi123", cost: 0 };
+  const model = abilityTemplate(entry, "#55dbc9");
+  assert.equal(model.fragment, "ability");
+  assert.equal(model.color, "#ffc247");
+  assert.deepEqual(model.allow, {});
+  assert.deepEqual(abilityModelChoices(model, false), []);
+  const [action] = abilityModelChoices(model, true);
+  assert.deepEqual(action, entry);
+  action.cost = 2;
+  assert.equal(model.abilities![0].cost, 0);
+  assert.notEqual(model.abilities![0], entry);
+  assert.equal(abilityModelChoices(abilityTemplate({name:"Fuga",effect:""}), false)[0].name, "Fuga");
 });

@@ -7,6 +7,7 @@ import { plainRichText } from "./richText";
 import { useLayerBack } from "./useLayerBack";
 import { persist, read } from "./local";
 import { Icon, Picker } from "./Icons";
+import { TrackEditor, AbilityEditor, AbilityList } from "./SceneMechanics";
 import { Meter } from "./Resources";
 import {
   type CSSProperties,
@@ -72,7 +73,7 @@ function health(n: Point) {
     (/^[1-9][0-9]?$/.test(n.breath ?? "") ? Number(n.breath) : undefined);
 }
 function NodeMeters(
-  { p, set }: { p: Point; set?: (key: string, v: number) => void },
+  { p, set, detail }: { p: Point; detail?: boolean; set?: (key: string, v: number) => void },
 ) {
   const limit = health(p);
   const controls = p.controls ?? [];
@@ -84,19 +85,24 @@ function NodeMeters(
         <Meter
           title="Fôlego perdido"
           max={limit}
+          specialSegments={p.specialBreath}
           value={p.marks?.health ?? 0}
           tint="red"
           change={set ? (v) => set("health", v) : undefined}
         />
       )}
+      {detail && p.type === "ice" && <AbilityList item={p} />}
       {controls.filter((c) => c.max > 1).map((c) => (
-        <Meter
-          key={c.id}
-          title={c.label || "Barra"}
-          max={c.max}
-          value={p.marks?.[c.id] ?? 0}
-          change={set ? (v) => set(c.id, v) : undefined}
-        />
+        <div key={c.id}>
+          <Meter
+            specialSegments={c.specialBreath}
+            title={c.label || "Barra"}
+            max={c.max}
+            value={p.marks?.[c.id] ?? 0}
+            change={set ? (v) => set(c.id, v) : undefined}
+          />
+          {detail && <AbilityList item={c} />}
+        </div>
       ))}
       <div className="node-blocks">
         {controls.filter((c) => c.max === 1).map((c) => (
@@ -115,9 +121,12 @@ function NodeMeters(
   );
 }
 function NodeOptions(
-  { p, patch }: { p: Point; patch: (v: Partial<Point>) => void },
+  { p, marks, patch }: { p: Point; marks?: Point["marks"]; patch: (v: Partial<Point>) => void },
 ) {
   const controls = p.controls ?? [];
+  type Control = typeof controls[number];
+  const editControl = (control: Control, changes: Partial<Control>) =>
+    patch({ controls: controls.map(c => c === control ? { ...c, ...changes } : c) });
   return (
     <>
       <div className="net-section-group">
@@ -144,20 +153,13 @@ function NodeOptions(
                 onChange={(e) => patch({ attack: e.target.value })}
               />
             </label>
-            <label>
-              Fôlego do ICE<input
-                type="number"
-                min={1}
-                max={99}
-                value={health(p) ?? ""}
-                onChange={(e) =>
-                  patch({
-                    health: e.target.value
-                      ? Math.max(1, Math.min(99, Math.round(+e.target.value)))
-                      : undefined,
-                  })}
-              />
-            </label>
+            <TrackEditor title="Fôlego" tint="red" capacity={health(p) ?? 0}
+              minimum={marks?.health ?? 0} maximum={99} positions={p.specialBreath}
+              change={(size, specialBreath) => patch({
+                health: size || undefined, specialBreath,
+                ...(!size && /^[1-9][0-9]?$/.test(p.breath ?? "") ? { breath: undefined } : {}),
+              })} />
+            <AbilityEditor item={p} patch={patch} />
             {p.breath && !health(p) && (
               <small>Fôlego anterior · {p.breath}</small>
             )}
@@ -173,38 +175,9 @@ function NodeOptions(
               <input
                 maxLength={80}
                 value={c.label}
-                onChange={(e) =>
-                  patch({
-                    controls: controls.map((x) =>
-                      x === c ? { ...x, label: e.target.value } : x
-                    ),
-                  })}
+                onChange={(e) => editControl(c, { label: e.target.value })}
               />
             </label>
-            {c.max > 1 && (
-              <label>
-                Máximo<input
-                  type="number"
-                  min={2}
-                  max={99}
-                  value={c.max}
-                  onChange={(e) =>
-                    patch({
-                      controls: controls.map((x) =>
-                        x === c
-                          ? {
-                            ...x,
-                            max: Math.min(
-                              99,
-                              Math.max(2, Math.round(+e.target.value)),
-                            ),
-                          }
-                          : x
-                      ),
-                    })}
-                />
-              </label>
-            )}
             <button
               type="button"
               aria-label={"Remover " + c.label}
@@ -212,6 +185,12 @@ function NodeOptions(
             >
               ×
             </button>
+            {c.max > 1 && <div className="node-track-config">
+              <TrackEditor title="Contador" capacity={c.max} minimum={Math.max(2, marks?.[c.id] ?? 0)}
+                maximum={99} positions={c.specialBreath}
+                change={(max, specialBreath) => editControl(c, { max, specialBreath })} />
+              <AbilityEditor item={c} patch={changes => editControl(c, changes)} />
+            </div>}
           </div>
         ))}
         <div className="net-bar">
@@ -425,6 +404,7 @@ type Props = {
   moduleId: string;
   seq?: number;
   graph: Graph;
+  liveNodes?: Point[];
   update?: (g: Graph) => void;
   write?: WriteNode;
   director?: boolean;
@@ -437,7 +417,7 @@ export default function Network(props: Props) {
   );
 }
 function Board(
-  { graph, update: modify, write, director, memory, moduleId }: Props,
+  { graph, liveNodes, update: modify, write, director, memory, moduleId }: Props,
 ) {
   const pref = "mn.net." + memory + "." + moduleId;
   const [locked, setLock] = useState(() => read("mn.read." + memory, false));
@@ -750,9 +730,10 @@ function Board(
   const selected = nodes.find((n) => n.id === source);
   return (
     <div
-      ref={netRoot} tabIndex={0} onPointerDown={ev => { if (!(ev.target as HTMLElement).closest("input,textarea,select,button,[contenteditable],.gi-panel")) netRoot.current?.focus({preventScroll:true}); }}
+      ref={netRoot} tabIndex={0} onPointerDown={ev => { if (ev.currentTarget.contains(ev.target as HTMLElement) && !(ev.target as HTMLElement).closest("input,textarea,select,button,[contenteditable],.gi-panel")) netRoot.current?.focus({preventScroll:true}); }}
       className={"net-map " + (expanded ? "net-full" : "") + (inspecting ? " net-inspecting" : "")}
       onKeyDown={(event) => {
+        if (!event.currentTarget.contains(event.target as HTMLElement)) return;
         // Os campos da rede ficam dentro do formulário de cena.
         if (
           event.key === "Enter" && event.target instanceof HTMLInputElement &&
@@ -999,7 +980,8 @@ function Board(
                           />Revelar nó
                         </label>
                       </div>
-                      <NodeOptions
+                      <NodeOptions key={p.id}
+                        marks={liveNodes?.find(n => n.id === p.id)?.marks}
                         p={p}
                         patch={(patch) => changeNode(p.id, patch)}
                       />
@@ -1159,7 +1141,7 @@ function NodeDetail(
         <div className="net-section-group">
           <h4>Mecânica</h4>
           <NodeFacts p={p} />
-          <NodeMeters p={p} set={write && !busy ? save : undefined} />
+          <NodeMeters detail p={p} set={write && !busy ? save : undefined} />
         </div>
       )}
       {error && <p role="alert">{error}</p>}

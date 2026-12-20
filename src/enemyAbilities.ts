@@ -1,6 +1,19 @@
 import type { Module } from "./Scenes";
 
-export type EnemyAbility = NonNullable<Module["abilities"]>[number];
+export type EnemyAbility = { name: string; effect: string; color?: string; icon?: string; cost?: number };
+export type AbilityOwner = { abilities?: EnemyAbility[]; color?: string; ability?: string };
+
+// Preserve the existing library format, without copying the source module or its permissions.
+export function abilityTemplate(entry: EnemyAbility, parentColor?: string): Module {
+  const special = entry.cost !== undefined;
+  const name = entry.name.trim() || (special ? "Ação especial" : "Vantagem");
+  return {
+    id: crypto.randomUUID(), kind: "enemy", fragment: "ability", name, icon: entry.icon,
+    color: entry.color ?? (special ? "#ffc247" : parentColor), capacity: 1,
+    visible: true, hidden: [], allow: {}, initial: { breath: 0, status: "" },
+    abilities: [{ ...entry, name, ...(special ? { cost: normalizeActionCost(entry.cost!) } : {}) }],
+  };
+}
 
 export const ACTION_COST_MAX = 3;
 export function normalizeActionCost(cost: number) {

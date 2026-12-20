@@ -1,3 +1,8 @@
+import type { EnemyAbility } from "./enemyAbilities";
+
+type TrackConfig = { specialBreath?: number[]; abilities?: EnemyAbility[] };
+type NodeControl = TrackConfig & { id: string; label: string; max: number };
+
 export const types = {
   entry: "Entrada",
   firewall: "Firewall",
@@ -14,7 +19,7 @@ export const captions = {
   available: "Acessível",
   locked: "Bloqueado",
 };
-export type Point = {
+export type Point = TrackConfig & {
   icon?: string;
   id: string;
   type: Category;
@@ -27,7 +32,7 @@ export type Point = {
   width?: number;
   height?: number;
   health?: number;
-  controls?: { id: string; label: string; max: number }[];
+  controls?: NodeControl[];
   marks?: Record<string, number>;
   override?: "locked" | "available";
   defense?: string;
@@ -77,6 +82,7 @@ export function point(type: Category, x: number, y: number): Point {
     id: crypto.randomUUID(),
     type,
     name: types[type],
+    ...(type === "ice" ? { health: 5 } : {}),
     x,
     y,
     color: defaultNodeColor(type),
@@ -87,9 +93,9 @@ export function clonePoint(
   n: Point,
   id = crypto.randomUUID() as string,
 ): Point {
-  const copy = { ...n, id };
-  if (n.controls) {
-    copy.controls = n.controls.map((c) => ({ ...c, id: crypto.randomUUID() }));
+  const copy = { ...structuredClone(n), id };
+  if (copy.controls) {
+    copy.controls = copy.controls.map((c) => ({ ...c, id: crypto.randomUUID() }));
   }
   delete copy.marks;
   delete copy.access;

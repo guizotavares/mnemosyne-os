@@ -40,13 +40,13 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   font-size: var(--ui-font-body-size);
   line-height: 1.25;
 }
-.net-map button:not(.accent):not(.net-icon-button):where(:not(.track button)), .net-map select, .net-map summary {
+.net-map button:not(.accent):not(.net-icon-button):where(:not(.track button, .enemy-editor-abilities button)), .net-map select, .net-map summary {
   color: inherit;
   background: var(--net-panel);
 }
 .net-map button.accent { background: var(--net-accent); color: var(--ui-accent-ink); }
 
-.net-map button[aria-pressed=true], .net-map button[aria-current=true] {
+.net-map button[aria-pressed=true]:where(:not(.track button)), .net-map button[aria-current=true] {
   color: var(--ui-text);
   background: color-mix(in srgb, var(--net-accent) 16%, var(--net-bg));
 }
@@ -387,8 +387,8 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   border-radius: var(--ui-radius-control);
   background: var(--net-bg);
 }
-.node-option:has(label:nth-child(2)) { grid-template-columns: minmax(0,1fr) minmax(60px,24%) auto; }
-.net-map .node-option button { color: var(--ui-danger); }
+.node-track-config { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
+.net-map .node-option > button { color: var(--ui-danger); }
 .net-map .node-blocks button { overflow-wrap: anywhere; }
 .net-map .station .node-blocks button { min-height: 25px; padding: 4px 6px; font-size: 11px; opacity: 1; }
 .net-map .node-blocks button[aria-pressed=true] { color: var(--cyan); }
@@ -864,3 +864,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   }
   @keyframes net-inspector-in { from { opacity: .5; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
 }
+
+.net-map .net-section-group .meter .track button { padding: 0; min-width: 0; }
+.net-map .net-section-group .ability-heading > button { padding-inline: 4px; }
+.net-map .node-meters .enemy-advantages { padding-block: 6px 12px; }

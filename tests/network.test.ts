@@ -101,3 +101,23 @@ test("Cores NET permanecem no JSON e em cópias sem alterar mecânicas", () => {
   assert.equal(copy.edges[0].color, "#e5be68");
   assert.equal(graph.nodes[1].marks?.health, 2);
 });
+
+test("Black ICE e seu contador duplicam caixas e ações independentes sem as marcas ao vivo", () => {
+  const ice = point("ice", 0, 0);
+  ice.specialBreath = [1, 3];
+  ice.abilities = [{ name: "Disparo", effect: "Dano", cost: 3 }];
+  ice.controls = [{ id: crypto.randomUUID(), label: "Trava", max: 5, specialBreath: [4],
+    abilities: [{ name: "Bloquear", effect: "Negar", cost: 2 }] }];
+  ice.marks = { health: 2 };
+  const copy = cloneGraph({ nodes: [ice], edges: [] }).nodes[0];
+  assert.equal(copy.marks, undefined);
+  assert.notEqual(copy.controls![0].id, ice.controls[0].id);
+  copy.controls![0].abilities![0].cost = 0;
+  copy.controls![0].specialBreath!.push(5);
+  copy.abilities![0].name = "Outra";
+  copy.specialBreath!.pop();
+  assert.equal(ice.controls[0].abilities![0].cost, 2);
+  assert.deepEqual(ice.controls[0].specialBreath, [4]);
+  assert.equal(ice.abilities[0].name, "Disparo");
+  assert.deepEqual(ice.specialBreath, [1, 3]);
+});

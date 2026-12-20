@@ -1436,7 +1436,7 @@
 }
 .ui-scene-card.enemy .enemy-combat .fact-attack p { color: var(--red); }
 .ui-scene-card:is(.enemy,.npc,.companion) .meter output { color: var(--red); }
-.ui-scene-card.enemy .enemy-advantage {
+.enemy-advantage {
   padding: var(--ui-space-2) var(--ui-space-3);
   border-radius: var(--ui-radius-card);
   background: var(--ui-surface-raised);
@@ -1449,7 +1449,7 @@
 .ui-scene-card.enemy .enemy-advantage p { color: var(--ui-text); }
 .ui-scene-card.enemy .enemy-special p { color: var(--ui-text); margin: 4px 0 0; }
 .ui-scene-card.enemy .enemy-special h4,
-.ui-scene-card.enemy .enemy-advantages.enemy-actions h4 { color: var(--ui-warning); }
+.enemy-advantages.enemy-actions h4 { color: var(--ui-warning); }
 
 /* Quickhack rows: compact without shrinking interactive hit areas. */
 .quickhack-targets .hack-defense .fact-defense small {
@@ -1563,13 +1563,13 @@ dialog.scene-reference-dialog > img {
 .module-stack .quickhack-edit .scene-card.hack.module-colored { background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface)); }
 
 /* Ability accents inherit the module unless explicitly customized. */
-.ui-scene-card.enemy .enemy-advantage.ability-accent,
+.enemy-advantage.ability-accent,
 .ui-scene-card .module-edit .ability.ability-accent {
   border-inline-start: 2px solid var(--ability-accent);
   background: color-mix(in srgb, var(--ability-accent) 6%, var(--ui-surface-raised));
 }
-.ui-scene-card.enemy .enemy-advantage.ability-accent .advantage-icon { color: var(--ability-accent); }
-.ui-scene-card.enemy .enemy-advantage.ability-accent strong,
+.enemy-advantage.ability-accent .advantage-icon { color: var(--ability-accent); }
+.enemy-advantage.ability-accent strong,
 .ui-scene-card .ability-accent .ability-toggle { color: color-mix(in srgb,var(--ability-accent) 32%,var(--ui-text)); }
 
 /* State presentation never changes saved identity or mechanical permissions. */
@@ -1590,3 +1590,14 @@ dialog.scene-reference-dialog > img {
 
 .ability-cost { display: inline-flex; align-items: center; flex: none; gap: 2px; color: var(--ui-warning); white-space: nowrap; }
 .ability-cost > svg { width: 12px; height: 16px; flex: none; }
+
+.config-track .meter > div:first-child { flex-wrap: wrap; gap: 6px; overflow-wrap: anywhere; }
+.config-track { min-width: 0; grid-column: 1 / -1; }
+.track-initial { font-size: 12px; color: var(--ui-text-muted); margin-block-start: 6px; }
+.track-initial summary { cursor: pointer; padding-block: 6px; }
+.enemy-editor-abilities { container-type: inline-size; }
+@container (max-width: 21rem) {
+  .ability-heading > .ability-toggle { grid-column: 2 / -1; }
+  .ability-heading > :nth-child(n+3) { grid-row: 3; }
+  .ability-heading > :nth-child(3) { grid-column: 3; }
+}

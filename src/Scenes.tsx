@@ -1,11 +1,11 @@
 import { createPortal } from "react-dom";
 import { confirmAction } from "./confirmAction";
-import { RichTextEditor } from "./RichTextEditor";
+import { AbilityEditor, AbilityList, TrackEditor, Text, NumberBox, titles } from "./SceneMechanics";
 import { RichTextView } from "./RichTextView";
 import { usePortraitFlow } from "./usePortraitFlow";
 import { usePending } from "./useAppLifecycle";
+import { abilityTemplate, type EnemyAbility } from "./enemyAbilities";
 import { Models } from "./Models";
-import { ACTION_COST_MAX, normalizeActionCost } from "./enemyAbilities";
 import { instance, moduleContent, moduleDefaultColor } from "./moduleInstance";
 import { Upload } from "./Icons";
 import { campaign, download, persist, read, tabId } from "./local";
@@ -25,7 +25,7 @@ import {
 import { db } from "./api";
 import type { Member } from "./Team";
 import { Meter, AdrenalineBolt, Counter } from "./Resources";
-import { DEFAULT_ENEMY_BREATH, enemyBreathPage, minimumEnemyBreath, normalizeSpecialBreath, toggleSpecialBreath } from "./specialBreath";
+import { DEFAULT_ENEMY_BREATH, minimumEnemyBreath, normalizeSpecialBreath } from "./specialBreath";
 import "./scenes.css";
 import "./sceneLayout.css";
 import { autoSceneLayout } from "./autoSceneLayout";
@@ -57,18 +57,6 @@ function SceneReference({ name, src, compact }: { name: string; src: string; com
   </>;
 }
 
-const titles = {
-  counter: "Contador",
-  objective: "Objetivo",
-  text: "Texto público",
-  image: "Imagem",
-  npc: "NPC aliado",
-  companion: "Companheiro",
-  net: "Netrunning",
-  chase: "Perseguição",
-  hack: "Quickhacking",
-  enemy: "Inimigo",
-};
 const labels = {
   count: "Valor",
   trace: "Rastreio",
@@ -123,7 +111,7 @@ type Base = Partial<Graph> & {
   traits?: RecordData;
   icon?: string;
   specialBreath?: number[];
-  abilities?: { name: string; effect: string; color?: string; icon?: string; cost?: number }[];
+  abilities?: EnemyAbility[];
   control?: boolean;
   runners?: string[];
   id: string;
@@ -228,7 +216,7 @@ const label = (kind: Kind, k: TextKey) =>
     ? "Descrição, regras e programas"
     : k === "ability" && kind === "enemy"
     ? "Vantagens e ações especiais"
-    : texts[k];
+    : k === "ability" && ["counter", "chase", "net"].includes(kind) ? "Ações especiais" : texts[k];
 const names = {
   counter: "Nome do contador",
   text: "Título",
@@ -315,78 +303,6 @@ function Emblem({ kind }: { kind: Kind }) {
           <path d="M4 12V5h7m10 0h7v7M4 20v7h7m10 0h7v-7M9 23c1-7 13-7 14 0m-3-11a4 4 0 1 1-8 0 4 4 0 1 1 8 0" />
         )}
     </svg>
-  );
-}
-function Text(
-  {
-    title,
-    value,
-    set,
-    long = false,
-    rich = false,
-    required = false,
-    limit = 20000,
-    readOnly,
-  }: {
-    readOnly?: boolean;
-    title: string;
-    value?: string;
-    set: (s: string) => void;
-    long?: boolean;
-    rich?: boolean;
-    required?: boolean;
-    limit?: number;
-  },
-) {
-  const props = {
-    value: value ?? "",
-    required,
-    maxLength: limit,
-    readOnly,
-    "aria-label": title,
-  };
-  const Wrapper = rich ? "div" : "label";
-  return (
-    <Wrapper className="ui-field">
-      {title}
-      {rich ? <RichTextEditor label={title} value={value ?? ""} disabled={readOnly} onChange={set} onBlur={() => {}} /> : long
-        ? (
-          <textarea
-            className="ui-input"
-            {...props}
-            rows={3}
-            onChange={(e) => set(e.target.value)}
-          />
-        )
-        : <input className="ui-input" {...props} onChange={(e) => set(e.target.value)} />}
-    </Wrapper>
-  );
-}
-function NumberBox(
-  { title, value, min = 0, max, set }: {
-    title: string;
-    value?: number;
-    min?: number;
-    max?: number;
-    set: (n: number) => void;
-  },
-) {
-  return (
-    <label className="ui-field">
-      {title}
-      <input
-        className="ui-input"
-        aria-label={title}
-        type="number"
-        min={min}
-        max={max}
-        required
-        inputMode="numeric"
-        value={Number.isFinite(value) ? value : ""}
-        onChange={(e) => set(e.target.valueAsNumber)}
-        onFocus={(e) => e.target.select()}
-      />
-    </label>
   );
 }
 function Visibility(
@@ -596,30 +512,6 @@ function ModuleMenu({ name, children }: { name: string; children: React.ReactNod
     </details>
   );
 }
-function SpecialBreathEditor({ capacity, minimum, positions, change }: {
-  capacity: number; minimum: number; positions?: number[];
-  change: (config: Pick<Module, "capacity" | "specialBreath">) => void;
-}) {
-  const [requestedPage, setPage] = useState(1);
-  const selected = normalizeSpecialBreath(positions, capacity);
-  const { page, pages, start, end } = enemyBreathPage(capacity, requestedPage);
-  const resize = (next: number) => {
-    change({ capacity: next, specialBreath: normalizeSpecialBreath(selected, next) });
-    setPage(enemyBreathPage(next, page).page);
-  };
-  return (
-    <Meter title="Fôlego" tint="red" max={capacity} value={selected.length}
-      specialSegments={selected} toggleSpecial={n => change({ capacity, specialBreath: toggleSpecialBreath(selected, capacity, n) })}
-      segmentRange={{ start, end }}
-      headerEnd={<Counter title="Fôlego total" value={capacity} min={minimum} change={resize} />}
-      note="Clique nas caixas para torná-las especiais ou normais.">
-      {pages > 1 && <div className="breath-page">
-        <small>Caixas {start}–{end} de {capacity}</small>
-        <Counter title="Página de caixas" value={page} min={1} max={pages} change={setPage} />
-      </div>}
-    </Meter>
-  );
-}
 function Configure(
   {
     m,
@@ -631,7 +523,7 @@ function Configure(
     liveAdd = false,
     modelEdit = false,
     editing = false,
-    liveBreathLoss = 0,
+    live,
     expanded = true,
     toggle,
   }: {
@@ -642,17 +534,13 @@ function Configure(
     liveAdd?: boolean;
     modelEdit?: boolean;
     editing?: boolean;
-    liveBreathLoss?: number;
+    live?: Card;
     m: Module;
     people: Member[];
     patch: (p: Partial<Module>) => void;
     remove: () => void;
   },
 ) {
-  const abilities = (m.abilities ?? []).map(a => a.cost === undefined ? a : { ...a, cost: normalizeActionCost(a.cost) });
-  const updateAbilities = (next: typeof abilities) => patch({ abilities: next });
-  const [activeAbility, setActiveAbility] = useState<number | null>(null);
-  const [abilityPicker, setAbilityPicker] = useState<"advantage" | "action">();
   const abilityFragment = modelEdit && m.fragment === "ability";
   const init = (k: Key, v: number | string) =>
     patch({ initial: { ...m.initial, [k]: v } });
@@ -732,13 +620,6 @@ function Configure(
         {m.kind === "counter" && (
           <div className="sc-row">
             <Text title="Rótulo do contador" value={m.countLabel ?? ""} set={(countLabel) => patch({ countLabel })} limit={160} />
-            <NumberBox
-              title="Segmentos"
-              min={1}
-              max={99}
-              value={m.capacity}
-              set={(capacity) => patch({ capacity })}
-            />
             <label>
               <input
                 type="checkbox"
@@ -762,6 +643,7 @@ function Configure(
                 memory={roster.sheets.scope}
                 moduleId={modelEdit ? "model-" + m.id : m.id}
                 graph={m as Graph}
+                liveNodes={live?.nodes}
                 update={patch}
               />
             </Suspense>
@@ -792,7 +674,7 @@ function Configure(
         )}
         {!!info[m.kind].length && (
           <div className="config-grid">
-            {info[m.kind].filter(k => m.kind !== "enemy" || k !== "ability").map((k) => (
+            {info[m.kind].filter(k => !["enemy", "chase"].includes(m.kind) || k !== "ability").map((k) => (
               <div key={k} className={"config-" + k}>
                 <Text
                   title={label(m.kind, k)}
@@ -808,28 +690,26 @@ function Configure(
           <div className="sc-states">
             {fields[m.kind].map((k) => {
               if (k === "speed" && m.owner) return null;
-              if (k === "breath" && m.kind === "enemy") return (
-                <SpecialBreathEditor key={k} capacity={m.capacity ?? DEFAULT_ENEMY_BREATH}
-                  minimum={minimumEnemyBreath(Number(m.initial.breath), liveBreathLoss)}
-                  positions={m.specialBreath} change={patch} />
-              );
-              const max = k === "progress"
-                ? m.goal
-                : k === "speed" || k === "trace"
-                ? 6
-                : m.capacity;
+              if (k === "count" || k === "progress" || (k === "breath" && m.kind === "enemy")) {
+                const progress = k === "progress";
+                const capacity = progress ? m.goal ?? 10 : m.capacity ?? DEFAULT_ENEMY_BREATH;
+                const initial = Number(m.initial[k] ?? 0);
+                return <div key={k} className="config-track">
+                  <TrackEditor title={progress ? "Progresso" : k === "count" ? m.countLabel?.trim() || "Contador" : "Fôlego"}
+                    tint={k === "breath" ? "red" : ""} capacity={capacity}
+                    minimum={Math.max(progress ? 6 : 1, minimumEnemyBreath(initial, Number(live?.states[k]?.value)))}
+                    maximum={progress ? 18 : k === "count" ? 99 : undefined}
+                    positions={m.specialBreath}
+                    change={(size, specialBreath) => patch({ [progress ? "goal" : "capacity"]: size, specialBreath })} />
+                  {k !== "breath" && <details className="track-initial">
+                    <summary>{labels[k]} inicial · {initial}</summary>
+                    <Counter title={labels[k] + " inicial"} min={0} max={capacity} value={initial} change={v => init(k, v)} />
+                  </details>}
+                </div>;
+              }
               return (
                 <div key={k} className="config-state">
                   <div className="sc-row">
-                    {k === "progress" && (
-                      <NumberBox
-                        title="Meta · 6 a 18"
-                        min={6}
-                        max={18}
-                        value={m.goal}
-                        set={(goal) => patch({ goal })}
-                      />
-                    )}
                     {k === "status"
                       ? (
                         <HackStatus value={String(m.initial[k] ?? "")} change={v => init(k, v)} />
@@ -837,7 +717,7 @@ function Configure(
                       : (
                         <NumberBox
                           title={labels[k] + " inicial"}
-                          max={max}
+                          max={k === "speed" || k === "trace" ? 6 : m.capacity}
                           value={Number(m.initial[k])}
                           set={(v) => init(k, v)}
                         />
@@ -854,77 +734,15 @@ function Configure(
           </div>
         )}
         </>}
-        {m.kind === "enemy" && (
-          <div className="enemy-editor-abilities">
-            {[false, true].map(special => <div key={String(special)} className="enemy-editor-abilities">
-            <div className="enemy-section-heading">
-              <strong>{special ? "Ações especiais" : "Vantagens"}</strong>
-              <div className="enemy-section-actions">
-                <Button variant="ghost" onClick={() => {
-                  setActiveAbility(abilities.length);
-                  updateAbilities([...abilities, { name: "", effect: "", ...(special ? { cost: 1 } : {}) }]);
-                }}><UiIcon name="plus" /> {special ? "Ação" : "Vantagem"}</Button>
-                {!abilityFragment && <Button variant="ghost" aria-label={special ? "Adicionar ação especial do modelo" : "Adicionar vantagem do modelo"} onClick={() => setAbilityPicker(special ? "action" : "advantage")}>
-                  Do modelo
-                </Button>}
-              </div>
-            </div>
-            {abilities.map((a, i) => (a.cost !== undefined) === special && (
-              <div key={i} className="ability ability-compact ability-accent" style={abilityColor(a.color, special ? "#ffc247" : m.color)}>
-                <div className="ability-heading">
-                  <Picker value={a.icon} set={(icon) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, icon: icon || undefined } : v))} />
-                  <Button variant="ghost" className="ability-toggle" aria-expanded={activeAbility === i}
-                    onClick={() => setActiveAbility(activeAbility === i ? null : i)}>
-                    <span>{a.name || (special ? "Nova ação" : "Nova vantagem")}</span>{special && <ActionCost cost={a.cost ?? 0} />}<UiIcon name="chevron" />
-                  </Button>
-                  <ModulePalette value={a.color ?? (special ? "#ffc247" : m.color)} defaultColor={special ? "#ffc247" : m.color ?? "#ff8198"} onChange={(color) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color } : v))} onReset={() => updateAbilities(abilities.map((v, j) => i === j ? { ...v, color: undefined } : v))} />
-                  <Button variant="ghost" className="ui-icon-button" aria-label="Duplicar capacidade" title="Duplicar capacidade"
-                    onClick={() => {
-                      setActiveAbility(abilities.length);
-                      updateAbilities([...abilities, { ...a }]);
-                    }}><UiIcon name="copy" /></Button>
-                  <Button variant="danger" className="ui-icon-button" aria-label="Remover capacidade" title="Remover capacidade"
-                    onClick={async () => {
-                      if (await confirmAction("Remover capacidade?")) {
-                        setActiveAbility(null);
-                        updateAbilities(abilities.filter((_, j) => i !== j));
-                      }
-                    }}><UiIcon name="trash" /></Button>
-                </div>
-                {activeAbility === i && <div className="ability-fields">
-                  <Text title="Nome da capacidade" limit={160} value={a.name}
-                    set={(name) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, name } : v))} />
-                  {special && <NumberBox title="Custo de ativação · Adrenalina" min={0} max={ACTION_COST_MAX} value={a.cost} set={(cost) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, cost: normalizeActionCost(cost) } : v))} />}
-                  <Text title="Efeito da capacidade" rich value={a.effect}
-                    set={(effect) => updateAbilities(abilities.map((v, j) => i === j ? { ...v, effect } : v))} />
-                </div>}
-              </div>
-            ))}
-
-            </div>)}
-            {m.ability && <div className="enemy-special-editor">
-              <Button variant="ghost" onClick={() => {
-                setActiveAbility(abilities.length);
-                patch({ abilities: [...abilities, { name: "Ação especial", effect: m.ability ?? "", cost: 1 }], ability: "" });
-              }}>Converter ação especial antiga</Button>
-              <Text title="Ações especiais antigas" rich value={m.ability} set={(ability) => patch({ ability })} />
-            </div>}
-          </div>
+        {expanded && ["enemy", "counter", "chase"].includes(m.kind) && (
+          <AbilityEditor item={m} advantages={m.kind === "enemy"} fragment={abilityFragment} patch={patch} />
         )}
-        {abilityPicker && expanded && createPortal(
-          <Models titles={titles} close={() => setAbilityPicker(undefined)} pickAbility={{
-            special: abilityPicker === "action",
-            insert: ability => {
-              setActiveAbility(abilities.length);
-              updateAbilities([...abilities, ability]);
-            },
-          }} />, document.body)}
         {!abilityFragment && !!fields[m.kind].length && (
           <Accordion className="advanced" icon="shield" label={(modelEdit ? "Visibilidade padrão" : "Visibilidade e permissões") + (m.hidden.length
                 ? " · " + m.hidden.length + " oculto(s)"
                 : "")}>
             <div className="visibility-grid">
-              {[...info[m.kind], ...fields[m.kind], ...(["npc", "enemy"].includes(m.kind) ? ["image"] : [])].map((k) => (
+              {[...info[m.kind], ...(["counter", "net"].includes(m.kind) ? ["ability"] : []), ...fields[m.kind], ...(["npc", "enemy"].includes(m.kind) ? ["image"] : [])].map((k) => (
                 <Visibility key={k} m={m} k={k} patch={patch} />
               ))}
             </div>
@@ -1034,7 +852,7 @@ function LiveState(
   const displayLabel = customLabel?.trim() || labels[field];
   const value = edit?.value ?? state.value;
   const max = state.max ?? 0;
-  const specials = field === "breath" ? normalizeSpecialBreath(specialBreath, max) : [];
+  const specials = normalizeSpecialBreath(specialBreath, max);
   const changed = edit && edit.version !== state.version && !busy;
   return (
     <div className="live-control">
@@ -1055,7 +873,7 @@ function LiveState(
       )}
       {field === "status"
         ? <HackStatus value={String(value)} change={write ? v => void save(v, state.version) : undefined} disabled={busy || !!error || !!changed} />
-        : max <= 36
+        : max <= 36 || (field === "count" && max <= 99 && specials.length > 0)
         ? (
           <Meter
             title={displayLabel}
@@ -1164,10 +982,6 @@ const headings = {
   chase: "Perseguições",
   net: "Netrunning",
 };
-function abilityColor(color?: string, parent?: string): React.CSSProperties {
-  const accent = [color, parent].find((value) => value && /^#[0-9a-f]{6}$/i.test(value));
-  return { "--ability-accent": accent ?? "#ff8198" } as React.CSSProperties;
-}
 function moduleColor(m: Base): React.CSSProperties {
   if (!m.color || !/^#[0-9a-f]{6}$/i.test(m.color)) return {};
   return { ...paletteStyle(m.color), ...(m.kind === "counter" ? { "--counter": m.color } : {}) } as React.CSSProperties;
@@ -1505,6 +1319,7 @@ function Projection(
                             : (
                               <LiveState
                                 field={k}
+                                specialBreath={k === "count" || k === "progress" ? m.specialBreath : undefined}
                                 customLabel={k === "count" ? m.countLabel : undefined}
                                 state={m.states[k]!}
                                 send={change?.(m, k)}
@@ -1513,15 +1328,7 @@ function Projection(
                         </div>
                       )
                     )}
-                    {m.kind === "enemy" && [false, true].map(special => m.abilities?.some(a => (a.cost !== undefined) === special) && (
-                      <div key={String(special)} className={"enemy-advantages" + (special ? " enemy-actions" : "")}>
-                        <h4>{special ? "Ações especiais" : "Vantagens"} {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
-                        {m.abilities?.map((a, i) => (a.cost !== undefined) === special && <div key={i} className="enemy-advantage ability-accent" style={abilityColor(a.color, special ? "#ffc247" : m.color)}>
-                          <span className="advantage-icon">{a.icon ? <Icon value={a.icon} /> : <UiIcon name="shield" />}</span>
-                          <div><strong>{a.name || (special ? "Ação especial" : "Vantagem")}</strong>{special && <ActionCost cost={a.cost ?? 0} />}<RichTextView value={a.effect ?? ""} /></div>
-                        </div>)}
-                      </div>
-                    ))}
+                    <AbilityList item={m} privateLabel={m.hidden?.includes("ability")} />
                     {m.kind === "enemy" && m.ability && (
                       <div className="enemy-special">
                         <h4><UiIcon name="activity" /> Ações especiais {m.hidden?.includes("ability") && <small>· Privado</small>}</h4>
@@ -1623,7 +1430,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
     {m.states.trace && <div className="net-workspace-trace"><LiveState field="trace" state={m.states.trace} send={change(m,"trace")}/></div>}
   </div>;
 }
-function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, editing = false, modelEdit = false, liveBreathLoss = 0 }: {
+function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, editing = false, modelEdit = false, live }: {
   module: Module;
   roster: Roster;
   busy: boolean;
@@ -1633,13 +1440,13 @@ function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, e
   submit: () => void;
   editing?: boolean;
   modelEdit?: boolean;
-  liveBreathLoss?: number;
+  live?: Card;
 }) {
   return (
     <Panel title={modelEdit && module.fragment === "ability" ? "Editar capacidade" : (modelEdit ? "Editar modelo · " : editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
       <form className="scene-form" onSubmit={e => { e.preventDefault(); submit(); }}>
         <fieldset disabled={busy}>
-          <Configure liveAdd modelEdit={modelEdit} editing={editing} liveBreathLoss={liveBreathLoss} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
+          <Configure liveAdd modelEdit={modelEdit} editing={editing} live={live} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
           {error && <p role="alert">{error}</p>}
           <button type="submit" className="accent">{modelEdit ? "Salvar modelo" : editing ? "Salvar alterações" : "Adicionar à cena"}</button>
         </fieldset>
@@ -2545,7 +2352,7 @@ export default function Scenes(
       )}
       {director && mode === "live" && liveEdit && (
         <LiveModuleEditor editing module={liveEdit.module} roster={roster} busy={busy} error={error}
-          liveBreathLoss={Number(scene?.modules?.find(m => m.id === liveEdit.module.id)?.states.breath?.value ?? 0)}
+          live={scene?.modules?.find(m => m.id === liveEdit.module.id)}
           close={() => setLiveEdit(undefined)}
           patch={p => setLiveEdit(current => current ? { ...current, module: { ...current.module, ...p } } : current)}
           submit={() => void saveLiveEdit()} />
@@ -3024,21 +2831,8 @@ export default function Scenes(
                                   </button>
                                 )}
                                 {m.abilities?.map((a, i) => (
-                                  <button
-                                    key={i}
-                                    type="button"
-                                    onClick={() =>
-                                      browse({
-                                        ...create("enemy"),
-                                        fragment: "ability",
-                                        color: a.color || m.color,
-                                        capacity: 1,
-                                        name: a.name || m.name,
-                                        abilities: [a],
-                                        ability: "",
-                                      })}
-                                  >
-                                    Salvar capacidade · {a.name || i + 1}
+                                  <button key={i} type="button" onClick={() => browse(abilityTemplate(a, m.color))}>
+                                    Salvar {a.cost === undefined ? "vantagem" : "ação"} · {a.name || i + 1}
                                   </button>
                                 ))}
                                 {m.nodes?.filter((n) => n.type === "ice").map(
@@ -3192,9 +2986,4 @@ export default function Scenes(
       )}
     </div>
   );
-}
-
-function ActionCost({ cost }: { cost: number }) {
-  const count = normalizeActionCost(cost);
-  return <span className="ability-cost" role="img" title={`Custo: ${count} de Adrenalina`} aria-label={`Custo: ${count} de Adrenalina`}>{count ? Array.from({ length: count }, (_, i) => <AdrenalineBolt key={i} />) : "0"}</span>;
 }

@@ -139,6 +139,12 @@ type ModelBrowserProps = {
   source?: Module;
   pickAbility?: never;
 } | {
+  source: Module;
+  renderEditor?: never;
+  target?: never;
+  insert?: never;
+  pickAbility?: never;
+} | {
   pickAbility: { special: boolean; insert: (ability: EnemyAbility) => void };
   renderEditor?: never;
   target?: never;
@@ -297,7 +303,7 @@ export function Models({ insert, close, titles, source, target, renderEditor, pi
             <div className="model-filters">
               {!pickAbility && <Select aria-label="Tipo de modelo" value={filter} onChange={(e) => type(e.target.value)}>
                 <option value="">Todos os tipos</option>
-                <option value="ability">Capacidades e vantagens</option>
+                <option value="ability">Capacidades · Vantagens e ações</option>
                 <option value="ice">Black ICE</option>
                 {Object.entries(titles).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
               </Select>}
@@ -337,7 +343,7 @@ export function Models({ insert, close, titles, source, target, renderEditor, pi
                   </button></h3>{folder && !pickAbility && <button type="button" className="model-folder-settings" aria-label={"Personalizar pasta · " + folder} title="Personalizar pasta" onClick={() => setEditingFolder(folder)}>⋯</button>}</div>
                   {!folded && models.map((m) => (
                     <article className="model-card" key={m.id}>
-                      <div className="model-card-heading" style={paletteStyle(m.item.color)}><span className="model-item-icon">{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
+                      <div className="model-card-heading" style={paletteStyle(m.item.color)}><span className="model-item-icon">{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? (m.item.abilities?.length === 1 && m.item.abilities[0].cost !== undefined ? "Ação especial" : "Capacidade") : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
                         {!pickAbility && <button type="button" disabled={busy || m.item.kind === "companion"} className="model-edit-module" aria-label={"Editar módulo · " + m.name} title="Editar módulo" onClick={() => {
                           warn("");
                           setEditing({ model: m, item: modelDraft(m.item), dirty: false });
@@ -361,7 +367,7 @@ export function Models({ insert, close, titles, source, target, renderEditor, pi
                             </button>)}
                         </div>
                       ) : !target && m.item.fragment === "ability" ? (
-                        <small>Use no editor de inimigos</small>
+                        <small>Use em “Do modelo” no editor de capacidades</small>
                       ) : (
                         <button type="button" className="accent use-model" disabled={busy} onClick={async () => {
                           if (await run("use", { id: m.id })) {
