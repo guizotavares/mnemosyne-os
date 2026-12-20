@@ -67,6 +67,17 @@ with sync_playwright() as pw:
         expect(npc_view.locator(".track.long button")).to_have_count(18)
         assert npc_view.locator(".track.long button").first.evaluate("el => getComputedStyle(el).transform") != "none"
         assert npc_view.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        npc_view.locator(".npc-anatomy summary").click()
+        expect(npc_view.locator(".anatomy-hud")).to_be_visible()
+        expect(npc_view.locator(".anatomy-note")).to_contain_text("não registra implantes")
+        expect(npc_view.locator(".neural-telemetry")).to_have_count(0)
+        npc_view.get_by_role("button", name="Filtrar Cérebro", exact=True).click()
+        expect(npc_view.locator(".anatomy-layers")).to_have_attribute("data-mode", "cerebro")
+        assert npc_view.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        if os.environ.get("MN_SHOTS") and width in (390, 1440):
+            npc_view.screenshot(path=f'{os.environ["MN_SHOTS"]}/npc-anatomy-{width}.png')
+        npc_view.locator(".npc-anatomy summary").click()
+
         if os.environ.get("MN_SHOTS") and width in (390, 1440):
             npc_view.screenshot(path=f'{os.environ["MN_SHOTS"]}/npc-{width}.png')
         enemy_view = page.locator(".projection .scene-card.enemy")
@@ -85,6 +96,11 @@ with sync_playwright() as pw:
         if os.environ.get("MN_SHOTS") and width in (390, 1440):
             group.locator(".quickhack-targets").first.screenshot(path=f'{os.environ["MN_SHOTS"]}/quickhack-{width}.png')
             enemy_view.screenshot(path=f'{os.environ["MN_SHOTS"]}/enemy-{width}.png')
+        if os.environ.get("MN_PROJECTION_ONLY"):
+            assert not errors, errors
+            context.close()
+            print("PASS character projection", width, flush=True)
+            continue
         group.get_by_role("button", name="Guardar Câmera", exact=True).click()
         expect(group.locator(".scene-card.hack")).to_have_count(1)
         page.get_by_role("button", name="Restaurar Câmera", exact=True).click()

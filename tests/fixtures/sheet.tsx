@@ -27,6 +27,13 @@ const initial: Record<string, Value> = {
 const params = new URLSearchParams(location.search);
 if (params.has("responsive")) Object.assign(initial, vehicle, { "companion:a": companion });
 if (params.has("boundary")) Object.assign(initial, { "companion:a": boundaryCompanion, "contact:a": { ...boundaryCompanion, name: "Contato de teste" } });
+if (params.has("anatomy")) Object.assign(initial, {
+  "implant:b": { name: "Coproc. sináptico", category: "Cérebro", charge: 1, variant: "Jailbreak" },
+  "implant:c": { name: "Malha neural", category: "Sistema Nervoso", charge: 2, damaged: true },
+  "implant:d": { name: "Bomba cardíaca", category: "Coração", charge: 1 },
+  "implant:e": { name: "Ossatura reforçada", category: "Esqueleto", charge: 1 },
+  "implant:f": { name: "Prótese de mão", category: "Mãos", charge: 0 },
+});
 const editable = !params.has("readonly");
 function Fixture() {
   const [values, setValues] = useState(initial);
@@ -43,4 +50,3 @@ function Fixture() {
   return <main><div className="workspace"><Sheet person={{id: "ace", name: "Lince", version: 1}} editable={editable} store={store} editor={null} canClose={() => true}/></div></main>;
 }
 createRoot(document.getElementById("root")!).render(<Fixture/>);
-

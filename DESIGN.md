@@ -154,3 +154,11 @@ Controles, cartões e modais compartilhados são angulares (0px). Preservar silh
 - Não transformar metadados passivos em botões nem encaixotar toda informação.
 - Não ocultar ações essenciais nem alterar mecânicas, persistência ou permissões em mudanças visuais.
 - Não impor cores decorativas sobre estados mecânicos ou paletas do usuário.
+
+### Diagnóstico anatômico de cyberware
+
+A HUD biomédica utiliza as variantes SVG originais do pacote em `src/assets/anatomy`, todas com o mesmo quadro vetorial 560 × 1000. O manifesto é a fonte única das categorias, variante geral, cores de sistema e coordenadas anatômicas. As imagens externas isolam IDs internos de gradientes e máscaras, preservando a arte original. As camadas disponíveis são pré-carregadas quando a HUD é aberta; a mudança de modo usa opacidade em 200 ms sem alterar o quadro. O movimento é desativado quando o usuário solicita movimento reduzido.
+
+A cor de identidade do personagem (ou a cor contextual do módulo NPC) controla moldura, seleção e marcadores; as cores anatômicas originais continuam indicando sistemas distintos e vermelho/verde preservam a semântica das cargas e avarias. Marcadores agrupam implantes da mesma categoria e usam as âncoras do manifesto, com controles de 44 px nas margens do quadro. A seleção sincroniza o filtro existente e oferece acesso ao painel de edição/consulta original, sem persistir novos dados. Em cartões NPC, o diagnóstico é uma consulta recolhível: o modelo de NPC atual não registra cyberware categorizado e não deve simular implantes nem carga neural.
+
+A grade de regiões responde à largura disponível (duas colunas abaixo do quadro estreito, lista lateral acima de 420 px); o enquadramento mantém a proporção original em todos os tamanhos.

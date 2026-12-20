@@ -1,3 +1,4 @@
+import { NPCAnatomy } from "./AnatomicalHUD";
 import { createPortal } from "react-dom";
 import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
@@ -1436,7 +1437,7 @@ function Projection(
                     )}
 
                     {m.kind === "npc" && (
-                      <><CharacterProfile m={m}>{info.npc.map(k => <SceneFact key={k} m={m} field={k} />)}</CharacterProfile><Traits data={m.traits ?? baseTraits} /></>
+                      <><CharacterProfile m={m}>{info.npc.map(k => <SceneFact key={k} m={m} field={k} />)}</CharacterProfile><Traits data={m.traits ?? baseTraits} /><NPCAnatomy /></>
                     )}
                     {m.kind === "companion" && (
                       <Linked roster={roster} m={m} live={!!change} />

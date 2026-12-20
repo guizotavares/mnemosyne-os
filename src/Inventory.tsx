@@ -1,4 +1,3 @@
-import cyberwareScan from "./assets/cyberware-scan.webp";
 import { Select } from "./ui/Select";
 import { RichTextView } from "./RichTextView";
 import type { Card } from "./useSheets";
@@ -149,63 +148,5 @@ export function Ammo({ card }: { card: Card }) {
         ),
       )}
     </span>
-  );
-}
-// Coordinates follow the original anatomical scan (percentage of its frame).
-const points: [string, number, number][] = [
-  ["Cérebro", 50, 5],
-  ["Olhos", 53, 7.5],
-  ["Sistema Nervoso", 50, 15],
-  ["Coração", 54, 22],
-  ["Braços", 33, 26],
-  ["Corpo", 50, 35],
-  ["Mãos", 19, 47],
-  ["Pele", 66, 19],
-  ["Pernas", 42, 57],
-  ["Esqueleto", 60, 68],
-];
-export function Neural(
-  { implants, category, filter }: { implants: Card[]; category: string; filter: (name: string) => void },
-) {
-  const load = implants.reduce((total, c) => total + Number(c.charge ?? 0), 0);
-  const regions = points.map(([name, x, y]) => ({
-    name, x, y, count: implants.filter((c) => c.category === name).length,
-  }));
-  return (
-    <section className="sheetbox neural">
-      <h3>Cyberware <small>{implants.length} implantes</small></h3>
-      <div className="neural-telemetry">
-        <div><b>Carga neural</b><output className={load > 4 ? "overload" : ""}>{load}<span> / 4</span></output></div>
-        <div className="loadbar" aria-hidden="true">
-          {Array.from({ length: Math.max(4, load) }, (_, i) => (
-            <i key={i} className={i < load ? i < 4 ? "safe" : "excess" : ""} />
-          ))}
-        </div>
-        <small className={load > 4 ? "overload" : ""}>Carga segura 4 · {load > 4 ? "Excesso +" + (load - 4) : "Sem excesso"}</small>
-      </div>
-      <div className="neural-map">
-        <div className="neural-scan">
-          <img src={cyberwareScan} width="600" height="900" alt="Scan anatômico humano de corpo inteiro" />
-          <svg viewBox="0 0 100 150" aria-hidden="true">
-            {regions.filter(r => r.count > 0 || category === r.name).map(({name, x, y}) => (
-              <g key={name} className={category === name ? "selected" : ""}>
-                <circle cx={x} cy={y * 1.5} r="2.1" />
-                <circle cx={x} cy={y * 1.5} r=".65" />
-              </g>
-            ))}
-          </svg>
-          <span className="scan-caption">Mapa corporal</span>
-        </div>
-        <div className="neural-regions" role="group" aria-label="Regiões corporais">
-          {regions.map(({name, count}) => (
-            <button key={name} type="button" aria-label={"Filtrar " + name} aria-pressed={category === name}
-              disabled={!count && category !== name && !implants.length} onClick={() => filter(name)}
-              className={count ? "installed" : ""}>
-              <span>{name}</span><b>{count}</b>
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }

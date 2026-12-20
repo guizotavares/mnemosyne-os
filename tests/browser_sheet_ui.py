@@ -90,7 +90,7 @@ with sync_playwright() as pw:
                 expect(page.get_by_role("dialog")).to_be_visible()
                 button("Concluir").click()
             if tab == "Cyberware":
-                scan = page.locator(".neural-scan img")
+                scan = page.locator(".neural-scan img.visible")
                 assert scan.evaluate("el => el.complete && el.naturalWidth > 0")
                 region = button("Filtrar Cérebro")
                 region.click()

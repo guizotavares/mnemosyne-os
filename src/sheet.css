@@ -1039,41 +1039,6 @@ body:has(.drawer[open]) {
   border-color: #7a3952;
   color: var(--ui-danger);
 }
-.neural { align-self: start; container: neural / inline-size; }
-.neural > h3 small { font: 500 12px var(--ui-font); color: var(--ui-text-muted); text-transform: none; }
-.neural-telemetry { margin-block: 14px 12px; padding: 12px; border: 1px solid var(--ui-border); border-inline-start: 3px solid var(--game-neural); background: var(--ui-surface-input); }
-.neural-telemetry > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.neural-telemetry b { font: 600 14px var(--ui-font-heading); text-transform: uppercase; }
-.neural-telemetry output { font: 700 26px/1 "IBM Plex Mono", monospace; color: var(--positive); white-space: nowrap; }
-.neural-telemetry output span { font-size: 14px; color: var(--ui-text-muted); }
-.neural-telemetry small { font-size: 12px; color: var(--ui-text-muted); }
-.neural-telemetry .overload { color: var(--red); }
-.loadbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(18px,1fr)); gap: 5px; margin: 12px 3px 8px; }
-.loadbar i { height: 12px; background: var(--ui-surface-raised); border: 1px solid var(--ui-border-control); transform: skewX(-8deg); }
-.loadbar .safe { background: var(--positive); border-color: var(--positive); }
-.loadbar .excess { background: var(--red); border-color: var(--red); }
-.neural-map { display: grid; min-width: 0; gap: 10px; align-items: center; }
-.neural-scan { position: relative; width: 100%; max-width: 340px; margin-inline: auto; border: 1px solid var(--ui-border); background: #101520; }
-.neural-scan img { display: block; width: 100%; height: auto; }
-.neural-scan svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--game-neural); pointer-events: none; }
-.neural-scan svg g { fill: none; stroke: currentColor; stroke-width: .55; }
-.neural-scan svg g circle + circle { fill: currentColor; stroke: none; }
-.neural-scan svg g.selected { color: var(--cyan); filter: drop-shadow(0 0 2px currentColor); stroke-width: .9; }
-.scan-caption { position: absolute; inset: auto 8px 5px; text-align: center; color: #c7d5e4; font: 500 10px/1.4 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .08em; }
-.neural-regions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
-.sheet .neural-regions button { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; padding: 7px 8px; min-height: 44px; text-align: left; line-height: 1.2; background: var(--ui-surface-input); border: 1px solid var(--ui-border); color: var(--ui-text-muted); }
-.neural-regions button b { font: 700 14px "IBM Plex Mono",monospace; }
-.sheet .neural-regions button.installed { color: var(--ui-text); border-inline-start: 3px solid var(--game-neural); }
-.neural-regions button.installed b { color: var(--game-neural); }
-.sheet .neural-regions button:is(:hover:not(:disabled),[aria-pressed=true]) { border-color: var(--game-neural); background: color-mix(in srgb,var(--game-neural) 13%,var(--ui-surface-input)); }
-.sheet .neural-regions button[aria-pressed=true] { border-inline-start: 3px solid var(--cyan); color: var(--ui-text); }
-@container neural (min-width: 420px) {
-  .neural-map { grid-template-columns: minmax(0,1fr) minmax(158px,.8fr); }
-  .neural-regions { grid-template-columns: minmax(0,1fr); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sheet .neural-regions button { transition: background-color var(--ui-duration-fast), border-color var(--ui-duration-fast); }
-}
 .record.item {
   container-type: inline-size;
 }

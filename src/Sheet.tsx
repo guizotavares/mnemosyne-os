@@ -1,3 +1,4 @@
+import { Neural, anatomyCategories as categories } from "./AnatomicalHUD";
 import { ModulePalette } from "./ui/ModulePalette";
 import { Select } from "./ui/Select";
 import { confirmAction } from "./confirmAction";
@@ -7,7 +8,7 @@ import { ordered } from "./SortHandle";
 import { attributes, defaults } from "./stats";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus, VehicleTypeIcon } from "./Allies";
 import { Icon, Picker, Portrait, Upload } from "./Icons";
-import { Ammo, colors, experience, Mods, Neural, Ranges } from "./Inventory";
+import { Ammo, colors, experience, Mods, Ranges } from "./Inventory";
 import {
   type ComponentPropsWithoutRef,
   Fragment,
@@ -52,18 +53,6 @@ function ConditionIcon({ id, custom }: { id: string; custom?: Scalar }) {
   };
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[id] ?? <path d="m12 3 9 9-9 9-9-9z"/>}</svg>;
 }
-const categories = [
-  "Cérebro",
-  "Sistema Nervoso",
-  "Olhos",
-  "Coração",
-  "Braços",
-  "Mãos",
-  "Pernas",
-  "Corpo",
-  "Esqueleto",
-  "Pele",
-];
 const titles: Record<string, string> = {
   weapon: "Armas",
   contact: "Contatos",
@@ -653,6 +642,7 @@ export function Sheet(
             {categories.map((v) => <option key={v}>{v}</option>)}
           </Select>
         )}
+        {type === "implant" && category && !entries.some(k => (f[k] as Card).category === category) && <p className="anatomy-note">Nenhum implante nesta categoria.</p>}
         {type === "item"
           ? [false, true].map((stored) => (
             <div className="itemset" key={String(stored)}>
@@ -1079,9 +1069,11 @@ export function Sheet(
       {page === 2 && (
         <div className="columns inventory sheet-page-enter">
           <Neural
-            implants={keys("implant").map((k) => f[k] as Card)}
+            implants={order("implant").map(key => ({ key, data: f[key] as Card }))}
             category={category}
-            filter={(v) => filter(category === v ? "" : v)}
+            filter={filter}
+            selectedImplant={panel}
+            openImplant={show}
           />
           <div>
             {list("implant")}
