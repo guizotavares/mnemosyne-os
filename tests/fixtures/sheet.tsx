@@ -7,6 +7,7 @@ import "../../src/styles/components.css";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import type { Store, Value } from "../../src/useSheets";
+import { companion, vehicle } from "./responsive-data";
 
 const initial: Record<string, Value> = {
   archetype: "Netrunner", profile: "Operadora", age: "Adulta",
@@ -23,7 +24,9 @@ const initial: Record<string, Value> = {
   "contact:a": { name: "Contato de teste", bond: "Confiança", aid: "Informações" },
   "companion:a": { name: "Drone", maximum: 3, loss: 1 },
 };
-const editable = !new URLSearchParams(location.search).has("readonly");
+const params = new URLSearchParams(location.search);
+if (params.has("responsive")) Object.assign(initial, vehicle, { "companion:a": companion });
+const editable = !params.has("readonly");
 function Fixture() {
   const [values, setValues] = useState(initial);
   const store = {
@@ -39,3 +42,4 @@ function Fixture() {
   return <main><div className="workspace"><Sheet person={{id: "ace", name: "Lince", version: 1}} editable={editable} store={store} editor={null} canClose={() => true}/></div></main>;
 }
 createRoot(document.getElementById("root")!).render(<Fixture/>);
+

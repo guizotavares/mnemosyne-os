@@ -281,6 +281,11 @@
 .scene-card.chase .chase-facts .fact-objective small { color: var(--color); }
 .scene-card.chase [data-state-field="progress"] .meter { --tone: var(--red); border: 0; padding: 0; background: transparent; }
 .scene-card.chase [data-state-field="progress"] .meter .track button.lit { background: var(--tone); border-color: var(--tone); }
+.scene-grid :is(.chase [data-state-field="progress"], .counter [data-state-field="count"]) .meter .track:not(.long) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(24px,100%),1fr));
+}
+
 .chase-link-menu { position: relative; flex: none; }
 .scene-grid .scene-card.chase .chase-link-menu > summary {
   display: grid; place-items: center;
@@ -322,9 +327,6 @@
   }
   .scene-grid {
     gap: 12px;
-  }
-  .scene-grid .chase .track:has(button:nth-child(11)) {
-    grid-template-columns: repeat(6,minmax(0,1fr));
   }
 }
 .scenes :is(input,textarea,button,summary) {
@@ -1544,7 +1546,7 @@
   .scene-grid-compact .module-name { justify-content: flex-end; }
   .scene-grid-compact .module-name > div:not(.model-menu) { flex-basis: calc(100% - 40px); }
 }
-@container quickhack-list (max-width: 220px) {
+@container quickhack-list (max-width: 300px) {
   .scene-grid .module-section .quickhack-targets .scene-card.hack { grid-template-columns: minmax(0,1fr); }
 }
 
