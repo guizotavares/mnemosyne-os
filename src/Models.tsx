@@ -242,9 +242,9 @@ export function Models({ insert, close, titles, source, target, renderEditor, pi
   const selected = items.filter((m) =>
     archive === m.archived &&
     (!abilityOptions || !!abilityOptions.get(m.id)?.length) &&
-    (!target || (m.item.kind === target && (target === "enemy"
-      ? m.item.abilities?.length
-      : m.item.nodes?.some((n) => n.type === "ice")))) &&
+    (!target || (target === "enemy"
+      ? m.item.kind === "enemy" && m.item.abilities?.length
+      : (m.item.kind === "enemy" && !m.item.fragment) || (m.item.kind === "net" && m.item.nodes?.some(n => n.type === "ice")))) &&
     (!filter || filter === (m.item.fragment ?? m.item.kind)) &&
     (!tag || tagList(m.tags).some((t) => keyOf(t) === tag)) &&
     searchKey(search).split(/\s+/).every(term => searchKey([m.name, m.folder, m.tags, titles[m.item.kind] || "", ...(abilityOptions?.get(m.id)?.map(a => a.name) ?? [])].join(" ")).includes(term))
