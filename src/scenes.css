@@ -103,7 +103,7 @@
 .preview-panel {
   display: grid;
   gap: 10px;
-  border-color: var(--ui-border-control);
+  border-color: transparent;
   background: var(--ui-surface-raised);
 }
 .onair {
@@ -280,7 +280,7 @@
 .scene-card.chase .chase-facts .fact-objective { border-inline-start-color: var(--color); }
 .scene-card.chase .chase-facts .fact-objective small { color: var(--color); }
 .scene-card.chase [data-state-field="progress"] .meter { --tone: var(--red); border: 0; padding: 0; background: transparent; }
-.scene-card.chase [data-state-field="progress"] .meter .track button.lit { background: var(--tone); border-color: var(--tone); }
+.scene-card.chase [data-state-field="progress"] .meter .track button.lit { background: var(--tone); border-color: transparent; }
 .scene-grid :is(.chase [data-state-field="progress"], .counter [data-state-field="count"]) .meter .track:not(.long) {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(24px,100%),1fr));

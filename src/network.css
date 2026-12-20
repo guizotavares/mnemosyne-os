@@ -422,7 +422,7 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 /* Preserve shared meter state against generic NET button styling. */
 .net-map .node-meters .meter .track button.lit {
   background: var(--tone);
-  border-color: var(--tone);
+  border-color: transparent;
   color: var(--ui-bg);
   opacity: 1;
 }

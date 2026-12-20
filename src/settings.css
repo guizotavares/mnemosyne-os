@@ -74,7 +74,8 @@ dialog.settings-drawer {
 .settings-panel dd { margin: 0; flex: none; }
 .settings-panel kbd {
   font-size: 11px;
-  border: 1px solid var(--ui-border-control);
+  border: 1px solid transparent;
+  background: var(--ui-surface-raised);
   border-radius: var(--ui-radius-control);
   padding: 3px 5px;
 }

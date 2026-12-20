@@ -126,7 +126,7 @@ summary {
 }
 input {
   background: var(--ui-surface-raised);
-  border: 1px solid var(--ui-border-control);
+  border: 1px solid transparent;
   border-radius: 1px;
   min-height: 46px;
   padding: 10px 12px;
@@ -534,7 +534,7 @@ html {
   margin: 0;
   border-radius: var(--ui-radius-control);
   background: var(--ui-bg);
-  border: 1px solid var(--ui-border-control);
+  border: 1px solid transparent;
   transition: background-color var(--ui-duration-fast), border-color var(--ui-duration-fast);
 }
 .workspace label input[type=checkbox]:checked {
