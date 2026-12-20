@@ -24,6 +24,14 @@ with sync_playwright() as pw:
         expect(page.get_by_role("heading", name="Lince")).to_be_visible()
         layout()
         expect(page.locator(".condition .condition-icon")).to_have_css("animation-name", "none")
+        for resource, value in (("Fôlego perdido", 7), ("Instabilidade", 5)):
+            filled = button(f"{resource} {value}")
+            empty = button(f"{resource} {value + 1}")
+            color = "el => getComputedStyle(el).backgroundColor"
+            assert filled.evaluate(color) != empty.evaluate(color), (resource, width)
+        dial = page.locator(".dial").bounding_box()
+        call = button("Roleta da Morte").bounding_box()
+        assert dial["x"] + dial["width"] <= call["x"]
         button("Fôlego perdido 8").click()
         expect(button("Fôlego perdido 8")).to_have_attribute("aria-pressed", "true")
         button("Adrenalina 4").click()

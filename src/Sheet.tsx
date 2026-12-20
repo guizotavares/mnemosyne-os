@@ -874,19 +874,19 @@ export function Sheet(
               edit={() => show("identity")}
             />
             {editable && <ModulePalette value={identityColor} defaultColor="#bf9bff" onChange={color => put("identityColor", color)} onReset={() => put("identityColor", "")} label="Alterar cor da identidade" />}
+            {editable && (
+              <Button
+                variant="ghost"
+                className="limits"
+                onClick={() => show("limits")}
+              >
+                <UiIcon name="settings" /> Limites dos recursos
+              </Button>
+            )}
             {!editable && <small>Somente leitura</small>}
           </div>
         </div>
         <div className="resources">
-          {editable && (
-            <Button
-              variant="ghost"
-              className="limits"
-              onClick={() => show("limits")}
-            >
-              <UiIcon name="settings" /> Limites dos recursos
-            </Button>
-          )}
           {res("breath", "Fôlego perdido", "red")}
           {res(
             "instability",
