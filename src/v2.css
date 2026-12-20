@@ -721,6 +721,13 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .test-management .ui-button--secondary { margin-right: auto; }
 .test-results { border-top: 1px solid var(--ui-border); margin-top: var(--ui-space-3); min-width: 0; }
 .director-hub .test-results > details { border: 0; border-bottom: 1px solid var(--ui-border); margin: 0; background: transparent; }
+.director-hub .test-results > details > summary { border: 0; background: transparent; padding: var(--ui-space-2); }
+.director-hub .test-results > details > summary:hover { background: var(--ui-surface-raised); }
+.director-hub .test-status { gap: var(--ui-space-2); }
+.director-hub .test-status h3 { min-width: 0; overflow-wrap: anywhere; }
+.director-hub .test-status .test-dismiss { display: grid; place-items: center; flex: none; width: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.director-hub .test-status .test-dismiss:hover { color: var(--ui-accent); background: var(--ui-surface-raised); }
+@media (pointer: coarse) { .director-hub .test-status .test-dismiss { width: 44px; min-height: 44px; } }
 .director-hub .test-results > details:last-child { border-bottom: 0; }
 .test-results summary > b, .test-results summary > span { overflow-wrap: anywhere; }
 .test-waiting { border-bottom: 1px solid var(--ui-border); }
@@ -752,10 +759,9 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   container-type: inline-size;
   min-width: 0;
   margin: 0;
-  padding: var(--ui-space-4);
+  padding: var(--ui-space-3);
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  border-top-color: var(--ui-accent);
 }
 @container (max-width: 24rem) {
   .test-results > details > summary { grid-template-columns: 32px minmax(0,1fr); }
@@ -764,15 +770,15 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 @container tests (min-width: 48rem) {
   .director-hub .hub-test-list > article:only-child {
     display: grid;
-    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
     grid-template-rows: auto auto;
     align-items: start;
-    column-gap: var(--ui-space-4);
+    column-gap: var(--ui-space-3);
   }
   .hub-test-list > article:only-child .test-results {
     grid-area: 1 / 2 / 3 / 3;
     margin: 0;
-    padding-left: var(--ui-space-4);
+    padding-left: 0;
     border-top: 0;
     border-left: 0;
   }
