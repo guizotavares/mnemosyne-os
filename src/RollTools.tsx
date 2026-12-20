@@ -1,3 +1,4 @@
+import { UiIcon } from "./ui/UiIcon";
 import { Select } from "./ui/Select";
 import { useEffect, useState } from "react";
 import { attributes, skills } from "./rollCatalog";
@@ -71,10 +72,10 @@ export function Picker(
     <section className="skill-choice">
       <strong>{value.name || "Teste de perícia"}</strong>
       <div className="pick-actions">
-        <button type="button" onClick={() => set({ ...value, manual: !value.manual })}>
-          {value.manual ? "Usar perícia" : "Quantidade manual"}
+        <button type="button" aria-pressed={!!value.manual} aria-label={value.manual ? "Usar perícia" : "Quantidade manual"} title={value.manual ? "Usar perícia" : "Quantidade manual"} onClick={() => set({ ...value, manual: !value.manual })}>
+          <UiIcon name="keyboard" />
         </button>
-        <button type="button" onClick={() => set()}>Sair do teste</button>
+        <button type="button" aria-label="Sair do teste" title="Sair do teste" onClick={() => set()}><UiIcon name="logout" /></button>
       </div>
       {!value.manual && (
         <div className="action-grid">
