@@ -3,7 +3,8 @@ import { confirmAction } from "./confirmAction";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
 import { usePending } from "./useAppLifecycle";
-import { instance, Models, moduleContent } from "./Models";
+import { Models } from "./Models";
+import { instance, moduleContent } from "./moduleInstance";
 import { Upload } from "./Icons";
 import { campaign, download, persist, read, tabId } from "./local";
 import { Ally, baseTraits, hasVehicle, Traits, VehicleStatus, VehicleTypeIcon } from "./Allies";
@@ -2336,7 +2337,7 @@ export default function Scenes(
       });
       if (mode === "model") browse(original);
       else {add({
-          ...instance(original),
+          ...instance(original, mode === "current" ? "current" : "fresh"),
           name: (original.name + " · Cópia").slice(0, 160),
         });}
     } catch (e) {

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { db } from "./api";
 import { Panel } from "./Panel";
 import type { Module } from "./Scenes";
-import { cloneGraph, type Graph } from "./networkModel";
+import { instance } from "./moduleInstance";
 
 type Model = {
   id: string;
@@ -18,23 +18,6 @@ type Model = {
   archived: boolean;
   item: Module;
 };
-// Older drafts and templates can still contain the retired module-level note.
-export function moduleContent({ notes: _legacy, ...content }: Module & { notes?: string }): Module {
-  return content;
-}
-
-export function instance(m: Module) {
-  const copy: Module = {
-    ...structuredClone(moduleContent(m)),
-    id: crypto.randomUUID(),
-    allow: {},
-    owner: undefined,
-    ref: undefined,
-    ...(m.kind === "net" ? cloneGraph(m as Graph) : {}),
-    ...(m.kind === "enemy" ? { initial: { ...m.initial, breath: 0 } } : {}),
-  };
-  return copy;
-}
 type FolderStyle = { icon?: string; color?: string };
 type Catalog = { folders: string[]; tags: string[]; folderStyles?: Record<string, FolderStyle> };
 type Metadata = Pick<Model, "name" | "folder" | "tags"> & { identity?: { icon?: string; color?: string } };
