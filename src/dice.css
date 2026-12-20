@@ -678,16 +678,21 @@ dialog.roller.expanded {
   min-width: 0;
 }
 .dice-line {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(76px, 7rem) minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 8px;
   margin: 6px 0;
 }
-.dice-line span {
-  min-width: 96px;
-  color: var(--ui-text);
-}
+.dice-line-label { color: var(--ui-text); overflow-wrap: anywhere; }
+.dice-line-faces { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.roll-card-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-width: 0; }
+.roll-card-heading .roll-author { min-width: 0; }
+.roll-card-result { color: var(--ui-text); font-weight: 600; overflow-wrap: anywhere; }
+.roll-card-meta { display: block; color: var(--ui-text-muted); font-size: 12px; font-weight: 400; margin-top: 4px; line-height: 1.5; }
+.feed .entry > button:first-child { padding: 8px 0; }
+.feed .entry .record-steps { padding: 0 0 8px; }
+
 .dice-line i {
   font: 700 14px/22px "IBM Plex Mono", monospace;
   text-align: center;
@@ -707,7 +712,7 @@ dialog.roller.expanded {
 .win i {
   background: #196a60;
 }
-.win span {
+.win .dice-line-label {
   color: var(--positive);
 }
 .miss i {
@@ -716,7 +721,7 @@ dialog.roller.expanded {
 .forfeit i {
   background: #913347;
 }
-.forfeit span {
+.forfeit .dice-line-label {
   color: var(--ui-danger);
 }
 .entry .record-steps button {
@@ -834,9 +839,7 @@ dialog.roller.expanded {
   margin: 0;
   flex: none;
 }
-  .dice-line span {
-    min-width: 76px;
-  }
+  .dice-line { grid-template-columns: minmax(72px, 5.5rem) minmax(0, 1fr); }
 }
 
 /* Resultado confirmado. A animação não ocupa o tempo da próxima ação. */
