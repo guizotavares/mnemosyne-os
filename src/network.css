@@ -166,9 +166,6 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-detail > * { flex-shrink: 0; min-width: 0; }
 .net-focus {
-  position: sticky;
-  top: 0;
-  z-index: 3;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -602,7 +599,7 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   .net-map .net-zoom button { min-width: 32px; min-height: 32px; padding: 3px 7px; font-size: 11px; }
   .net-map .net-zoom button:nth-child(-n+2) { font-size: 17px; padding-inline: 5px; }
   .net-map .net-detail .net-sheet-close { min-height: 34px; padding: 4px 8px; font-size: 12px; }
-  .net-map .net-detail .net-focus { position: static; padding: 4px 0 6px; gap: 7px; }
+  .net-map .net-detail .net-focus { padding: 4px 0 6px; gap: 7px; }
   .net-map .net-detail .net-focus-title strong { font-size: 16px; }
   .net-map .net-detail .net-section-group, .net-map .net-detail .net-links { gap: 5px; padding-bottom: 7px; }
   .net-map .net-detail .sc-check { min-height: 36px; padding: 5px 8px; font-size: 12px; }
