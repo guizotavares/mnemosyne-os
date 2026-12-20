@@ -62,9 +62,21 @@ function notes(n: Point) {
     [n.description, n.effect].filter(Boolean).join("\n\n");
 }
 function width(n: Point) {
-  return n.width ??
-    Math.max(
-      n.type === "ice" ? 300 : W,
+  if (n.width != null) return n.width;
+  if (n.type === "ice") {
+    // Balance the natural height against width without clipping rich text.
+    const groups = [n.abilities ?? [], ...(n.controls ?? []).map(c => c.abilities ?? [])];
+    const entries = groups.flat();
+    const textLength = plainRichText(notes(n)).length +
+      entries.reduce((sum, a) => sum + plainRichText(a.effect ?? "").length + a.name.length, 0);
+    const baseHeight = 160 + (n.controls?.length ?? 0) * 58 +
+      entries.length * 52 + groups.filter(g => g.length).length * 24;
+    const area = textLength * 105;
+    const balanced = (baseHeight + Math.sqrt(baseHeight * baseHeight + 4 * area)) / 2;
+    return Math.min(720, Math.max(300, Math.ceil(balanced / 20) * 20));
+  }
+  return Math.max(
+      W,
       Math.min(440, 180 + Math.max(n.name.length * 7, plainRichText(notes(n)).length * 1.4)),
     );
 }
