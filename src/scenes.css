@@ -386,16 +386,6 @@
 .live-control label {
   min-width: 0;
 }
-@media (min-width:960px) {
-  .scene-grid .hack {
-    grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr));
-    align-items: center;
-  }
-  .scene-grid .hack .module-name {
-    padding: 0;
-    border: 0;
-  }
-}
 .module-section {
   --section: var(--cyan);
   display: grid;
@@ -491,13 +481,6 @@
   flex-wrap: wrap;
 }
 @media (min-width:900px) {
-  .scene-grid .module-section .scene-card.hack {
-    grid-template-columns: 1fr 160px minmax(180px,2fr) minmax(170px,1fr);
-  }
-  .scene-grid .hack .module-name {
-    padding: 0;
-    border: 0;
-  }
   .module-edit:not([hidden]) {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
@@ -882,7 +865,7 @@
   white-space: normal;
 }
 .module-actions button:hover { background: var(--ui-bg); }
-.module-name > div:not(.model-menu) { flex: 1 1 110px; min-width: 0; }
+.module-name > div:not(.model-menu) { flex: 1 1 0; min-width: 0; }
 .module-name .emblem { width: 24px; height: 24px; padding: 6px; }
 .scene-fold {
   display: flex;
@@ -1183,11 +1166,20 @@
   .scene-toolbar { width: 100%; justify-content: flex-start; }
   .scene-toolbar-create,.scene-toolbar-nav { width: 100%; justify-content: flex-start; }
   .scene-toolbar-create { border-right: 0; padding: 0 0 var(--ui-space-2); border-bottom: 1px solid var(--ui-border); }
-  .scene-toolbar-create .scene-improvise { width: auto; }
   .scene-toolbar-create .ui-button,.scene-toolbar-nav .ui-button { flex: 1 1 auto; }
   .ui-scene-card .module-heading { grid-template-columns: minmax(0,1fr) auto; }
   .ui-scene-card .module-heading .audience { grid-column: 1/-1; justify-self: start; min-height: var(--ui-control-height); }
   .ui-scene-card .module-edit .ui-input,.scene-basics .ui-input { font-size: 16px; }
+}
+
+@media (max-width: 520px) {
+  .scene-toolbar-create, .scene-toolbar-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  .scene-toolbar-create .scene-improvise, .scene-toolbar-nav > :only-child { grid-column: 1/-1; }
+  .scene-toolbar-create .scene-improvise > .ui-select-trigger { width: 100%; }
+  .scene-toolbar .ui-button { padding-inline: var(--ui-space-1); }
 }
 
 .module-collapse-icon { transform: rotate(-90deg); }
@@ -1332,43 +1324,22 @@
 }
 .scene-grid .quickhack-targets > .scene-card.hack + .scene-card.hack,
 .quickhack-edit > div + div { border-top: 1px solid var(--ui-border); }
-.scene-grid .module-section .quickhack-targets .scene-card.hack {
-  grid-template-columns: minmax(0,1fr);
-}
 .scene-grid .quickhack-targets .scene-card.hack.secret { border-inline-start: 2px dashed var(--ui-warning); }
-.quickhack-targets .module-name { padding: 0; border: 0; gap: 6px; }
-.quickhack-targets .module-name > div:not(.model-menu) { flex: 1 1 100px; }
-.quickhack-targets .module-name > div > small:empty { display: none; }
-.quickhack-targets .module-name .hack-icon,
-.quickhack-targets .module-name .emblem { order: -2; }
-.quickhack-targets .module-name > div:not(.model-menu) { order: -1; }
-.hack-facts { display: grid; grid-template-columns: minmax(0,1fr) minmax(72px,auto); gap: 12px; align-items: start; }
-.hack-facts .fact-defense { grid-column: 2; grid-row: 1; padding: 5px 10px; border-radius: var(--ui-radius-control); background: transparent; border: 0; }
-.hack-facts .fact-defense p { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ui-text); }
 .quickhack-targets .live-control select { border-radius: var(--ui-radius-control); background: var(--ui-surface-raised); border-color: var(--ui-border-control); }
 .quickhack-targets .live-control label { font-size: 12px; color: var(--ui-text-muted); }
 .quickhack-add { margin: 4px 12px 12px; justify-self: start; }
-@media (min-width: 1000px) {
-  .scene-grid .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(0,1fr) auto;
-    align-items: center;
-  }
-  .quickhack-targets .scene-card.hack .module-name { grid-column: 1; grid-row: 1; }
-  .quickhack-targets .scene-card.hack .hack-facts { grid-column: 2; grid-row: 1; }
-  .quickhack-targets .scene-card.hack > div:has(> .live-control) { grid-column: 1/-1; grid-row: auto; }
-}
-
 /* Keep the controls beside the title and the segmented resource readable at a glance. */
-.ui-scene-card .module-name { gap: var(--ui-space-2); }
-.ui-scene-card .module-name > div:not(.model-menu) { flex: 1 1 90px; }
-/* Keep chase identity and commands together whenever the card has room. */
-.scene-grid .ui-scene-card.chase .module-name:has(> .chase-link-menu) {
-  column-gap: var(--ui-space-1);
-  row-gap: var(--ui-space-1);
+.ui-scene-card .module-name { gap: var(--ui-space-1); }
+.module-name > :is(.emblem,.hack-icon) { margin-right: var(--ui-space-1); }
+.scene-grid-compact .scene-section-items { container: scene-module / inline-size; }
+@container scene-module (max-width: 350px) {
+  .module-name { justify-content: flex-end; }
+  .module-name > div:not(.model-menu) { flex-basis: calc(100% - 48px); }
 }
-.scene-grid .ui-scene-card.chase .module-name:has(> .chase-link-menu) > div:not(.model-menu) {
-  flex: 1 1 64px;
-  min-width: 64px;
+/* Keep chase identity and commands together whenever the card has room. */
+@container scene-module (min-width: 351px) and (max-width: 410px) {
+  .module-name:has(.chase-link-menu) > div:not(.model-menu) { flex-basis: calc(100% - 48px); }
+  .module-name:has(.chase-link-menu) { justify-content: flex-end; }
 }
 .scene-grid .ui-scene-card.chase .module-name > :is(.chase-link-menu,.ui-icon-button,.model-menu,.store-module) {
   flex: none;
@@ -1382,9 +1353,10 @@
     min-height: 36px;
   }
 }
-.ui-scene-card .module-name .module-visibility { color: var(--ui-text-muted); }
-.ui-scene-card .module-name .module-visibility.is-visible { color: var(--ui-success); }
-.ui-scene-card .module-name .module-visibility:hover { background: var(--ui-surface-raised); }
+.module-visibility.is-visible {
+  --command-color: var(--ui-success);
+  --command-bg: color-mix(in srgb, var(--ui-success) 9%, var(--ui-surface));
+}
 .ui-scene-card .module-name > div > small:empty { display: none; }
 .ui-scene-card:is(.enemy,.counter,.npc,.companion) .meter:not(.compact) {
   border: 0; background: transparent; padding: 0;
@@ -1394,11 +1366,12 @@
   font: 700 var(--ui-font-resource-size)/1.3 var(--ui-font-heading); text-transform: uppercase; letter-spacing: .02em;
 }
 .ui-scene-card:is(.enemy,.counter,.npc,.companion) .meter output {
-  font: 600 14px/1.4 var(--ui-font); font-variant-numeric: tabular-nums;
+  font: 600 var(--ui-font-resource-size)/1.4 var(--ui-font-numeric); font-variant-numeric: tabular-nums;
 }
 
 
 .ui-scene-card.counter .meter { --tone: var(--color); }
+.ui-scene-card.counter.module-colored .meter output { color: color-mix(in srgb, var(--color) 35%, var(--ui-text)); }
 .ui-scene-card .live-status-readonly {
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   font-size: 12px; color: var(--ui-text-muted);
@@ -1408,9 +1381,6 @@
   background: var(--ui-surface-raised); border-radius: var(--ui-radius-control);
   font-weight: 600; color: var(--ui-text);
 }
-.hack-facts:has(.fact-defense:only-child) { grid-template-columns: minmax(0,1fr); }
-.hack-facts .fact-defense:only-child { grid-column: 1; justify-self: start; min-width: 72px; }
-
 /* Restore the original section hierarchy and separate target defense. */
 .module-stack .module-section > h3,
 .scene-grid .module-section > h3 {
@@ -1422,20 +1392,15 @@
   text-transform: uppercase;
 }
 .module-section > h3 .scene-fold { text-transform: inherit; }
-.module-section .ui-scene-card .module-name h3 {
-  font: 600 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading);
-  color: var(--ui-text);
-  text-transform: none;
-  letter-spacing: .02em;
-}
 .enemy-combat .fact-attack {
   background: transparent;
 }
 .enemy-combat .fact-attack small,
 .enemy-combat .fact-attack p { color: var(--ui-danger); }
 .quickhack-targets .hack-description {
-  margin: 4px 0 0;
-  font-size: 14px;
+  margin: 2px 0 0;
+  font-size: var(--ui-font-secondary-size);
+  line-height: 1.35;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--ui-text-muted);
@@ -1443,13 +1408,6 @@
 .hack-defense:empty { display: none; }
 .hack-defense .fact-defense { border: 0; padding: 0; background: transparent; }
 .hack-defense .fact-defense p { color: var(--ui-text); font-weight: 650; }
-@media (min-width: 1000px) {
-  .scene-grid .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(0,1fr) auto;
-  }
-  .quickhack-targets .scene-card.hack .hack-defense { grid-column: 2; grid-row: 1; }
-}
-
 /* Enemy dossier: restrained crimson accents, distinct tactical surfaces. */
 .scene-grid .module-section .ui-scene-card.enemy {
   --enemy-accent: var(--scene-enemy);
@@ -1487,11 +1445,6 @@
 .ui-scene-card.enemy .enemy-special h4 { color: var(--ui-warning); }
 
 /* Quickhack rows: compact without shrinking interactive hit areas. */
-.scene-grid .module-section .quickhack-targets .scene-card.hack {
-  padding: 9px 12px;
-  gap: 8px;
-}
-.quickhack-targets .hack-description { font-size: 13px; margin-top: 2px; line-height: 1.4; }
 .quickhack-targets .hack-defense .fact-defense small {
   color: var(--ui-text-muted);
   font-size: 11px;
@@ -1506,20 +1459,11 @@
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
-@media (min-width: 1000px) {
-  .scene-grid .module-section .quickhack-targets .scene-card.hack {
-    grid-template-columns: minmax(0,1fr) auto;
-  }
-}
-
 /* Compact quickhack rows without collapsing the icon's layout box. */
 .scene-grid .module-section .quickhack-targets .scene-card.hack { padding: 6px 10px; gap: 6px; }
-.quickhack-targets .scene-card.hack .module-name { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 0; min-height: 0; }
+.quickhack-targets .scene-card.hack .module-name { grid-column: 1/-1; padding: 0; border: 0; }
 .quickhack-targets .scene-card.hack .module-name > :is(.emblem,.hack-icon) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; background: transparent; }
 .quickhack-targets .scene-card.hack .module-name > .hack-icon > svg { width: 24px; height: 24px; flex: none; display: block; }
-.quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) { flex: 1 1 0; min-width: 0; }
-.module-section .quickhack-targets .ui-scene-card.hack .module-name h3 { font: 600 var(--ui-font-module-size)/var(--ui-line-heading) var(--ui-font-heading); }
-.quickhack-targets .hack-description { font-size: 12px; line-height: 1.35; margin: 2px 0 0; }
 .quickhack-targets .hack-defense .fact-defense { padding: 4px 8px; }
 
 /* Tactical status: semantic colors override identity only while affected. */
@@ -1559,67 +1503,16 @@
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   align-items: start;
 }
-.scene-grid .quickhack-targets .scene-card.hack .module-name {
-  grid-column: 1/-1; grid-row: auto; flex-wrap: nowrap; gap: 4px;
-}
-.scene-grid .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) { flex: 1 1 0; min-width: 0; }
-.scene-grid .quickhack-targets .scene-card.hack .hack-defense,
-.scene-grid .quickhack-targets .scene-card.hack > div:has(> .live-control) { grid-column: auto; grid-row: auto; min-width: 0; }
 .scene-grid .quickhack-targets .scene-card.hack:not(:has(.hack-defense)) > div:has(> .live-control) { grid-column: 1/-1; }
-.scene-grid-compact .quickhack-targets .scene-card.hack .module-name > :is(.module-visibility,.model-menu,.store-module) { flex: none; }
 @container quickhack-list (max-width: 340px) {
-  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name {
-    display: grid; grid-template-columns: 32px minmax(0,1fr) repeat(3,auto);
-  }
-  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > div:not(.model-menu) { grid-column: 2/-1; }
-  .scene-grid-compact .quickhack-targets .scene-card.hack .module-name > .module-visibility { grid-column: 3; }
+  .scene-grid-compact .module-name { justify-content: flex-end; }
+  .scene-grid-compact .module-name > div:not(.model-menu) { flex-basis: calc(100% - 40px); }
 }
 @container quickhack-list (max-width: 220px) {
   .scene-grid .module-section .quickhack-targets .scene-card.hack { grid-template-columns: minmax(0,1fr); }
 }
 
-/* Enemy breath: angular resource blocks, matching the original sheet. */
-
-
-/* Director scene: independent vertical lanes, no shared row heights. */
 .scene-grid-compact { grid-template-columns: minmax(0,1fr); }
-.scene-grid-compact > .scene-lanes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: inherit; align-items: start; min-width: 0; }
-.scene-grid-compact .scene-lane { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.scene-grid-compact .scene-lane > .module-section { min-width: 0; }
-.scene-grid-compact .scene-lanes[data-single=true] { grid-template-columns: minmax(0,1fr); }
-.scene-grid-compact .scene-lane:empty { display: none; }
-@media (max-width: 840px) {
-  .scene-grid-compact > .scene-lanes { grid-template-columns: minmax(0,1fr); }
-  .scene-grid-compact .scene-lane { gap: 12px; }
-}
-
-/* Director module density follows available card width, not viewport width. */
-.scene-grid-compact :is(.scene-lane,.scene-family) { gap: 14px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) > .module-section { gap: 8px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) > .module-section > h3 { margin: 0; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .scene-section-items { gap: 8px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .ui-scene-card { container: scene-module / inline-size; padding: 12px; gap: 9px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .module-name { padding-bottom: 8px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .module-name > div:not(.model-menu) { flex-basis: 70px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .module-name h3 { font-size: var(--ui-font-module-size); }
-.scene-grid-compact :is(.scene-lane,.scene-family) .ally-traits:not(:has(button)) { grid-template-columns: repeat(5,minmax(0,1fr)); margin: 0; gap: 5px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .ally-traits:not(:has(button)) .ally-score { padding: 8px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .ally-score strong { font-size: 13px; overflow-wrap: anywhere; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .ally-score output { font-size: 18px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .ally-score span { margin: 4px 0 0; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .meter .track { display: flex; flex-wrap: wrap; gap: 3px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .meter .track button { flex: 1 0 24px; min-height: 30px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) .net-launch { gap: 6px; }
-.scene-grid-compact :is(.scene-lane,.scene-family) :is(.objective,.net,.counter) .sc-fact p { margin: 2px 0; overflow-wrap: anywhere; }
-@container scene-module (max-width: 430px) {
-  .scene-grid-compact :is(.scene-lane,.scene-family) .ally-traits:not(:has(button)) { grid-template-columns: repeat(3,minmax(0,1fr)); }
-}
-@container scene-module (max-width: 240px) {
-  .scene-grid-compact :is(.scene-lane,.scene-family) .ally-traits:not(:has(button)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
-@media (pointer: coarse) {
-  .scene-grid-compact :is(.scene-lane,.scene-family) .meter .track button { flex-basis: 40px; min-height: 44px; }
-}
 .scene-reference-preview { display: grid; justify-items: center; gap: 6px; width: 100%; min-width: 0; padding: 6px; background: var(--ui-bg); border: 1px solid var(--ui-border); color: var(--ui-text-muted); cursor: zoom-in; }
 .scene-reference-preview:not(.scene-reference-full) .scene-image { display: block; width: 100%; height: 160px; object-fit: contain; }
 .scene-reference-preview.scene-reference-full { display: block; padding: 0; border: 0; background: transparent; }
@@ -1654,25 +1547,11 @@ dialog.scene-reference-dialog > img {
   dialog.scene-reference-dialog > header { justify-content: space-between; }
 }
 
-/* A family owns one heading; its cards share a responsive grid. */
-.scene-grid-compact > .scene-family { min-width: 0; gap: 8px; }
-.scene-grid-compact > .scene-family > .scene-section-items { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 8px; }
-.scene-grid-compact .module-section > h3 { margin: 0; }
-.scene-grid-compact .scene-family > h3 { margin: 0; }
-.scene-grid-compact .scene-family .ui-scene-card { min-width: 0; }
-@media (max-width: 840px) { .scene-grid-compact > .scene-family > .scene-section-items { grid-template-columns: minmax(0,1fr); } }
-
-/* A cor personalizada acompanha a identidade do contador, sem alterar os controles de estado. */
- .ui-scene-card {
-}
-.ui-scene-card .module-heading h3 { color: var(--ui-text); }
-
 /* Explicit module accents affect decorative surfaces, not combat resources. */
 .scene-card.ui-scene-card.module-colored {
   background: color-mix(in srgb, var(--color) var(--ui-module-tint), var(--ui-surface));
   border-color: var(--color);
 }
-.ui-scene-card.module-colored :is(.module-heading,.module-name) h3 { color: var(--ui-text); }
 .ui-scene-card.module-colored :is(.enemy-advantages h4,.enemy-advantage strong,.module-name > div > small) { color: var(--ui-text); }
 .ui-scene-card.module-colored :is(.module-name > :is(.emblem,.hack-icon),.module-symbol,.module-symbol .emblem) { color: var(--color); }
 .scene-grid .module-section .ui-scene-card.enemy.module-colored { border-color: var(--color); }
@@ -1685,8 +1564,9 @@ dialog.scene-reference-dialog > img {
   border-inline-start: 2px solid var(--ability-accent);
   background: color-mix(in srgb, var(--ability-accent) 6%, var(--ui-surface-raised));
 }
-.ui-scene-card.enemy .enemy-advantage.ability-accent :is(strong,.advantage-icon),
-.ui-scene-card .ability-accent .ability-toggle { color: var(--ability-accent); }
+.ui-scene-card.enemy .enemy-advantage.ability-accent .advantage-icon { color: var(--ability-accent); }
+.ui-scene-card.enemy .enemy-advantage.ability-accent strong,
+.ui-scene-card .ability-accent .ability-toggle { color: color-mix(in srgb,var(--ability-accent) 32%,var(--ui-text)); }
 
 /* State presentation never changes saved identity or mechanical permissions. */
 .scene-grid .module-section .quickhack-targets .scene-card.hack[data-hack-status="Hackeado"] { --hack-tone: #7dcb99; box-shadow: inset 0 0 0 1px var(--hack-tone); }
@@ -1699,8 +1579,7 @@ dialog.scene-reference-dialog > img {
 /* Reveal content without moving the measured recursive scene grid. */
 @media (prefers-reduced-motion: no-preference) {
   .scene-flat-block:not([hidden]) .ui-scene-card { animation: scene-card-reveal 240ms var(--ui-ease-out); }
-  .ui-scene-card.editing .module-edit, .module-actions, .chase-link-menu[open] > .chase-link-panel, .hack-status-popover { animation: scene-control-reveal var(--ui-duration-normal) var(--ui-ease-out); }
-  .ui-scene-card .module-visibility, .chase-link-menu > summary { transition: color var(--ui-duration-fast) ease, background-color var(--ui-duration-fast) ease; }
+  .ui-scene-card.editing .module-edit, .module-actions, .chase-link-menu[open] > .chase-link-panel { animation: ui-disclose var(--ui-duration-normal) var(--ui-ease-out); }
+  .module-name .store-module, .model-menu > summary, .chase-link-menu > summary { transition: color var(--ui-duration-fast) ease, background-color var(--ui-duration-fast) ease; }
   @keyframes scene-card-reveal { from { opacity: .35; } to { opacity: 1; } }
-  @keyframes scene-control-reveal { from { opacity: .4; } to { opacity: 1; } }
 }

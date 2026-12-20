@@ -23,7 +23,12 @@ with sync_playwright() as pw:
                 return route.abort()
             if u.path == "/rest/v1/rpc/scene_snapshot":
                 return route.fulfill(json={"seq": 1, "revision": 1, "source": "fixture",
-                    "name": "Operação Vermelha", "modules": [{"id": "fixture-text",
+                    "name": "Operação Vermelha",
+                    "layout": {"tree": {"kind": "vertical", "children": [
+                        {"kind": "leaf", "id": key} for key in ("divider:info", "fixture-text",
+                        "fixture-counter", "fixture-enemy", "fixture-hack1", "fixture-hack2")]},
+                        "dividers": {"divider:info": "Informações"}},
+                    "modules": [{"id": "fixture-text",
                     "kind": "text", "name": "Sinal de rádio", "description": "Transmissão interrompida.",
                     "visible": True, "states": {}},
                     {"id": "fixture-counter", "kind": "counter", "name": "Alarme", "color": "#82a9f5", "visible": True, "states": {"count": {"max": 6, "value": 2, "version": 1, "edit": False}}},
@@ -45,16 +50,23 @@ with sync_playwright() as pw:
         page.route_web_socket("**/realtime/v1/websocket**", lambda ws: None)
         page.goto(base + "/tests/fixtures/scenes.html?live")
         toolbar = page.get_by_role("group", name="Ações da cena")
-        expect(toolbar.get_by_label("Improvisar na cena")).to_be_visible()
+        improvise = toolbar.get_by_role("combobox", name="Improvisar na cena")
+        expect(improvise).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-        group = page.locator(".projection .quickhack-targets")
-        expect(group).to_have_count(1)
+        group = page.locator(".projection")
+        expect(group.locator(".quickhack-targets")).to_have_count(2)
         expect(group.locator(".scene-card.hack")).to_have_count(2)
         expect(group.get_by_role("heading", name="Câmera")).to_be_visible()
         expect(group.get_by_role("heading", name="Torreta")).to_be_visible()
         expect(group.get_by_text("Só Diretor", exact=True)).to_be_visible()
         expect(group.get_by_text("Vigia a entrada")).to_be_visible()
         enemy_view = page.locator(".projection .scene-card.enemy")
+        for heading in group.locator(".module-name").all():
+            assert heading.evaluate("""el => {
+                const actions = el.querySelectorAll(':scope > button, :scope > details')
+                return el.scrollWidth <= el.clientWidth + 1 &&
+                    [...actions].every(a => Math.abs(a.getBoundingClientRect().top - actions[0].getBoundingClientRect().top) < 2)
+            }"""), width
         expect(enemy_view.locator(".enemy-combat .fact-defense")).to_contain_text("3")
         expect(enemy_view.locator(".enemy-combat .fact-attack")).to_contain_text("4")
         expect(enemy_view.locator(".enemy-advantages")).to_contain_text("Blindagem")
@@ -62,18 +74,19 @@ with sync_playwright() as pw:
         expect(enemy_view.get_by_role("group", name="Fôlego perdido")).to_be_visible()
         assert page.locator(".projection .scene-card.counter").evaluate("el => getComputedStyle(el).getPropertyValue('--counter').trim()") == "#82a9f5"
         if os.environ.get("MN_SHOTS") and width in (390, 1440):
-            group.screenshot(path=f'{os.environ["MN_SHOTS"]}/quickhack-{width}.png')
+            group.locator(".quickhack-targets").first.screenshot(path=f'{os.environ["MN_SHOTS"]}/quickhack-{width}.png')
             enemy_view.screenshot(path=f'{os.environ["MN_SHOTS"]}/enemy-{width}.png')
         group.get_by_role("button", name="Guardar Câmera", exact=True).click()
         expect(group.locator(".scene-card.hack")).to_have_count(1)
         page.get_by_role("button", name="Restaurar Câmera", exact=True).click()
         expect(group.locator(".scene-card.hack")).to_have_count(2)
-        fold = page.get_by_role("button", name="Informações", exact=True)
+        fold = page.get_by_role("button", name="Informações")
         fold.click()
         expect(page.get_by_role("heading", name="Sinal de rádio")).not_to_be_visible()
         fold.click()
         expect(page.get_by_role("heading", name="Sinal de rádio")).to_be_visible()
-        toolbar.get_by_label("Improvisar na cena").select_option("net")
+        improvise.click()
+        page.get_by_role("option", name="Netrunning").click()
         dialog = page.get_by_role("dialog", name="Painel de Adicionar Netrunning")
         expect(dialog).to_be_visible()
         dialog.get_by_role("button", name="Cancelar", exact=True).click()
@@ -99,7 +112,7 @@ with sync_playwright() as pw:
         card.get_by_label("Revelar módulo").check()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert card.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
-        assert card.evaluate("el => getComputedStyle(el).borderRadius") == "8px"
+        assert card.evaluate("el => getComputedStyle(el).borderRadius") == "0px"
         if os.environ.get("MN_SHOTS") and width in (390, 1440):
             card.scroll_into_view_if_needed()
             card.screenshot(path=f'{os.environ["MN_SHOTS"]}/module-net-{width}.png')
@@ -107,8 +120,8 @@ with sync_playwright() as pw:
         card.get_by_role("button", name="Duplicar módulo", exact=True).click()
         expect(page.locator(".module-stack .setup.net")).to_have_count(2)
         copy = page.locator(".module-stack .setup.net").last
-        page.once("dialog", lambda d: d.accept())
         copy.get_by_role("button", name="Remover módulo", exact=True).click()
+        page.get_by_role("button", name="Confirmar", exact=True).click()
         expect(page.locator(".module-stack .setup.net")).to_have_count(1)
         card.get_by_label("Editar Arquitetura NET", exact=True).click()
         card.get_by_role("button", name="Editar rede em tela cheia").click()
@@ -124,19 +137,27 @@ with sync_playwright() as pw:
         enemy.get_by_label("Efeito da capacidade").fill("Chama reforços.")
         enemy.get_by_role("button", name="Duplicar capacidade", exact=True).click()
         expect(enemy.locator(".ability")).to_have_count(2)
-        page.once("dialog", lambda d: d.accept())
         enemy.get_by_role("button", name="Remover capacidade", exact=True).last.click()
+        page.get_by_role("button", name="Confirmar", exact=True).click()
         expect(enemy.locator(".ability")).to_have_count(1)
         enemy.get_by_role("button", name="Reforços", exact=True).click()
-        expect(enemy.get_by_label("Efeito da capacidade")).to_have_value("Chama reforços.")
+        expect(enemy.get_by_label("Efeito da capacidade")).to_have_text("Chama reforços.")
         enemy.get_by_label("Ações especiais", exact=True).fill("Sobrecarga.")
         page.get_by_role("button", name="+ Contador", exact=True).click()
         counter = page.locator(".module-stack .setup.counter")
         counter.get_by_label("Nome do contador", exact=True).fill("Alarme")
-        expect(counter.locator(".module-swatches button")).to_have_count(16)
-        counter.get_by_role("button", name="Azul", exact=True).click()
-        expect(counter.get_by_role("button", name="Azul", exact=True)).to_have_attribute("aria-pressed", "true")
-        assert counter.evaluate("el => getComputedStyle(el).getPropertyValue('--counter').trim()") == "#82a9f5"
+        palette = page.get_by_role("dialog", name="Paleta Mnemosyne")
+        trigger = counter.get_by_role("button", name="Alterar cor")
+        trigger.scroll_into_view_if_needed()
+        trigger.click()
+        expect(palette.locator(".mn-palette-swatch")).to_have_count(16)
+        blue = palette.get_by_role("button", name="Azul elétrico")
+        blue.click()
+        trigger.click()
+        expect(blue).to_have_attribute("aria-pressed", "true")
+        page.keyboard.press("Escape")
+        expect(trigger).to_be_focused()
+        assert counter.evaluate("el => getComputedStyle(el).getPropertyValue('--counter').trim()") == "#579bff"
         page.get_by_role("button", name="+ Quickhacking", exact=True).click()
         hack_group = page.locator(".module-stack .quickhack-edit")
         expect(hack_group).to_have_count(1)
@@ -149,7 +170,7 @@ with sync_playwright() as pw:
             page.get_by_role("button", name="Salvar rascunho", exact=True).click()
         assert saved
         modules = saved[-1]["p_modules"]
-        assert next(m for m in modules if m["kind"] == "counter")["color"] == "#82a9f5"
+        assert next(m for m in modules if m["kind"] == "counter")["color"] == "#579bff"
         saved_enemy = next(m for m in modules if m["kind"] == "enemy")
         assert saved_enemy["ability"] == "Sobrecarga."
         assert saved_enemy["abilities"] == [{"name": "Reforços", "effect": "Chama reforços."}]

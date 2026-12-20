@@ -66,7 +66,7 @@ export function ModulePalette({ value, defaultColor, onChange, onReset, label = 
         {modulePalette.map(([name, color]) => <button key={color} type="button" aria-label={name} title={name} aria-pressed={color === current}
           className="mn-palette-swatch"
           onClick={() => { onChange(color); close(); }}>
-          <span className="mn-palette-chip" style={paletteStyle(color)}>{color === current ? "✓" : ""}</span>{name}
+          <span aria-hidden="true" className="mn-palette-chip" style={paletteStyle(color)}>{color === current ? "✓" : ""}</span>{name}
         </button>)}
       </div>
       <label className="mn-palette-custom">Cor personalizada
