@@ -135,18 +135,30 @@ function HubSpecialActions() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     let alive = true, generation = 0;
+    let lastSnapshot: string | undefined;
+    let pending = false, queued = false;
     async function load() {
-      if (document.hidden) return;
+      if (!alive || document.hidden) return;
+      if (pending) { queued = true; return; }
+      pending = true;
       const request = ++generation;
       try {
         const result = await db!.rpc("scene_snapshot").abortSignal(AbortSignal.timeout(20000));
         if (result.error || !result.data) throw result.error ?? new Error();
         if (alive && request === generation) {
-          setModules(result.data.modules ?? []);
+          const next = result.data.modules ?? [];
+          const signature = JSON.stringify(next);
+          if (signature !== lastSnapshot) {
+            lastSnapshot = signature;
+            setModules(next);
+          }
           setStatus("ready");
         }
       } catch {
-        if (alive && request === generation) { setModules([]); setStatus("error"); }
+        if (alive && request === generation) { lastSnapshot = undefined; setModules([]); setStatus("error"); }
+      } finally {
+        pending = false;
+        if (alive && queued) { queued = false; void load(); }
       }
     }
     const channel = db!.channel("hub-active-actions").on("postgres_changes", {
@@ -154,13 +166,13 @@ function HubSpecialActions() {
     }, load).subscribe(state => { if (state === "SUBSCRIBED") void load(); });
     const timer = setInterval(load, 15000);
     window.addEventListener("mn-sync", load);
-    window.addEventListener("mn-tests", load);
+    document.addEventListener("visibilitychange", load);
     void load();
     return () => {
       alive = false;
       clearInterval(timer);
       window.removeEventListener("mn-sync", load);
-      window.removeEventListener("mn-tests", load);
+      document.removeEventListener("visibilitychange", load);
       void db!.removeChannel(channel);
     };
   }, []);
