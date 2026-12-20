@@ -1,0 +1,28 @@
+.pressure { --heat-low:#b68a50; --heat-high:#ed784a; --heat-critical:#e74450; min-width:0; }
+.pressure header,.pressure footer { display:flex; align-items:center; justify-content:space-between; gap:var(--ui-space-2); }
+.pressure header > span { font-weight:700; letter-spacing:.12em; color:var(--ui-text); }
+.pressure header strong { font-variant-numeric:tabular-nums; color:var(--heat-high); }
+.pressure header small { color:var(--ui-text-muted); font-size:.65em; }
+.pressure-scale { display:flex; gap:4px; }
+.pressure-step { display:flex; min-width:0; align-items:center; gap:8px; }
+.pressure-cell { display:block; background:var(--ui-surface-raised); border:1px solid var(--ui-border); transition:background-color 180ms; }
+.pressure-step[data-filled=true][data-band=low] .pressure-cell { background:var(--heat-low); }
+.pressure-step[data-filled=true][data-band=high] .pressure-cell { background:var(--heat-high); }
+.pressure-step[data-filled=true][data-band=critical] .pressure-cell { background:var(--heat-critical); }
+.pressure-step[data-mark=true] .pressure-cell { border-color:var(--heat-high); }
+.pressure-mark { color:var(--ui-text-muted); font-size:11px; }
+.pressure-mark b { color:var(--heat-high); margin-right:8px; }
+.pressure-director { max-width:26rem; padding:var(--ui-space-3); background:var(--ui-surface); border:1px solid var(--ui-border); border-left:2px solid var(--heat-high); }
+.pressure-director header strong { font-size:28px; }
+.pressure-director .pressure-scale { flex-direction:column-reverse; margin:var(--ui-space-3) 0; }
+.pressure-director .pressure-cell { width:64px; height:15px; flex:none; clip-path:polygon(0 0,94% 0,100% 35%,100% 100%,0 100%); }
+.pressure-director footer > span { margin-right:auto; color:var(--ui-text-muted); }
+.pressure-director footer button { min-width:44px; min-height:44px; }
+.pressure-compact { width:clamp(90px,16vw,180px); }
+.pressure-compact header { font-size:10px; }
+.pressure-compact .pressure-scale { gap:2px; }
+.pressure-compact .pressure-step { flex:1; flex-direction:column; gap:2px; position:relative; }
+.pressure-compact .pressure-cell { width:100%; height:8px; }
+.pressure-compact .pressure-mark { font-size:8px; line-height:1; }
+.pressure-compact .pressure-mark b { margin:0; }
+@media(prefers-reduced-motion:reduce) { .pressure-cell { transition:none; } }
