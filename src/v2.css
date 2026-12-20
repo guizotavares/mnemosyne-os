@@ -170,38 +170,9 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   justify-self: start;
   font-size: 12px;
 }
-.session-content,
-.session-open {
+.session-content {
   pointer-events: auto;
   font-size: 13px;
-}
-.session-open.active {
-  border-color: var(--positive);
-  color: var(--positive);
-}
-.session-panel {
-  position: fixed;
-  right: 8px;
-  top: calc(var(--bar) + 6px);
-  width: min(470px,calc(100vw - 16px));
-  box-sizing: border-box;
-  max-height: calc(100dvh - var(--bar) - 94px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--violet);
-  box-shadow: 0 14px 50px #0009;
-  padding: var(--ui-space-4);
-  color: var(--ui-text);
-  overflow-wrap: anywhere;
-}
-.session-panel :is(article,form) {
-  margin: var(--ui-space-3) 0;
-  padding: var(--ui-space-3);
-  background: var(--ui-surface-raised);
-  border: 1px solid var(--line);
-  border-left: 2px solid var(--violet);
 }
 .session-content :is(button,details,label) {
   margin-block: 0;
@@ -230,12 +201,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   height: 32px;
   grid-row: span 2;
 }
-@media (max-width:900px) {
-  .session-panel {
-    bottom: calc(64px + env(safe-area-inset-bottom));
-    top: auto;
-  }
-}
+
 
 .scene-image {
   display: block;
@@ -274,29 +240,16 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   }
 }
 .sync-indicator { color: var(--yellow); }
-.topline :is(.session-open,.work-toggle) {
+.topline :is(.work-toggle) {
   min-height: var(--ui-control-height);
   min-width: var(--ui-control-height);
   padding: 4px var(--ui-space-2);
   transition: background-color var(--ui-duration-fast), border-color var(--ui-duration-fast), color var(--ui-duration-fast);
 }
-.topline :is(.session-open,.work-toggle)[aria-expanded=true] {
+.topline :is(.work-toggle)[aria-expanded=true] {
   color: var(--ui-accent);
   border-color: var(--ui-accent);
   background: var(--ui-selected-bg);
-}
-.workspace .session-panel .sc-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--ui-border);
-}
-.workspace .session-panel h2 {
-  margin: 0;
-  font-size: var(--ui-font-section-size);
-  color: var(--ui-text);
 }
 .workspace .session-content h3 {
   margin: 0 0 7px;
@@ -306,7 +259,6 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   color: var(--ui-text-muted);
   line-height: 1.5;
 }
-.workspace:has(.session-panel:not([hidden])) .rollnotices :is(.notice-row,.pin-row,.test-invite,.test-resume),
 .workspace:has(.composer,.net-full) .rollnotices .notice-row {
   display: none;
 }
@@ -331,17 +283,10 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
   margin-bottom: 6px;
 }
 @media (max-width:550px) {
-  .topline :is(.session-open,.work-toggle,.hub-mobile-link) { padding-inline: 4px; }
+  .topline :is(.work-toggle,.hub-mobile-link) { padding-inline: 4px; }
   .work-toggle .command-caption { position: absolute; inset: 3px 3px auto auto; font-size: 0; width: 6px; height: 6px; background: var(--ui-warning); }
   .topline .work-toggle { position: relative; }
-  .session-open {
-    flex: none;
-    max-width: 81px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .session-panel {
+.session-panel {
     padding: 10px;
   }
   .workspace .roller .controls {
@@ -388,7 +333,7 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
     min-height: 40px;
     min-width: 40px;
   }
-  :root[data-keyboard] .workspace :is(.drawer,.roller[open],.session-panel:not([hidden])) {
+  :root[data-keyboard] .workspace :is(.drawer,.roller[open]) {
     top: var(--visible-top);
     bottom: auto;
     margin-block: 0;
@@ -431,8 +376,6 @@ body:has(.utility-drawer[open]):not(:has(dialog:modal)) { overflow: auto; }
 @media (max-width: 900px), (pointer: coarse) {
   .workspace .mobile-undo { display: flex; flex-wrap: wrap; gap: .35rem; top: auto; bottom: calc(74px + env(safe-area-inset-bottom)); }
 }
-.session-panel .sc-row > h2 { flex: 1; }
-
 .workspace .recordhead { gap: 8px; align-items: center; }
 .workspace .recordhead > .pencil { margin-inline-start: auto; }
 .workspace .recordhead strong { flex: 1 1 8ch; }
@@ -885,4 +828,21 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   .hub-episode-index strong { font-size: var(--ui-font-area-size); }
   .hub-episode-actions button { flex: 1 1 7rem; }
   .hub-episode-actions .hub-episode-end { margin-left: 0; }
+}
+
+.episode-context {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  max-width: min(36vw, 24rem);
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  letter-spacing: .06em;
+}
+.episode-context > span { flex: none; color: var(--ui-accent); }
+.episode-context strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text); }
+.episode-context strong span { color: var(--ui-accent); }
+@media (max-width: 550px) {
+  .episode-context { max-width: 30vw; gap: 4px; font-size: 10px; }
 }
