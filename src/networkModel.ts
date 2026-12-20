@@ -1,6 +1,6 @@
 import type { EnemyAbility } from "./enemyAbilities";
 
-type TrackConfig = { specialBreath?: number[]; abilities?: EnemyAbility[] };
+type TrackConfig = { trackColor?: string; specialBreath?: number[]; abilities?: EnemyAbility[] };
 type NodeControl = TrackConfig & { id: string; label: string; max: number };
 
 export const types = {
