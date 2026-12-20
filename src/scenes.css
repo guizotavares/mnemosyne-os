@@ -1280,6 +1280,8 @@
 .enemy-advantage > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; align-self: center; }
 .enemy-advantage > div > strong { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .enemy-advantage > div > .rich-text-view { flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
+.enemy-actions .enemy-advantage > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.enemy-actions .enemy-advantage > div > .rich-text-view { grid-column: 1/-1; }
 .enemy-advantage .advantage-icon > svg { width: 32px; height: 32px; }
 .advantage-icon {
   display: grid; place-items: center; width: 40px; height: 40px;
@@ -1308,9 +1310,9 @@
 .ability-heading > :nth-child(n+3) { grid-row: 1; }
 
 .ability-heading .ability-toggle { justify-content: start; gap: 8px; min-width: 0; text-align: left; }
-.ability-toggle span { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.ability-toggle > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .ability-toggle svg { flex: none; }
-.ability-toggle[aria-expanded=true] svg:last-child { transform: rotate(90deg); }
+.ability-toggle[aria-expanded=true] > svg:last-child { transform: rotate(90deg); }
 .ability-fields { display: grid; gap: 8px; padding: 8px; }
 .enemy-special-editor { padding-top: 8px; border-top: 1px solid var(--ui-border); }
 
@@ -1444,7 +1446,8 @@
 }
 .ui-scene-card.enemy .enemy-advantage p { color: var(--ui-text); }
 .ui-scene-card.enemy .enemy-special p { color: var(--ui-text); margin: 4px 0 0; }
-.ui-scene-card.enemy .enemy-special h4 { color: var(--ui-warning); }
+.ui-scene-card.enemy .enemy-special h4,
+.ui-scene-card.enemy .enemy-advantages.enemy-actions h4 { color: var(--ui-warning); }
 
 /* Quickhack rows: compact without shrinking interactive hit areas. */
 .quickhack-targets .hack-defense .fact-defense small {
@@ -1588,4 +1591,3 @@ dialog.scene-reference-dialog > img {
 
 .ability-cost { display: inline-flex; align-items: center; flex: none; gap: 2px; color: var(--ui-warning); white-space: nowrap; }
 .ability-cost > svg { width: 12px; height: 16px; flex: none; }
-.ability-toggle > .ability-cost > svg { transform: none; }
