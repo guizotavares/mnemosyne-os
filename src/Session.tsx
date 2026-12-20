@@ -13,7 +13,7 @@ import { Countdown, invitation, testTitle } from "./RollTools";
 import { Button } from "./ui/Button";
 import { Accordion } from "./ui/Accordion";
 import { UiIcon } from "./ui/UiIcon";
-import { Pressure } from "./Pressure";
+import { DirectorAdrenaline, Pressure } from "./Pressure";
 import type { ReactNode } from "react";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
@@ -27,6 +27,8 @@ type Episode = {
   ended?: string;
 };
 type Snapshot = {
+  adrenaline?: number;
+  adrenaline_revision?: number;
   pressure?: number;
   pressure_revision?: number;
   tests: CollectiveRecord[];
@@ -89,11 +91,12 @@ export function Session(
     people: Member[];
   },
 ) {
-  const [{ tests, episodes, recent, pressure, pressure_revision: revision }, update] = useState<Snapshot>({
+  const [snapshot, update] = useState<Snapshot>({
     tests: [],
     recent: [],
     episodes: [],
   });
+  const { tests, episodes, recent } = snapshot;
   const [error, fail] = useState(""),
     [busy, lock] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -187,16 +190,18 @@ export function Session(
         p_data: data,
       }).abortSignal(AbortSignal.timeout(20000));
       if (res.error) {
-        fail(action === "pressure" && res.error.code === "40001"
-          ? "A Pressão mudou em outra tela. Confira o nível atualizado."
+        fail(res.error.code === "40001"
+          ? "O recurso mudou em outra tela. Confira o nível atualizado."
           : "Não foi possível confirmar a alteração. Confira os dados ou atualize a sessão.");
         window.dispatchEvent(new Event("mn-tests"));
         return;
       }
-      if (action === "pressure" && revision !== undefined) {
+      if ((action === "pressure" || action === "adrenaline") && typeof data.revision === "number") {
+        const revision = data.revision;
+        const versionKey = `${action}_revision` as const;
         // A newer Realtime snapshot may have arrived before this response.
-        update(old => old.pressure_revision === revision
-          ? { ...old, pressure: Number(data.value), pressure_revision: revision + 1 }
+        update(old => old[versionKey] === revision
+          ? { ...old, [action]: Number(data.value), [versionKey]: revision + 1 }
           : old);
       }
       if (action === "test") {
@@ -215,9 +220,15 @@ export function Session(
       lock(false);
     }
   }
-  const pressureLevel = status === "ready" && revision !== undefined ? pressure : undefined;
+  function resource(key: "pressure" | "adrenaline") {
+    const revision = snapshot[`${key}_revision`];
+    const value = status === "ready" && revision !== undefined ? snapshot[key] : undefined;
+    return { value, disabled: busy, change(delta: -1 | 1) {
+      if (value !== undefined) void act(key, crypto.randomUUID(), { value: value + delta, revision });
+    } };
+  }
   if (!director) return <div className="session-player-context">
-    <Pressure value={pressureLevel} />
+    <Pressure value={resource("pressure").value} />
     <span className="episode-context" aria-live="polite" title={active?.name || undefined}>
       {active ? <><span>EP. {String(active.number).padStart(2, "0")}</span><strong>{active.name || "Sem título"}</strong></> : <strong>MNEMOSYNE <span>//</span> OS</strong>}
     </span>
@@ -341,9 +352,10 @@ export function Session(
       {status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
       {error && <p role="status">{error}</p>}
       <div className="hub-content">
-        <Pressure value={pressureLevel} disabled={busy} change={delta => {
-          if (pressureLevel !== undefined) void act("pressure", crypto.randomUUID(), { value: pressureLevel + delta, revision });
-        }} />
+        <div className="hub-resources">
+          <Pressure {...resource("pressure")} />
+          <DirectorAdrenaline {...resource("adrenaline")} />
+        </div>
         <div className="hub-operations">
           <section className="hub-tests" aria-label="Testes coletivos">
             <div className="hub-section-heading">

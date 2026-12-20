@@ -24,7 +24,7 @@ with sync_playwright() as pw:
         test["entries"][1].update(event={"author":"Lince","at":stamp(),"skill_label":"Manual",
           "result":{"kind":"mnemosyne","roll":{"bet":False,"phase":"initial","dice":[
             {"id":i,"face":2,"lost":False} for i in range(3)]}}})
-        snapshot = {"pressure": 0, "pressure_revision": 0, "episodes": [episode, archived_episode], "tests": [test], "recent": ["player-a"]}
+        snapshot = {"adrenaline": 0, "adrenaline_revision": 0, "pressure": 0, "pressure_revision": 0, "episodes": [episode, archived_episode], "tests": [test], "recent": ["player-a"]}
         page.on("pageerror", lambda err: errors.append(str(err)))
         def route_request(route):
             path = urlparse(route.request.url)
@@ -39,12 +39,13 @@ with sync_playwright() as pw:
                 })
             if path.path.endswith("/rpc/session_action"):
                 actions.append(route.request.post_data_json)
-                if actions[-1]["p_action"] == "pressure":
+                key = actions[-1]["p_action"]
+                if key in ("pressure", "adrenaline"):
                     change = actions[-1]["p_data"]
-                    assert change["revision"] == snapshot["pressure_revision"]
-                    assert abs(change["value"] - snapshot["pressure"]) == 1
-                    snapshot["pressure"] = change["value"]
-                    snapshot["pressure_revision"] += 1
+                    assert change["revision"] == snapshot[key + "_revision"]
+                    assert abs(change["value"] - snapshot[key]) == 1
+                    snapshot[key] = change["value"]
+                    snapshot[key + "_revision"] += 1
                 if actions[-1]["p_action"] == "delete_episode":
                     snapshot["episodes"] = [e for e in snapshot["episodes"] if e["id"] != actions[-1]["p_id"]]
                 return route.fulfill(status=200, body="null", content_type="application/json")
@@ -65,12 +66,17 @@ with sync_playwright() as pw:
         down, up = gauge.get_by_label("Diminuir pressão"), gauge.get_by_label("Aumentar pressão")
         expect(down).to_be_disabled()
         expect(meter).to_have_attribute("aria-valuenow", "0")
-        assert gauge.locator(".pressure-heading").bounding_box()["y"] >= gauge.bounding_box()["y"]
+        assert gauge.locator(".resource-heading").bounding_box()["y"] >= gauge.bounding_box()["y"]
         tests = hub.locator(".hub-tests").bounding_box()
         if width == 1440:
             assert tests["x"] >= gauge.bounding_box()["x"] + gauge.bounding_box()["width"]
         elif width < 500:
             assert tests["y"] >= gauge.bounding_box()["y"] + gauge.bounding_box()["height"]
+        adrenaline = hub.get_by_role("region", name="Adrenalina do Diretor")
+        expect(adrenaline.get_by_label("Diminuir adrenalina")).to_be_disabled()
+        adrenaline.get_by_label("Aumentar adrenalina").click()
+        expect(adrenaline.get_by_role("meter")).to_have_attribute("aria-valuenow", "1")
+        expect(meter).to_have_attribute("aria-valuenow", "0")
         snapshot.update(pressure=8, pressure_revision=8)
         hub.get_by_role("button", name="Atualizar").click()
         expect(meter).to_have_attribute("aria-valuenow", "8")

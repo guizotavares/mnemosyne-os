@@ -1,3 +1,4 @@
+import { AdrenalineBolt } from "./Resources";
 import { Button } from "./ui/Button";
 import { UiIcon } from "./ui/UiIcon";
 import "./pressure.css";
@@ -10,11 +11,44 @@ const marks = [
 const steps = Array.from({ length: 12 }, (_, i) => i + 1);
 const band = (n: number) => n >= 9 ? "critical" : n >= 6 ? "high" : "low";
 
-export function Pressure({ value, change, disabled = false }: {
+type ResourceProps = {
   value?: number;
-  change?: (delta: -1 | 1) => void;
+  change: (delta: -1 | 1) => void;
   disabled?: boolean;
-}) {
+};
+
+function Controls({ value, change, disabled, name, state }: ResourceProps & { name: string; state: string }) {
+  const locked = disabled || value === undefined;
+  return <div className="resource-controls">
+    <span>{state}</span>
+    <Button aria-label={`Diminuir ${name}`} disabled={locked || value === 0} onClick={() => change(-1)}>−</Button>
+    <Button aria-label={`Aumentar ${name}`} disabled={locked || value === 12} onClick={() => change(1)}>
+      <UiIcon name="plus" />
+    </Button>
+  </div>;
+}
+
+function Reading({ value }: { value?: number }) {
+  return <strong className="resource-reading" aria-live="polite" aria-atomic="true">
+    {value === undefined ? "—" : String(value).padStart(2, "0")}<span> / 12</span>
+  </strong>;
+}
+
+export function DirectorAdrenaline(props: ResourceProps) {
+  const { value } = props;
+  return <section className="hub-resource director-adrenaline" aria-label="Adrenalina do Diretor">
+    <div className="resource-heading">
+      <h2><UiIcon name="zap" />Adrenalina</h2><Reading value={value} />
+    </div>
+    <div className="adrenaline-track" role={value === undefined ? undefined : "meter"}
+      aria-label="Adrenalina do Diretor" aria-valuemin={0} aria-valuemax={12} aria-valuenow={value}>
+      {steps.map(n => <span key={n} data-filled={n <= (value ?? 0)}><AdrenalineBolt /></span>)}
+    </div>
+    <Controls {...props} name="adrenalina" state={value === undefined ? "Indisponível" : "Diretor"} />
+  </section>;
+}
+
+export function Pressure({ value, change, disabled }: Partial<ResourceProps>) {
   const level = value ?? 0;
   const state = value === undefined ? "Indisponível" : level === 12 ? "Crítica" :
     level >= 9 ? "Severa" : level >= 6 ? "Elevada" : level ? "Crescente" : "Inativa";
@@ -31,31 +65,21 @@ export function Pressure({ value, change, disabled = false }: {
       <div><strong>{effect}</strong><span><UiIcon name={icon} />{target}</span></div>
     </li>)}
   </ul>;
-  const reading = <strong className="pressure-reading" aria-live="polite" aria-atomic="true">
-    {value === undefined ? "—" : String(level).padStart(2, "0")}<span> / 12</span>
-  </strong>;
   if (!change) return <div className="pressure pressure-compact" data-band={band(level)}>
     <Button variant="ghost" popoverTarget="pressure-info" aria-label="Ver marcos de Pressão">
-      <span>Pressão</span>{reading}
+      <span>Pressão</span><Reading value={value} />
     </Button>
     {scale}
     <div id="pressure-info" popover="auto">{reminders}</div>
   </div>;
-  const locked = disabled || value === undefined;
-  return <section className="pressure pressure-director" aria-label="Pressão da mesa" data-band={band(level)}>
-    <div className="pressure-heading">
-      <h2><UiIcon name="activity" />Pressão</h2>{reading}
+  return <section className="hub-resource pressure pressure-director" aria-label="Pressão da mesa" data-band={band(level)}>
+    <div className="resource-heading">
+      <h2><UiIcon name="activity" />Pressão</h2><Reading value={value} />
     </div>
     <div className="pressure-body">
       {scale}
       {reminders}
-      <div className="pressure-controls">
-        <span>{state}</span>
-        <Button aria-label="Diminuir pressão" disabled={locked || level === 0} onClick={() => change(-1)}>−</Button>
-        <Button aria-label="Aumentar pressão" disabled={locked || level === 12} onClick={() => change(1)}>
-          <UiIcon name="plus" />
-        </Button>
-      </div>
+      <Controls value={value} disabled={disabled} change={change} name="pressão" state={state} />
     </div>
   </section>;
 }

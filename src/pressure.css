@@ -7,13 +7,13 @@
 .pressure [data-band=low], .pressure[data-band=low] { --heat: var(--heat-low); }
 .pressure [data-band=high], .pressure[data-band=high] { --heat: var(--heat-high); }
 .pressure [data-band=critical], .pressure[data-band=critical] { --heat: var(--heat-critical); }
-.pressure-reading {
+.resource-reading {
   font: 600 2rem/1 var(--ui-font-numeric);
   color: var(--heat);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.pressure-reading span { color: var(--ui-text-muted); font-size: .55em; }
+.resource-reading span { color: var(--ui-text-muted); font-size: .55em; }
 .pressure-scale { display: flex; gap: var(--ui-space-1); }
 .pressure-cell {
   flex: 1;
@@ -28,19 +28,19 @@
   }
   @keyframes pressure-flash { 35% { filter: brightness(1.55); } }
 }
-.pressure-director {
+.hub-resource {
   padding: var(--ui-space-4);
   background: var(--ui-surface);
   border-left: 3px solid var(--heat);
 }
-.pressure-heading, .pressure-heading h2, .pressure-controls {
+.resource-heading, .resource-heading h2, .resource-controls {
   display: flex;
   align-items: center;
   gap: var(--ui-space-2);
 }
-.pressure-heading { justify-content: space-between; margin-bottom: var(--ui-space-4); }
-.pressure-heading h2 { margin: 0; font-size: var(--ui-font-section-size); }
-.pressure-heading svg { color: var(--heat); }
+.resource-heading { justify-content: space-between; margin-bottom: var(--ui-space-4); }
+.resource-heading h2 { margin: 0; font-size: var(--ui-font-section-size); }
+.resource-heading svg { color: var(--heat); }
 .pressure-body {
   display: grid;
   grid-template-columns: clamp(42px, 19%, 88px) minmax(0,1fr);
@@ -88,11 +88,11 @@
 }
 .pressure-marks svg { width: 14px; height: 14px; }
 .pressure-marks [data-reached=true] svg { color: var(--heat); }
-.pressure-controls { align-self: end; flex-wrap: wrap; }
-.pressure-controls span { color: var(--heat); margin-right: auto; font-weight: 600; }
-.pressure-director .pressure-controls button { min-height: 44px; width: 44px; padding: 0; font-size: 20px; }
-.pressure-controls button:last-child { background: var(--heat); color: var(--ui-bg); }
-.pressure-controls button:enabled:hover { filter: brightness(1.15); }
+.resource-controls { align-self: end; flex-wrap: wrap; }
+.resource-controls span { color: var(--heat); margin-right: auto; font-weight: 600; }
+.hub-resource .resource-controls button { min-height: 44px; width: 44px; padding: 0; font-size: 20px; }
+.resource-controls button:last-child { background: var(--heat); color: var(--ui-bg); }
+.resource-controls button:enabled:hover { filter: brightness(1.15); }
 .pressure-compact {
   position: relative;
   flex: 0 0 min(100%, clamp(116px, 16vw, 180px));
@@ -106,8 +106,8 @@
   text-transform: uppercase;
   gap: 2px;
 }
-.pressure-compact .pressure-reading { font-size: 14px; }
-.pressure-compact .pressure-reading span { font-size: 10px; }
+.pressure-compact .resource-reading { font-size: 14px; }
+.pressure-compact .resource-reading span { font-size: 10px; }
 .pressure-compact .pressure-scale {
   position: absolute;
   inset: auto 0 5px;
@@ -132,5 +132,31 @@
   .pressure-compact .pressure-scale { bottom: 15px; height: 7px; }
 }
 @container (max-width: 8rem) {
-  .pressure-compact .pressure-reading span { display: none; }
+  .pressure-compact .resource-reading span { display: none; }
+}
+
+.hub-resources { display: grid; min-width: 0; gap: var(--ui-space-4); }
+.director-adrenaline {
+  --heat: var(--ui-warning);
+  background-image: linear-gradient(110deg, color-mix(in srgb, var(--heat) 9%, transparent), transparent 65%);
+}
+.adrenaline-track {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0 3px var(--ui-space-3);
+  transform: skewX(-8deg);
+}
+.adrenaline-track span {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  color: var(--ui-text-muted);
+  background: var(--ui-segment-empty);
+}
+.adrenaline-track svg { width: min(78%, 16px); transform: skewX(8deg); }
+.adrenaline-track [data-filled=true] {
+  background: var(--heat);
+  color: var(--ui-bg);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--heat) 24%, transparent);
 }
