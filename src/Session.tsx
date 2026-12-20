@@ -3,7 +3,6 @@ import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
 import { confirmAction } from "./confirmAction";
 import { usePending } from "./useAppLifecycle";
 import { EpisodeNotes } from "./EpisodeNotes";
-import { useLayerBack } from "./useLayerBack";
 import { useEffect, useRef, useState } from "react";
 import type { CollectiveRecord } from "./rollHistory";
 import { TestComposer } from "./TestComposer";
@@ -87,8 +86,7 @@ export function Session(
     recent: [],
     episodes: [],
   });
-  const [open, toggle] = useState(false),
-    [error, fail] = useState(""),
+  const [error, fail] = useState(""),
     [busy, lock] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loaded, setLoaded] = useState(false);
@@ -98,14 +96,13 @@ export function Session(
   const [draft, markDraft] = useState(false);
   const [offset, syncClock] = useState(0);
   usePending(sheets, "Teste ou episódio em edição", draft || episodeOpen || busy);
-  useLayerBack(!director && open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const retainedKey = "mn.hub.tests." + sheets.scope;
   const [retained, retain] = useState<string[]>(() => read(retainedKey, []));
   useEffect(() => { persist(retainedKey, retained); }, [retainedKey, retained]);
   const pending = tests.filter((t) => !t.ended);
   const visibleTests = director ? tests.filter(t => !t.ended || retained.includes(t.id)) : [];
-  const visibleEpisodes = director ? episodes : episodes.filter(e => !e.ended);
+  const visibleEpisodes = episodes;
   const members = people.filter((p) => p.status !== "archived");
   const gen = useRef(0);
   useEffect(() => {
@@ -160,16 +157,6 @@ export function Session(
     };
   }, [own, director]);
 
-  useEffect(() => {
-    if (director) return;
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
-        toggle(false);
-      }
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [director]);
   async function act(
     action: string,
     id: string,
@@ -312,16 +299,11 @@ export function Session(
       </div>
     </form>
   );
-  const episodeContent = visibleEpisodes.map((e) => director
-    ? <EpisodeCard key={e.id} episode={e} sheets={sheets} review={review(e)}
+  const episodeContent = visibleEpisodes.map((e) => <EpisodeCard key={e.id} episode={e} sheets={sheets} review={review(e)}
         canResume={!active} busy={busy || status !== "ready"} onResume={() => void act("resume", e.id)}
         onDelete={() => void act("delete_episode", e.id)}
         onHistory={() => showEpisodeHistory(e.id)} />
-    : <article key={e.id}>
-        <h3>Episódio {e.number} · {e.name}</h3>
-        <small>{date(e.started)} {e.ended && "até " + date(e.ended)}</small>
-        <button type="button" onClick={() => showEpisodeHistory(e.id)}>Histórico do episódio</button>
-      </article>);
+    );
   const content = (
     <>
         {director && <div className="hub-heading">
@@ -333,8 +315,6 @@ export function Session(
             <Button variant="ghost" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</Button>
           </div>
         </div>}
-        {!director && status === "loading" && <p role="status">Carregando sessão…</p>}
-        {!director && status === "error" && <p role="status">Painel sem sincronização.</p>}
         {director && status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
         {error && <p role="status">{error}</p>}
         <div className={director ? "hub-content" : undefined}>
@@ -351,27 +331,21 @@ export function Session(
         </div>}
         {director && loaded && <TestComposer key={testId} members={members.filter(p => p.status === "linked")}
           disabled={busy || status !== "ready"} submit={data => void act("test", testId, data)} dirty={markDraft} />}
-        {!director && loaded && !visibleTests.length && <p>Nenhum teste em andamento.</p>}
         <div className="hub-test-list">
         {visibleTests.map(t => {
           const rolled = t.entries.filter(e => e.event).length;
           const waiting = t.entries.some(e => !e.event && !e.completed);
-          const me = director ? undefined : invitation(t, own, offset);
           const until = Math.max(...t.entries.filter(e => !e.completed && e.deadline &&
             (!waiting || !e.event)).map(e => Date.parse(e.deadline!) - offset));
           return <article key={t.id} data-test-state={t.cancelled ? "cancelled" : t.ended ? "ended" : "active"}>
             <div className="test-brief">
               <div className="test-status">
                 <h3><UiIcon name="users" />{testTitle(t)}</h3>
-                <span>{t.ended ? (t.cancelled ? "Cancelado" : "Encerrado") : <>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={me?.deadline ?? until} /></>}</span>
+                <span>{t.ended ? (t.cancelled ? "Cancelado" : "Encerrado") : <>{director && (waiting ? "Entrada " : "Ajustes ")}<Countdown until={until} /></>}</span>
                 {director && t.ended && <button type="button" className="test-dismiss" title="Retirar do hub" aria-label="Retirar do hub" onClick={() => retain(old => old.filter(id => id !== t.id))}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg></button>}
               </div>
               <small>Rolagens {rolled}/{t.entries.length}</small>
               {t.description && <p className="test-description">{t.description}</p>}
-              {me && <Button variant="primary" onClick={() => {
-                toggle(false);
-                window.dispatchEvent(new CustomEvent("mn-collective", { detail: me.pick }));
-              }}>{me.event ? "Rever ou refazer" : "Abrir rolador"}</Button>}
             </div>
             <div className="test-results">
               {t.entries.map(e => {
@@ -404,7 +378,7 @@ export function Session(
         })}
         </div>
         </section>}
-        {director ? (
+        {(
           <Accordion className="hub-records" icon="case" label="Episódios">
             <div className="hub-records-body">
               {loaded && !active && !episodeOpen && (
@@ -417,21 +391,12 @@ export function Session(
               {episodeContent}
             </div>
           </Accordion>
-        ) : <section aria-label="Episódios">{episodeContent}</section>}
+        )}
         </div>
     </>
   );
   if (director) return <section className="director-hub session-content" aria-label="Hub do Diretor">{content}</section>;
-  return <>
-    <button type="button" aria-live="polite"
-      className="session-open"
-      aria-expanded={open} aria-controls="session-panel"
-      title="Episódios" onClick={() => toggle(!open)}>
-      {active ? "Ep. " + active.number : "Sessão"}
-    </button>
-    <aside hidden={!open} id="session-panel" className="session-panel session-content" aria-label="Episódios">
-      <div className="sc-row"><h2>Sessão</h2><button type="button" onClick={() => toggle(false)}>Recolher</button></div>
-      {content}
-    </aside>
-  </>;
+  return <span className="episode-context" aria-live="polite" title={active?.name || undefined}>
+    {active ? <><span>EP. {String(active.number).padStart(2, "0")}</span><strong>{active.name || "Sem título"}</strong></> : <strong>MNEMOSYNE <span>//</span> OS</strong>}
+  </span>;
 }
