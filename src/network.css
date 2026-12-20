@@ -282,9 +282,18 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-map .station.alerted {
   border-top-color: var(--ui-danger);
-  box-shadow: inset 0 0 0 1px var(--ui-danger), 0 0 12px color-mix(in srgb, var(--ui-danger) 28%, transparent);
+  box-shadow: var(--ui-shadow-card);
 }
-.net-map .station.alerted .ice-alert-label { color: var(--ui-danger); font-weight: 800; }
+.net-map .station.alerted .ice-alert-label { color: var(--ui-danger); font-weight: 700; }
+.net-map .station.black-ice .station-heading { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
+.net-map .station.black-ice .station-icon { width: 28px; height: 28px; }
+.net-map .station.black-ice .node-info { gap: 6px; }
+.net-map .station.black-ice .node-facts > div { padding: 3px 0; }
+.net-map .station.black-ice .node-notes + .node-facts { padding-top: 2px; }
+.net-map .station.black-ice .node-meters .meter { padding: 0; margin-top: 4px; }
+.net-map .station.black-ice > .access { padding-top: 2px; }
+.net-map .station.black-ice .station-title small { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 10px; }
+.net-map .station.black-ice .ice-alert-label { letter-spacing: .02em; }
 .net-map .ice-alert-toggle {
   display: grid; grid-template-columns: 20px minmax(0, 1fr) 34px;
   align-items: center; gap: 10px; width: 100%; min-height: 44px;
@@ -294,10 +303,11 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
 }
 .net-map .ice-alert-toggle > svg { width: 20px; height: 20px; }
 .net-map .ice-alert-toggle small { display: block; font-size: 10px; }
-.net-map .ice-alert-toggle[aria-checked="true"] {
-  color: var(--ui-danger);
-  background: color-mix(in srgb, var(--ui-danger) 15%, var(--ui-surface));
+.net-map button.ice-alert-toggle[aria-checked="true"] {
+  color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 12%, var(--ui-surface));
 }
+.net-map button.ice-alert-toggle[aria-checked="true"] .ice-alert-switch { background: var(--ui-accent); color: var(--ui-surface); }
 .net-map .ice-alert-switch { width: 34px; height: 18px; background: color-mix(in srgb, currentColor 30%, transparent); padding: 3px; display: flex; }
 .net-map .ice-alert-switch::after { content: ""; width: 12px; height: 12px; background: currentColor; }
 .net-map .ice-alert-toggle[aria-checked="true"] .ice-alert-switch { justify-content: flex-end; }
