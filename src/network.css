@@ -280,6 +280,10 @@ body:has(.net-full:not([hidden] *)) { overflow: hidden; }
   background: #24242d;
   border-color: var(--ui-border-control);
 }
+.net-map .station:not(.private):has(.net-locked) .node-info,
+.net-map .station:not(.private):has(.net-locked) .station-icon {
+  filter: grayscale(1);
+}
 .net-map .station.alerted {
   border-top-color: var(--ui-danger);
   box-shadow: var(--ui-shadow-card);
