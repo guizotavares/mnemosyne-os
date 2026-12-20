@@ -5848,7 +5848,7 @@ begin
      (case k when 'width' then 180 when 'height' then 120 else 1 end) and (case when k='health' then 99 else 1200 end))
    then raise invalid_parameter_value;end if;
   end loop;
-  perform mesa_private.check_track(n);
+  perform mesa_private.check_track(n,n->>'type'='ice');
   if n ? 'controls' then
     if jsonb_typeof(n->'controls')<>'array' or jsonb_array_length(n->'controls')>40 then raise invalid_parameter_value;end if;
     if exists(select from jsonb_array_elements(n->'controls') c where
