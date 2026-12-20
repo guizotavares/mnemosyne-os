@@ -18,7 +18,7 @@ export function useRollSearch(
   events: EventRow[],
   filters: ReturnType<typeof useFilters>,
 ) {
-  const key = history && filters.active ? filters.query : "";
+  const key = history && filters.active && !filters.criteria.collective ? filters.query : "";
   const [page, setPage] = useState<Page>();
   const [limit, setLimit] = useState(30);
   const found = key && page?.key === key ? page : undefined;

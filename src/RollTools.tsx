@@ -7,6 +7,7 @@ import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
 import type { EventRow as Row } from "../supabase/functions/mesa/dice.ts";
 import { persist, read } from "./local";
 import { db } from "./api";
+import type { CollectiveRecord } from "./rollHistory";
 export const skills = attributes.flatMap((group, i) =>
   group.slice(1).map((name, j) => ({ name, key: "stat" + i + (j + 1) }))
 );
@@ -110,7 +111,9 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
       read(key, {}) || {}
     ),
     [focusRoll, focus] = useState(""),
-    [episodes, list] = useState<Episode[]>([]);
+    [episodes, list] = useState<Episode[]>([]),
+    [collectives, setCollectives] = useState<CollectiveRecord[]>([]),
+    [sessionsFailed, setSessionsFailed] = useState(false);
   useEffect(() => {
     persist(key, filter);
   }, [key, filter]);
@@ -119,37 +122,46 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
       focus("");
       return;
     }
-    let active = true;
-    void db!.rpc("session_view").then(({ data }) => {
-      if (active && data) {
+    let active = true, generation = 0;
+    async function load() {
+      const n = ++generation;
+      try {
+        const { data, error } = await db!.rpc("session_view", { p_archive: true })
+          .abortSignal(AbortSignal.timeout(20000));
+        if (!active || n !== generation) return;
+        if (error || !Array.isArray(data?.episodes) || !Array.isArray(data?.tests)) throw Error();
+        setSessionsFailed(false);
         list(data.episodes);
+        setCollectives(data.tests.filter((t: CollectiveRecord) => !!t.ended));
         set((f) => {
           const person = f.person && f.person !== "director" && people.length &&
             !people.some((p) => p.id === f.person);
           const episode = f.episode && f.episode !== "none" &&
             !data.episodes.some((e: Episode) => e.id === f.episode);
-          return person || episode
-            ? {
-              ...f,
-              person: person ? "" : f.person,
-              episode: episode ? "" : f.episode,
-            }
-            : f;
+          return person || episode ? { ...f, person: person ? "" : f.person, episode: episode ? "" : f.episode } : f;
         });
+      } catch {
+        if (active && n === generation) setSessionsFailed(true);
       }
-    });
+    }
+    void load();
+    window.addEventListener("mn-session-updated", load);
     return () => {
       active = false;
+      window.removeEventListener("mn-session-updated", load);
     };
   }, [history]);
   useEffect(() => {
     const episode = (e: Event) => set({ episode: (e as CustomEvent).detail });
     const showRoll = (e: Event) => focus((e as CustomEvent<string>).detail);
+    const collective = () => { focus(""); set({ collective: "true" }); };
     window.addEventListener("mn-episode", episode);
     window.addEventListener("mn-show-roll", showRoll);
+    window.addEventListener("mn-collective-history", collective);
     return () => {
       window.removeEventListener("mn-episode", episode);
       window.removeEventListener("mn-show-roll", showRoll);
+      window.removeEventListener("mn-collective-history", collective);
     };
   }, []);
   function select(k: string, name: string, items: string[][]) {
@@ -198,6 +210,7 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>{active && <span className="filter-active" aria-label="Filtros ativos">•</span>}
         </summary>
         <div className="history-filter-panel">
+        {select("collective", "Registro", [["true", "Testes coletivos"]])}
         {select("person", "Personagem", [
           ["director", "Diretor"],
           ...people.map((c) => [c.id, c.name]),
@@ -224,5 +237,5 @@ export function useFilters(people: Member[], history: boolean, scope: string) {
       </details>
     );
   const query = JSON.stringify(focusRoll ? { roll: focusRoll } : filter);
-  return { active, match, ui, query };
+  return { active, match, ui, query, criteria: focusRoll ? { roll: focusRoll } : filter, collectives, sessionsFailed };
 }

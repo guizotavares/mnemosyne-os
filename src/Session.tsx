@@ -10,6 +10,7 @@ import { Breakdown, label } from "./Roller";
 import { skills } from "./RollTools";
 import { attributes } from "./stats";
 import { Button } from "./ui/Button";
+import { Accordion } from "./ui/Accordion";
 import { UiIcon } from "./ui/UiIcon";
 import type { ReactNode } from "react";
 import type { Store } from "./useSheets";
@@ -34,14 +35,19 @@ type Episode = {
   ended?: string;
 };
 type Snapshot = { tests: Test[]; episodes: Episode[]; recent: string[] };
-const date = (s: string) => new Date(s).toLocaleString("pt-BR");
-function EpisodeCard({ episode: e, sheets, review, canResume, busy, onResume, onHistory }: {
+const day = (s: string) => new Date(s).toLocaleDateString("pt-BR");
+const time = (s: string) => new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const date = (s: string) => day(s) + " · " + time(s);
+const episodeDate = (e: Episode) => date(e.started) + (e.ended ? " – " +
+  (day(e.started) === day(e.ended) ? time(e.ended) : date(e.ended)) : "");
+function EpisodeCard({ episode: e, sheets, review, canResume, busy, onResume, onDelete, onHistory }: {
   episode: Episode;
   sheets: Store;
   review: ReactNode;
   canResume: boolean;
   busy: boolean;
   onResume: () => void;
+  onDelete: () => void;
   onHistory: () => void;
 }) {
   const [panel, select] = useState<"team" | "notes" | null>(null);
@@ -59,13 +65,14 @@ function EpisodeCard({ episode: e, sheets, review, canResume, busy, onResume, on
       <div className="hub-episode-info">
         <div className="hub-episode-status" data-active={!e.ended}>{e.ended ? "Encerrado" : "Em andamento"}</div>
         <h3>{e.name || "Sem título"}</h3>
-        <small>{date(e.started)}{e.ended && " até " + date(e.ended)} · {e.participants.length} {e.participants.length === 1 ? "participante" : "participantes"}</small>
+        <small>{episodeDate(e)} · {e.participants.length} {e.participants.length === 1 ? "participante" : "participantes"}</small>
       </div>
     </div>
     {e.ended ? <>
       <div className="hub-episode-actions">
         {actions}
         {canResume && <Button className="hub-episode-end" onClick={onResume} disabled={busy}>Retomar</Button>}
+        <Button variant="danger" onClick={onDelete} disabled={busy}><UiIcon name="trash" />Excluir episódio</Button>
       </div>
       <div className="hub-episode-panel" id={notesId} hidden={panel !== "notes"}>
         <p className="hub-episode-note">{e.notes || "Nenhuma anotação."}</p>
@@ -89,7 +96,6 @@ export function Session(
     episodes: [],
   });
   const [open, toggle] = useState(false),
-    [archive, history] = useState(false),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -100,8 +106,8 @@ export function Session(
   useLayerBack(!director && open, () => toggle(false));
   const active = episodes.find((e) => !e.ended);
   const pending = tests.filter((t) => !t.ended);
-  const visibleTests = archive ? tests.filter((t) => !!t.ended) : pending;
-  const visibleEpisodes = episodes.filter((e) => archive ? !!e.ended : !e.ended);
+  const visibleTests = pending;
+  const visibleEpisodes = director ? episodes : episodes.filter(e => !e.ended);
   const members = people.filter((p) => p.status !== "archived");
   const gen = useRef(0);
   useEffect(() => {
@@ -111,7 +117,7 @@ export function Session(
       const n = ++gen.current;
       let data: Snapshot;
       try {
-        const result = await db!.rpc("session_sync", { p_archive: archive })
+        const result = await db!.rpc("session_sync", { p_archive: false })
           .abortSignal(AbortSignal.timeout(20000));
         if (result.error || !result.data) throw result.error ?? new Error();
         data = result.data;
@@ -123,6 +129,7 @@ export function Session(
       setStatus("ready");
       setLoaded(true);
       update(data);
+      window.dispatchEvent(new Event("mn-session-updated"));
       window.dispatchEvent(
         new CustomEvent("mn-open-tests", {
           detail: (data as Snapshot).tests.filter((t) =>
@@ -148,7 +155,7 @@ export function Session(
       events.forEach((k) => window.removeEventListener(k, load));
       void db!.removeChannel(ch);
     };
-  }, [archive, own]);
+  }, [own]);
 
   useEffect(() => {
     if (director) return;
@@ -167,9 +174,11 @@ export function Session(
   ) {
     if (
       busy ||
-      (["end", "cancel"].includes(action) &&
+      (["end", "cancel", "delete_episode"].includes(action) &&
         !await confirmAction(
-          action === "cancel"
+          action === "delete_episode"
+            ? "Excluir este episódio dos registros? Testes e rolagens serão preservados."
+            : action === "cancel"
             ? "Cancelar o teste? Os resultados permanecem registrados."
             : "Encerrar agora?",
         ))
@@ -336,7 +345,8 @@ export function Session(
   );
   const episodeContent = visibleEpisodes.map((e) => director
     ? <EpisodeCard key={e.id} episode={e} sheets={sheets} review={review(e)}
-        canResume={!active} busy={busy} onResume={() => void act("resume", e.id)}
+        canResume={!active} busy={busy || status !== "ready"} onResume={() => void act("resume", e.id)}
+        onDelete={() => void act("delete_episode", e.id)}
         onHistory={() => showEpisodeHistory(e.id)} />
     : <article key={e.id}>
         <h3>Episódio {e.number} · {e.name}</h3>
@@ -357,44 +367,30 @@ export function Session(
         {!director && status === "loading" && <p role="status">Carregando sessão…</p>}
         {!director && status === "error" && <p role="status">Painel sem sincronização.</p>}
         {director && status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
-        {director && (
-          <nav className="session-tabs" aria-label="Área da sessão">
-            <button
-              type="button"
-              aria-pressed={!archive}
-              disabled={busy || !!form}
-              onClick={() => history(false)}
-            >
-              Em andamento
-            </button>
-            <button
-              type="button"
-              aria-pressed={archive}
-              disabled={busy || !!form}
-              onClick={() => history(true)}
-            >
-              Histórico de sessões
-            </button>
-          </nav>
-        )}
         {error && <p role="status">{error}</p>}
         <div className={director ? "hub-content" : undefined}>
         <section aria-label="Testes coletivos">
         {director && <div className="hub-section-heading">
           <div>
             <h2>Testes coletivos</h2>
-            {loaded && visibleTests.length > 0 && <small>{visibleTests.length} {archive ? (visibleTests.length === 1 ? "encerrado" : "encerrados") : "em andamento"}</small>}
+            {loaded && visibleTests.length > 0 && <small>{visibleTests.length} em andamento</small>}
           </div>
-          {loaded && !archive && !form && (
+          <div className="hub-test-actions">
+          <Button variant="ghost" onClick={() => {
+            window.dispatchEvent(new Event("mn-collective-history"));
+            window.dispatchEvent(new Event("mn-history"));
+          }}><UiIcon name="activity" /> Histórico</Button>
+          {loaded && !form && (
             <Button variant="primary" disabled={status !== "ready" || busy} onClick={() => set("test")}>
               <UiIcon name="plus" /> Novo teste
             </Button>
           )}
+          </div>
         </div>}
-        {form === "test" && !archive && editor}
+        {form === "test" && editor}
         {loaded && visibleTests.length === 0 && form !== "test" && (
           <p className={director ? "hub-empty" : undefined}>
-            {archive ? "Nenhum teste encerrado." : "Nenhum teste em andamento."}
+            Nenhum teste em andamento.
           </p>
         )}
         <div className={director ? "hub-test-list" : undefined}>
@@ -504,24 +500,18 @@ export function Session(
         </div>
         </section>
         {director ? (
-          <details className="hub-records">
-            <summary>
-              <span>Episódios</span>
-              {loaded && <small>{archive
-                ? visibleEpisodes.length + (visibleEpisodes.length === 1 ? " encerrado" : " encerrados")
-                : active ? "Ep. " + active.number + " em andamento" : "Nenhum episódio ativo"}</small>}
-              <UiIcon name="chevron" />
-            </summary>
+          <Accordion className="hub-records" icon="case" label="Episódios">
             <div className="hub-records-body">
-              {loaded && !archive && !active && !form && (
+              {loaded && !active && !form && (
                 <Button disabled={status !== "ready" || busy} onClick={() => set("episode")}>
                   <UiIcon name="plus" /> Iniciar episódio
                 </Button>
               )}
-              {form === "episode" && !archive && editor}
+              {form === "episode" && editor}
+              {loaded && !episodes.length && form !== "episode" && <p className="hub-empty">Nenhum episódio registrado.</p>}
               {episodeContent}
             </div>
-          </details>
+          </Accordion>
         ) : <section aria-label="Episódios">{episodeContent}</section>}
         </div>
     </>

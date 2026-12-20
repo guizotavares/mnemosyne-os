@@ -679,26 +679,6 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .hub-sync small[data-status=ready] { color: var(--ui-success); }
 .hub-sync small[data-status=error] { color: var(--ui-warning); }
 .director-hub > p { margin: 0; }
-.session-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ui-space-1);
-  border-bottom: 1px solid var(--ui-border);
-}
-.session-tabs button {
-  min-width: 0;
-  min-height: var(--ui-control-height);
-  white-space: normal;
-  background: transparent;
-  border: 1px solid transparent;
-  border-bottom-color: transparent;
-  color: var(--ui-text-muted);
-}
-.session-tabs [aria-pressed=true] {
-  border-bottom-color: var(--ui-accent);
-  color: var(--ui-accent);
-  background: var(--ui-selected-bg);
-}
 .hub-content { display: grid; gap: var(--ui-space-6); min-width: 0; }
 .hub-content > section { min-width: 0; }
 .hub-section-heading { margin-bottom: var(--ui-space-3); }
@@ -741,33 +721,13 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .hub-editor .participants legend { padding: 0; font-weight: 600; }
 .hub-participant-list { max-height: 16rem; overflow: auto; }
 .hub-editor .action-grid { grid-column: 1/-1; margin: 0; justify-content: flex-end; }
-.hub-records { min-width: 0; border-top: 1px solid var(--ui-border); }
-.hub-records > summary {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ui-space-2);
-  padding: var(--ui-space-3) 0;
-  border: 0;
-  color: var(--ui-text);
-  list-style: none;
-}
-.hub-records > summary::-webkit-details-marker { display: none; }
-.hub-records > summary > span {
-  font: 600 var(--ui-font-section-size)/var(--ui-line-heading) var(--ui-font-heading);
-}
-.hub-records > summary > small { flex: 1; min-width: min(100%, 8rem); }
-.hub-records > summary > svg { margin-left: auto; color: var(--ui-accent); flex: none; }
-.hub-records[open] > summary > svg { transform: rotate(90deg); }
-.hub-records-body {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,30rem),1fr));
-  gap: var(--ui-space-3);
-  align-items: start;
-}
+.hub-test-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+.hub-records.ui-accordion { border: 1px solid var(--ui-border); background: var(--ui-surface); }
+.director-hub .hub-records > .ui-accordion-trigger { padding: var(--ui-space-3) var(--ui-space-4); }
+.hub-records > .ui-accordion-trigger > span { font: 600 var(--ui-font-section-size)/var(--ui-line-heading) var(--ui-font-heading); }
+.hub-records > .ui-accordion-content { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); }
+.hub-records-body { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--ui-space-3); }
 .hub-records-body > button { justify-self: start; }
-.hub-records-body > .hub-editor { grid-column: 1/-1; }
 .hub-episode {
   min-width: 0;
   margin: 0;
@@ -839,7 +799,6 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 }
 @container (max-width: 480px) {
   .hub-heading, .hub-section-heading { align-items: flex-start; }
-  .session-tabs button { flex: 1 1 8rem; }
   .director-hub .action-grid > button { flex: 1 1 9rem; }
   .hub-episode-heading { gap: var(--ui-space-2); }
   .hub-episode-index { padding-right: var(--ui-space-2); }

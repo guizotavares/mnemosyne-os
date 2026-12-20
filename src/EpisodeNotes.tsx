@@ -2,6 +2,7 @@ import type { Store } from "./useSheets";
 import { usePending } from "./useAppLifecycle";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "./ui/Button";
+import { Accordion } from "./ui/Accordion";
 import { db } from "./api";
 import { persist, read, tabId } from "./local";
 
@@ -82,8 +83,7 @@ export function EpisodeNotes(
         {copies.map((k) => {
           const other = read<Draft | null>(k, null);
           return (
-            <details key={k}>
-              <summary>Anotações locais · outra aba</summary>
+            <Accordion key={k} icon="backup" label="Anotações locais · outra aba">
               {typeof other?.body === "string" &&
                 typeof other.before === "string" && (
                 <>
@@ -108,7 +108,7 @@ export function EpisodeNotes(
               >
                 Descartar cópia
               </button>
-            </details>
+            </Accordion>
           );
         })}
         <label>

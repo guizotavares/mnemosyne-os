@@ -1,3 +1,6 @@
+import { historyItems } from "./rollHistory";
+import { Accordion } from "./ui/Accordion";
+import { UiIcon } from "./ui/UiIcon";
 import { usePending } from "./useAppLifecycle";
 import { type Packet, pendingRoll } from "./rollRequests";
 import { useLayerBack } from "./useLayerBack";
@@ -882,6 +885,8 @@ export function Roller(
     };
   }, [load, uid]);
   const search = useRollSearch(history, events, filters);
+  const records = history ? historyItems(search.groups, filters.collectives, filters.criteria,
+    filters.match, filters.active ? !!search.hasMore : more) : [];
   const heads = React.useMemo(() => {
     const latest = new Map<string, string>();
     for (const row of events) {
@@ -1573,14 +1578,38 @@ export function Roller(
                 )}
               </p>
             )}
-            {!latest && ready && <small>Aguardando a primeira rolagem.</small>}
+            {!latest && ready && !records.length && <small>Aguardando a primeira rolagem.</small>}
+            {filters.sessionsFailed && <small role="status">Registros de testes indisponíveis. As rolagens continuam acessíveis.</small>}
             {search.loading && (
               <small role="status">Buscando no histórico…</small>
             )}
             {filters.active && !search.loading && !search.failed &&
-              !search.groups.length &&
-              <small>Nenhuma rolagem encontrada.</small>}
-            {search.groups.map((steps) => {
+              !records.length &&
+              <small>Nenhum registro encontrado.</small>}
+            {records.map((item) => {
+              if (item.kind === "collective") {
+                const { test, entries } = item;
+                return <article className="entry collective-entry" key={"test:" + test.id}>
+                  <div className="collective-entry-heading">
+                    <span><UiIcon name="users" /> Teste coletivo</span>
+                    <small>{new Date(test.ended!).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · {new Date(test.ended!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>
+                  </div>
+                  <b>{test.name}</b>
+                  {test.description && <p>{test.description}</p>}
+                  <small>{test.entries.length} participantes · {test.cancelled ? "Cancelado" : "Encerrado"}</small>
+                  <div className="collective-entry-rows">
+                    {entries.map(entry => {
+                      const r = entry.event;
+                      const name = people.find(p => p.id === entry.id)?.name ?? r?.author ?? "Participante";
+                      return r ? <Accordion key={entry.id} icon="users" label={name + " · " + label(r.result)}>
+                        <Breakdown result={r.result} />
+                        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("mn-show-roll", { detail: r.roll_id }))}>Ver rolagem e versões</button>
+                      </Accordion> : <div key={entry.id} className="collective-entry-unrolled"><span>{name}</span><small>Não rolou</small></div>;
+                    })}
+                  </div>
+                </article>;
+              }
+              const steps = item.steps;
               const e = steps.at(-1)!;
               const own = e.id === mine?.id;
               return (

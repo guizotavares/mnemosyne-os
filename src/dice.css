@@ -1119,3 +1119,33 @@ dialog.roller.expanded[open] {
   overflow-y: auto;
   box-sizing: border-box;
 }
+
+/* Collective records reuse the history surface and shared disclosures. */
+.roller .feed .collective-entry {
+  display: grid;
+  gap: var(--ui-space-2);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-top-color: var(--ui-accent);
+  padding: var(--ui-space-3);
+  overflow-wrap: anywhere;
+}
+.collective-entry-heading, .collective-entry-unrolled {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.collective-entry-heading > span {
+  display: inline-flex;
+  gap: var(--ui-space-2);
+  align-items: center;
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+.collective-entry > p { margin: 0; white-space: pre-wrap; }
+.collective-entry-rows { border-top: 1px solid var(--ui-border); }
+.collective-entry-rows > :is(.ui-accordion,.collective-entry-unrolled) { border-bottom: 1px solid var(--ui-border); }
+.collective-entry-unrolled { min-height: var(--ui-control-height); padding: var(--ui-space-2); }
+.collective-entry .ui-accordion-trigger { white-space: normal; overflow-wrap: anywhere; }
