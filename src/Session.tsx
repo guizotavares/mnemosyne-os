@@ -461,7 +461,7 @@ export function Session(
         </div>
         <div className="hub-sync">
           <small role="status" data-status={status}>{status === "loading" ? "Carregando sessão…" : status === "error" ? "Sem atualização da sessão" : "Dados atualizados"}</small>
-          <Button variant="ghost" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</Button>
+          <Button variant="ghost" onClick={() => window.dispatchEvent(new Event("mn-sync"))}>Atualizar</Button>
         </div>
       </div>
       {status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
