@@ -104,7 +104,7 @@ export function Session(
   const [retained, retain] = useState<string[]>(() => read(retainedKey, []));
   useEffect(() => { persist(retainedKey, retained); }, [retainedKey, retained]);
   const pending = tests.filter((t) => !t.ended);
-  const visibleTests = director ? tests.filter(t => !t.ended || retained.includes(t.id)) : pending.filter(t => t.entries.some(e => e.id === own && !e.completed));
+  const visibleTests = director ? tests.filter(t => !t.ended || retained.includes(t.id)) : [];
   const visibleEpisodes = director ? episodes : episodes.filter(e => !e.ended);
   const members = people.filter((p) => p.status !== "archived");
   const gen = useRef(0);
@@ -338,7 +338,7 @@ export function Session(
         {director && status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
         {error && <p role="status">{error}</p>}
         <div className={director ? "hub-content" : undefined}>
-        <section aria-label="Testes coletivos">
+        {director && <section aria-label="Testes coletivos">
         {director && <div className="hub-section-heading">
           <div>
             <h2>Testes coletivos</h2>
@@ -403,7 +403,7 @@ export function Session(
           </article>;
         })}
         </div>
-        </section>
+        </section>}
         {director ? (
           <Accordion className="hub-records" icon="case" label="Episódios">
             <div className="hub-records-body">
@@ -424,12 +424,12 @@ export function Session(
   if (director) return <section className="director-hub session-content" aria-label="Hub do Diretor">{content}</section>;
   return <>
     <button type="button" aria-live="polite"
-      className={"session-open" + (visibleTests.length ? " active" : "")}
+      className="session-open"
       aria-expanded={open} aria-controls="session-panel"
-      title="Testes coletivos e episódios" onClick={() => toggle(!open)}>
-      {visibleTests.length ? "Teste " + visibleTests.length : active ? "Ep. " + active.number : "Sessão"}
+      title="Episódios" onClick={() => toggle(!open)}>
+      {active ? "Ep. " + active.number : "Sessão"}
     </button>
-    <aside hidden={!open} id="session-panel" className="session-panel session-content" aria-label="Testes coletivos e episódios">
+    <aside hidden={!open} id="session-panel" className="session-panel session-content" aria-label="Episódios">
       <div className="sc-row"><h2>Sessão</h2><button type="button" onClick={() => toggle(false)}>Recolher</button></div>
       {content}
     </aside>
