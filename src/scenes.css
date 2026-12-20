@@ -461,10 +461,6 @@
   padding: 12px;
   margin-bottom: 10px;
 }
-.module-edit .ability button {
-  justify-self: end;
-  color: var(--ui-danger);
-}
 .module-edit summary {
   background: var(--ui-surface);
   border-radius: 0;
@@ -496,9 +492,6 @@
   .module-edit .ability {
     grid-template-columns: minmax(130px,1fr) 2fr;
     align-items: start;
-  }
-  .module-edit .ability button {
-    grid-column: 1/-1;
   }
 }
 @media (max-width:840px) {
@@ -1309,7 +1302,7 @@
 .module-edit .ability-heading > .gi-picker > .gi-panel { grid-column: 1/-1; grid-row: 2; min-width: 0; }
 .ability-heading > .ability-toggle { grid-column: 2; grid-row: 1; }
 .ability-heading > :nth-child(n+3) { grid-row: 1; }
-.module-edit .ability.ability-compact button { grid-column: auto; justify-self: stretch; }
+
 .ability-heading .ability-toggle { justify-content: start; gap: 8px; min-width: 0; text-align: left; }
 .ability-toggle span { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .ability-toggle svg { flex: none; }
