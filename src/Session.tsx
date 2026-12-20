@@ -9,7 +9,9 @@ import { Portrait } from "./Icons";
 import { Breakdown, label } from "./Roller";
 import { skills } from "./RollTools";
 import { attributes } from "./stats";
-import { exportGame } from "./RecoveryTools";
+import { Button } from "./ui/Button";
+import { UiIcon } from "./ui/UiIcon";
+import type { ReactNode } from "react";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
 type Entry = { id: string; event: EventRow | null; completed: boolean };
@@ -33,6 +35,46 @@ type Episode = {
 };
 type Snapshot = { tests: Test[]; episodes: Episode[]; recent: string[] };
 const date = (s: string) => new Date(s).toLocaleString("pt-BR");
+function EpisodeCard({ episode: e, sheets, review, canResume, busy, onResume, onHistory }: {
+  episode: Episode;
+  sheets: Store;
+  review: ReactNode;
+  canResume: boolean;
+  busy: boolean;
+  onResume: () => void;
+  onHistory: () => void;
+}) {
+  const [panel, select] = useState<"team" | "notes" | null>(null);
+  const teamId = "episode-team-" + e.id, notesId = "episode-notes-" + e.id;
+  const actions = <>
+    <Button variant="ghost" aria-expanded={panel === "team"} aria-controls={teamId}
+      onClick={() => select(panel === "team" ? null : "team")}><UiIcon name="users" />Equipe</Button>
+    <Button variant="ghost" aria-expanded={panel === "notes"} aria-controls={notesId}
+      onClick={() => select(panel === "notes" ? null : "notes")}><UiIcon name="pencil" />Anotações</Button>
+    <Button variant="ghost" aria-label="Histórico do episódio" onClick={onHistory}><UiIcon name="activity" />Histórico</Button>
+  </>;
+  return <article className="hub-episode">
+    <div className="hub-episode-heading">
+      <div className="hub-episode-index"><small>Episódio</small><strong>{String(e.number).padStart(2, "0")}</strong></div>
+      <div className="hub-episode-info">
+        <div className="hub-episode-status" data-active={!e.ended}>{e.ended ? "Encerrado" : "Em andamento"}</div>
+        <h3>{e.name || "Sem título"}</h3>
+        <small>{date(e.started)}{e.ended && " até " + date(e.ended)} · {e.participants.length} {e.participants.length === 1 ? "participante" : "participantes"}</small>
+      </div>
+    </div>
+    {e.ended ? <>
+      <div className="hub-episode-actions">
+        {actions}
+        {canResume && <Button className="hub-episode-end" onClick={onResume} disabled={busy}>Retomar</Button>}
+      </div>
+      <div className="hub-episode-panel" id={notesId} hidden={panel !== "notes"}>
+        <p className="hub-episode-note">{e.notes || "Nenhuma anotação."}</p>
+      </div>
+    </> : <EpisodeNotes id={e.id} saved={e.notes ?? ""} sheets={sheets}
+      notesId={notesId} notesOpen={panel === "notes"} actions={actions} />}
+    <div className="hub-episode-panel" id={teamId} hidden={panel !== "team"}>{review}</div>
+  </article>;
+}
 export function Session(
   { director, own, sheets, people }: {
     director: boolean;
@@ -158,32 +200,38 @@ export function Session(
     }
   }
   function review(e: Episode) {
-    return (
-      <details>
-        <summary>Revisar recursos e conexões</summary>
-        {members.filter((p) => e.participants.includes(p.id)).map((p) => {
-          const f = sheets.rows(p.id);
-          return (
-            <p key={p.id}>
-              <b>{p.name}</b> · {p.status === "linked"
-                ? recent.includes(p.id)
-                  ? "Ativo nos últimos 90 s"
-                  : "Sem sinal recente"
-                : "Sem vínculo"} · Adrenalina {Number(f.adrenaline ?? 1)}{" "}
-              · Protagonismo {Number(f.hero ?? 1)} · EGO{" "}
-              {f.egoUsed ? "usado" : "livre"} ·{" "}
-              {Object.entries(f).filter(([k, v]) =>
-                k.startsWith("experience:") && v && typeof v === "object" &&
-                v.used
-              ).length} experiências usadas
-            </p>
-          );
-        })}
-      </details>
-    );
+    const participants = members.filter((p) => e.participants.includes(p.id));
+    return <div className="hub-episode-team">
+      {!participants.length && <p>Nenhum participante disponível.</p>}
+      {participants.map((p) => {
+        const f = sheets.rows(p.id);
+        const connection = p.status === "linked"
+          ? recent.includes(p.id) ? "Ativo nos últimos 90 s" : "Sem sinal recente"
+          : "Sem vínculo";
+        return <div className="hub-participant" key={p.id}>
+          <div className="hub-participant-identity">
+            <Portrait value={f.portrait} fallback={p.name[0] ?? "?"} />
+            <div><b>{p.name}</b><small>{connection}</small></div>
+          </div>
+          <dl className="hub-participant-resources">
+            <div><dt>Adrenalina</dt><dd>{Number(f.adrenaline ?? 1)}</dd></div>
+            <div><dt>Protagonismo</dt><dd>{Number(f.hero ?? 1)}</dd></div>
+            <div><dt>EGO</dt><dd>{f.egoUsed ? "Usado" : "Livre"}</dd></div>
+            <div><dt>Experiências usadas</dt><dd>{Object.entries(f).filter(([k, v]) =>
+              k.startsWith("experience:") && v && typeof v === "object" && v.used
+            ).length}</dd></div>
+          </dl>
+        </div>;
+      })}
+    </div>;
+  }
+  function showEpisodeHistory(id: string) {
+    window.dispatchEvent(new CustomEvent("mn-episode", { detail: id }));
+    window.dispatchEvent(new Event("mn-history"));
   }
   const editor = (
     <form
+      className="hub-editor"
       key={form}
       onSubmit={(e) => {
         e.preventDefault();
@@ -203,43 +251,44 @@ export function Session(
         });
       }}
     >
-      {form === "episode" && (
-        <label>
-          Número<input
-            required
-            type="number"
-            name="number"
-            min="1"
-            max="999999"
-            defaultValue={(episodes[0]?.number ?? 0) + 1}
-          />
-        </label>
-      )}
-      {form === "test"
-        ? (
+      <div className="hub-editor-fields">
+        {form === "episode" && (
           <label>
-            Descrição
-            <textarea
+            Número<input
               required
-              rows={3}
-              name="description"
-              maxLength={3000}
-              onChange={(e) =>
-                e.target.setCustomValidity(
-                  e.target.value.trim() ? "" : "Informe a descrição.",
-                )}
+              type="number"
+              name="number"
+              min="1"
+              max="999999"
+              defaultValue={(episodes[0]?.number ?? 0) + 1}
             />
           </label>
-        )
-        : (
-          <label>
-            Nome do episódio<input name="name" maxLength={160} />
-          </label>
         )}
+        {form === "test"
+          ? (
+            <label>
+              Descrição
+              <textarea
+                required
+                rows={3}
+                name="description"
+                maxLength={3000}
+                onChange={(e) =>
+                  e.target.setCustomValidity(
+                    e.target.value.trim() ? "" : "Informe a descrição.",
+                  )}
+              />
+            </label>
+          )
+          : (
+            <label>
+              Nome do episódio<input name="name" maxLength={160} />
+            </label>
+          )}
+      </div>
       <fieldset className="participants">
         <legend>Participantes</legend>
-        <button
-          type="button"
+        <Button variant="ghost"
           onClick={(e) => {
             const list = Array.from(
               e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
@@ -251,28 +300,29 @@ export function Session(
           }}
         >
           Todos / Nenhum
-        </button>
-        {members.map((p) => (
-          <label key={p.id}>
-            <input
-              type="checkbox"
-              defaultChecked={p.status === "linked"}
-              value={p.id}
-              name="person"
-            />
-            {p.name}{" "}
-            {recent.includes(p.id) && (
-              <small>· Ativo nos últimos 90 s</small>
-            )}
-          </label>
-        ))}
+        </Button>
+        <div className="hub-participant-list">
+          {members.map((p) => (
+            <label key={p.id}>
+              <input
+                type="checkbox"
+                defaultChecked={p.status === "linked"}
+                value={p.id}
+                name="person"
+              />
+              {p.name}{" "}
+              {recent.includes(p.id) && (
+                <small>· Ativo nos últimos 90 s</small>
+              )}
+            </label>
+          ))}
+        </div>
       </fieldset>
       <div className="action-grid">
-        <button type="submit" disabled={busy || status !== "ready"} className="accent">
+        <Button type="submit" disabled={busy || status !== "ready"} variant="primary">
           {form === "test" ? "Solicitar teste" : "Iniciar"}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button variant="ghost"
           disabled={busy}
           onClick={() => {
             set("");
@@ -280,61 +330,19 @@ export function Session(
           }}
         >
           Voltar
-        </button>
+        </Button>
       </div>
     </form>
   );
-  const episodeContent = (
-    <>
-      {visibleEpisodes.map((e) => (
-        <article key={e.id}>
-          <h3>Episódio {e.number} · {e.name}</h3>
-          <small>{date(e.started)} {e.ended && "até " + date(e.ended)}</small>
-          {director && review(e)}
-          {director && !e.ended && (
-            <>
-              <EpisodeNotes
-                id={e.id}
-                sheets={sheets}
-                saved={e.notes ?? ""}
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  exportGame().catch(() => fail("Falha ao gerar a cópia."))}
-              >
-                Baixar campanha
-              </button>
-            </>
-          )}
-          {director && e.ended && (
-            <>
-              <p>{e.notes}</p>
-              {!active && (
-                <button
-                  type="button"
-                  onClick={() => act("resume", e.id)}
-                >
-                  Retomar
-                </button>
-              )}
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              window.dispatchEvent(
-                new CustomEvent("mn-episode", { detail: e.id }),
-              );
-              window.dispatchEvent(new Event("mn-history"));
-            }}
-          >
-            Histórico do episódio
-          </button>
-        </article>
-      ))}
-    </>
-  );
+  const episodeContent = visibleEpisodes.map((e) => director
+    ? <EpisodeCard key={e.id} episode={e} sheets={sheets} review={review(e)}
+        canResume={!active} busy={busy} onResume={() => void act("resume", e.id)}
+        onHistory={() => showEpisodeHistory(e.id)} />
+    : <article key={e.id}>
+        <h3>Episódio {e.number} · {e.name}</h3>
+        <small>{date(e.started)} {e.ended && "até " + date(e.ended)}</small>
+        <button type="button" onClick={() => showEpisodeHistory(e.id)}>Histórico do episódio</button>
+      </article>);
   const content = (
     <>
         {director && <div className="hub-heading">
@@ -342,8 +350,8 @@ export function Session(
             <div><span className="rule" /><h1>Hub do Diretor</h1></div>
           </div>
           <div className="hub-sync">
-            <small role="status">{status === "loading" ? "Carregando sessão…" : status === "error" ? "Sem atualização da sessão" : "Última consulta concluída"}</small>
-            <button type="button" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</button>
+            <small role="status" data-status={status}>{status === "loading" ? "Carregando sessão…" : status === "error" ? "Sem atualização da sessão" : "Dados atualizados"}</small>
+            <Button variant="ghost" onClick={() => window.dispatchEvent(new Event("mn-tests"))}>Atualizar</Button>
           </div>
         </div>}
         {!director && status === "loading" && <p role="status">Carregando sessão…</p>}
@@ -378,9 +386,9 @@ export function Session(
             {loaded && visibleTests.length > 0 && <small>{visibleTests.length} {archive ? (visibleTests.length === 1 ? "encerrado" : "encerrados") : "em andamento"}</small>}
           </div>
           {loaded && !archive && !form && (
-            <button type="button" className="accent" disabled={status !== "ready" || busy} onClick={() => set("test")}>
-              + Teste coletivo
-            </button>
+            <Button variant="primary" disabled={status !== "ready" || busy} onClick={() => set("test")}>
+              <UiIcon name="plus" /> Novo teste
+            </Button>
           )}
         </div>}
         {form === "test" && !archive && editor}
@@ -486,20 +494,8 @@ export function Session(
               )}
               {director && !t.ended && (
                 <div className="action-grid">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => act("end", t.id)}
-                  >
-                    Encerrar teste
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => act("cancel", t.id)}
-                  >
-                    Cancelar teste
-                  </button>
+                  <Button disabled={busy} onClick={() => act("end", t.id)}>Encerrar teste</Button>
+                  <Button variant="danger" disabled={busy} onClick={() => act("cancel", t.id)}>Cancelar teste</Button>
                 </div>
               )}
             </article>
@@ -510,16 +506,17 @@ export function Session(
         {director ? (
           <details className="hub-records">
             <summary>
-              <span>Episódios e registros</span>
+              <span>Episódios</span>
               {loaded && <small>{archive
                 ? visibleEpisodes.length + (visibleEpisodes.length === 1 ? " encerrado" : " encerrados")
-                : active ? "Ep. " + active.number + " · " + (active.name || "Sem título") : "Nenhum episódio ativo"}</small>}
+                : active ? "Ep. " + active.number + " em andamento" : "Nenhum episódio ativo"}</small>}
+              <UiIcon name="chevron" />
             </summary>
             <div className="hub-records-body">
               {loaded && !archive && !active && !form && (
-                <button type="button" disabled={status !== "ready" || busy} onClick={() => set("episode")}>
-                  Iniciar episódio
-                </button>
+                <Button disabled={status !== "ready" || busy} onClick={() => set("episode")}>
+                  <UiIcon name="plus" /> Iniciar episódio
+                </Button>
               )}
               {form === "episode" && !archive && editor}
               {episodeContent}

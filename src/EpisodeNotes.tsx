@@ -1,12 +1,15 @@
 import type { Store } from "./useSheets";
 import { usePending } from "./useAppLifecycle";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "./ui/Button";
 import { db } from "./api";
 import { persist, read, tabId } from "./local";
 
 type Draft = { before: string; body: string };
 export function EpisodeNotes(
-  { id, saved, sheets }: { id: string; saved: string; sheets: Store },
+  { id, saved, sheets, notesId, notesOpen, actions }: {
+    id: string; saved: string; sheets: Store; notesId: string; notesOpen: boolean; actions: ReactNode;
+  },
 ) {
   const prefix = "mn.episode." + sheets.scope + "." + id + ".";
   const key = prefix + tabId;
@@ -68,78 +71,75 @@ export function EpisodeNotes(
   }
   return (
     <>
-      {copies.map((k) => {
-        const other = read<Draft | null>(k, null);
-        return (
-          <details key={k}>
-            <summary>Anotações locais · outra aba</summary>
-            {typeof other?.body === "string" &&
-              typeof other.before === "string" && (
-              <>
-                <p>{other.body}</p>
-                <button
-                  type="button"
-                  disabled={busy || !!draft}
-                  onClick={() => change(other)}
-                >
-                  Recuperar edição
-                </button>
-              </>
-            )}
+      <div className="hub-episode-actions">
+        {actions}
+        <Button variant="danger" className="hub-episode-end" disabled={busy || conflict}
+          onClick={() => save(true)}>Encerrar episódio</Button>
+      </div>
+      {error && <small role="alert">{error}</small>}
+      {draft && !notesOpen && <small role="status">{conflict ? "Conflito nas anotações. Abra Anotações para revisar." : "Anotações com edição pendente."}</small>}
+      <div id={notesId} className="hub-episode-panel" hidden={!notesOpen}>
+        {copies.map((k) => {
+          const other = read<Draft | null>(k, null);
+          return (
+            <details key={k}>
+              <summary>Anotações locais · outra aba</summary>
+              {typeof other?.body === "string" &&
+                typeof other.before === "string" && (
+                <>
+                  <p>{other.body}</p>
+                  <button
+                    type="button"
+                    disabled={busy || !!draft}
+                    onClick={() => change(other)}
+                  >
+                    Recuperar edição
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    confirm("Descartar a cópia local desta aba?") &&
+                    persist(k, undefined)
+                  ) list((all) => all.filter((x) => x !== k));
+                }}
+              >
+                Descartar cópia
+              </button>
+            </details>
+          );
+        })}
+        <label>
+          Anotações privadas<textarea
+            maxLength={20000}
+            readOnly={busy}
+            value={draft?.body ?? saved}
+            onChange={(e) =>
+              change({ before: draft?.before ?? saved, body: e.target.value })}
+          />
+        </label>
+        {conflict && (
+          <div>
+            Na mesa · {saved || "Vazio"}
             <button
               type="button"
-              onClick={() => {
-                if (
-                  confirm("Descartar a cópia local desta aba?") &&
-                  persist(k, undefined)
-                ) list((all) => all.filter((x) => x !== k));
-              }}
+              onClick={() => change({ ...draft, before: saved })}
             >
-              Descartar cópia
+              Manter minha edição
             </button>
-          </details>
-        );
-      })}
-      <label>
-        Anotações privadas<textarea
-          maxLength={20000}
-          readOnly={busy}
-          value={draft?.body ?? saved}
-          onChange={(e) =>
-            change({ before: draft?.before ?? saved, body: e.target.value })}
-        />
-      </label>
-      {error && <small role="alert">{error}</small>}
-      {conflict && (
-        <div>
-          Na mesa · {saved || "Vazio"}
-          <button
-            type="button"
-            onClick={() => change({ ...draft, before: saved })}
-          >
-            Manter minha edição
-          </button>
-          <button type="button" onClick={() => change()}>
-            Usar versão da mesa
-          </button>
-        </div>
-      )}
-      {draft && (
-        <button
-          type="button"
-          disabled={busy || conflict}
-          onClick={() => save(false)}
-        >
-          Salvar anotações
-        </button>
-      )}
-      <button
-        type="button"
-        disabled={busy || conflict}
-        onClick={() => save(true)}
-      >
-        Encerrar episódio
-      </button>
+            <button type="button" onClick={() => change()}>
+              Usar versão da mesa
+            </button>
+          </div>
+        )}
+        {draft && (
+          <Button variant="primary" disabled={busy || conflict} onClick={() => save(false)}>
+            Salvar anotações
+          </Button>
+        )}
+      </div>
     </>
   );
 }
