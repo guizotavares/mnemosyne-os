@@ -101,7 +101,6 @@ summary {
   margin-left: auto;
 }
 .recent time {display:block;white-space:nowrap;font-weight:400}
-.ego .recent {margin:0}
 .recent small {
   position: absolute;
   right: 0;
