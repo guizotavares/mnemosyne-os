@@ -1658,9 +1658,10 @@ export function Roller(
                       </span>}>
                         <Breakdown result={r.result} />
                         <div className="test-attempts">
-                          {[r.roll_id, ...(entry.previous ?? [])].map((id, i, attempts) => <Button key={id} variant="secondary"
+                          {[r.roll_id, ...(entry.previous ?? [])].map((id, i, attempts) => <Button key={id} variant="ghost" className="test-attempt-link"
+                            title={i ? "Ver tentativa " + (attempts.length - i) : "Resultado e versões"}
                             onClick={() => window.dispatchEvent(new CustomEvent("mn-show-roll", { detail: id }))}>
-                            {i ? "Tentativa " + (attempts.length - i) : "Resultado e versões"}
+                            <Icon name="history" />{i ? "Tentativa " + (attempts.length - i) : "Ver versões"}
                           </Button>)}
                         </div>
                       </Accordion> : <div key={entry.id} className="collective-entry-unrolled">{identity(entry.id, name)}<small>Não rolou</small></div>;
