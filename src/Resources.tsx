@@ -85,6 +85,7 @@ export function Meter(
     max,
     change,
     tint = "",
+    trackColor,
     note,
     limit = max,
     compact = false,
@@ -105,6 +106,7 @@ export function Meter(
     max: number;
     change?: Setter;
     tint?: string;
+    trackColor?: string;
     note?: string;
     limit?: number;
     compact?: boolean;
@@ -126,7 +128,7 @@ export function Meter(
   const first = segmentRange?.start ?? 1;
   const last = Math.min(segmentRange?.end ?? segments, segments);
   return (
-    <div className={"meter " + tint + (compact ? " compact" : "") + (variant !== "default" ? " meter-" + variant : "")}>
+    <div style={trackColor && /^#[0-9a-f]{6}$/i.test(trackColor) ? { "--tone": trackColor } as import("react").CSSProperties : undefined} className={"meter " + tint + (compact ? " compact" : "") + (variant !== "default" ? " meter-" + variant : "")}>
       <div>
         {roll
           ? (
