@@ -90,8 +90,7 @@ with sync_playwright() as pw:
     page.goto(base + "/tests/fixtures/scenes.html?live&layout")
     organize = page.get_by_role("button", name="Organizar cena")
     expect(organize).to_be_visible()
-    expect(page.get_by_role("button", name="Inimigos", exact=True)).to_have_count(1)
-    expect(page.locator(".scene-grid-custom")).to_have_count(0)
+    expect(page.locator(".scene-grid-recursive .scene-card.enemy")).to_have_count(3)
     organize.click()
     toolbar = page.get_by_role("group", name="Organização da cena")
     expect(toolbar).to_be_visible()
@@ -146,7 +145,7 @@ with sync_playwright() as pw:
     page.keyboard.press("Control+z")
     assert order() == original
     toolbar.get_by_role("button", name="Cancelar").click()
-    expect(grid).to_have_count(0)
+    assert order() == original
 
     # Create two sections. Move the first boundary to the start using keyboard.
     organize.click()
@@ -165,8 +164,9 @@ with sync_playwright() as pw:
     drag(second_id, order()[-2], "above")
     assert order().index(second_id) < len(order()) - 1
     expected = order()
-    first_members = expected[1:expected.index(second_id)]
-    assert len(first_members) > 0
+    # Keyboard insertion is local to the first column. The neighboring column stays visible.
+    assert expected[:3] == [first_id, "enemy-a", "enemy-b"]
+    first_members = ["enemy-a"]
     # Two synchronous clicks must produce one write, even before React rerenders.
     page.evaluate("""() => {
         const button = [...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Concluir');
@@ -190,12 +190,12 @@ with sync_playwright() as pw:
     snapshot.update(source="other-scene", name="Outra cena", layout=None, layoutVersion=0,
                     revision=snapshot["revision"] + 1, seq=snapshot["seq"] + 1)
     page.evaluate("window.dispatchEvent(new Event('mn-sync'))")
-    expect(grid).to_have_count(0)
+    expect(grid.locator(".scene-flat-divider")).to_have_count(0)
     snapshot.update(source=original_source, name=original_name, layout=original_layout,
                     layoutVersion=original_version, revision=snapshot["revision"] + 1,
                     seq=snapshot["seq"] + 1)
     page.evaluate("window.dispatchEvent(new Event('mn-sync'))")
-    expect(grid).to_be_visible()
+    expect(block(first_id)).to_be_visible()
     assert order() == expected
     assert len(layout_writes) == 1
 
@@ -276,9 +276,10 @@ with sync_playwright() as pw:
     assert order() == [id for id in expected if id != first_id]
     toolbar.get_by_role("button", name="Desfazer").click()
     assert order() == expected
-    toolbar.get_by_role("button", name="Restaurar automático").click()
-    expect(grid).to_have_count(0)
-    expect(page.get_by_role("button", name="Inimigos", exact=True)).to_have_count(1)
+    toolbar.get_by_role("button", name="Organizar automaticamente").click()
+    expect(grid.get_by_label("Título do divisor").first).to_have_value("Netrunning")
+    toolbar.get_by_role("button", name="Concluir").click()
+    expect(organize).to_be_visible()
     assert len(writes) == 1
 
     # The player gets the same shared ordering, but never layout controls.

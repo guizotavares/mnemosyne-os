@@ -63,11 +63,11 @@ with sync_playwright() as pw:
             button(name, palette).click()
             expect(palette).not_to_be_visible()
         inspect()
-        choose("Cor do nó", "Jade")
-        expect(net.locator(".station")).to_have_attribute("style", "--node: #7dcb99;")
+        choose("Cor do nó", "Menta")
+        expect(net.locator(".station")).to_have_attribute("style", "--node: #43f0bc;")
         choose("Cor do nó", "Restaurar padrão")
         expect(net.locator(".station")).to_have_attribute("style", "--node: #64dcc2;")
-        choose("Cor do nó", "Safira")
+        choose("Cor do nó", "Azul elétrico")
         button("Cor do nó", net).click()
         page.keyboard.press("Escape")
         expect(palette).not_to_be_visible()
@@ -76,15 +76,19 @@ with sync_playwright() as pw:
             net.locator(".net-sheet-close").click()
         button("+ Nó", net).click()
         page.get_by_label("Título do nó", exact=True).fill("Servidor")
-        choose("Cor do nó", "Rubi")
+        choose("Cor do nó", "Escarlate")
+        if width == 390:
+            net.locator(".net-sheet-close").click()
         button("Conectar", net).click()
         button("Lista de nós (2)", net).click()
         net.locator(".net-list button").filter(has_text="Entrada").click()
         if width == 390 and not button("Cor da linha", net).is_visible():
             net.locator(".net-mobile-inspector button").click()
-        choose("Cor da linha", "Âmbar")
+        choose("Cor da linha", "Ouro")
         choose("Cor da linha", "Restaurar padrão")
-        choose("Cor da linha", "Âmbar")
+        choose("Cor da linha", "Ouro")
+        if width == 390:
+            net.locator(".net-sheet-close").click()
         button("Ativar modo leitura", net).click()
         expect(net.get_by_role("button", name="Cor da linha")).to_have_count(0)
         button("Desbloquear edição", net).click()
@@ -92,16 +96,16 @@ with sync_playwright() as pw:
         button("Salvar rascunho").click()
         expect(page.get_by_text("Rascunho salvo.").first).to_be_visible()
         graph = saves[-1]["modules"][0]
-        assert [n["color"] for n in graph["nodes"]] == ["#729de5", "#df6578"]
-        assert graph["edges"][0]["color"] == "#e5be68"
+        assert [n["color"] for n in graph["nodes"]] == ["#579bff", "#ff5268"]
+        assert graph["edges"][0]["color"] == "#ffc247"
         page.goto(base + "/tests/fixtures/scenes.html?live&player")
         button("Abrir Netrunning").click()
         net = page.locator(".net-map")
         expect(net.locator(".station")).to_have_count(2)
-        expect(net.locator(".station").filter(has_text="Entrada")).to_have_attribute("style", "--node: #729de5;")
+        expect(net.locator(".station").filter(has_text="Entrada")).to_have_attribute("style", "--node: #579bff;")
         expect(net.locator(".station").filter(has_text="Servidor")).to_have_attribute("style", "--node: #a0a1ac;")
         expect(net.locator(".station").filter(has_text="Servidor")).to_contain_text("Bloqueado")
-        expect(net.locator(".react-flow__edge-path")).to_have_css("stroke", "rgb(229, 190, 104)")
+        expect(net.locator(".react-flow__edge-path")).to_have_css("stroke", "rgb(255, 194, 71)")
         expect(net.get_by_role("button", name="Cor do nó")).to_have_count(0)
         expect(net.get_by_role("button", name="Cor da linha")).to_have_count(0)
         assert not errors, errors
