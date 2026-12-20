@@ -73,11 +73,11 @@ function health(n: Point) {
     (/^[1-9][0-9]?$/.test(n.breath ?? "") ? Number(n.breath) : undefined);
 }
 function NodeMeters(
-  { p, set, detail }: { p: Point; detail?: boolean; set?: (key: string, v: number) => void },
+  { p, set }: { p: Point; set?: (key: string, v: number) => void },
 ) {
   const limit = health(p);
   const controls = p.controls ?? [];
-  if (p.type !== "ice" && !controls.length) return null;
+  if (p.type !== "ice" && !controls.length && !p.abilities?.length) return null;
   return (
     <div className="nodrag nowheel node-meters">
       {p.type === "ice" && !limit && <small>Fôlego não definido</small>}
@@ -91,7 +91,7 @@ function NodeMeters(
           change={set ? (v) => set("health", v) : undefined}
         />
       )}
-      {detail && p.type === "ice" && <AbilityList item={p} />}
+      <AbilityList item={p} />
       {controls.filter((c) => c.max > 1).map((c) => (
         <div key={c.id}>
           <Meter
@@ -101,7 +101,7 @@ function NodeMeters(
             value={p.marks?.[c.id] ?? 0}
             change={set ? (v) => set(c.id, v) : undefined}
           />
-          {detail && <AbilityList item={c} />}
+          <AbilityList item={c} />
         </div>
       ))}
       <div className="node-blocks">
@@ -159,7 +159,7 @@ function NodeOptions(
                 health: size || undefined, specialBreath,
                 ...(!size && /^[1-9][0-9]?$/.test(p.breath ?? "") ? { breath: undefined } : {}),
               })} />
-            <AbilityEditor item={p} patch={patch} />
+            <AbilityEditor item={p} advantages patch={patch} />
             {p.breath && !health(p) && (
               <small>Fôlego anterior · {p.breath}</small>
             )}
@@ -1141,7 +1141,7 @@ function NodeDetail(
         <div className="net-section-group">
           <h4>Mecânica</h4>
           <NodeFacts p={p} />
-          <NodeMeters detail p={p} set={write && !busy ? save : undefined} />
+          <NodeMeters p={p} set={write && !busy ? save : undefined} />
         </div>
       )}
       {error && <p role="alert">{error}</p>}
