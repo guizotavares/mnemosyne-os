@@ -43,7 +43,7 @@ with sync_playwright() as pw:
                 if key in ("pressure", "adrenaline"):
                     change = actions[-1]["p_data"]
                     assert change["revision"] == snapshot[key + "_revision"]
-                    assert abs(change["value"] - snapshot[key]) == 1
+                    if key == "pressure": assert abs(change["value"] - snapshot[key]) == 1
                     snapshot[key] = change["value"]
                     snapshot[key + "_revision"] += 1
                 if actions[-1]["p_action"] == "delete_episode":
@@ -75,7 +75,12 @@ with sync_playwright() as pw:
         adrenaline = hub.get_by_role("region", name="Adrenalina do Diretor")
         expect(adrenaline.get_by_label("Diminuir adrenalina")).to_be_disabled()
         adrenaline.get_by_label("Aumentar adrenalina").click()
-        expect(adrenaline.get_by_role("meter")).to_have_attribute("aria-valuenow", "1")
+        filled = adrenaline.locator("button[data-filled=true]")
+        expect(filled).to_have_count(1)
+        adrenaline.get_by_role("button", name="Adrenalina 8", exact=True).click()
+        expect(filled).to_have_count(8)
+        adrenaline.get_by_role("button", name="Adrenalina 4", exact=True).click()
+        expect(filled).to_have_count(3)
         expect(meter).to_have_attribute("aria-valuenow", "0")
         snapshot.update(pressure=8, pressure_revision=8)
         hub.get_by_role("button", name="Atualizar").click()

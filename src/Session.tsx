@@ -223,8 +223,8 @@ export function Session(
   function resource(key: "pressure" | "adrenaline") {
     const revision = snapshot[`${key}_revision`];
     const value = status === "ready" && revision !== undefined ? snapshot[key] : undefined;
-    return { value, disabled: busy, change(delta: -1 | 1) {
-      if (value !== undefined) void act(key, crypto.randomUUID(), { value: value + delta, revision });
+    return { value, disabled: busy, change(target: number) {
+      if (value !== undefined) void act(key, crypto.randomUUID(), { value: target, revision });
     } };
   }
   if (!director) return <div className="session-player-context">

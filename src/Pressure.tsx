@@ -1,4 +1,4 @@
-import { AdrenalineBolt } from "./Resources";
+import { AdrenalineBolt, meterTarget } from "./Resources";
 import { Button } from "./ui/Button";
 import { UiIcon } from "./ui/UiIcon";
 import "./pressure.css";
@@ -13,7 +13,7 @@ const band = (n: number) => n >= 9 ? "critical" : n >= 6 ? "high" : "low";
 
 type ResourceProps = {
   value?: number;
-  change: (delta: -1 | 1) => void;
+  change: (target: number) => void;
   disabled?: boolean;
 };
 
@@ -21,8 +21,8 @@ function Controls({ value, change, disabled, name, state }: ResourceProps & { na
   const locked = disabled || value === undefined;
   return <div className="resource-controls">
     <span>{state}</span>
-    <Button aria-label={`Diminuir ${name}`} disabled={locked || value === 0} onClick={() => change(-1)}>−</Button>
-    <Button aria-label={`Aumentar ${name}`} disabled={locked || value === 12} onClick={() => change(1)}>
+    <Button aria-label={`Diminuir ${name}`} disabled={locked || value === 0} onClick={() => value !== undefined && change(value - 1)}>−</Button>
+    <Button aria-label={`Aumentar ${name}`} disabled={locked || value === 12} onClick={() => value !== undefined && change(value + 1)}>
       <UiIcon name="plus" />
     </Button>
   </div>;
@@ -40,9 +40,14 @@ export function DirectorAdrenaline(props: ResourceProps) {
     <div className="resource-heading">
       <h2><UiIcon name="zap" />Adrenalina</h2><Reading value={value} />
     </div>
-    <div className="adrenaline-track" role={value === undefined ? undefined : "meter"}
-      aria-label="Adrenalina do Diretor" aria-valuemin={0} aria-valuemax={12} aria-valuenow={value}>
-      {steps.map(n => <span key={n} data-filled={n <= (value ?? 0)}><AdrenalineBolt /></span>)}
+    <div className="adrenaline-track" role="group" aria-label="Ajustar adrenalina">
+      {steps.map(n => (
+        <button type="button" key={n} disabled={props.disabled || value === undefined}
+          aria-label={`Adrenalina ${n}`} aria-pressed={n === value} data-filled={n <= (value ?? 0)}
+          onClick={() => value !== undefined && props.change(meterTarget(n, value))}>
+          <AdrenalineBolt />
+        </button>
+      ))}
     </div>
     <Controls {...props} name="adrenalina" state={value === undefined ? "Indisponível" : "Diretor"} />
   </section>;

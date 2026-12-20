@@ -147,15 +147,21 @@
   margin: 0 3px var(--ui-space-3);
   transform: skewX(-8deg);
 }
-.adrenaline-track span {
+.adrenaline-track button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   display: grid;
   place-items: center;
   height: 40px;
   color: var(--ui-text-muted);
   background: var(--ui-segment-empty);
 }
+.adrenaline-track button:enabled:hover,
+.adrenaline-track button:focus-visible { outline: 2px solid var(--heat); outline-offset: 1px; }
 .adrenaline-track svg { width: min(78%, 16px); transform: skewX(8deg); }
-.adrenaline-track [data-filled=true] {
+.adrenaline-track button[data-filled=true] {
   background: var(--heat);
   color: var(--ui-bg);
   box-shadow: 0 0 10px color-mix(in srgb, var(--heat) 24%, transparent);

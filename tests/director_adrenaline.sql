@@ -38,6 +38,12 @@ begin
  preventive:=public.export_game();
  perform public.restore_game(saved,(preventive->>'id')::uuid);
  if (public.session_sync(true)->>'adrenaline')::int is distinct from 12 then raise exception 'Restore failed'; end if;
+ for n in select unnest(array[0,8,3,12]) loop
+   snap:=public.session_sync(false);
+   perform public.session_action('adrenaline',gen_random_uuid(),
+     jsonb_build_object('value',n,'revision',snap->'adrenaline_revision'));
+   if (public.session_sync(false)->>'adrenaline')::int is distinct from n then raise exception 'Segment failed'; end if;
+ end loop;
 end $test$;
 select 'adrenaline ok' as result;
 rollback;
