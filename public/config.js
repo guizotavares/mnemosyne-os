@@ -1,4 +1,4 @@
 window.MNEMOSYNE_CONFIG = {
-  "url": "https://runrlqtrnaamjaxkcjap.supabase.co",
-  "publishableKey": "sb_publishable_FKzSGoGNh0_7fGigyKu_9A_PXZEgsfv"
+  "url": "https://ydtdvlhlemzvgvxewqgd.supabase.co",
+  "publishableKey": "sb_publishable_ifn0IN0No77bJ4er4dNuBA_glwpMdU5"
 };
