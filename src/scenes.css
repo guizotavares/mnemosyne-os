@@ -1568,7 +1568,7 @@ dialog.scene-reference-dialog > img {
   border-inline-start: 2px solid var(--ability-accent);
   background: color-mix(in srgb, var(--ability-accent) 6%, var(--ui-surface-raised));
 }
-.enemy-advantage.ability-accent .advantage-icon { color: var(--ability-accent); }
+.enemy-advantage.ability-accent .advantage-icon { color: var(--ability-accent); background: transparent; border: 0; }
 .enemy-advantage.ability-accent strong,
 .ui-scene-card .ability-accent .ability-toggle { color: color-mix(in srgb,var(--ability-accent) 32%,var(--ui-text)); }
 
