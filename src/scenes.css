@@ -1585,3 +1585,7 @@ dialog.scene-reference-dialog > img {
   .module-name .store-module, .model-menu > summary, .chase-link-menu > summary { transition: color var(--ui-duration-fast) ease, background-color var(--ui-duration-fast) ease; }
   @keyframes scene-card-reveal { from { opacity: .35; } to { opacity: 1; } }
 }
+
+.ability-cost { display: inline-flex; align-items: center; flex: none; gap: 2px; color: var(--ui-warning); white-space: nowrap; }
+.ability-cost > svg { width: 12px; height: 16px; flex: none; }
+.ability-toggle > .ability-cost > svg { transform: none; }
