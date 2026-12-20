@@ -574,7 +574,7 @@
 }
 .stats .compact {
   --tone: var(--sheet-accent);
-  --segment-empty: var(--ui-surface-input);
+  --segment-empty: var(--ui-surface-raised);
   display: grid;
   grid-template-columns: minmax(0,1fr) 86px;
   align-items: center;
@@ -599,8 +599,8 @@
   background: var(--ui-surface-raised);
 }
 .stats .track { margin: 0 2px; transform: skewX(-8deg); }
-.stats .track button { min-height: calc(var(--ui-control-height) - 8px); }
-.stats .track button.lit { border-color: var(--sheet-ink); }
+.stats .track button { min-height: calc(var(--ui-control-height) - 8px); border: 0; }
+.stats .track button:is(.lit,:enabled:hover) { border-color: transparent; }
 .stats .compact:not(:first-of-type) .track button {
   position: relative;
   min-height: var(--ui-control-height);
@@ -612,12 +612,10 @@
   position: absolute;
   inset: 24% 0;
   background: var(--ui-surface-raised);
-  border: 1px solid transparent;
   transition: background-color var(--ui-duration-normal);
 }
 .stats .compact:not(:first-of-type) .track button.lit::before {
   background: var(--tone);
-  border-color: var(--sheet-ink);
 }
 .record,
 .sheetbox > label,
