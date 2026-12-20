@@ -285,7 +285,7 @@ const Station = memo(
     return (
       <div
         className={"station " + (p.type === "ice" ? "black-ice " : "") +
-          (origin ? "origin " : "") + (p.visible ? "" : "private")}
+          (origin ? "origin " : "") + (p.type === "ice" && !!p.marks?.alert ? "alerted " : "") + (p.visible ? "" : "private")}
         style={{
           "--node": nodeAccent(p),
         } as CSSProperties}
@@ -296,7 +296,7 @@ const Station = memo(
         <div className="station-heading">
           <span className="station-icon">{p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
           <div className="station-title">
-            <small>{types[p.type]}{p.type === "ice" && !!p.marks?.alert && " · Alerta"}</small>
+            <small>{types[p.type]}{p.type === "ice" && !!p.marks?.alert && <span className="ice-alert-label"> · ALERTA ATIVO</span>}</small>
             <b>{p.name.trim() || "Sem título"}</b>
           </div>
         </div>
@@ -1126,14 +1126,13 @@ function NodeDetail(
           </div>
         )}
         {p.type === "ice" && (
-          <label className="sc-check">
-            <input
-              type="checkbox"
-              disabled={!write || busy}
-              checked={!!p.marks?.alert}
-              onChange={(e) => save("alert", Number(e.target.checked))}
-            />Alerta
-          </label>
+          <button type="button" className="ice-alert-toggle" role="switch"
+            aria-label="Alerta" aria-checked={!!p.marks?.alert}
+            disabled={!write || busy} onClick={() => save("alert", Number(!p.marks?.alert))}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3v1"/></svg>
+            <span>Alerta <small>{p.marks?.alert ? "Ativo" : "Inativo"}</small></span>
+            <span className="ice-alert-switch" aria-hidden="true"/>
+          </button>
         )}
       </div>
       {notes(p) && <div className="net-section-group"><h4>Descrição</h4><div className="net-description"><RichTextView value={notes(p)} /></div></div>}
