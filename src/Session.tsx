@@ -1,3 +1,4 @@
+import "./scenes.css";
 import { persist, read } from "./local";
 import { NAMES, successes } from "../supabase/functions/mesa/engine.ts";
 import { confirmAction } from "./confirmAction";
