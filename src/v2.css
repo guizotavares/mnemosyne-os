@@ -650,38 +650,41 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   .hub-resources > .hub-special-actions { grid-column: 2; grid-row: 1 / 3; align-self: stretch; }
 }
 .hub-special-actions { --heat: var(--ui-warning); min-width: 0; }
-.hub-special-list {
-  display: grid;
-  gap: var(--ui-space-3);
+.hub-special-list { display: grid; gap: var(--ui-space-3); }
+.hub-special-group { min-width: 0; }
+.hub-special-group + .hub-special-group {
+  border-top: 1px solid var(--ui-border-control);
+  padding-top: var(--ui-space-3);
 }
-.hub-special-group {
-  min-width: 0;
-}
-.hub-special-group .enemy-actions {
+.hub-special-source {
   display: block;
-  column-width: 17rem;
-  column-count: 2;
-  column-gap: var(--ui-space-2);
-  column-fill: balance;
-}
-.hub-special-group .enemy-actions:not(:has(.enemy-advantage ~ .enemy-advantage)) {
-  column-count: 1;
-}
-.hub-special-group .enemy-actions:has(.enemy-advantage:nth-of-type(5)) {
-  column-count: auto;
-}
-.hub-special-group .enemy-actions > .enemy-advantage {
-  display: inline-grid;
-  width: 100%;
-  box-sizing: border-box;
-  break-inside: avoid;
-  vertical-align: top;
+  color: var(--ui-text);
+  font-size: .875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
   margin: 0 0 var(--ui-space-2);
 }
-.hub-special-source { display: block; color: var(--ui-text-muted); overflow-wrap: anywhere; margin-bottom: var(--ui-space-1); }
+.hub-special-group .enemy-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: var(--ui-space-2);
+  margin: 0;
+}
+.hub-special-group .enemy-actions[data-packed="true"] {
+  grid-auto-rows: 4px;
+  grid-auto-flow: dense;
+  row-gap: 0;
+}
 .hub-special-group .enemy-actions > h4 { display: none; }
-.hub-special-group .enemy-actions { margin: 0; }
-.hub-special-group .enemy-advantage { overflow-wrap: anywhere; }
+.hub-special-group .enemy-actions > .enemy-advantage {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  align-self: start;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .hub-section-heading { margin-bottom: var(--ui-space-3); }
 .hub-section-heading h2 { font-size: var(--ui-font-section-size); margin: 0; }
 .hub-empty {
