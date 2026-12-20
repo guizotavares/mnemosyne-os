@@ -20,3 +20,14 @@ test("Texto livre e combinações desconhecidas não inventam perícias", () => 
   assert.equal(parseCommand("Setor 12C").name, "Setor 12C");
   assert.equal(parseCommand("").difficulty, "");
 });
+
+test("Reconhece abreviações únicas e erros de digitação sem inventar combinações", () => {
+  for (const input of ["PER", "Percepcao", "Percepçao", "Percepsao", "Percpecao"])
+    assert.equal(parseCommand(input + " 2C").skill, "stat41");
+  assert.equal(parseCommand("INS + PER 2c").attr, "4");
+  assert.equal(parseCommand("INS + PER 2c").difficulty, "2 Críticos");
+  assert.equal(parseCommand("FOR").skill, "stat03");
+  assert.equal(parseCommand("LUT").skill, "stat02");
+  assert.equal(parseCommand("Reação").name, "Reação");
+  assert.equal(parseCommand("PE").skill, "");
+});
