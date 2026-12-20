@@ -131,7 +131,19 @@ with sync_playwright() as pw:
         page.get_by_role("button", name="+ Inimigo", exact=True).click()
         enemy = page.locator(".module-stack .setup.enemy")
         enemy.get_by_label("Nome do inimigo", exact=True).fill("Sentinela")
-        enemy.get_by_label("Fôlego total", exact=True).fill("4")
+        track = enemy.get_by_role("group", name="Fôlego", exact=True)
+        expect(track.get_by_role("button")).to_have_count(5)
+        expect(enemy.get_by_label("Fôlego total", exact=True)).to_have_count(0)
+        expect(enemy.get_by_label("Fôlego perdido inicial", exact=True)).to_have_count(0)
+        track.get_by_role("button", name="Fôlego 2", exact=True).click()
+        track.get_by_role("button", name="Fôlego 5", exact=True).click()
+        expect(track.get_by_role("button", name="Fôlego 5 · Especial", exact=True)).to_have_attribute("aria-pressed", "true")
+        enemy.get_by_role("button", name="Diminuir Fôlego total", exact=True).click()
+        expect(track.get_by_role("button")).to_have_count(4)
+        enemy.get_by_role("button", name="Aumentar Fôlego total", exact=True).click()
+        expect(track.get_by_role("button", name="Fôlego 5", exact=True)).to_have_attribute("aria-pressed", "false")
+        enemy.get_by_role("button", name="Diminuir Fôlego total", exact=True).click()
+        expect(track.get_by_role("button")).to_have_count(4)
         enemy.get_by_role("button", name="+ Capacidade", exact=True).click()
         enemy.get_by_label("Nome da capacidade").fill("Reforços")
         enemy.get_by_label("Efeito da capacidade").fill("Chama reforços.")
@@ -172,6 +184,9 @@ with sync_playwright() as pw:
         modules = saved[-1]["p_modules"]
         assert next(m for m in modules if m["kind"] == "counter")["color"] == "#579bff"
         saved_enemy = next(m for m in modules if m["kind"] == "enemy")
+        assert saved_enemy["capacity"] == 4
+        assert saved_enemy["initial"]["breath"] == 0
+        assert saved_enemy["specialBreath"] == [2]
         assert saved_enemy["ability"] == "Sobrecarga."
         assert saved_enemy["abilities"] == [{"name": "Reforços", "effect": "Chama reforços."}]
         targets = [m for m in modules if m["kind"] == "hack"]

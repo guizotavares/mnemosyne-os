@@ -21,8 +21,8 @@ import {
 } from "react";
 import { db } from "./api";
 import type { Member } from "./Team";
-import { Meter, AdrenalineBolt } from "./Resources";
-import { normalizeSpecialBreath, toggleSpecialBreath } from "./specialBreath";
+import { Meter, AdrenalineBolt, Counter } from "./Resources";
+import { DEFAULT_ENEMY_BREATH, enemyBreathPage, minimumEnemyBreath, normalizeSpecialBreath, toggleSpecialBreath } from "./specialBreath";
 import "./scenes.css";
 import "./sceneLayout.css";
 import { autoSceneLayout } from "./autoSceneLayout";
@@ -200,7 +200,10 @@ function create(kind: Kind): Module {
     m.initial = { breath: 0 };
     m.traits = { ...baseTraits };
   }
-  if (kind === "enemy") m.initial = { breath: 0, status: "" };
+  if (kind === "enemy") {
+    m.capacity = DEFAULT_ENEMY_BREATH;
+    m.initial = { breath: 0, status: "" };
+  }
   if (kind === "hack") m.initial = { status: "Acessível" };
   if (kind === "net") {
     Object.assign(m, {
@@ -590,22 +593,28 @@ function ModuleMenu({ name, children }: { name: string; children: React.ReactNod
     </details>
   );
 }
-function SpecialBreathEditor({ capacity, positions, change }: { capacity: number; positions?: number[]; change: (positions: number[]) => void }) {
-  const [position, setPosition] = useState(1);
+function SpecialBreathEditor({ capacity, minimum, positions, change }: {
+  capacity: number; minimum: number; positions?: number[];
+  change: (config: Pick<Module, "capacity" | "specialBreath">) => void;
+}) {
+  const [requestedPage, setPage] = useState(1);
   const selected = normalizeSpecialBreath(positions, capacity);
-  const toggle = (n: number) => change(toggleSpecialBreath(selected, capacity, n));
-  if (!Number.isSafeInteger(capacity) || capacity < 1) return null;
-  return capacity <= 36 ? (
-    <Meter title="Caixas especiais" tint="red" max={capacity} value={selected.length} specialSegments={selected} toggleSpecial={toggle} note="Clique nas caixas para torná-las especiais ou normais." />
-  ) : (
-    <div className="special-breath-config">
-      <strong>Caixas especiais</strong>
-      <div className="sc-row">
-        <NumberBox title="Posição da caixa especial" min={1} max={capacity} value={position} set={setPosition} />
-        <Button variant="secondary" disabled={!Number.isSafeInteger(position) || position < 1 || position > capacity} onClick={() => toggle(position)}>{selected.includes(position) ? "Remover" : "Marcar especial"}</Button>
-      </div>
-      <small>{selected.length ? selected.join(", ") : "Nenhuma caixa especial"}</small>
-    </div>
+  const { page, pages, start, end } = enemyBreathPage(capacity, requestedPage);
+  const resize = (next: number) => {
+    change({ capacity: next, specialBreath: normalizeSpecialBreath(selected, next) });
+    setPage(enemyBreathPage(next, page).page);
+  };
+  return (
+    <Meter title="Fôlego" tint="red" max={capacity} value={selected.length}
+      specialSegments={selected} toggleSpecial={n => change({ capacity, specialBreath: toggleSpecialBreath(selected, capacity, n) })}
+      segmentRange={{ start, end }}
+      headerEnd={<Counter title="Fôlego total" value={capacity} min={minimum} change={resize} />}
+      note="Clique nas caixas para torná-las especiais ou normais.">
+      {pages > 1 && <div className="breath-page">
+        <small>Caixas {start}–{end} de {capacity}</small>
+        <Counter title="Página de caixas" value={page} min={1} max={pages} change={setPage} />
+      </div>}
+    </Meter>
   );
 }
 function Configure(
@@ -618,6 +627,7 @@ function Configure(
     menu,
     liveAdd = false,
     editing = false,
+    liveBreathLoss = 0,
     expanded = true,
     toggle,
   }: {
@@ -627,6 +637,7 @@ function Configure(
     menu?: React.ReactNode;
     liveAdd?: boolean;
     editing?: boolean;
+    liveBreathLoss?: number;
     m: Module;
     people: Member[];
     patch: (p: Partial<Module>) => void;
@@ -789,6 +800,11 @@ function Configure(
           <div className="sc-states">
             {fields[m.kind].map((k) => {
               if (k === "speed" && m.owner) return null;
+              if (k === "breath" && m.kind === "enemy") return (
+                <SpecialBreathEditor key={k} capacity={m.capacity ?? DEFAULT_ENEMY_BREATH}
+                  minimum={minimumEnemyBreath(Number(m.initial.breath), liveBreathLoss)}
+                  positions={m.specialBreath} change={patch} />
+              );
               const max = k === "progress"
                 ? m.goal
                 : k === "speed" || k === "trace"
@@ -806,14 +822,6 @@ function Configure(
                         set={(goal) => patch({ goal })}
                       />
                     )}
-                    {k === "breath" && m.kind !== "npc" && (
-                      <NumberBox
-                        title="Fôlego total"
-                        min={1}
-                        value={m.capacity}
-                        set={(capacity) => patch({ capacity, ...(Number.isSafeInteger(capacity) && capacity > 0 && m.specialBreath ? { specialBreath: normalizeSpecialBreath(m.specialBreath, capacity) } : {}) })}
-                      />
-                    )}
                     {k === "status"
                       ? (
                         <HackStatus value={String(m.initial[k] ?? "")} change={v => init(k, v)} />
@@ -827,7 +835,6 @@ function Configure(
                         />
                       )}
                   </div>
-                  {k === "breath" && m.kind === "enemy" && <SpecialBreathEditor capacity={m.capacity ?? 0} positions={m.specialBreath} change={(specialBreath) => patch({ specialBreath })} />}
                   {k === "speed" && (
                     <small>
                       Veículo de partida · 1 a 3. Velocidade atual · 0 a 6.
@@ -1593,7 +1600,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
     {m.states.trace && <div className="net-workspace-trace"><LiveState field="trace" state={m.states.trace} send={change(m,"trace")}/></div>}
   </div>;
 }
-function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, editing = false }: {
+function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, editing = false, liveBreathLoss = 0 }: {
   module: Module;
   roster: Roster;
   busy: boolean;
@@ -1602,12 +1609,13 @@ function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, e
   patch: (value: Partial<Module>) => void;
   submit: () => void;
   editing?: boolean;
+  liveBreathLoss?: number;
 }) {
   return (
     <Panel title={(editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
       <form className="scene-form" onSubmit={e => { e.preventDefault(); submit(); }}>
         <fieldset disabled={busy}>
-          <Configure liveAdd editing={editing} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
+          <Configure liveAdd editing={editing} liveBreathLoss={liveBreathLoss} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
           {error && <p role="alert">{error}</p>}
           <button type="submit" className="accent">{editing ? "Salvar alterações" : "Adicionar à cena"}</button>
         </fieldset>
@@ -2513,6 +2521,7 @@ export default function Scenes(
       )}
       {director && mode === "live" && liveEdit && (
         <LiveModuleEditor editing module={liveEdit.module} roster={roster} busy={busy} error={error}
+          liveBreathLoss={Number(scene?.modules?.find(m => m.id === liveEdit.module.id)?.states.breath?.value ?? 0)}
           close={() => setLiveEdit(undefined)}
           patch={p => setLiveEdit(current => current ? { ...current, module: { ...current.module, ...p } } : current)}
           submit={() => void saveLiveEdit()} />

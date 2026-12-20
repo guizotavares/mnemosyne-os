@@ -8,3 +8,18 @@ export function toggleSpecialBreath(value: unknown, capacity: number, position: 
   const current = normalizeSpecialBreath(value, capacity);
   return normalizeSpecialBreath(current.includes(position) ? current.filter(n => n !== position) : [...current, position], capacity);
 }
+
+export const DEFAULT_ENEMY_BREATH = 5;
+const BREATH_PAGE_SIZE = 36;
+
+// A capacity adjustment is configuration, not healing or damage.
+export function minimumEnemyBreath(initialLoss: number, liveLoss = 0): number {
+  return Math.max(1, ...[initialLoss, liveLoss].filter(n => Number.isSafeInteger(n) && n >= 0));
+}
+
+// Keep large legacy tracks editable without allocating every possible box.
+export function enemyBreathPage(capacity: number, requestedPage: number) {
+  const pages = Math.max(1, Math.ceil(capacity / BREATH_PAGE_SIZE));
+  const page = Math.max(1, Math.min(pages, requestedPage));
+  return { page, pages, start: (page - 1) * BREATH_PAGE_SIZE + 1, end: Math.min(capacity, page * BREATH_PAGE_SIZE) };
+}

@@ -31,6 +31,7 @@ export function instance(m: Module) {
     owner: undefined,
     ref: undefined,
     ...(m.kind === "net" ? cloneGraph(m as Graph) : {}),
+    ...(m.kind === "enemy" ? { initial: { ...m.initial, breath: 0 } } : {}),
   };
   return copy;
 }

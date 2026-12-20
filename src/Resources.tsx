@@ -93,6 +93,8 @@ export function Meter(
     children,
     specialSegments = [],
     toggleSpecial,
+    headerEnd,
+    segmentRange,
   }: {
     title: string;
     value: number;
@@ -111,10 +113,14 @@ export function Meter(
     children?: import("react").ReactNode;
     specialSegments?: readonly number[];
     toggleSpecial?: Setter;
+    headerEnd?: import("react").ReactNode;
+    segmentRange?: { start: number; end: number };
   },
 ) {
   const breath = title === "Fôlego perdido" && tint.includes("breath");
   const segments = unbounded ? Math.max(max, value) : max;
+  const first = segmentRange?.start ?? 1;
+  const last = Math.min(segmentRange?.end ?? segments, segments);
   return (
     <div className={"meter " + tint + (compact ? " compact" : "") + (variant !== "default" ? " meter-" + variant : "")}>
       <div>
@@ -131,15 +137,15 @@ export function Meter(
           )
           : <b>{title}</b>}
         <RecentChange title={title} recent={recent} />
-        <output>{value}{!compact && <span>/ {limit}</span>}</output>
+        {headerEnd ?? <output>{value}{!compact && <span>/ {limit}</span>}</output>}
       </div>
       <div
         role="group"
         aria-label={title}
         className={"track" + (segments > 15 || toggleSpecial || specialSegments.length ? " long" : "")}
       >
-        {Array.from({ length: segments }, (_, i) => {
-          const n = i + 1;
+        {Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => {
+          const n = i + first;
           const special = specialSegments.includes(n);
           const filled = toggleSpecial ? special : n <= value;
           const marks = breath
