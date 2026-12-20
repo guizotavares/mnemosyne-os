@@ -641,6 +641,8 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
   display: grid; place-items: center; font-size: 1.1rem; cursor: pointer;
 }
 .model-library .model-card-heading button[aria-pressed=true] { color: var(--yellow); }
+.model-ability-choices { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; grid-column: 1 / -1; min-width: 0; }
+.model-ability-choices .use-model { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .model-library .model-card .use-model { width: auto; min-height: 36px; padding: 4px 10px; font-size: .8rem; }
 @media (pointer: coarse) {
   .model-library :is(.model-card .use-model,.model-card-heading button,.organize-model > summary,.model-folder-settings,.archive-toggle) { min-height: 44px; }

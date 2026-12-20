@@ -5,6 +5,7 @@ import { RichTextView } from "./RichTextView";
 import { usePortraitFlow } from "./usePortraitFlow";
 import { usePending } from "./useAppLifecycle";
 import { Models } from "./Models";
+import { ACTION_COST_MAX, normalizeActionCost } from "./enemyAbilities";
 import { instance, moduleContent, moduleDefaultColor } from "./moduleInstance";
 import { Upload } from "./Icons";
 import { campaign, download, persist, read, tabId } from "./local";
@@ -651,6 +652,8 @@ function Configure(
   const abilities = (m.abilities ?? []).map(a => a.cost === undefined ? a : { ...a, cost: normalizeActionCost(a.cost) });
   const updateAbilities = (next: typeof abilities) => patch({ abilities: next });
   const [activeAbility, setActiveAbility] = useState<number | null>(null);
+  const [abilityPicker, setAbilityPicker] = useState<"advantage" | "action">();
+  const abilityFragment = modelEdit && m.fragment === "ability";
   const init = (k: Key, v: number | string) =>
     patch({ initial: { ...m.initial, [k]: v } });
   return (
@@ -682,7 +685,7 @@ function Configure(
             </Button>
           )}
         </div>}
-        <label
+        {!abilityFragment && <label
           className="sc-check audience"
           title="Incluir este módulo na visão dos jogadores"
         >
@@ -695,13 +698,14 @@ function Configure(
           {m.visible
             ? (modelEdit ? "Visível por padrão" : liveAdd ? "Visível à mesa" : "Na prévia")
             : "Só Diretor"}
-        </label>
+        </label>}
       </div>
       <div
         className="module-edit"
         id={(modelEdit ? "model-edit-" : "edit-") + m.id}
         hidden={!expanded}
       >
+        {!abilityFragment && <>
         {!modelEdit && (m.kind === "companion" || m.kind === "chase") && (editing ? (
           <small>{m.kind === "chase" ? "Para alterar o vínculo do veículo, use o seletor de veículo no cartão da perseguição ativa." : "O vínculo do companheiro não pode ser alterado neste editor."}</small>
         ) : <Links m={m} roster={roster} patch={patch} />)}
@@ -849,15 +853,21 @@ function Configure(
             })}
           </div>
         )}
+        </>}
         {m.kind === "enemy" && (
           <div className="enemy-editor-abilities">
             {[false, true].map(special => <div key={String(special)} className="enemy-editor-abilities">
             <div className="enemy-section-heading">
               <strong>{special ? "Ações especiais" : "Vantagens"}</strong>
-              <Button variant="ghost" onClick={() => {
-                setActiveAbility(abilities.length);
-                updateAbilities([...abilities, { name: "", effect: "", ...(special ? { cost: 1 } : {}) }]);
-              }}><UiIcon name="plus" /> {special ? "Ação" : "Vantagem"}</Button>
+              <div className="enemy-section-actions">
+                <Button variant="ghost" onClick={() => {
+                  setActiveAbility(abilities.length);
+                  updateAbilities([...abilities, { name: "", effect: "", ...(special ? { cost: 1 } : {}) }]);
+                }}><UiIcon name="plus" /> {special ? "Ação" : "Vantagem"}</Button>
+                {!abilityFragment && <Button variant="ghost" aria-label={special ? "Adicionar ação especial do modelo" : "Adicionar vantagem do modelo"} onClick={() => setAbilityPicker(special ? "action" : "advantage")}>
+                  Do modelo
+                </Button>}
+              </div>
             </div>
             {abilities.map((a, i) => (a.cost !== undefined) === special && (
               <div key={i} className="ability ability-compact ability-accent" style={abilityColor(a.color, special ? "#ffc247" : m.color)}>
@@ -901,7 +911,15 @@ function Configure(
             </div>}
           </div>
         )}
-        {!!fields[m.kind].length && (
+        {abilityPicker && expanded && createPortal(
+          <Models titles={titles} close={() => setAbilityPicker(undefined)} pickAbility={{
+            special: abilityPicker === "action",
+            insert: ability => {
+              setActiveAbility(abilities.length);
+              updateAbilities([...abilities, ability]);
+            },
+          }} />, document.body)}
+        {!abilityFragment && !!fields[m.kind].length && (
           <Accordion className="advanced" icon="shield" label={(modelEdit ? "Visibilidade padrão" : "Visibilidade e permissões") + (m.hidden.length
                 ? " · " + m.hidden.length + " oculto(s)"
                 : "")}>
@@ -1618,7 +1636,7 @@ function LiveModuleEditor({ module, roster, busy, error, close, patch, submit, e
   liveBreathLoss?: number;
 }) {
   return (
-    <Panel title={(modelEdit ? "Editar modelo · " : editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
+    <Panel title={modelEdit && module.fragment === "ability" ? "Editar capacidade" : (modelEdit ? "Editar modelo · " : editing ? "Editar " : "Adicionar ") + titles[module.kind]} close={() => { if (!busy) close(); }}>
       <form className="scene-form" onSubmit={e => { e.preventDefault(); submit(); }}>
         <fieldset disabled={busy}>
           <Configure liveAdd modelEdit={modelEdit} editing={editing} liveBreathLoss={liveBreathLoss} m={module} roster={roster} people={roster.people} remove={close} patch={patch} />
@@ -3176,10 +3194,6 @@ export default function Scenes(
   );
 }
 
-const ACTION_COST_MAX = 3;
-function normalizeActionCost(cost: number) {
-  return Number.isFinite(cost) ? Math.max(0, Math.min(ACTION_COST_MAX, Math.trunc(cost))) : 0;
-}
 function ActionCost({ cost }: { cost: number }) {
   const count = normalizeActionCost(cost);
   return <span className="ability-cost" role="img" title={`Custo: ${count} de Adrenalina`} aria-label={`Custo: ${count} de Adrenalina`}>{count ? Array.from({ length: count }, (_, i) => <AdrenalineBolt key={i} />) : "0"}</span>;

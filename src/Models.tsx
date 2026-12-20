@@ -8,6 +8,7 @@ import type { Module } from "./Scenes";
 import { instance, modelDraft, moduleDefaultColor } from "./moduleInstance";
 import { UiIcon } from "./ui/UiIcon";
 import { confirmAction } from "./confirmAction";
+import { abilityModelChoices, type EnemyAbility } from "./enemyAbilities";
 
 type Model = {
   id: string;
@@ -128,14 +129,24 @@ type ModelEditorProps = {
   submit: () => void;
 };
 
-export function Models({ insert, close, titles, source, target, renderEditor }: {
+type ModelBrowserProps = {
+  close: () => void;
+  titles: Record<string, string>;
+} & ({
   renderEditor: (props: ModelEditorProps) => React.ReactNode;
   target?: "enemy" | "net";
   insert: (m: Module) => void;
-  close: () => void;
-  titles: Record<string, string>;
   source?: Module;
-}) {
+  pickAbility?: never;
+} | {
+  pickAbility: { special: boolean; insert: (ability: EnemyAbility) => void };
+  renderEditor?: never;
+  target?: never;
+  insert?: never;
+  source?: never;
+});
+
+export function Models({ insert, close, titles, source, target, renderEditor, pickAbility }: ModelBrowserProps) {
   const [items, list] = useState<Model[]>([]);
   const [catalog, setCatalog] = useState<Catalog>({ folders: [], tags: [] });
   const [filter, type] = useState(""), [search, query] = useState("");
@@ -144,6 +155,11 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
   const [busy, lock] = useState(true), [error, warn] = useState("");
   const [editingFolder, setEditingFolder] = useState<string | null>(null);
   const folderWrites = useRef(Promise.resolve());
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [attempt, retry] = useState(0);
   const [editing, setEditing] = useState<{ model: Model; item: Module; dirty: boolean }>();
   useEffect(() => {
@@ -151,15 +167,20 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
     lock(true);
     warn("");
     async function load() {
-      const [terms, models] = await Promise.all([
-        db!.rpc("model_catalog"),
-        source ? null : db!.rpc("models"),
-      ]);
-      if (!active) return;
-      if (terms.error || models?.error) warn("Não foi possível carregar a biblioteca.");
-      if (terms.data) setCatalog(terms.data);
-      if (models?.data) list(models.data);
-      lock(false);
+      try {
+        const [terms, models] = await Promise.all([
+          db!.rpc("model_catalog").abortSignal(AbortSignal.timeout(20000)),
+          source ? null : db!.rpc("models").abortSignal(AbortSignal.timeout(20000)),
+        ]);
+        if (!active) return;
+        if (terms.error || models?.error) warn("Não foi possível carregar a biblioteca.");
+        if (terms.data) setCatalog(terms.data);
+        if (models?.data) list(models.data);
+      } catch {
+        if (active) warn("Não foi possível carregar a biblioteca.");
+      } finally {
+        if (active) lock(false);
+      }
     }
     void load();
     return () => { active = false; };
@@ -209,14 +230,18 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
   }
   const folders = unique([...catalog.folders, ...items.map((m) => m.folder || "")]).sort(alpha);
   const tags = unique([...catalog.tags, ...items.flatMap((m) => tagList(m.tags))]).sort(alpha);
+  const abilityOptions = pickAbility
+    ? new Map(items.map(m => [m.id, abilityModelChoices(m.item, pickAbility.special)]))
+    : undefined;
   const selected = items.filter((m) =>
     archive === m.archived &&
+    (!abilityOptions || !!abilityOptions.get(m.id)?.length) &&
     (!target || (m.item.kind === target && (target === "enemy"
       ? m.item.abilities?.length
       : m.item.nodes?.some((n) => n.type === "ice")))) &&
     (!filter || filter === (m.item.fragment ?? m.item.kind)) &&
     (!tag || tagList(m.tags).some((t) => keyOf(t) === tag)) &&
-    searchKey(search).split(/\s+/).every(term => searchKey([m.name, m.folder, m.tags, titles[m.item.kind] || ""].join(" ")).includes(term))
+    searchKey(search).split(/\s+/).every(term => searchKey([m.name, m.folder, m.tags, titles[m.item.kind] || "", ...(abilityOptions?.get(m.id)?.map(a => a.name) ?? [])].join(" ")).includes(term))
   );
   if (!order) selected.sort((a, b) => Number(b.favorite) - Number(a.favorite) || alpha(a.name, b.name));
   if (order === "name") selected.sort((a, b) => alpha(a.name, b.name));
@@ -231,7 +256,7 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
   const filtering = Boolean(search.trim() || filter || tag);
   const visibleFolders = [...groups.keys()];
   const allCollapsed = visibleFolders.length > 0 && visibleFolders.every(key => collapsed.has(key));
-  if (editing) return renderEditor({
+  if (editing && renderEditor) return renderEditor({
     module: editing.item,
     busy,
     error,
@@ -256,7 +281,7 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
     },
   });
   return (
-    <Panel title={source ? "Salvar modelo" : "Biblioteca de modelos"} close={close}>
+    <Panel title={pickAbility ? (pickAbility.special ? "Adicionar ação do modelo" : "Adicionar vantagem do modelo") : source ? "Salvar modelo" : "Biblioteca de modelos"} close={close}>
       <div className="workbench model-library">
         {error && <p role="alert">{error} <button type="button" disabled={busy}
           onClick={() => retry(attempt + 1)}>Atualizar biblioteca</button></p>}
@@ -270,19 +295,19 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
             <input type="search" placeholder="Nome, pasta ou etiqueta" aria-label="Buscar modelos"
               value={search} onChange={(e) => query(e.target.value)} />
             <div className="model-filters">
-              <Select aria-label="Tipo de modelo" value={filter} onChange={(e) => type(e.target.value)}>
+              {!pickAbility && <Select aria-label="Tipo de modelo" value={filter} onChange={(e) => type(e.target.value)}>
                 <option value="">Todos os tipos</option>
                 <option value="ability">Capacidades e vantagens</option>
                 <option value="ice">Black ICE</option>
                 {Object.entries(titles).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-              </Select>
+              </Select>}
               <Select aria-label="Ordenar" value={order} onChange={(e) => sort(e.target.value)}>
                 <option value="">Favoritos primeiro</option>
                 <option value="used">Últimos utilizados</option>
                 <option value="name">Nome</option>
               </Select>
-              <button type="button" className="archive-toggle" aria-pressed={archive}
-                onClick={() => show(!archive)}>Arquivados</button>
+              {!pickAbility && <button type="button" className="archive-toggle" aria-pressed={archive}
+                onClick={() => show(!archive)}>Arquivados</button>}
             </div>
             <div className="model-chips" role="group" aria-label="Filtrar por etiqueta">
               {tags.map((t) => <button key={t} type="button" aria-pressed={tag === keyOf(t)}
@@ -309,26 +334,43 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
                       <path d="M3 6h7l2 3h9v11H3z" />
                     </svg>}<span>{folder || "Sem pasta"}</span>
                     <small>{models.length}</small><span aria-hidden="true">{folded ? "▶" : "▼"}</span>
-                  </button></h3>{folder && <button type="button" className="model-folder-settings" aria-label={"Personalizar pasta · " + folder} title="Personalizar pasta" onClick={() => setEditingFolder(folder)}>⋯</button>}</div>
+                  </button></h3>{folder && !pickAbility && <button type="button" className="model-folder-settings" aria-label={"Personalizar pasta · " + folder} title="Personalizar pasta" onClick={() => setEditingFolder(folder)}>⋯</button>}</div>
                   {!folded && models.map((m) => (
                     <article className="model-card" key={m.id}>
                       <div className="model-card-heading" style={paletteStyle(m.item.color)}><span className="model-item-icon">{m.item.icon ? <Icon value={m.item.icon} /> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8" /></svg>}</span><div className="model-card-label"><strong title={m.name}>{m.name}</strong><small>{[m.item.fragment === "ice" ? "Black ICE" : m.item.fragment === "ability" ? "Capacidade" : titles[m.item.kind], ...tagList(m.tags)].join(" · ")}</small></div>
-                        <button type="button" disabled={busy || m.item.kind === "companion"} className="model-edit-module" aria-label={"Editar módulo · " + m.name} title="Editar módulo" onClick={() => {
+                        {!pickAbility && <button type="button" disabled={busy || m.item.kind === "companion"} className="model-edit-module" aria-label={"Editar módulo · " + m.name} title="Editar módulo" onClick={() => {
                           warn("");
                           setEditing({ model: m, item: modelDraft(m.item), dirty: false });
-                        }}><UiIcon name="pencil" /></button>
+                        }}><UiIcon name="pencil" /></button>}
                         <button type="button" disabled={busy} aria-label={"Favorito · " + m.name}
                           aria-pressed={m.favorite} onClick={() => edit(m, { favorite: !m.favorite })}>
                           {m.favorite ? "★" : "☆"}
                         </button>
                       </div>
-                      <button type="button" className="accent use-model" disabled={busy} onClick={async () => {
-                        if (await run("use", { id: m.id })) {
-                          insert(instance(m.item));
-                          close();
-                        }
-                      }} aria-label={"Usar modelo · " + m.name}>Usar</button>
-                      <Organize name={m.name}>
+                      {pickAbility ? (
+                        <div className="model-ability-choices">
+                          {abilityOptions?.get(m.id)?.map((ability, i) =>
+                            <button key={i} type="button" className="accent use-model" disabled={busy}
+                              onClick={async () => {
+                                if (await run("use", { id: m.id }) && mounted.current) {
+                                  pickAbility.insert(ability);
+                                  close();
+                                }
+                              }} aria-label={"Adicionar · " + ability.name}>
+                              {ability.name}
+                            </button>)}
+                        </div>
+                      ) : !target && m.item.fragment === "ability" ? (
+                        <small>Use no editor de inimigos</small>
+                      ) : (
+                        <button type="button" className="accent use-model" disabled={busy} onClick={async () => {
+                          if (await run("use", { id: m.id })) {
+                            insert?.(instance(m.item));
+                            close();
+                          }
+                        }} aria-label={"Usar modelo · " + m.name}>Usar</button>
+                      )}
+                      {!pickAbility && <Organize name={m.name}>
 
                         <ModelForm key={m.version} initial={m} item={m.item} catalog={{ folders, tags }} busy={busy}
                           save={(values) => void edit(m, values)} actions={<>
@@ -340,7 +382,7 @@ export function Models({ insert, close, titles, source, target, renderEditor }: 
                             {archive ? "Restaurar" : "Arquivar"}
                           </button>
                         </>} />
-                      </Organize>
+                      </Organize>}
                     </article>
                   ))}
                 </section>

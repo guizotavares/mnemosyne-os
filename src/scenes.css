@@ -1329,7 +1329,8 @@
   padding: 12px 0 0; border-radius: var(--ui-radius-control);
 }
 .enemy-special h4 { color: var(--ui-warning); }
-.enemy-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.enemy-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.enemy-section-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 .enemy-section-heading strong { font-size: 13px; color: var(--ui-text-muted); }
 .ui-scene-card .module-edit .ability.ability-compact {
   grid-template-columns: minmax(0,1fr);
