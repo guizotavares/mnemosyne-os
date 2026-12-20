@@ -13,6 +13,7 @@ import { Countdown, invitation, testTitle } from "./RollTools";
 import { Button } from "./ui/Button";
 import { Accordion } from "./ui/Accordion";
 import { UiIcon } from "./ui/UiIcon";
+import { Pressure } from "./Pressure";
 import type { ReactNode } from "react";
 import type { Store } from "./useSheets";
 import type { Member } from "./Team";
@@ -25,7 +26,7 @@ type Episode = {
   started: string;
   ended?: string;
 };
-type Snapshot = { tests: CollectiveRecord[]; server_now?: string; episodes: Episode[]; recent: string[] };
+type Snapshot = { pressure?: number; tests: CollectiveRecord[]; server_now?: string; episodes: Episode[]; recent: string[] };
 const day = (s: string) => new Date(s).toLocaleDateString("pt-BR");
 const time = (s: string) => new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const date = (s: string) => day(s) + " · " + time(s);
@@ -81,7 +82,7 @@ export function Session(
     people: Member[];
   },
 ) {
-  const [{ tests, episodes, recent }, update] = useState<Snapshot>({
+  const [{ tests, episodes, recent, pressure }, update] = useState<Snapshot>({
     tests: [],
     recent: [],
     episodes: [],
@@ -185,6 +186,10 @@ export function Session(
         fail("Não foi possível confirmar a alteração. Confira os dados ou atualize a sessão.");
         window.dispatchEvent(new Event("mn-tests"));
         return;
+      }
+      if (action === "pressure") {
+        ++gen.current;
+        update(old => ({ ...old, pressure: Number(data.value) }));
       }
       if (action === "test") {
         resetTest(crypto.randomUUID());
@@ -318,6 +323,9 @@ export function Session(
         {director && status === "error" && <p role="alert">{loaded ? "Exibindo os últimos dados recebidos. Tente atualizar." : "Não foi possível carregar a sessão. Tente atualizar."}</p>}
         {error && <p role="status">{error}</p>}
         <div className={director ? "hub-content" : undefined}>
+        {director && <Pressure value={pressure} disabled={busy || status !== "ready"} change={delta => {
+          if (pressure !== undefined) void act("pressure", crypto.randomUUID(), { value: pressure + delta });
+        }} />}
         {director && <section aria-label="Testes coletivos">
         {director && <div className="hub-section-heading">
           <div>
@@ -396,7 +404,7 @@ export function Session(
     </>
   );
   if (director) return <section className="director-hub session-content" aria-label="Hub do Diretor">{content}</section>;
-  return <span className="episode-context" aria-live="polite" title={active?.name || undefined}>
+  return <div className="session-player-context"><Pressure value={pressure} /><span className="episode-context" aria-live="polite" title={active?.name || undefined}>
     {active ? <><span>EP. {String(active.number).padStart(2, "0")}</span><strong>{active.name || "Sem título"}</strong></> : <strong>MNEMOSYNE <span>//</span> OS</strong>}
-  </span>;
+  </span></div>;
 }
