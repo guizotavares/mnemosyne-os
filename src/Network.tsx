@@ -142,29 +142,15 @@ function NodeOptions(
   return (
     <>
       <div className="net-section-group">
-        <h4>Descrição</h4>
-        <div className="net-rich-field">
-          Anotações<RichTextEditor label="Anotações do nó" value={notes(p)} onChange={v => patch({ annotations: v })} onBlur={() => {}} />
+        <div className="net-combat-fields">
+          <label>Defesa<input maxLength={4000} value={p.defense ?? ""} onChange={e => patch({ defense: e.target.value })} /></label>
+          {p.type === "ice" && <label>Ataque<input maxLength={4000} value={p.attack ?? ""} onChange={e => patch({ attack: e.target.value })} /></label>}
         </div>
-      </div>
-      <div className="net-section-group">
-        <h4>Mecânica</h4>
-        <label>
-          Defesa do nó<input
-            maxLength={4000}
-            value={p.defense ?? ""}
-            onChange={(e) => patch({ defense: e.target.value })}
-          />
-        </label>
+        <div className="net-rich-field">
+          Descrição<RichTextEditor label="Descrição do nó" value={notes(p)} onChange={v => patch({ annotations: v })} onBlur={() => {}} />
+        </div>
         {p.type === "ice" && (
           <>
-            <label>
-              Ataque do ICE<input
-                maxLength={4000}
-                value={p.attack ?? ""}
-                onChange={(e) => patch({ attack: e.target.value })}
-              />
-            </label>
             <TrackEditor title="Fôlego" tint="red" capacity={health(p) ?? 0}
               minimum={marks?.health ?? 0} maximum={99} positions={p.specialBreath}
               change={(size, specialBreath) => patch({
