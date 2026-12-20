@@ -160,8 +160,10 @@ html:is([data-size="1"],[data-size="2"]) .workspace :is(input,button,textarea,se
 }
 .skill-choice .action-grid { grid-column: 1/-1; gap: var(--ui-space-3); }
 .pick-actions { display: flex; gap: var(--ui-space-1); }
-.pick-actions button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; background: transparent; }
-.pick-actions button[aria-pressed=true] { color: var(--ui-accent); border-color: var(--ui-accent); }
+.roller .pick-actions button { display: grid; place-items: center; width: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--ui-text-muted); }
+.roller .pick-actions button:hover, .roller .pick-actions button[aria-pressed=true] { color: var(--ui-accent); background: var(--ui-surface); }
+.roller .pick-actions button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+@media (pointer: coarse) { .roller .pick-actions button { width: 44px; min-height: 44px; } }
 .skill-choice > strong { overflow-wrap: anywhere; }
 .entry .pin-action {
   grid-column: 1/-1;
@@ -715,9 +717,12 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .test-composer fieldset label:has(:checked) { background: var(--ui-selected-bg); border-color: var(--ui-accent); }
 .test-composer input[type=checkbox] { accent-color: var(--ui-accent); flex: none; }
 .test-suggestions { grid-template-columns: repeat(3,minmax(0,1fr)); margin-block: var(--ui-space-3); }
-.test-management { justify-content: flex-end; padding-top: var(--ui-space-2); }
+.test-management { justify-content: flex-end; padding-top: var(--ui-space-2); gap: var(--ui-space-2); }
 .test-management .ui-button--secondary { margin-right: auto; }
-.test-results { border-top: 1px solid var(--ui-border); margin-top: var(--ui-space-3); }
+.test-results { border-top: 1px solid var(--ui-border); margin-top: var(--ui-space-3); min-width: 0; }
+.director-hub .test-results > details { border: 0; border-bottom: 1px solid var(--ui-border); margin: 0; background: transparent; }
+.director-hub .test-results > details:last-child { border-bottom: 0; }
+.test-results summary > b, .test-results summary > span { overflow-wrap: anywhere; }
 .test-waiting { border-bottom: 1px solid var(--ui-border); }
 .test-waiting .seal { grid-row: auto; }
 .test-waiting small { text-align: end; }
@@ -759,8 +764,9 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 @container tests (min-width: 48rem) {
   .director-hub .hub-test-list > article:only-child {
     display: grid;
-    grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr);
-    grid-template-rows: 1fr auto;
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto auto;
+    align-items: start;
     column-gap: var(--ui-space-4);
   }
   .hub-test-list > article:only-child .test-results {
@@ -768,7 +774,7 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
     margin: 0;
     padding-left: var(--ui-space-4);
     border-top: 0;
-    border-left: 1px solid var(--ui-border);
+    border-left: 0;
   }
   .hub-test-list > article:only-child .test-management { justify-content: flex-start; }
 }
