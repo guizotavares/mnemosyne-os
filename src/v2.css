@@ -640,11 +640,23 @@ dialog.drawer.folder-style-dialog { position: fixed; inset: 0; margin: auto; wid
 .hub-operations { container-type: inline-size; }
 .hub-tests { min-width: 0; }
 @container (min-width: 48rem) {
-  .hub-content {
-    grid-template-columns: clamp(23rem, 33%, 29rem) minmax(0,1fr);
-    gap: var(--ui-space-6);
+  .hub-resources {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
   }
+  .hub-special-actions { grid-column: 1 / -1; }
 }
+@container (min-width: 72rem) {
+  .hub-resources { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+  .hub-special-actions { grid-column: auto; }
+}
+.hub-special-actions { --heat: var(--ui-warning); min-width: 0; }
+.hub-special-list { display: grid; gap: var(--ui-space-3); max-height: 28rem; overflow-y: auto; }
+.hub-special-group { min-width: 0; }
+.hub-special-source { display: block; color: var(--ui-text-muted); overflow-wrap: anywhere; margin-bottom: var(--ui-space-1); }
+.hub-special-group .enemy-actions > h4 { display: none; }
+.hub-special-group .enemy-actions { margin: 0; }
+.hub-special-group .enemy-advantage { overflow-wrap: anywhere; }
 .hub-section-heading { margin-bottom: var(--ui-space-3); }
 .hub-section-heading h2 { font-size: var(--ui-font-section-size); margin: 0; }
 .hub-empty {
