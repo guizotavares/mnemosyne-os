@@ -130,6 +130,12 @@ Separar fundo, superfície, superfície elevada e campos por tonalidade. Sombra 
 
 Controles, cartões e modais compartilhados são angulares (0px). Preservar silhuetas mecânicas, dados, mostradores circulares, trilhas segmentadas e bordas de canvas. Metadados passivos devem parecer texto, não comandos.
 
+## Direção artística das cenas
+
+- O diretor e os jogadores compartilham o título com as duas diagonais do Mnemosyne e a silhueta urbana em SVG. A ilustração é estática, decorativa e fica fora da grade que mede os módulos.
+- O cabeçalho identifica a família do módulo e herda a cor personalizada. A direção do contador acompanha o nome. Em colunas estreitas, os comandos podem ocupar uma linha própria para preservar a leitura.
+- No combate, combinar escudo e ciano para defesa, mira e vermelho para ataque. Manter o texto visível e os valores claros. O fôlego conserva as cores mecânicas e as ações especiais usam âmbar. A largura do cartão determina a composição, inclusive quando há retrato.
+
 ## Iconografia da ficha
 
 - Usar `UiIcon` na grade de 24 × 24 com traço de 1,8, junções arredondadas e `currentColor`. Ações e recursos usam 18 px, condições 20 px e categorias de registro 22 px. Manter nomes acessíveis nos comandos e ocultar SVGs decorativos dos leitores de tela.

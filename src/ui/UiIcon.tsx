@@ -12,7 +12,7 @@ const paths = {
   carry: <path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1c-3 0-4-2-6-5l-3-4a1.7 1.7 0 0 1 2.5-2z"/>,
   minus: <path d="M5 12h14"/>,
   close: <path d="m6 6 12 12M6 18 18 6"/>,
-  instability: <><path d="M4 7v5l5 5v4M20 7v5l-5 5v4M12 6v6"/><circle cx="4" cy="5" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="5" r="2"/></>,
+  instability: <path d="M12 5a3 3 0 0 0-6 0 4 4 0 0 0-3 6 4 4 0 0 0 1 7 4 4 0 0 0 8 0V5a3 3 0 0 1 6 0 4 4 0 0 1 3 6 4 4 0 0 1-1 7 4 4 0 0 1-8 0M6 5q0 3 2 3m10-3q0 3-2 3M3 11h2q3 0 3 3m13-3h-2q-3 0-3 3M4 18l2-1m14 1-2-1"/>,
   evolution: <path d="M4 10l8-7 8 7M4 16l8-7 8 7M9 21l3-3 3 3"/>,
   bullet: <path d="M8 18V9l2-5 2-2 2 2 2 5v9zM8 10h8M7 21h10"/>,
   sparkle: <path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>,

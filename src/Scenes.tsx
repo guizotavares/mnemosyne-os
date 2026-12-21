@@ -852,12 +852,13 @@ function LiveState(
           {[-1, 1].map((step) => (
             <button
               key={step}
+              aria-label={(step === 1 ? "Aumentar " : "Diminuir ") + displayLabel}
               disabled={busy || !!error || +value + step < 0 ||
                 +value + step > max}
               type="button"
               onClick={() => save(+value + step, state.version)}
             >
-              {step === 1 ? "+" : "−"}
+              <UiIcon name={step === 1 ? "plus" : "minus"} />
             </button>
           ))}
         </span>
@@ -990,7 +991,11 @@ function CharacterProfile({ m, children }: { m: Card; children: React.ReactNode 
 function SceneFact({ m, field }: { m: Card; field: TextKey }) {
   if (!m[field]) return null;
   return <div className={"sc-fact fact-" + field}>
-    <small>{label(m.kind, field)}{m.hidden?.includes(field) ? " · Privado" : ""}</small>
+    <small>
+      {m.kind === "enemy" && (field === "defense" || field === "attack") &&
+        <UiIcon name={field === "defense" ? "shield" : "target"} />}
+      {label(m.kind, field)}{m.hidden?.includes(field) ? " · Privado" : ""}
+    </small>
     <RichTextView value={String(m[field])} />
   </div>;
 }
@@ -1170,6 +1175,7 @@ function Projection(
                       <div>
                         {(m.kind !== "enemy" && m.kind !== "hack" || m.visible === false) && <small>
                           {m.kind !== "enemy" && m.kind !== "hack" && titles[m.kind]}
+                          {m.kind === "counter" && (m.down ? " · ↓ Contagem regressiva" : " · ↑ Progresso")}
                           {m.visible === false ? (m.kind === "hack" || m.kind === "enemy" ? "Só Diretor" : " · Só Diretor") : ""}
                         </small>}
                         <h3>
@@ -1230,11 +1236,6 @@ function Projection(
                         </LayoutGrip>
                       )}
                     </div>
-                    {m.kind === "counter" && (
-                      <strong>
-                        {m.down ? "↓ Contagem regressiva" : "↑ Progresso"}
-                      </strong>
-                    )}
                     {m.kind === "image" &&
                       m.image?.startsWith("data:image/jpeg;base64,") && (
                       <SceneReference name={m.name} src={m.image} compact={!!director} />

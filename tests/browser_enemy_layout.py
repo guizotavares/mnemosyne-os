@@ -95,6 +95,15 @@ with sync_playwright() as pw:
             page.wait_for_timeout(100)
             v = dimensions(card)
             assert not v["overflow"], (width, v)
+            assert card.locator(".module-name").evaluate("""el => {
+                const title = el.querySelector("h3").getBoundingClientRect();
+                return [...el.querySelectorAll(":scope > button, :scope > details")].every(action => {
+                    const rect = action.getBoundingClientRect();
+                    return title.right <= rect.left || title.bottom <= rect.top;
+                });
+            }"""), width
+            for field in ("defense", "attack"):
+                expect(card.locator(f".fact-{field} small svg[aria-hidden=true]")).to_be_visible()
             if width == 620:
                 assert v["details"] == "grid"
                 assert near(v["defense"]["y"], v["attack"]["y"])

@@ -1,10 +1,40 @@
-/* Local director layout controls. Automatic and player layouts are untouched. */
+/* Both projections share the same horizon. Keep layout controls outside the measured grid. */
+.projection > :is(h2,.scene-projection-heading) {
+  position: relative;
+  isolation: isolate;
+  margin: 12px 0 16px;
+  padding: 12px clamp(12px,2vw,24px);
+  background: linear-gradient(105deg,color-mix(in srgb,var(--ui-accent) 17%,var(--ui-surface)),var(--ui-surface));
+}
+.projection > :is(h2,.scene-projection-heading)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(80%, 560px);
+  background: linear-gradient(100deg,transparent,var(--ui-accent) 65%,var(--cyan));
+  mask: url("./assets/scene-skyline.svg") right bottom / contain no-repeat;
+  opacity: .32;
+  pointer-events: none;
+  z-index: -1;
+}
 .scene-projection-heading {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 8px 16px; margin: 12px 0 26px; min-width: 0;
+  gap: 8px 16px; min-width: 0;
 }
-.scene-projection-heading h2 { margin: 0; font-size: clamp(1.75rem,4vw,2.55rem); min-width: 0; overflow-wrap: anywhere; }
-.scene-projection-heading .scene-organize-button { flex: none; gap: 6px; color: var(--ui-text-muted); }
+.scene-projection-heading h2 { margin: 0; }
+.projection > h2, .scene-projection-heading h2 {
+  min-width: 0; overflow-wrap: anywhere;
+  font: 700 clamp(1.45rem,3.2vw,2.5rem)/1.15 var(--ui-font-heading);
+}
+.projection > h2::before, .scene-projection-heading h2::before {
+  content: "";
+  display: inline-block;
+  width: .34em; height: .74em;
+  margin-right: .37em;
+  transform: skew(-13deg);
+  background: linear-gradient(90deg,var(--ui-accent) 38%,transparent 38% 62%,var(--ui-accent) 62%);
+}
+.scene-projection-heading .scene-organize-button { gap: 6px; color: var(--ui-text); }
 .scene-layout-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 10px 16px; margin: -12px 0 20px; padding: 10px;
