@@ -25,6 +25,7 @@ const paths = {
   "car-front": <><path d="M5 11 7 5h10l2 6M4 11h16v8H4zM4 16h16M7 19v2m10-2v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
   zap: <path d="m13 2-9 12h7l-1 8 10-12h-7z"/>,
+  key: <><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-4-4 3-3m-6 0 2-2"/></>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></>,
   unlock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 7-2M12 14v3"/></>,
   case: <path d="M2 10l3-3h17v10l-3 3H2zM8 7V4h8v3M2 12h20M7 11v3m10-3v3"/>,

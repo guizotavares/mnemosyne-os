@@ -130,6 +130,13 @@ Separar fundo, superfície, superfície elevada e campos por tonalidade. Sombra 
 
 Controles, cartões e modais compartilhados são angulares (0px). Preservar silhuetas mecânicas, dados, mostradores circulares, trilhas segmentadas e bordas de canvas. Metadados passivos devem parecer texto, não comandos.
 
+## Netrunning
+
+- Na projeção, o mapa abaixo de 62% de zoom prioriza nome, acesso e alerta. Preservar as dimensões dos nós e os pontos de conexão. O editor mantém o conteúdo completo em qualquer escala.
+- Os cantos claros marcam o nó selecionado. Destacar somente as conexões diretas e manter as cores escolhidas para os fios. A seleção é estática após uma transição breve.
+- Entrada, acesso liberado, nó hackeado e bloqueio compartilham símbolos entre mapa, lista e detalhes. Reservar a hachura cinza para bloqueio e o alerta vermelho para Black ICE ativo. Defesa e ataque seguem as cores de combate.
+- Em telas estreitas, o botão de detalhes identifica o nó selecionado. Exibir o valor e o estado do rastreio junto à trilha, inclusive com o painel aberto.
+
 ## Direção artística das cenas
 
 - O diretor e os jogadores compartilham o título com as duas diagonais do Mnemosyne e a silhueta urbana em SVG. A ilustração é estática, decorativa e fica fora da grade que mede os módulos.

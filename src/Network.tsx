@@ -1,3 +1,4 @@
+import { UiIcon } from "./ui/UiIcon";
 import { ModulePalette } from "./ui/ModulePalette";
 import { Select } from "./ui/Select";
 import { confirmAction } from "./confirmAction";
@@ -21,6 +22,7 @@ import {
 } from "react";
 import {
   Background,
+  BackgroundVariant,
   BaseEdge,
   ConnectionMode,
   type Edge,
@@ -58,6 +60,7 @@ import {
 } from "./networkModel";
 
 const W = 220, H = 135;
+const OVERVIEW_ZOOM = .62;
 function notes(n: Point) {
   return n.annotations ??
     [n.description, n.effect].filter(Boolean).join("\n\n");
@@ -270,12 +273,28 @@ type MapNode = Node<
   "station"
 >;
 type MapEdge = Edge<{ e: Link; pick?: () => void }, "wire">;
+function AccessIcon({ access }: { access: NonNullable<Point["access"]> }) {
+  if (access === "entry") return <Glyph kind="entry" />;
+  if (access === "available") return <UiIcon name="key" />;
+  return <UiIcon name={access === "locked" ? "lock" : "unlock"} />;
+}
+function AccessLabel({ node, list = false }: { node: Point; list?: boolean }) {
+  if (!node.visible) return <span className="access"><UiIcon name="eye-off" />{list ? "Privado" : "Só Diretor"}</span>;
+  const { access } = node;
+  return <span className={access ? "access net-" + access : "access"}>
+    {access ? <><AccessIcon access={access} />{captions[access]}</> : list ? types[node.type] : "Visível"}
+  </span>;
+}
+function NodeKind({ node }: { node: Point }) {
+  return <small>{types[node.type]}{node.type === "ice" && !!node.marks?.alert &&
+    <span className="ice-alert-label"> · ALERTA ATIVO</span>}</small>;
+}
 function NodeFacts({ p }: { p: Point }) {
   if (!p.defense && !(p.type === "ice" && p.attack)) return null;
   return (
     <dl className="node-facts">
-      {p.defense && <div className="node-defense"><dt>Defesa</dt><dd>{p.defense}</dd></div>}
-      {p.type === "ice" && p.attack && <div className="node-attack"><dt>Ataque</dt><dd>{p.attack}</dd></div>}
+      {p.defense && <div className="node-defense"><dt><UiIcon name="shield" />Defesa</dt><dd>{p.defense}</dd></div>}
+      {p.type === "ice" && p.attack && <div className="node-attack"><dt><UiIcon name="target" />Ataque</dt><dd>{p.attack}</dd></div>}
     </dl>
   );
 }
@@ -295,8 +314,8 @@ const Station = memo(
       >
         <div className="station-heading">
           <span className="station-icon">{p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
-          <div className="station-title">
-            <small>{types[p.type]}{p.type === "ice" && !!p.marks?.alert && <span className="ice-alert-label"> · ALERTA ATIVO</span>}</small>
+          <div className="station-title" data-name={p.name.trim() || "Sem título"}>
+            <NodeKind node={p} />
             <b>{p.name.trim() || "Sem título"}</b>
           </div>
         </div>
@@ -305,26 +324,7 @@ const Station = memo(
           <NodeFacts p={p} />
           <NodeMeters p={p} />
         </div>
-        <span className={"access net-" + p.access}>
-          {p.visible && p.access === "locked" && (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              width="14"
-              height="14"
-              stroke="currentColor"
-              fill="none"
-            >
-              <rect x="3" y="7" width="10" height="8" />
-              <path d="M5 7V4a3 3 0 0 1 6 0v3" />
-            </svg>
-          )}
-          {!p.visible
-            ? "Só Diretor"
-            : p.access
-            ? captions[p.access]
-            : "Visível"}
-        </span>
+        <AccessLabel node={p} />
         {[Position.Left, Position.Top, Position.Right, Position.Bottom].map(
           (pos) => (
             <Handle
@@ -436,6 +436,7 @@ function Board(
       ? initial
       : undefined;
   const mapId = useId();
+  const [overview, setOverview] = useState((camera?.zoom ?? 1) < OVERVIEW_ZOOM);
   const flow = useReactFlow<MapNode, MapEdge>();
   const [chosen, pick] = useState(camera?.id ?? nodes[0]?.id ?? ""),
     [source, link] = useState(""),
@@ -696,6 +697,7 @@ function Board(
         : (dy > 0 ? ["bottom", "top"] : ["top", "bottom"]);
       return {
         id: edge.id,
+        className: chosen === edge.id || chosen === a.id || chosen === b.id ? "net-route" : undefined,
         source: a.id,
         target: b.id,
         sourceHandle: dirs[0],
@@ -712,7 +714,7 @@ function Board(
         },
         ariaLabel: edge.label || a.name + " — " + b.name,
       };
-    }), [byId, edges]);
+    }), [byId, edges, chosen]);
   const connected = p
     ? edges.filter((l) => l.source === p.id || l.target === p.id)
     : [];
@@ -801,15 +803,18 @@ function Board(
       {hint && <p className="net-hint">{hint}</p>}
       <div className={"net-body" + (collapsed ? " net-detail-collapsed" : "")}>
         <div className="net-mobile-inspector">
-          <button type="button" aria-expanded={inspecting} aria-controls={mapId + "-detail"} onClick={() => inspect(!inspecting)}>
+          <button type="button" style={{ "--node": p ? nodeAccent(p) : "var(--net-accent)" } as CSSProperties}
+            aria-expanded={inspecting} aria-controls={mapId + "-detail"} onClick={() => inspect(!inspecting)}>
             <span>{inspecting ? "‹ Voltar à rede" : p ? p.name.trim() || "Sem título" : e ? "Conexão selecionada" : "Detalhes"}</span>
+            {!inspecting && !editing && p?.visible && p.access &&
+              <AccessLabel node={p} />}
             {!inspecting && <span className="net-inspector-action">{editing ? "Editar" : "Ver"} ›</span>}
           </button>
         </div>
         <div className="net-view">
           {mode === "map"
             ? (
-              <div className="flow-frame">
+              <div className="flow-frame" data-overview={overview && !editing}>
                 <ReactFlow<MapNode, MapEdge>
                   id={mapId}
                   nodes={mapNodes}
@@ -843,11 +848,12 @@ function Board(
                   maxZoom={2.2}
                   onlyRenderVisibleElements={nodes.length > 75}
                   defaultViewport={camera}
+                  onMove={(_, v) => setOverview(v.zoom < OVERVIEW_ZOOM)}
                   onMoveEnd={(_, v) => persist(pref, { ...v, id: chosen })}
                   fitView={!camera}
                   fitViewOptions={{ padding: "6%", maxZoom: 1.06 }}
                 >
-                  <Background gap={16} size={1.3} color="#3d3853" />
+                  <Background variant={BackgroundVariant.Lines} gap={64} lineWidth={1} color="var(--net-grid)" />
                   {editing && guide && (
                     <ViewportPortal>
                       {guide.x !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: guide.x, top: guide.py - 1000, height: 2000, borderLeft: "1px dashed #d0bbfa", pointerEvents: "none" }} />}
@@ -869,7 +875,7 @@ function Board(
                     title="Reduzir mapa"
                     onClick={() => flow.zoomOut({ duration })}
                   >
-                    −
+                    <UiIcon name="minus" />
                   </button>
                   <button
                     type="button"
@@ -877,7 +883,7 @@ function Board(
                     title="Aproximar mapa"
                     onClick={() => flow.zoomIn({ duration })}
                   >
-                    +
+                    <UiIcon name="plus" />
                   </button>
                   <button type="button" className="net-fit" onClick={fit} aria-label="Enquadrar mapa" title="Enquadrar mapa"><span>Enquadrar</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="3"/></svg></button>
                   {editing && <button type="button" disabled={nodes.length < 2} onClick={organize}>Organizar</button>}
@@ -898,21 +904,19 @@ function Board(
                     key={n.id}
                     type="button"
                     aria-current={n.id === chosen}
+                    style={{ "--node": nodeAccent(n) } as CSSProperties}
                     onClick={() => { if (select(n.id) && !source) inspect(true); }}
                   >
-                    <span style={{ color: nodeAccent(n) }}>
+                    <span>
                       {n.icon
                         ? <Icon value={n.icon} />
                         : <Glyph kind={n.type} />}
                     </span>
-                    <span className="net-list-name"><b>{n.name.trim() || "Sem título"}</b><small>{types[n.type]}</small></span>
-                    <span className={"access net-" + n.access}>
-                      {!n.visible
-                        ? "Privado"
-                        : n.access
-                        ? captions[n.access]
-                        : types[n.type]}
+                    <span className="net-list-name">
+                      <b>{n.name.trim() || "Sem título"}</b>
+                      <NodeKind node={n} />
                     </span>
+                    <AccessLabel node={n} list />
                   </button>
                 ))}
                 {!list.length && <p className="net-list-empty" role="status">{search.trim() ? "Nenhum nó corresponde à pesquisa." : "Nenhum nó disponível."}</p>}
@@ -933,8 +937,8 @@ function Board(
           {p
             ? (
               <>
-                <div className="net-focus">
-                  <span className="net-focus-icon" style={{ "--node": nodeAccent(p) } as CSSProperties}>{editing ? <Picker value={p.icon} set={icon => changeNode(p.id, { icon })} /> : p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
+                <div className="net-focus" style={{ "--node": nodeAccent(p) } as CSSProperties}>
+                  <span className="net-focus-icon">{editing ? <Picker fallback={<Glyph kind={p.type} />} value={p.icon} set={icon => changeNode(p.id, { icon })} /> : p.icon ? <Icon value={p.icon} /> : <Glyph kind={p.type} />}</span>
                   <div className="net-focus-title"><small>{types[p.type]}</small><strong title={p.name}>{p.name.trim() || "Sem título"}</strong></div>
                   <button type="button" onClick={() => center(p)}>
                     Localizar
@@ -1020,8 +1024,11 @@ function Board(
                             }}
                           >
                             <span className="net-connected-icon" style={{ color: nodeAccent(next) }}>{next.icon ? <Icon value={next.icon} /> : <Glyph kind={next.type} />}</span>
-                            {next.name}
-                            {l.label && <small>{l.label}</small>}
+                            <span>{next.name}{l.label && <small>{l.label}</small>}</span>
+                            {next.visible && next.access &&
+                              <span className={"access net-" + next.access} aria-label={captions[next.access]} role="img" title={captions[next.access]}>
+                                <AccessIcon access={next.access} />
+                              </span>}
                           </button>
                           {editing && (
                             <button
@@ -1117,9 +1124,7 @@ function NodeDetail(
                 disabled={!write || busy || (!director && (a !== "hacked" || p.access === "locked"))}
                 title={p.access === a && director ? "Voltar ao acesso automático" : captions[a]}
                 onClick={() => save(p.access === a ? "auto" : a)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  {a === "available" ? <><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-3-3 3-3m-6 0 3-3"/></> : <><rect x="5" y="11" width="14" height="10" rx="2"/>{a === "locked" ? <path d="M8 11V7a4 4 0 0 1 8 0v4"/> : <path d="M8 11V7a4 4 0 0 1 8 0"/>}<path d="M12 15v2"/></>}
-                </svg>
+                <AccessIcon access={a} />
                 <span>{captions[a]}</span>
               </button>
             ))}

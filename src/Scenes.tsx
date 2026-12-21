@@ -1411,7 +1411,7 @@ function NetWorkspace({scene, roster, director, change, write, reveal}: {
           </button>)}
         </div>
         <Select className="net-workspace-tabs-fallback" aria-label="Rede" value={m.id} onChange={e=>select(e.target.value)}>{networks.map(n=><option key={n.id} value={n.id}>{n.name}</option>)}</Select>
-      </> : <strong>{m.name}</strong>}
+      </> : <strong><UiIcon name="network" />{m.name}</strong>}
       {reveal && <button type="button" onClick={()=>reveal(m)} aria-label={m.visible ? "Ocultar rede" : "Revelar rede"}><UiIcon name={m.visible ? "eye" : "eye-off"}/></button>}
       {m.description && <button type="button" aria-expanded={infoOpen} onClick={()=>showInfo(v=>!v)}>Informações</button>}
     </div>

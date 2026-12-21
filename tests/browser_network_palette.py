@@ -32,7 +32,7 @@ with sync_playwright() as pw:
             if u.path.endswith("/rpc/scene_snapshot"):
                 modules = copy.deepcopy(saves[-1]["modules"]) if saves else []
                 for m in modules:
-                    m["states"] = {}
+                    m["states"] = {"trace": {"value": 4, "max": 8, "edit": False, "version": 1}}
                     for i, n in enumerate(m["nodes"]):
                         n["access"] = "entry" if i == 0 else "locked"
                         if i > 0:
@@ -108,6 +108,26 @@ with sync_playwright() as pw:
         expect(net.locator(".react-flow__edge-path")).to_have_css("stroke", "rgb(255, 194, 71)")
         expect(net.get_by_role("button", name="Cor do nó")).to_have_count(0)
         expect(net.get_by_role("button", name="Cor da linha")).to_have_count(0)
+        trace = page.locator(".net-workspace-trace")
+        expect(trace.locator("small")).to_have_text("Detectado")
+        assert trace.locator("small").bounding_box()["width"] > 20
+        expect(net.locator(".net-route")).to_have_count(1)
+        frame = net.locator(".flow-frame")
+        if width == 390:
+            expect(net.locator(".net-mobile-inspector button")).to_be_visible()
+        sizes = "els => els.map(el => [el.offsetWidth, el.offsetHeight])"
+        stations = net.locator(".station")
+        original = stations.evaluate_all(sizes)
+        for action, target in [("Reduzir mapa", "true"), ("Aproximar mapa", "false")]:
+            for _ in range(8):
+                if frame.get_attribute("data-overview") == target:
+                    break
+                button(action, net).click()
+            expect(frame).to_have_attribute("data-overview", target)
+            assert original == stations.evaluate_all(sizes)
+        button("Lista de nós (2)", net).click()
+        expect(net.locator(".net-list .net-locked svg")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors, errors
         context.close()
     browser.close()
