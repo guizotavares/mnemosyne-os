@@ -112,6 +112,12 @@ with sync_playwright() as pw:
         expect(trace.locator("small")).to_have_text("Detectado")
         assert trace.locator("small").bounding_box()["width"] > 20
         expect(net.locator(".net-route")).to_have_count(1)
+        signal = net.locator(".net-route .net-signal")
+        expect(signal).to_have_css("animation-name", "none")
+        expect(signal).to_have_css("pointer-events", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        expect(signal).to_have_css("animation-name", "net-signal")
+        page.emulate_media(reduced_motion="reduce")
         frame = net.locator(".flow-frame")
         if width == 390:
             expect(net.locator(".net-mobile-inspector button")).to_be_visible()

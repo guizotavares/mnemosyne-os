@@ -272,7 +272,7 @@ type MapNode = Node<
   { p: Point; origin: boolean },
   "station"
 >;
-type MapEdge = Edge<{ e: Link; pick?: () => void }, "wire">;
+type MapEdge = Edge<{ e: Link; signal?: string; pick?: () => void }, "wire">;
 function AccessIcon({ access }: { access: NonNullable<Point["access"]> }) {
   if (access === "entry") return <Glyph kind="entry" />;
   if (access === "available") return <UiIcon name="key" />;
@@ -379,6 +379,8 @@ function Wire(props: EdgeProps<MapEdge>) {
           strokeWidth: 2.4,
         }}
       />
+      {props.data?.signal && <path key={props.data.signal} className="net-signal" d={path} pathLength={1}
+        data-reverse={props.data.signal === props.target} aria-hidden="true" />}
       {e.label && (
         <EdgeLabelRenderer>
           <div
@@ -695,9 +697,10 @@ function Board(
       const dirs = Math.abs(dx) > Math.abs(dy) * 1.4
         ? (dx > 0 ? ["right", "left"] : ["left", "right"])
         : (dy > 0 ? ["bottom", "top"] : ["top", "bottom"]);
+      const active = chosen === edge.id || chosen === a.id || chosen === b.id;
       return {
         id: edge.id,
-        className: chosen === edge.id || chosen === a.id || chosen === b.id ? "net-route" : undefined,
+        className: active ? "net-route" : undefined,
         source: a.id,
         target: b.id,
         sourceHandle: dirs[0],
@@ -705,6 +708,7 @@ function Board(
         type: "wire",
         data: {
           e: edge,
+          signal: active ? chosen : undefined,
           pick: () => {
             if (!canLeaveNode()) return;
             pick(edge.id);

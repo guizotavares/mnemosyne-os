@@ -1583,8 +1583,15 @@ body:has(.drawer[open]) {
     transition: scale var(--ui-duration-fast) var(--ui-ease-out);
   }
   .meter:is(.meter-lightning,.meter-sparkle) .track button:enabled:active svg { scale: .86; }
-  .resources > .breath:has(.boundary.lit) output { animation: threshold-in 300ms var(--ui-ease-out); }
-  @keyframes threshold-in { from { scale: 1.16; } }
+  .meter:is(.breath,.instability,.trace) .track button { position: relative; overflow: hidden; }
+  .meter:is(.breath,.instability,.trace) .track button::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg,transparent 15%,#ffffff70,transparent 85%);
+    translate: -100% 0; transition: translate var(--ui-duration-normal) ease-in-out;
+  }
+  .meter:is(.breath,.instability,.trace) .track button.lit::after { translate: 100% 0; }
+  .resources > .breath:has(.boundary.lit) output { animation: threshold-in var(--ui-duration-signal) ease-out; }
+  @keyframes threshold-in { 35% { scale: 1.12; text-shadow: 0 0 12px var(--tone); } }
   .sheet .dial button {
     transition: background-color var(--ui-duration-normal), box-shadow var(--ui-duration-normal),
       scale var(--ui-duration-fast) var(--ui-ease-out);

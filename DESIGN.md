@@ -158,7 +158,9 @@ Controles, cartões e modais compartilhados são angulares (0px). Preservar silh
 - Inventário: quantidade e armazenamento agrupados; mão representa carregado, caixa representa guardado.
 - Navegação: estado ativo evidente, navegação inferior no celular. Não duplicar comandos desktop em modais móveis.
 - Rolador: preservar dados, cores de resultado, animações e transações; priorizar reserva, aposta e ação de rolar.
-- Movimento: fundação usa 120ms e 180ms; ambos zerados com prefers-reduced-motion. Curva de chegada compartilhada cubic-bezier(.16,1,.3,1). Acordeões e menus usam revelação breve por opacidade; inventário e abas da ficha usam deslocamento curto. Modais e painéis entram em 300ms, sem atrasar o fechamento; segmentos mecânicos interpolam cor e ícones de armazenamento sinalizam a troca.  condições e risco têm pulsos finitos. O mapa não interpola a largura do canvas ao recolher o inspetor. Cartões de cena revelam por opacidade sem deslocar a grade; seleção de nós contrai o contorno de foco, e o inspetor móvel entra sem substituir o transform do gesto de arrastar. O resultado do rolador permanece o momento expressivo principal. Novas microinterações devem comunicar mudança real, sem bloquear operações.
+- Movimento. Use 120 ms para a pressão do ícone, 180 ms para cor e troca de camada, 240 ms para sinais e painéis e 300 ms para modais centrais. A curva de chegada é `cubic-bezier(.16,1,.3,1)`. Painéis entram opacos pela direita ou de baixo em telas de até 540 px. O fechamento é imediato.
+- Os segmentos alterados indicam o sentido da mudança. A varredura da anatomia acompanha a camada carregada. Na NET, o pulso parte do nó selecionado e percorre a geometria da conexão uma vez, sem indicar tráfego real. Preserve a largura do mapa, o gesto de arrastar o inspetor e as âncoras da anatomia.
+- Mantenha o resultado da rolagem como destaque principal. Sinais são finitos e dispensáveis para a leitura. Em `prefers-reduced-motion: reduce`, mostre diretamente o estado final.
 
 ## Do's and Don'ts
 

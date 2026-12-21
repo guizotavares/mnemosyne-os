@@ -65,8 +65,18 @@ with sync_playwright() as pw:
         marker = page.get_by_role("button", name="Localizar Cérebro · 2 implantes")
         marker.click()
         expect(layers).to_have_attribute("data-mode", "cerebro")
+        sweep = layers.locator("i")
+        expect(sweep).to_have_css("animation-name", "none")
+        anchor = "e => {const a=e.getBoundingClientRect(), b=e.closest('.neural-scan').getBoundingClientRect(); return [a.x-b.x,a.y-b.y,a.width,a.height]}"
+        box = marker.evaluate(anchor)
+        page.emulate_media(reduced_motion="no-preference")
+        expect(sweep).to_have_css("animation-name", "anatomy-scan")
+        expect(sweep).to_have_css("animation-iteration-count", "1")
+        assert all(abs(x-y) < .01 for x, y in zip(marker.evaluate(anchor), box))
         marker.click()
         expect(layers).to_have_attribute("data-mode", "geral")
+        expect(sweep).to_have_count(0)
+        page.emulate_media(reduced_motion="reduce")
         if width == 1440:
             for name in palette:
                 button("Operativo").click()

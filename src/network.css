@@ -927,8 +927,20 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
 
 @media (pointer: coarse) { .net-map .net-detail .net-links button:first-child { min-height: 44px; } }
 
+.net-signal { fill: none; pointer-events: none; opacity: 0; }
+
 /* Keep React Flow coordinates and the touch sheet's drag transform untouched. */
 @media (prefers-reduced-motion: no-preference) {
+  .net-signal {
+    stroke: var(--ui-text); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .18 1;
+    animation: net-signal var(--ui-duration-signal) linear;
+  }
+  .net-signal[data-reverse=true] { animation-direction: reverse; }
+  @keyframes net-signal {
+    from { stroke-dashoffset: .18; }
+    20%, 80% { opacity: .95; }
+    to { stroke-dashoffset: -1; }
+  }
   .flow-frame .react-flow__edge-path { transition: opacity var(--ui-duration-normal) ease; }
   .net-map .react-flow__node.selected .station::after { animation: net-acquire var(--ui-duration-normal) var(--ui-ease-out); }
   .net-workspace-info { animation: net-info-reveal var(--ui-duration-normal) var(--ui-ease-out); }
@@ -936,10 +948,10 @@ body:has(.net-page:not([hidden] *) .net-workspace) { overflow: hidden; }
   @keyframes net-acquire { from { inset: -10px; opacity: 0; } }
   @keyframes net-info-reveal { from { opacity: .4; } to { opacity: 1; } }
   @container (max-width: 760px) {
-    .net-map.net-inspecting .net-body > .net-detail { animation: net-inspector-in var(--ui-duration-overlay) var(--ui-ease-out); }
+    .net-map.net-inspecting .net-body > .net-detail { animation: net-inspector-in var(--ui-duration-signal) var(--ui-ease-out); }
     .net-map.net-inspecting .net-sheet-backdrop { animation: net-info-reveal var(--ui-duration-normal) ease-out; }
   }
-  @keyframes net-inspector-in { from { opacity: .5; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes net-inspector-in { from { translate: 0 40px; } to { translate: 0 0; } }
 }
 
 .net-map .net-section-group .meter .track button { padding: 0; min-width: 0; }

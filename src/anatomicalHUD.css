@@ -108,7 +108,24 @@
   .anatomy-instrument { max-width: 294px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .anatomy-layers img { transition: opacity 200ms ease; }
+  .anatomy-layers { overflow: hidden; }
+  .anatomy-layers img { transition: opacity var(--ui-duration-normal) ease; }
+  .anatomy-layers > i {
+    position: absolute; inset: 0 5% auto; height: 12%; opacity: 0;
+    background: linear-gradient(transparent, color-mix(in srgb,var(--hud-accent) 26%,transparent) 94%, var(--hud-ink));
+    mask-image: linear-gradient(90deg,transparent,#000 22% 78%,transparent);
+    animation: anatomy-scan var(--ui-duration-signal) linear;
+  }
+  @keyframes anatomy-scan {
+    from { translate: 0 -100%; }
+    20%, 75% { opacity: .9; }
+    to { translate: 0 840%; }
+  }
+  .anatomy-connectors > g.selected circle:first-of-type {
+    transform-box: fill-box; transform-origin: center;
+    animation: anatomy-lock var(--ui-duration-signal) ease-out;
+  }
+  @keyframes anatomy-lock { from { scale: 2.5; opacity: .25; } }
   .anatomy-connectors > g, .anatomy-marker > span, .neural-regions button, .anatomy-implant {
     transition: opacity 180ms ease, background-color 180ms ease, color 180ms ease;
   }

@@ -43,6 +43,7 @@ function AnatomyLayers({ mode }: { mode: string }) {
       className={shown === id ? "visible" : ""}
       decoding="async" fetchPriority={id === mode ? "high" : "low"}
       onLoad={() => markReady(id)} />)}
+    {shown && <i key={shown} />}
   </div>;
 }
 
