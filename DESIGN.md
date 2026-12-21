@@ -130,6 +130,12 @@ Separar fundo, superfície, superfície elevada e campos por tonalidade. Sombra 
 
 Controles, cartões e modais compartilhados são angulares (0px). Preservar silhuetas mecânicas, dados, mostradores circulares, trilhas segmentadas e bordas de canvas. Metadados passivos devem parecer texto, não comandos.
 
+## Iconografia da ficha
+
+- Usar `UiIcon` na grade de 24 × 24 com traço de 1,8, junções arredondadas e `currentColor`. Ações e recursos usam 18 px, condições 20 px e categorias de registro 22 px. Manter nomes acessíveis nos comandos e ocultar SVGs decorativos dos leitores de tela.
+- Reconhecer equipamento pela silhueta. Pistola, lâmina, colete, cyberdeck e caixa distinguem os tipos. O implante usa um núcleo conectado. O editor e o cartão exibem o mesmo padrão e respeitam o ícone escolhido pelo jogador.
+- Usar a cor da ficha nas superfícies e nos títulos com `--sheet-accent` e `--sheet-ink`. O símbolo do registro herda `--accent` e o recurso herda `--tone`. Até 350 px de largura da ficha, omitir o raio e a estrela dos títulos, já presentes nas trilhas.
+
 ## Components
 
 - Botões: primário violeta, secundário elevado, ghost e ações de linha transparentes, perigo com cor semântica. Hover e foco distinguíveis; foco compartilhado de 2px com offset de 2px. Desabilitado com opacidade .58.

@@ -1,14 +1,34 @@
-import type { ReactNode } from "react";
-
-type Name = "keyboard" | "activity" | "download" | "backup" | "chevron" | "expand" | "logout" | "settings" | "pencil" | "shield" | "trash" | "plus" | "copy" | "arrow-right" | "eye" | "eye-off" | "network" | "check" | "zap" | "lock" | "unlock" | "car-front" | "case" | "chip" | "users";
-const paths: Record<Name, ReactNode> = {
+const paths = {
+  weapon: <path d="M2 5h17l3 2v4h-6l-2 4H9l-1 5H3l2-9H2zM5 11h11M10 11l-1 4M6 5 5 8m5-3L9 8M19 8h3"/>,
+  melee: <path d="m8 13 9-9 5-2-2 6-9 8M6 11l7 7m-5-4-6 6 2 2 6-6"/>,
+  armor: <path d="m8 3 2 3h4l2-3 5 2-2 6v8l-7 3-7-3v-8L3 5zM5 11l7 3 7-3M12 14v4"/>,
+  deck: <path d="M2 8l4-4h16v12l-4 4H2zM6 9h5l2 3-2 3H6m11-7h1m-1 4h1"/>,
+  item: <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5V13"/>,
+  implant: <path d="m12 2 9 5v10l-9 5-9-5V7zM12 2v7m-9 8 6-3m12 3-6-3M9 10l3-1 3 1v4l-3 2-3-2z"/>,
+  advantage: <path d="m3 12 9-8 9 8h-6l-3-3-3 3zM5 19l7-6 7 6"/>,
+  experience: <path d="M4 3h16v12l-8 6-8-6zM8 8h8m-8 4h5"/>,
+  contact: <><path d="M2 7l3-3h17v13l-3 3H2zM5 16l2-2h4l2 2m2-7h4m-4 4h2"/><circle cx="9" cy="9" r="2"/></>,
+  store: <path d="M4 8v12h13l3-3V8M2 4h20v4H2zM9 12h6"/>,
+  carry: <path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1c-3 0-4-2-6-5l-3-4a1.7 1.7 0 0 1 2.5-2z"/>,
+  minus: <path d="M5 12h14"/>,
+  close: <path d="m6 6 12 12M6 18 18 6"/>,
+  instability: <><path d="M4 7v5l5 5v4M20 7v5l-5 5v4M12 6v6"/><circle cx="4" cy="5" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="5" r="2"/></>,
+  evolution: <path d="M4 10l8-7 8 7M4 16l8-7 8 7M9 21l3-3 3 3"/>,
+  bullet: <path d="M8 18V9l2-5 2-2 2 2 2 5v9zM8 10h8M7 21h10"/>,
+  sparkle: <path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>,
+  medical: <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>,
+  down: <path d="M12 3v17m-7-7 7 7 7-7"/>,
+  target: <><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></>,
+  warning: <path d="m12 3 9 17H3zM12 9v4m0 3h.01"/>,
+  battery: <path d="M3 7h16v10H3zM22 10v4M6 10v4"/>,
+  diamond: <path d="m12 3 9 9-9 9-9-9z"/>,
   "car-front": <><path d="M5 11 7 5h10l2 6M4 11h16v8H4zM4 16h16M7 19v2m10-2v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
   zap: <path d="m13 2-9 12h7l-1 8 10-12h-7z"/>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></>,
   unlock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 7-2M12 14v3"/></>,
-  case: <path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M8 11v3m8-3v3"/>,
-  chip: <path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>,
+  case: <path d="M2 10l3-3h17v10l-3 3H2zM8 7V4h8v3M2 12h20M7 11v3m10-3v3"/>,
+  chip: <path d="M5 8l3-3h11v11l-3 3H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>,
   users: <><circle cx="9" cy="8" r="4"/><path d="M2 20v-2l3-3h8l3 3v2M16 5a3 3 0 0 1 0 6m2 4h1l3 3v2"/></>,
   keyboard: <><rect x="2" y="5" width="20" height="14" rx="0"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></>,
   activity: <path d="M2 12h5l3-7 4 14 3-7h5"/>,
@@ -29,7 +49,9 @@ const paths: Record<Name, ReactNode> = {
   logout: <path d="M10 17l5-5-5-5m5 5H3m10-9h7v18h-7"/>,
 };
 
-export function UiIcon({ name, className }: { name: Name; className?: string }) {
+export type UiIconName = keyof typeof paths;
+
+export function UiIcon({ name, className }: { name: UiIconName; className?: string }) {
   return <svg className={className} aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
     fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }

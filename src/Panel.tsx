@@ -1,3 +1,4 @@
+import { UiIcon } from "./ui/UiIcon";
 import { createPortal } from "react-dom";
 import { useLayerBack } from "./useLayerBack";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
@@ -44,7 +45,7 @@ export function Panel(
       <div className="panelhead">
         <h2>{title}</h2>
         <button type="button" aria-label="Fechar painel" onClick={close}>
-          ×
+          <UiIcon name="close" />
         </button>
       </div>
       {children}
@@ -61,17 +62,7 @@ export function Pencil({ label, edit }: { label: string; edit: () => void }) {
       aria-label={label}
       title={label}
     >
-      <svg
-        viewBox="0 0 24 24"
-        width="17"
-        height="17"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-      >
-        <path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4M4 16l4 4" />
-      </svg>
+      <UiIcon name="pencil" />
     </button>
   );
 }

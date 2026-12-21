@@ -29,7 +29,7 @@ import {
 } from "./Resources";
 import { Panel, Pencil } from "./Panel";
 import { Button } from "./ui/Button";
-import { UiIcon } from "./ui/UiIcon";
+import { UiIcon, type UiIconName } from "./ui/UiIcon";
 import "./sheet.css";
 import { RichTextEditor } from "./RichTextEditor";
 import { RichTextView } from "./RichTextView";
@@ -40,18 +40,22 @@ const sheetTabs = [
   ["Aliados", "users"],
 ] as const;
 const vehicleTypes = ["Motocicleta", "Automóvel", "Embarcação", "Aeronave", "Veículo pesado"];
+const recordIcons: Record<string, UiIconName> = {
+  weapon: "weapon", melee: "melee", armor: "armor", deck: "deck", item: "item",
+  implant: "implant", advantage: "advantage", experience: "experience",
+  contact: "contact", companion: "users",
+};
+const conditionIcons: Record<string, UiIconName> = {
+  wounded: "medical", nervous: "zap", demoralized: "down", distracted: "target",
+  afraid: "warning", exhausted: "battery", collapse: "activity",
+};
+const resourceIcons = {
+  breath: "activity", instability: "instability", adrenaline: "zap",
+  hero: "sparkle", evolution: "evolution",
+} as const;
 function ConditionIcon({ id, custom }: { id: string; custom?: Scalar }) {
   if (typeof custom === "string" && custom) return <Icon value={custom} />;
-  const paths: Record<string, ReactNode> = {
-    wounded: <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>,
-    nervous: <path d="m13 2-9 12h7l-1 8 10-13h-8z"/>,
-    demoralized: <path d="M12 3v17m-7-7 7 7 7-7"/>,
-    distracted: <><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></>,
-    afraid: <><path d="m12 3 9 17H3z"/><path d="M12 9v4m0 3h.01"/></>,
-    exhausted: <><rect x="3" y="7" width="17" height="10"/><path d="M22 10v4M6 10v4"/></>,
-    collapse: <path d="M2 12h5l3-8 4 16 3-8h5"/>,
-  };
-  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[id] ?? <path d="m12 3 9 9-9 9-9-9z"/>}</svg>;
+  return <UiIcon name={conditionIcons[id] ?? "diamond"} />;
 }
 const titles: Record<string, string> = {
   weapon: "Armas",
@@ -262,6 +266,7 @@ export function Sheet(
     const icon = editable && (
       <Picker
         value={record?.icon}
+        fallback={<UiIcon name={recordIcons[type] ?? "diamond"} />}
         set={(v) => put(k, { ...store.rows(id)[k] as Card, icon: v })}
       />
     );
@@ -527,12 +532,7 @@ export function Sheet(
       >
         <div className="recordhead">
           <span aria-hidden="true">
-            {data.icon ? <Icon value={data.icon} /> : ({
-              implant: "⬡",
-              experience: "✦",
-              weapon: "◎",
-              advantage: "◈",
-            } as Record<string, string>)[type] || "◇"}
+            {data.icon ? <Icon value={data.icon} /> : <UiIcon name={recordIcons[type] ?? "diamond"} />}
           </span>
           <strong>{name}</strong>
           {data.type && <small>{data.type}</small>}
@@ -574,7 +574,7 @@ export function Sheet(
             </div>
           </>
         )}
-        {type === "item" && <div className="item-controls"><span className="item-quantity-label">Quantidade</span>{counter("quantity", "Quantidade", 1)}{type === "item" && <button type="button" className="item-storage" disabled={!editable} aria-pressed={!data.stored} aria-label={data.stored ? "Carregar item" : "Guardar item"} title={data.stored ? "Carregar item" : "Guardar item"} onClick={() => put(k, { ...store.rows(id)[k] as Card, stored: !((store.rows(id)[k] as Card).stored) })}><svg key={data.stored ? "stored" : "carried"} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{data.stored ? <><path d="M3 7h18v14H3zM2 3h20v4H2zM9 11h6"/></> : <path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1c-3 0-4-2-6-5l-3-4a1.7 1.7 0 0 1 2.5-2z"/>}</svg></button>}</div>}
+        {type === "item" && <div className="item-controls"><span className="item-quantity-label">Quantidade</span>{counter("quantity", "Quantidade", 1)}{type === "item" && <button type="button" className="item-storage" disabled={!editable} aria-pressed={!data.stored} aria-label={data.stored ? "Carregar item" : "Guardar item"} title={data.stored ? "Carregar item" : "Guardar item"} onClick={() => put(k, { ...store.rows(id)[k] as Card, stored: !((store.rows(id)[k] as Card).stored) })}><UiIcon key={String(!!data.stored)} name={data.stored ? "store" : "carry"} /></button>}</div>}
         {type === "implant" && (
           <>
             {(!!data.effect || !!data.mods) && <div className="implant-body">
@@ -803,8 +803,9 @@ export function Sheet(
   const type = panel.split(":")[0], active = activeConditions(f);
   const vehicle = hasVehicle(f);
   const latest = (field: string) => store.recent.get(id + "/" + field);
-  const res = (k: string, t: string, tint = "", note?: string) => (
+  const res = (k: keyof typeof resourceIcons, t: string, tint = "", note?: string) => (
     <Meter
+      icon={resourceIcons[k]}
       variant={k === "adrenaline" ? "lightning" : k === "hero" ? "sparkle" : "default"}
       title={t}
       value={num(k)}
@@ -910,7 +911,7 @@ export function Sheet(
                 k.includes(":") ? { ...f[k] as Card, active: false } : false,
               )}
           >
-            <span className="condition-icon"><ConditionIcon id={k} custom={(f[k] as Card)?.icon} /></span><span className="condition-copy"><b>{t}</b>{e && <small>{plainRichText(e)}</small>}</span>{editable && <span className="condition-remove" aria-hidden="true">×</span>}
+            <span className="condition-icon"><ConditionIcon id={k} custom={(f[k] as Card)?.icon} /></span><span className="condition-copy"><b>{t}</b>{e && <small>{plainRichText(e)}</small>}</span>{editable && <span className="condition-remove" aria-hidden="true"><UiIcon name="close" /></span>}
           </button>
         ))}
         {!active.length && <small>Nenhuma ativa</small>}
@@ -980,7 +981,7 @@ export function Sheet(
                     className="optional"
                     onClick={() => show("armor")}
                   >
-                    + Adicionar proteção
+                    <UiIcon name="plus" /> Adicionar proteção
                   </button>
                 )}
             </section>
@@ -997,7 +998,7 @@ export function Sheet(
                     show("deck");
                   }}
                 >
-                  + Adicionar cyberdeck
+                  <UiIcon name="plus" /> Adicionar cyberdeck
                 </button>
               )}
           </section>
@@ -1058,7 +1059,7 @@ export function Sheet(
                       show("vehicle");
                     }}
                   >
-                    + Adicionar veículo
+                    <UiIcon name="plus" /> Adicionar veículo
                   </button>
                 </section>
               )}

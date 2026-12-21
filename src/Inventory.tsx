@@ -1,3 +1,4 @@
+import { UiIcon } from "./ui/UiIcon";
 import { Select } from "./ui/Select";
 import { RichTextView } from "./RichTextView";
 import type { Card } from "./useSheets";
@@ -100,7 +101,7 @@ export function Mods(
                   onClick={() =>
                     change(rows.filter((_, j) => i !== j).join("\n"))}
                 >
-                  ×
+                  <UiIcon name="close" />
                 </button>
               )}
             </div>
@@ -113,7 +114,7 @@ export function Mods(
           disabled={rows.join("\n").length >= 20000}
           onClick={() => change([...rows, ""].join("\n"))}
         >
-          + Modificação
+          <UiIcon name="plus" /> Modificação
         </button>
       )}
     </div>

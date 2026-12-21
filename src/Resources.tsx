@@ -1,3 +1,4 @@
+import { UiIcon, type UiIconName } from "./ui/UiIcon";
 import type { Card, Value, ResourceChange } from "./useSheets";
 
 export const capacities = {
@@ -44,7 +45,7 @@ export function Counter(
           disabled={value <= min}
           onClick={() => change(value - 1)}
         >
-          −
+          <UiIcon name="minus" />
         </button>
       )}
       <b>{value}</b>
@@ -55,7 +56,7 @@ export function Counter(
           disabled={value >= max}
           onClick={() => change(value + 1)}
         >
-          +
+          <UiIcon name="plus" />
         </button>
       )}
     </span>
@@ -85,6 +86,7 @@ export function Meter(
     max,
     change,
     tint = "",
+    icon,
     trackColor,
     note,
     limit = max,
@@ -106,6 +108,7 @@ export function Meter(
     max: number;
     change?: Setter;
     tint?: string;
+    icon?: UiIconName;
     trackColor?: string;
     note?: string;
     limit?: number;
@@ -141,7 +144,7 @@ export function Meter(
               {title}
             </button>
           )
-          : <b>{title}</b>}
+          : <b>{icon && <UiIcon name={icon} />}{title}</b>}
         <RecentChange title={title} recent={recent} />
         {headerEnd ?? <output>{value}{!compact && <span>/ {limit}</span>}</output>}
       </div>
@@ -217,7 +220,7 @@ export function Chambers(
   return (
     <div className="meter red chambers">
       <div>
-        <b>Balas Letais</b>
+        <b><UiIcon name="bullet" />Balas Letais</b>
         <RecentChange title="Balas Letais" recent={recent} />
         <output>
           {value}

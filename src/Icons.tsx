@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 let cache: string[] = [];
 export function Icon({ value }: { value: unknown }) {
   const v = String(value ?? "");
@@ -13,7 +13,7 @@ export function Icon({ value }: { value: unknown }) {
     : <>{v}</>;
 }
 export function Picker(
-  { value, set }: { value: unknown; set: (v: string) => void },
+  { value, set, fallback }: { value: unknown; set: (v: string) => void; fallback?: ReactNode },
 ) {
   const [open, toggle] = useState(false),
     [names, list] = useState(cache),
@@ -74,7 +74,7 @@ export function Picker(
           }
         }}
       >
-        {value ? <Icon value={value} /> : (
+        {value ? <Icon value={value} /> : fallback ?? (
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="3" />
             <circle cx="8.5" cy="8.5" r="1.5" />

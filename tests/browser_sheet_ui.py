@@ -25,6 +25,9 @@ with sync_playwright() as pw:
         layout()
         expect(page.locator(".condition .condition-icon")).to_have_css("animation-name", "none")
         expect(page.locator(".stats .affected small")).to_have_text("Ferido · −1")
+        expect(page.locator(".dashboard .meter > div:first-child b > svg[aria-hidden=true]")).to_have_count(6)
+        hero = page.locator(".resources .hero b").first
+        assert hero.evaluate("el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1")
         selected = button("Operativo")
         assert selected.evaluate("el => getComputedStyle(el).backgroundColor") != "rgba(0, 0, 0, 0)"
         button("Alterar cor da identidade").click()
@@ -86,8 +89,24 @@ with sync_playwright() as pw:
             if tab == "Equipamentos":
                 button("Aumentar EGO").click()
                 expect(page.locator(".ego-inventory .stepper b")).to_have_text("3")
+                weapon = page.locator(".record.weapon .recordhead > span:first-child svg")
+                item = page.locator(".record.item .recordhead > span:first-child svg")
+                expect(weapon).to_be_visible()
+                assert weapon.inner_html() != item.inner_html()
+                button("Guardar item").click()
+                expect(button("Carregar item")).to_have_attribute("aria-pressed", "false")
+                button("Carregar item").click()
                 button("Editar Pistola inteligente").click()
                 expect(page.get_by_role("dialog")).to_be_visible()
+                if width == 390:
+                    default = weapon.inner_html()
+                    assert button("Alterar ícone").locator("svg").inner_html() == default
+                    button("Alterar ícone").click()
+                    page.locator(".gi-grid button").first.click()
+                    expect(weapon.locator("use")).to_have_attribute("href", "/gi/0.svg#g0")
+                    button("Alterar ícone").click()
+                    button("Padrão").click()
+                    assert weapon.inner_html() == default
                 button("Concluir").click()
             if tab == "Cyberware":
                 scan = page.locator(".neural-scan img.visible")

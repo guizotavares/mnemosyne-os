@@ -356,7 +356,8 @@
   padding: 0;
   min-width: 28px;
   min-height: 28px;
-  font-size: 15px;
+  display: inline-grid;
+  place-items: center;
   border-radius: 0;
 }
 .chambers {
@@ -589,10 +590,6 @@
 .sheetbox > .meter {
   margin-top: 10px;
 }
-.recordhead > span:first-child {
-  font-size: 18px;
-  color: var(--sheet-accent);
-}
 .recordhead strong {
   flex: 1 1 100px;
   min-width: 0;
@@ -750,7 +747,8 @@ body:has(.drawer[open]) {
   .sheet nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @container character-sheet (max-width: 350px) {
-  .sheet nav svg { display: none; }
+  .sheet nav svg,
+  .resources > :is(.hero,.adrenaline) b > svg { display: none; }
 }
 @media (max-width:760px) {
   .formgrid { grid-template-columns: minmax(0,1fr); }
@@ -884,6 +882,7 @@ body:has(.drawer[open]) {
 .teal {
   --section: var(--cyan);
 }
+.sheet .optional > svg, .modlines > button > svg { vertical-align: middle; }
 .sheet .optional {
   width: 100%;
   text-align: left;
@@ -906,6 +905,9 @@ body:has(.drawer[open]) {
   gap: 8px;
 }
 .recordhead > span:first-child {
+  flex: 0 0 34px;
+  font-size: 18px;
+  border-radius: var(--ui-radius-control);
   display: grid;
   place-items: center;
   width: 34px;
@@ -913,6 +915,7 @@ body:has(.drawer[open]) {
   color: var(--accent);
   background: color-mix(in srgb,var(--accent) 10%,transparent);
 }
+.recordhead > span:first-child > svg:not(.gi) { width: 22px; height: 22px; }
 .record:is(.advantage,.experience,.implant,.record-colored) {
   border-left: 3px solid var(--accent);
   background: color-mix(in srgb,var(--accent) var(--ui-module-tint),var(--surface));
@@ -1166,6 +1169,12 @@ body:has(.drawer[open]) {
   color: var(--red);
 }
 .resources > :is(.breath,.instability) small { font-size: 12px; }
+.meter > div:first-child b:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.meter > div:first-child b > svg { color: var(--tone); flex: none; }
 .resources > .meter > div:first-child b {
   font-size: clamp(13px, 3.9cqi, 15px);
   letter-spacing: .035em;
@@ -1204,10 +1213,6 @@ body:has(.drawer[open]) {
 .sheet .sheet-list-actions svg { flex: none; width: 15px; height: 15px; }
 .sheet .record:is(.advantage,.experience,.implant,.record-colored) {
   background: color-mix(in srgb, var(--accent) var(--ui-module-tint), var(--ui-surface-raised));
-}
-.sheet .recordhead > span:first-child {
-  flex: 0 0 34px;
-  border-radius: var(--ui-radius-control);
 }
 .sheet .recordhead strong { font-size: var(--ui-font-record-size); font-weight: 600; line-height: 1.35; }
 .sheet .recordhead small { border-radius: var(--ui-radius-control); }
@@ -1386,7 +1391,7 @@ body:has(.drawer[open]) {
 .condition-icon :is(svg,img) { width: 20px; height: 20px; object-fit: contain; }
 .condition-copy { display: grid; gap: 2px; min-width: 0; }
 .condition-copy small { font-weight: 400; color: var(--muted); line-height: 1.3; }
-.condition-remove { margin-left: auto; color: var(--muted); font-size: 18px; padding-left: 4px; }
+.condition-remove { margin-left: auto; color: var(--muted); display: inline-flex; padding-left: 4px; }
 .condition-option { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; }
 .condition-option-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .condition-option-copy small { color: var(--muted); }
@@ -1555,7 +1560,6 @@ body:has(.drawer[open]) {
 .sheet .item-storage { display: inline-grid; place-items: center; width: var(--ui-command-size); min-height: var(--ui-command-size); padding: 0; color: color-mix(in srgb, var(--accent,var(--violet)) 40%, var(--ui-text)); background: transparent; border: 0; }
 .sheet .item-storage:hover { background: var(--ui-surface); }
 .sheet .item-storage:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
-.sheet .item-storage svg { width: 17px; height: 17px; }
 .sheet .item-storage[aria-pressed=true] svg { fill: currentColor; }
 @media (prefers-reduced-motion: no-preference) { .sheet .itemset .record.item { animation: item-arrive var(--ui-duration-normal) var(--ui-ease-out); } }
 @keyframes item-arrive { from { opacity: .4; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
